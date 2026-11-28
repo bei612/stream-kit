@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "source_commit": "f4fee0edae3f9f42e2138364a6e31f1cf3198b91",
+  "product_run_id": 46187194924,
+  "control_scans": {
+    "scanner": "govulncheck v1.10.0",
+    "mode": "binary",
+    "database": "https://vuln.go.dev/",
+    "database_updated_at": "2026-11-24T15:56:00Z",
+    "ubuntu": {
+      "installer_artifact_id": 15280391692,
+      "installer_sha256": "c8c97f6c64a67932ec756ed3b83e4292917d5394603f7916e8574a451f631385",
+      "embedded_deb_sha256": "d7b1e3ad30c660078e27caa927478c582bb2e5801a593182001e21bfad90a7a2",
+      "platform_manifest_sha256": "879baececfcb7dbcd1bbffb55f3e625813ea1c699f1eee390523106f65ff0ad6",
+      "binary_sha256": "bb211dba19cb1384eeb0d8dd9c509f69f31e158d01936503b4a5de68985c8f90",
+      "matches_embedded_platform_manifest": true,
+      "result": "No vulnerabilities found."
+    },
+    "windows": {
+      "control_and_gateway_artifact_id": 15280377731,
+      "control_and_gateway_artifact_sha256": "5fc798c0be126e92b15d71efce2c1c7172e4d237700164f6d726da3e818501e6",
+      "control_bundle_manifest_sha256": "9551d49ddbf211eb641175dd1ed76e8ea55f5e14aea80b3b456fa372fbf71e4d",
+      "binary_sha256": "4b07e91f89e717f152756c34f18100734cd94dcdc7da897ee680c3f3a7650dc3",
+      "matches_control_bundle_manifest": true,
+      "result": "No vulnerabilities found."
+    }
+  },
+  "android": {
+    "build_run_id": 46187194740,
+    "apk_sha256": "3a75bf7f1c651e395720d2aecc6e38b447f0d9d72b1be8276279ffbd94ee9c60",
+    "runtime_inventory_sha256": "22a584a4428aa2ec47ab878e76e9c3c4167d59da03140c78c01bfbee63810533",
+    "notices_sha256": "65896f681d26f3927e0a114fba30192e14282e8fc34a2230d6b0e5f06245f755",
+    "inventory_and_notices_match_v0_1_1": true
+  },
+  "source_sbom": {
+    "artifact_id": 15279938264,
+    "artifact_sha256": "ff6a713017c306de4a9e2c42524421c4ebb7380e3cf21c10d06c1be4120faecf",
+    "format": "SPDX-2.3",
+    "package_entries": 3499,
+    "sha256": "020a7b6d3a261a1a467c0c2bbb91a9659943e75b62deaf9999c3b19dca4065ce"
+  },
+  "scope": "The Ubuntu control binary was extracted from the verified original installer. The Windows control binary was verified against the same producer run's standalone control/gateway artifact; association with the final Windows installer payload still requires its manifest. The vulnerability scan only covers the Go control binaries and the specified database, and is not an independent security assessment."
+}
