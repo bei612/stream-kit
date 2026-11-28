@@ -27,7 +27,7 @@ public final class Observer extends Instrumentation {
     private int visited;
     private boolean diagnosticsRequested, playoutControlRequested, volumeCalibrationRequested,
             microphoneRequested, microphoneControlRequested, denyRequested, microphoneOff,
-            bookmarkRequested, bookmarkVisible, toolbarVisible, statisticsVisible;
+            bookmarkRequested, bookmarkVisible, toolbarVisible, toolbarHandleVisible, statisticsVisible;
     private String playback = "unknown", sound = "unknown";
     private long audioPackets = -1, videoPackets = -1, videoFrames = -1;
     private String audioCodec;
@@ -78,6 +78,9 @@ public final class Observer extends Instrumentation {
             }
             if (denyRequested) {
                 result.putString("mic_denial", denyMicrophone());
+                result.putString("mic_denial_client_root", rootKind);
+                result.putString("mic_denial_toolbar_handle", String.valueOf(toolbarHandleVisible));
+                result.putString("mic_denial_toolbar_panel", String.valueOf(toolbarVisible));
                 finish(Activity.RESULT_OK, result);
                 return;
             }
@@ -205,6 +208,7 @@ public final class Observer extends Instrumentation {
         bookmarkVisible = false;
         microphoneOff = false;
         toolbarVisible = false;
+        toolbarHandleVisible = false;
         statisticsVisible = false;
         playback = "unknown";
         sound = "unknown";
@@ -274,6 +278,7 @@ public final class Observer extends Instrumentation {
             if (android.os.Build.VERSION.SDK_INT >= 26 && node.isEditable()
                     && String.valueOf(node.getHintText()).startsWith("当前应用 · ")) bookmarkVisible = true;
             if ("收起工具栏".contentEquals(String.valueOf(node.getContentDescription()))) toolbarVisible = true;
+            if ("打开串流工具栏".contentEquals(String.valueOf(node.getContentDescription()))) toolbarHandleVisible = true;
             if ("声音已开启".equals(text)) sound = "on";
             if ("声音已关闭".equals(text)) sound = "off";
             if ("已连接 · 控制中".equals(text)) role = "controller";
@@ -367,9 +372,6 @@ public final class Observer extends Instrumentation {
     }
 
     private String denyMicrophone() {
-        AccessibilityServiceInfo info = getUiAutomation().getServiceInfo();
-        info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
-        getUiAutomation().setServiceInfo(info);
         String open = enableMicrophone();
         if (!"clicked".equals(open)) return open;
         String decision = useDenyButton();
@@ -387,6 +389,20 @@ public final class Observer extends Instrumentation {
     }
 
     private String useDenyButton() {
+        // Use the ordinary active-window path for the app toolbar. Interactive
+        // system windows are only needed while handling the permission sheet.
+        AccessibilityServiceInfo info = getUiAutomation().getServiceInfo();
+        int originalFlags = info.flags;
+        info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        getUiAutomation().setServiceInfo(info);
+        try { return clickSystemDenial(); }
+        finally {
+            info.flags = originalFlags;
+            getUiAutomation().setServiceInfo(info);
+        }
+    }
+
+    private String clickSystemDenial() {
         String[] packages = {"com.android.permissioncontroller", "com.google.android.permissioncontroller"};
         long deadline = android.os.SystemClock.elapsedRealtime() + 5000;
         boolean dialogSeen = false;

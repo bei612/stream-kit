@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "f4fee0edae3f9f42e2138364a6e31f1cf3198b91",
+  "acceptance_commit": "6e210e3445a8fe0e215928cbfd5bad7c77f7229b",
+  "acceptance_run_id": 46188161923,
+  "artifact_id": 15280293868,
+  "artifact_sha256": "5d1e2871d3aa0525cccfe2b1c25e76cbbd2c8b7adeec98a18d9b80c703016ab3",
+  "provenance_sha256": "68114e10903d33b5c83c108b0c7bc54b019a0732d733a43a9790b390532912ec",
+  "result_sha256": "50e74494da9dca8fe10ce6e65cded6dcf60f89482148190064b80a78d99f69a7",
+  "ubuntu_installer_sha256": "c8c97f6c64a67932ec756ed3b83e4292917d5394603f7916e8574a451f631385",
+  "android_apk_sha256": "3a75bf7f1c651e395720d2aecc6e38b447f0d9d72b1be8276279ffbd94ee9c60",
+  "android_apk_signature_verified": true,
+  "android_version_code": 1000035,
+  "server_ipv4_before": "10.253.16.1",
+  "server_ipv4_after": "10.253.16.2",
+  "android": {
+    "origin": "https://stream-kit-server.test:19000",
+    "system_dns_observed_old_and_new_ipv4": true,
+    "connection_interruption_observed": true,
+    "recovered_without_relaunch": true,
+    "original_connection_and_renderer_preserved": true,
+    "media_before": {"decoded_frames": 63, "audio_packets": 217},
+    "media_after": {"decoded_frames": 691, "audio_packets": 1878}
+  },
+  "browser": {
+    "origin": "https://stream-kit-server.local:19000",
+    "same_page_recovered": true,
+    "new_direct_media_ipv4": "10.253.16.2",
+    "media_after": {"decoded_frames": 55, "audio_packets": 79}
+  },
+  "server": {
+    "both_https_listeners_refreshed_after_ms": 2889,
+    "old_ipv4_unreachable_and_removed_from_certificate": true,
+    "ca_private_keys_configuration_and_processes_preserved": true,
+    "test_application_stopped": true
+  },
+  "scope": "The signed Android 0.1.2 candidate and same-source Ubuntu runtime survived a real IPv4 migration in isolated CI. Android used ordinary unicast DNS and Web used mDNS. This verifies transport recovery without reinstalling or losing session identity. It does not exercise conflicting Android DNS records, physical tablet audio, or the field Windows host's address transition."
+}
