@@ -108,19 +108,19 @@ Restart-Service StreamKitOrchestrator
 
 当前安装器不提供通用原位升级或数据库自动降级。维护前停止串流，备份受保护数据及旧完整组件，核对前后端/协议兼容后整体替换对应组件。不要把新文件覆盖到运行中的目录，也不要只换一个 EXE 而遗漏同源静态资源或依赖。
 
-对于已经验收过的同构部署，可用仓库的 `scripts/maintain-windows-runtime.cjs` 整体维护三个组件。输入是对应发布的原生 Windows 运行载荷 `windows-product-payload-<完整源码提交>`、安装目录、数据目录和本机可信 HTTPS 地址。载荷从对应构建的 GitHub Actions 产物取得。在管理员终端执行前，把载荷的 `platform-manifest.json` 的 SHA-256 与正式版 `installer-manifest.json` 的 `payload_manifest_sha256` 对照。使用开发环境的 Node 运行此工具，部署服务运行期间无需 Node。
+对于已经验收过的同构部署，可用仓库的 `scripts/maintain-windows-runtime.cjs` 整体维护三个组件。载荷 `windows-product-payload-<完整源码提交>` 从对应 GitHub Actions 构建下载。另从可信 GitHub Release 下载该版本的 `installer-manifest.json`，使用其中的源码提交和 `payload_manifest_sha256` 作为信任依据。使用开发环境的 Node 在管理员终端运行此工具，部署服务运行期间无需 Node。
 
 ```powershell
 $candidate = 'D:\Maintenance\windows-product-payload'
 $program = 'C:\Program Files\StreamKit'
 $data = 'C:\ProgramData\StreamKit'
 $origin = 'https://127.0.0.1:9000/'
-$commit = '<正式版完整源码提交>'
-node scripts/maintain-windows-runtime.cjs --platform $candidate --program-dir $program --data-dir $data --origin $origin --expected-commit $commit --result 'D:\Maintenance\preflight.json'
-node scripts/maintain-windows-runtime.cjs --platform $candidate --program-dir $program --data-dir $data --origin $origin --expected-commit $commit --result 'D:\Maintenance\maintenance.json' --apply
+$release = Get-Content -Raw -LiteralPath 'D:\Maintenance\trusted-release\installer-manifest.json' | ConvertFrom-Json
+node scripts/maintain-windows-runtime.cjs --platform $candidate --program-dir $program --data-dir $data --origin $origin --expected-commit $release.commit --expected-platform-sha256 $release.payload_manifest_sha256 --result 'D:\Maintenance\preflight.json'
+node scripts/maintain-windows-runtime.cjs --platform $candidate --program-dir $program --data-dir $data --origin $origin --expected-commit $release.commit --expected-platform-sha256 $release.payload_manifest_sha256 --result 'D:\Maintenance\maintenance.json' --apply
 ```
 
-按实际部署替换路径和端口，并使用尚不存在的结果文件。先运行不带 `--apply` 的预检并核对成功结果。正式执行前停止应用和上传，保留维护窗口。工具会校验服务归属和运行载荷，验证备份，启动失败时恢复旧组件和数据库。完成后用带原观看密钥的独立 Example 核对局域网音视频及控制权。[当前发布与现场验收范围](../../docs/release-status.md)
+按实际部署替换路径和端口，并使用尚不存在的结果文件。先运行不带 `--apply` 的预检，核对 `source_payload_verified`。预检使用已安装的校验器，验证发布摘要、全量文件和当前部署归属。执行 `--apply` 时需要空闲维护窗口，工具会把载荷复制到受保护的安装目录暂存区并重新校验，然后运行候选版本的配置检查。上述步骤通过后才停服务。启动失败时恢复旧组件和数据库。完成后用原观看密钥和独立 Example 核对局域网音视频及控制权。[当前发布与现场验收范围](../../docs/release-status.md)
 
 同一台 Windows 主机只允许一个运行维护进程。另一个管理员会话在服务预检前退出，并把冲突写入自己的结果文件。若维护进程在替换期间中断，先核对它的结果文件及回退位置，再决定是否重试。[Windows 跨会话内核对象](https://learn.microsoft.com/en-us/windows/win32/termserv/kernel-object-namespaces)
 

@@ -118,8 +118,9 @@ async function verifyWindowsMaintenance(options) {
   return {...evidence, legacy_machine_ca_fixture_used_and_removed: needsMachineTrust};
 }
 
-async function exerciseMaintenance({program, data, output, candidate, candidateCommit, openssl, example, control, request, baselineCommit, verifyApply}, prepareTrust) {
+async function exerciseMaintenance({program, data, output, candidate, candidateCommit, candidateManifestDigest, openssl, example, control, request, baselineCommit, verifyApply}, prepareTrust) {
   assert.match(candidateCommit, /^[a-f0-9]{40}$/);
+  assert.match(candidateManifestDigest, /^[a-f0-9]{64}$/);
   assert.notEqual(candidateCommit, baselineCommit, 'Select two distinct immutable runtime builds');
 
   const origin = new URL(control);
@@ -139,8 +140,29 @@ async function exerciseMaintenance({program, data, output, candidate, candidateC
   const result = path.join(output, 'maintenance-result.json');
   const options = {
     '--platform': candidate, '--program-dir': program, '--data-dir': data, '--origin': origin.href,
-    '--expected-commit': candidateCommit, '--result': result, '--apply': true,
+    '--expected-commit': candidateCommit, '--expected-platform-sha256': candidateManifestDigest,
+    '--result': result, '--apply': true,
   };
+  const rejectionResult = path.join(output, 'maintenance-untrusted-result.json');
+  const wrongDigest = digest(path.join(program, 'platform-manifest.json'));
+  const untrusted = new RuntimeMaintenance({...options, '--expected-platform-sha256': wrongDigest, '--result': rejectionResult});
+  const existingService = untrusted.service();
+  await assert.rejects(untrusted.run(), /Runtime maintenance failed/);
+  const rejected = read(rejectionResult);
+  assert.equal(rejected.failed_step, 'authenticating_payload');
+  assert.match(rejected.error, /does not match the trusted installer release digest/);
+  assert.equal(rejected.staged_payload_verified, undefined);
+  assert.deepEqual(untrusted.service(), existingService, 'Untrusted payload modified the running service');
+
+  const preflightResult = path.join(output, 'maintenance-preflight-result.json');
+  const preflight = new RuntimeMaintenance({...options, '--apply': false, '--result': preflightResult});
+  await preflight.run();
+  const preflightRecord = read(preflightResult);
+  assert.equal(preflightRecord.step, 'preflight_complete');
+  assert.equal(preflightRecord.source_payload_verified, true);
+  assert.equal(preflightRecord.staged_payload_verified, undefined);
+  assert.deepEqual(preflight.service(), existingService, 'Preflight modified the running service');
+
   const maintenance = new PortConflictMaintenance(options);
   await assert.rejects(maintenance.run(), /Runtime maintenance failed/);
   const record = read(result);
@@ -151,6 +173,9 @@ async function exerciseMaintenance({program, data, output, candidate, candidateC
   assert.ok(Number.isInteger(record.command_failure?.exit_code) && record.command_failure.exit_code !== 0,
     'The native candidate service start must return a real failure');
   assert.equal(record.success, false);
+  assert.equal(record.expected_platform_sha256, candidateManifestDigest);
+  assert.equal(record.staged_payload_verified, true);
+  assert.equal(record.staged_configuration_verified, true);
   if (record.rollback_restart_required) {
     assert.equal(record.rollback_files_restored, true);
     assert.equal(record.rollback_failed_step, 'restoring_legacy_audio_policy');
@@ -176,6 +201,8 @@ async function exerciseMaintenance({program, data, output, candidate, candidateC
   const evidence = {passed: true, baseline_commit: baselineCommit, candidate_commit: candidateCommit,
     real_listener_conflict: true, original_runtime_ready: true, original_watch_link_preserved: true,
     ca_and_private_keys_preserved: true, concurrent_maintenance_rejected_before_validation: true,
+    expected_platform_sha256: candidateManifestDigest, wrong_release_digest_rejected: true,
+    source_verified_without_service_restart: true, staged_payload_and_configuration_verified: true,
     rollback_files_restored: true,
     endpoint_policy_migrated_and_restored: endpointPolicyChanged};
   if (verifyApply) {
@@ -189,6 +216,9 @@ async function exerciseMaintenance({program, data, output, candidate, candidateC
     assert.equal(applied.step, 'complete');
     assert.equal(applied.previous_source, baselineCommit);
     assert.equal(applied.source, candidateCommit);
+    assert.equal(applied.expected_platform_sha256, candidateManifestDigest);
+    assert.equal(applied.staged_payload_verified, true);
+    assert.equal(applied.staged_configuration_verified, true);
     const nextHealth = await upgrade.api('/health');
     assert.equal(nextHealth.commit, candidateCommit);
     assert.ok(['sunshine', 'web_server'].every(name => nextHealth.components[name]?.status === 'running'));

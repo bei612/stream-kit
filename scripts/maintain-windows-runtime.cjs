@@ -11,7 +11,8 @@ const assert = require('node:assert/strict');
 const {setTimeout: delay} = require('node:timers/promises');
 
 const components = ['orchestrator', 'media-gateway', 'sunshine'];
-const runtimeEntries = [...components, 'platform-manifest.json', 'README.md'];
+const manifestName = 'platform-manifest.json';
+const runtimeEntries = [...components, manifestName, 'README.md'];
 const runtimeBudget = 2 * 1024 ** 3;
 const databaseSuffixes = ['', '-wal', '-shm'];
 const windowsRebootRequired = 3010;
@@ -72,6 +73,75 @@ function execute(executable, args, cwd, timeout=90000) {
 }
 const shell = script => execute(path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe'),
   ['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop';"+script]);
+
+function requireProtectedProgramDirectory(directory) {
+  assert.match(directory, /^[a-z]:\\/i, 'Program directory must be on a local drive');
+  // Check effective grants on the ancestor path as well as grants that the
+  // program directory can pass to a newly created staging directory.
+  shell(`
+    $trusted = @('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464');
+    $folder = ${quote(directory)};
+    $program = $true;
+    while ($null -ne $folder) {
+      $acl = Get-Acl -LiteralPath $folder;
+      $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0);
+      if ($null -eq $descriptor.DiscretionaryAcl -or $descriptor.Owner.Value -notin $trusted) {
+        throw 'Program path needs a protected ACL and a privileged owner';
+      }
+      $mask = if ($program) {
+        [Security.AccessControl.FileSystemRights]'Write,Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';
+      } else {
+        [Security.AccessControl.FileSystemRights]'Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';
+      };
+      $mask = [int]$mask -bor 0x50000000; # generic write and all-access grants
+      foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+        if ($rule.AccessControlType -ne 'Allow' -or $rule.IdentityReference.Value -in $trusted) { continue };
+        if (($rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) -and
+            (!$program -or $rule.IdentityReference.Value -eq 'S-1-3-0')) { continue };
+        if ([int]$rule.FileSystemRights -band $mask) { throw 'Program path grants write or replacement to an unprivileged identity' };
+      };
+      $parent = [IO.Directory]::GetParent($folder);
+      $folder = if ($null -ne $parent) { $parent.FullName } else { $null };
+      $program = $false;
+    }
+  `);
+}
+
+function verifyReleasePayload(directory, commit, expectedDigest) {
+  const file = ordinary(inside(directory, path.join(directory, manifestName)));
+  const maxManifestBytes = 4 * 1024 ** 2;
+  const descriptor = fs.openSync(file, 'r');
+  let manifestBytes;
+  try {
+    const stat = fs.fstatSync(descriptor);
+    assert.ok(stat.isFile() && stat.size <= maxManifestBytes, 'Expected a bounded platform manifest');
+    const buffer = Buffer.alloc(stat.size + 1);
+    const bytesRead = fs.readSync(descriptor, buffer, 0, buffer.length, 0);
+    assert.equal(bytesRead, stat.size, 'Platform manifest changed during verification');
+    manifestBytes = buffer.subarray(0, bytesRead);
+  } finally {
+    fs.closeSync(descriptor);
+  }
+  assert.equal(crypto.createHash('sha256').update(manifestBytes).digest('hex'), expectedDigest,
+    'Platform manifest does not match the trusted installer release digest');
+  const manifest = JSON.parse(manifestBytes.toString('utf8'));
+  assert.equal(manifest.schema_version, 1);
+  assert.equal(manifest.commit, commit);
+  assert.equal(manifest.platform, 'windows');
+  assert.equal(manifest.architecture, 'amd64');
+  assert.deepEqual(fs.readdirSync(directory).sort(), [...runtimeEntries].sort(), 'Candidate must contain only the runtime payload');
+  assert.deepEqual(manifest.components, components.map(component => ({component, commit, manifest_path: `${component}/bundle-manifest.json`})));
+  const actual = inventory(directory, runtimeBudget);
+  assert.equal(actual.get(manifestName), expectedDigest, 'Platform manifest changed during verification');
+  actual.delete(manifestName);
+  for (const {path: name, sha256} of manifest.files) {
+    const relative = name.split('/').join(path.sep);
+    assert.ok(actual.has(relative) && actual.get(relative) === sha256, `Release payload file does not match: ${name}`);
+    actual.delete(relative);
+  }
+  assert.equal(actual.size, 0, 'Release payload has unlisted files');
+}
+
 function copyTree(source, target, limit) {
   const original = inventory(source,limit);
   assert.ok(!fs.existsSync(target),'Backup/staging destination already exists');
@@ -157,6 +227,7 @@ class RuntimeMaintenance {
     assert.ok(this.origin.protocol==='https:' && ['127.0.0.1','localhost','[::1]'].includes(this.origin.hostname)
       && this.origin.pathname==='/' && !this.origin.username && !this.origin.password && !this.origin.search && !this.origin.hash,'Expected local HTTPS origin');
     assert.match(options['--expected-commit'],/^[a-f0-9]{40}$/);
+    assert.match(options['--expected-platform-sha256'],/^[a-f0-9]{64}$/, 'Expected the platform SHA-256 from the trusted installer manifest');
     this.resultFile = path.resolve(options['--result']);
     ordinary(path.dirname(this.resultFile));
     assert.ok(!fs.existsSync(this.resultFile),'Result must be a new file');
@@ -167,7 +238,8 @@ class RuntimeMaintenance {
     this.binary = path.join(this.root,'orchestrator/orchestrator.exe');
     this.configFile = inside(this.data,path.join(this.data,'orchestrator.json'));
     this.moved = [];
-    this.report = {schema_version:1,success:false,apply:!!options['--apply'],source:options['--expected-commit'],started_at:new Date().toISOString(),trust_changed:false,network_changed:false};
+    this.report = {schema_version:1,success:false,apply:!!options['--apply'],source:options['--expected-commit'],
+      expected_platform_sha256:options['--expected-platform-sha256'],started_at:new Date().toISOString(),trust_changed:false,network_changed:false};
   }
   save(step, flag='w') { this.report.step=step; fs.writeFileSync(this.resultFile,JSON.stringify(this.report,null,2)+'\n',{flag}); }
   move(from,to,base) {
@@ -203,25 +275,25 @@ class RuntimeMaintenance {
     return apps.map(app=>app.id).sort();
   }
   verifyCandidate(directory) {
-    inventory(directory,runtimeBudget);
-    assert.deepEqual(fs.readdirSync(directory).sort(),[...components,'README.md','platform-manifest.json'].sort(),'Candidate must contain only the runtime payload');
-    const manifest=read(path.join(directory,'platform-manifest.json'));
-    assert.equal(manifest.schema_version,1);
-    assert.equal(manifest.commit,this.report.source);assert.equal(manifest.platform,'windows');assert.equal(manifest.architecture,'amd64');
-    for(const component of components)assert.equal(read(path.join(directory,component,'bundle-manifest.json')).commit,this.report.source);
-    // Reuse the production verifier and its authoritative component layouts.
-    execute(path.join(directory,'orchestrator/orchestrator.exe'),['verify-platform',directory]);
-    return manifest;
+    verifyReleasePayload(directory, this.report.source, this.report.expected_platform_sha256);
+    // Use the installed verifier, never an executable from the external payload.
+    execute(this.binary, ['verify-platform', directory], path.dirname(this.binary));
+    for (const component of components) {
+      assert.equal(read(path.join(directory, component, 'bundle-manifest.json')).commit, this.report.source);
+    }
   }
   async validate() {
     this.save('validating');
+    this.service();
+    requireProtectedProgramDirectory(this.root);
+    this.save('authenticating_payload');
     this.verifyCandidate(this.source);
+    this.report.source_payload_verified = true;
+    this.save('validating');
     this.previousAudioPolicy=endpointPolicyVersion(this.root);
-    this.candidateAudioPolicy=endpointPolicyVersion(this.source);
-    assert.ok(this.candidateAudioPolicy>=this.previousAudioPolicy,'Windows endpoint policy cannot be downgraded by runtime maintenance');
+    assert.ok(endpointPolicyVersion(this.source)>=this.previousAudioPolicy,'Windows endpoint policy cannot be downgraded by runtime maintenance');
     rendererBootstrap(this.root);
     rendererBootstrap(this.source);
-    this.service();
     this.configBytes=fs.readFileSync(this.configFile);this.config=JSON.parse(this.configBytes.toString('utf8').replace(/^\uFEFF/,''));
     for(const [key,folder,file] of [['sunshine','sunshine','sunshine.exe'],['web_server','media-gateway','web-server.exe']]){
       assert.equal(path.resolve(this.config.components[key].exe_path).toLowerCase(),path.join(this.root,folder,file).toLowerCase(),'External component paths require separate deployment maintenance');
@@ -238,8 +310,6 @@ class RuntimeMaintenance {
     const health=await this.api('/health');this.report.previous_source=health.commit;
     this.report.previous_components=Object.fromEntries(components.map(component=>[component,read(path.join(this.root,component,'bundle-manifest.json')).commit]));
     execute(this.binary,['verify-bundle',path.join(this.root,'orchestrator')]);
-    execute(path.join(this.source,'orchestrator/orchestrator.exe'),['check-config','--config',this.configFile]);
-    execute(path.join(this.source,'media-gateway/web-server.exe'),['--config-path',path.join(this.data,'gateway/config.json'),'config','check']);
     this.health=health;
     for(const folder of ['gateway','sunshine'])inventory(path.join(this.data,folder),512<<20);
   }
@@ -286,12 +356,26 @@ class RuntimeMaintenance {
   }
   async apply() {
     const stamp=Date.now()+'-'+crypto.randomBytes(3).toString('hex');
-    this.stage=inside(this.root,path.join(this.root,'.maintenance-incoming-'+stamp));
+    const stagingDirectory=fs.mkdtempSync(path.join(this.root,'.maintenance-incoming-'));
+    this.stage=inside(this.root,path.join(stagingDirectory,'payload'));
     this.backup=inside(this.root,path.join(this.root,'.maintenance-previous-'+stamp));
     this.state=inside(this.data,path.join(this.data,'runtime-maintenance-'+stamp));
+    this.report.staging_directory=stagingDirectory;
+    this.save('staging_payload');
+    const icacls = path.join(process.env.SystemRoot, 'System32/icacls.exe');
+    execute(icacls,[stagingDirectory,'/inheritance:r','/grant:r','*S-1-5-18:(OI)(CI)F',
+      '*S-1-5-32-544:(OI)(CI)F','*S-1-5-32-545:(OI)(CI)RX']);
+    requireProtectedProgramDirectory(stagingDirectory);
     copyTree(this.source,this.stage,runtimeBudget);
     rendererBootstrap(this.stage,true);
     this.verifyCandidate(this.stage);
+    this.report.staged_payload_verified = true;
+    this.candidateAudioPolicy=endpointPolicyVersion(this.stage);
+    assert.ok(this.candidateAudioPolicy>=this.previousAudioPolicy,'Windows endpoint policy cannot be downgraded by runtime maintenance');
+    this.save('checking_staged_configuration');
+    execute(path.join(this.stage,'orchestrator/orchestrator.exe'),['check-config','--config',this.configFile],this.stage);
+    execute(path.join(this.stage,'media-gateway/web-server.exe'),['--config-path',path.join(this.data,'gateway/config.json'),'config','check'],this.stage);
+    this.report.staged_configuration_verified = true;
     // Verify that native preflight released its files before stopping the
     // installed service. Antivirus/file locks must fail while it still runs.
     const moveCheck=this.stage+'-move-check';
@@ -319,6 +403,7 @@ class RuntimeMaintenance {
       this.move(current,path.join(this.backup,name),this.root);this.moved.push(name);
       this.move(path.join(this.stage,name),current,this.root);
     }
+    fs.rmdirSync(this.stage);fs.rmdirSync(stagingDirectory);
     execute(this.binary,['verify-platform',this.root]);
     if(this.candidateAudioPolicy!==this.previousAudioPolicy){
       this.save('preparing_audio_policy');
@@ -422,14 +507,15 @@ class RuntimeMaintenance {
 
 async function main() {
   const options={};
+  const required=['--platform','--program-dir','--data-dir','--origin','--expected-commit','--expected-platform-sha256','--result'];
   for(let index=2;index<process.argv.length;index++){
     const key=process.argv[index];
-    assert.ok(['--platform','--program-dir','--data-dir','--origin','--expected-commit','--result','--apply'].includes(key)&&!options[key],'Invalid or duplicate maintenance option');
+    assert.ok((required.includes(key)||key==='--apply')&&!options[key],'Invalid or duplicate maintenance option');
     options[key]=key==='--apply'?true:process.argv[++index];
     assert.ok(options[key],'Missing maintenance option value');
   }
-  for(const key of ['--platform','--program-dir','--data-dir','--origin','--expected-commit','--result'])assert.ok(options[key],'Missing '+key);
+  for(const key of required)assert.ok(options[key],'Missing '+key);
   await new RuntimeMaintenance(options).run();
 }
 if(require.main===module)main().catch(error=>{console.error(error.message);process.exitCode=1;});
-module.exports={RuntimeMaintenance,inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion};
+module.exports={RuntimeMaintenance,inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion,verifyReleasePayload};

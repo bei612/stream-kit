@@ -2,12 +2,12 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {DatabaseSync}=require('node:sqlite');
-const {randomBytes}=require('node:crypto');
+const {createHash,randomBytes}=require('node:crypto');
 const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 const {setTimeout:delay}=require('node:timers/promises');
 const {lockWindowsMaintenance}=require('./lib/windows-maintenance-lock.cjs');
-const {inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion}=require('./maintain-windows-runtime.cjs');
+const {inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion,verifyReleasePayload}=require('./maintain-windows-runtime.cjs');
 
 test('the Windows kernel lock rejects a second process and releases for the next operator', {skip:process.platform!=='win32'}, async()=>{
   const name='Global\\StreamKit.RuntimeMaintenance.'+randomBytes(8).toString('hex');
@@ -87,6 +87,40 @@ test('maintenance confines paths and verifies real copied bytes without followin
   fs.symlinkSync(outside,path.join(source,'linked'),process.platform==='win32'?'junction':'dir');
   assert.throws(()=>ordinary(path.join(source,'linked')));
   assert.throws(()=>inventory(source,100000));
+});
+
+test('maintenance binds the platform inventory to an independently selected release digest',t=>{
+  const temp=fs.realpathSync(os.tmpdir());
+  const directory=fs.mkdtempSync(path.join(temp,'stream-kit-platform-authentication-'));
+  t.after(()=>{inside(temp,ordinary(directory));fs.rmSync(directory,{recursive:true});});
+  const commit='f'.repeat(40);
+  const components=['orchestrator','media-gateway','sunshine'].map(component=>({
+    component,commit,manifest_path:`${component}/bundle-manifest.json`,
+  }));
+  const digest=value=>createHash('sha256').update(value).digest('hex');
+  const write=(relative,contents)=>{
+    fs.writeFileSync(path.join(directory,relative),contents);
+    return {path:relative,bytes:Buffer.byteLength(contents),sha256:digest(contents)};
+  };
+  const files=[write('README.md','Release instructions')];
+  for(const component of components){
+    fs.mkdirSync(path.join(directory,component.component));
+    files.push(write(component.manifest_path,JSON.stringify({commit})));
+  }
+  const manifest=JSON.stringify({schema_version:1,commit,platform:'windows',architecture:'amd64',components,files});
+  const releaseDigest=write('platform-manifest.json',manifest).sha256;
+  verifyReleasePayload(directory,commit,releaseDigest);
+
+  assert.throws(()=>verifyReleasePayload(directory,commit,'0'.repeat(64)),/trusted installer release digest/);
+  write('platform-manifest.json',manifest+'\n');
+  assert.throws(()=>verifyReleasePayload(directory,commit,releaseDigest),/trusted installer release digest/);
+  write('platform-manifest.json',manifest);
+
+  write('README.md','Different instructions');
+  assert.throws(()=>verifyReleasePayload(directory,commit,releaseDigest),/file does not match: README.md/);
+  write('README.md','Release instructions');
+  write('orchestrator/extra.txt','Unexpected file inside a component');
+  assert.throws(()=>verifyReleasePayload(directory,commit,releaseDigest),/unlisted files/);
 });
 
 test('legacy and current Windows bundles declare distinct endpoint policies',t=>{

@@ -144,6 +144,10 @@ jobs:
           if ($built.Count -ne 1) { throw 'Expected a successful Windows candidate job' }
           $baseline = Get-Content -Raw -LiteralPath 'artifacts/installer-download/installer-manifest.json' | ConvertFrom-Json
           if ($baseline.commit -eq $run.head_sha) { throw 'Rollback acceptance requires two distinct sources' }
+          gh run download $env:MAINTENANCE_CANDIDATE_RUN_ID --name "windows-product-installer-$($run.head_sha)" --dir artifacts/maintenance-installer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $release = Get-Content -Raw -LiteralPath 'artifacts/maintenance-installer/installer-manifest.json' | ConvertFrom-Json
+          if ($release.commit -ne $run.head_sha -or $release.installer_source_commit -ne $run.head_sha -or $release.payload_profile -ne 'runtime' -or $release.reused_payload -ne $false -or $release.payload_manifest_sha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Expected the candidate installer release manifest' }
           gh run download $env:MAINTENANCE_CANDIDATE_RUN_ID --name "windows-product-payload-$($run.head_sha)" --dir artifacts/maintenance-platform
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path 'artifacts/maintenance-example' | Out-Null
@@ -154,6 +158,7 @@ jobs:
           if (-not (Test-Path -LiteralPath $openssl -PathType Leaf)) { throw 'Expected Git for Windows OpenSSL' }
           "STREAM_KIT_ROLLBACK_OPENSSL=$openssl" >> $env:GITHUB_ENV
           "STREAM_KIT_ROLLBACK_CANDIDATE=$($run.head_sha)" >> $env:GITHUB_ENV
+          "STREAM_KIT_ROLLBACK_CANDIDATE_MANIFEST_SHA256=$($release.payload_manifest_sha256)" >> $env:GITHUB_ENV
       - name: Install, verify native PCM and service lifecycle, then uninstall
         run: node scripts/accept-windows-installer.cjs artifacts/installer-download/installer-manifest.json artifacts/installer-acceptance
       - uses: actions/upload-artifact@v4
