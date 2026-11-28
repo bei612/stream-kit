@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "f4fee0edae3f9f42e2138364a6e31f1cf3198b91",
+  "acceptance_commit": "e972e1cf65f277925e91d98db0e4ba63d62add2e",
+  "acceptance_run_id": 46189049540,
+  "artifact_id": 15280679279,
+  "artifact_sha256": "5122d2488ab794d102ceda806f7e23e3d52f0ff4d631ddb3590f7dcc5e94b663",
+  "browser_result_sha256": "5963eec7b6144d7845d5bdf5fb6502f42852ed2c231f2370e3d2d31692d9a5ee",
+  "provenance_sha256": "5b8c073d4f9a5d231b8c23a6d58b89d7c95e20c4fe532c2198ec7d4b5601a28e",
+  "android_apk_sha256": "3a75bf7f1c651e395720d2aecc6e38b447f0d9d72b1be8276279ffbd94ee9c60",
+  "android_signature_verified": true,
+  "upgrade": {
+    "baseline_tag": "v0.1.1",
+    "version_code_before": 1000034,
+    "version_code_after": 1000035,
+    "installed_in_place": true,
+    "original_bookmark_reopened_without_import": true,
+    "viewer_restored_without_microphone": true
+  },
+  "native_target_input": {
+    "android_controller_keys_and_clicks": [1, 1],
+    "old_android_controller_keys_and_clicks": [0, 0],
+    "web_controller_keys_and_clicks": [1, 1],
+    "revoked_web_keys_and_clicks": [0, 0],
+    "regranted_android_keys_and_clicks": [1, 1],
+    "revoked_android_keys_and_clicks": [0, 0]
+  },
+  "android_lifecycle": {
+    "background_released_connection_and_controller": true,
+    "foreground_received_original_upstream_as_viewer": true,
+    "foreground_media": {"decoded_frames": 80, "audio_packets": 333},
+    "android_system_microphone_denial_observed": true,
+    "controller_retained_with_microphone_off": true,
+    "offline_controller_lease_expired_after_ms": 12028,
+    "original_connection_resumed_as_viewer": true,
+    "post_reconnect_media": {"decoded_frames": 44, "audio_packets": 242}
+  },
+  "cleanup": {"application_stop_acknowledged": true, "sunshine_restored_idle": true},
+  "earlier_acceptance_failure": {
+    "run_id": 46188152029,
+    "browser_result_sha256": "971af222e64685907b9eb652aab71c1caccf78df4268811b3d5cb2ba2f26264b",
+    "stage": "Opening the toolbar before the system microphone dialog",
+    "observation": "toolbar_unavailable",
+    "follow_up": "The observer scopes interactive-window flags to the system permission sheet. The same production binaries then passed the complete joint acceptance."
+  },
+  "scope": "The original signed Android 0.1.2 candidate, official API 36 emulator, same-source isolated Ubuntu runtime and Web client were used. The observed audio counts show program media transport. The microphone assertion covers real system permission denial and preserved server authority, not positive microphone PCM delivery or physical Windows field migration."
+}
