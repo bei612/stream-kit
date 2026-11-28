@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "baseline_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "candidate_release_tag": "v0.1.1",
+  "candidate_commit": "8bb57538c064bdf763bb153439b2c973e69afd3b",
+  "public_installer_manifest_sha256": "133e000a112de822dca00682d5b1334f55bbd33c8de311b5972d2a2ee32e8e8e",
+  "expected_platform_manifest_sha256": "474d39f0745ae24109aeaa32882d472ae48c83ef7907eac2341506b3c27de3d2",
+  "field_read_only_checks": {
+    "local_installer_manifest_matches_public_release_asset": true,
+    "staged_payload_matches_complete_release_inventory": true,
+    "installed_native_verifier_accepts_all_three_candidate_components": true,
+    "installed_program_directory_permissions_accepted": true,
+    "developer_workspace_rejected_as_program_directory": true,
+    "field_files_or_service_changed": false
+  },
+  "successful_isolated_windows_acceptance": {
+    "environment": "Disposable GitHub-hosted Windows Server 2022",
+    "operator_tool_commit": "605f31f5a7d5c24d2600f4a4ade9564ab2141656",
+    "baseline_installer_build_run_id": 45798220979,
+    "candidate_payload_build_run_id": 46141887890,
+    "run_id": 46185195729,
+    "artifact_id": 15279137976,
+    "artifact_sha256": "135ae6aa8862e2655a919aef9237fc9c3b9e1e16fb4cd725d1dfda22ac6828de",
+    "result_sha256": "42d988bf16c7cea020c75efaebab999fbab9785ea3ffeeb3023819049cdbff6f",
+    "wrong_digest_report_sha256": "6750c4c791a26da37c3764e91926cdceefcb35c80196f96396ca05b332b4a33d",
+    "preflight_report_sha256": "970ea4950ce640e5ec94da8da686277bf974a5d7ec13ede8463e6d232110488f",
+    "rollback_report_sha256": "335641c222803b524a86eb2b1648ce976b042661208af552e37afb050f05caa6",
+    "apply_report_sha256": "fe57d6d36747b24166b08c8a1bafe8b60b905ff1a16f9bc9d3b833abd9accaa0",
+    "wrong_release_digest_rejected_before_staging": true,
+    "preflight_preserved_running_service_process": true,
+    "protected_staging_payload_and_native_configuration_verified": true,
+    "port_conflict_rolled_back_with_original_service_ready": true,
+    "candidate_applied_with_original_config_trust_and_watch_link": true,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "resolved_acceptance_failure": {
+    "run_id": 46184676101,
+    "artifact_id": 15278809232,
+    "preflight_report_sha256": "32893205a0f962c043da53a594065441102fae665f974ac50f77c02847552d21",
+    "error": "The hosted Windows PowerShell process could not autoload the Get-Acl module. The maintained tool now reads the same ACL fields through the installed Windows .NET Framework filesystem API."
+  },
+  "scope": "The accepted new operator tool verified the existing field baseline and exact public release candidate in isolation. The field program directory and existing native verifier were checked read-only. The field service is still running the baseline and the field IP was unchanged."
+}
