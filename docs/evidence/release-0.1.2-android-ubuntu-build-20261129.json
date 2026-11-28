@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "product_version": "0.1.2",
+  "source_commit": "f4fee0edae3f9f42e2138364a6e31f1cf3198b91",
+  "android": {
+    "build_run_id": 46187194740,
+    "artifact_id": 15280342098,
+    "artifact_sha256": "8250814aef78220683bb8f9bbbb67fa211f5cf084227543b7baacb2d5bae5a1c",
+    "apk_sha256": "3a75bf7f1c651e395720d2aecc6e38b447f0d9d72b1be8276279ffbd94ee9c60",
+    "apk_bytes": 33219037,
+    "application_id": "io.github.bei612.streamkit",
+    "version_code": 1000035,
+    "signing_certificate_sha256": "2dcccab9fddfb420a47cb1ef870e8bae96b4a8025a4e42156528cc3e07d28d4f",
+    "official_emulator_minified_native_smoke_passed": true,
+    "local_apksigner_verified": true,
+    "local_aapt2_package_version_and_non_debuggable_verified": true,
+    "local_android_distribution_hashes_verified": 4
+  },
+  "ubuntu": {
+    "build_run_id": 46187194924,
+    "artifact_id": 15280391692,
+    "artifact_sha256": "f4d263beb7d6857d53d78d5005011b52e32ce7ba24721cf9f538ee9d2af3193e",
+    "installer_sha256": "c8c97f6c64a67932ec756ed3b83e4292917d5394603f7916e8574a451f631385",
+    "installer_bytes": 62928565,
+    "target": "Ubuntu 24.04 amd64",
+    "local_installer_hash_matches_manifest": true
+  },
+  "scope": "This record binds the downloaded build outputs to the verified source and signing identity. It covers packaging and Android native-library loading. End-to-end media, Windows installer lifecycle, physical field address migration and public release publication are separate gates."
+}
