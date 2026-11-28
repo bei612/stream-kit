@@ -256,7 +256,8 @@ async function observeIndependentGuestPlayout(configFile) {
   const client = new api.android.emulation.control.EmulatorController(config.address, grpc.credentials.createInsecure());
   const metadata = new grpc.Metadata();
   metadata.add('authorization', 'Bearer ' + config.token);
-  const result = summary.independent_playout = {diagnostic_only:true, source:'Android ToneGenerator system media', passed:false};
+  const result = summary.independent_playout = {diagnostic_only:true, source:'Android ToneGenerator system media',
+    sequence:'after_product', passed:false};
   try {
     const stop = observeEmulatorPlayout(client, metadata, 697);
     const [control, observation] = await Promise.allSettled([
@@ -324,7 +325,6 @@ async function qualifyStream(configFile, tlsDirectory, config) {
   await guest('shell','input','keyevent','KEYCODE_WAKEUP');
   await guest('shell','wm','dismiss-keyguard');
   await calibrateGuestPlayout();
-  await observeIndependentGuestPlayout(configFile);
   const reportDirectory = path.join(output,'stream');
   const control = diagnostic || component('orchestrator/orchestrator.exe');
   const argv = [path.resolve(__dirname,'../accept-source-stream.cjs'),
@@ -458,7 +458,12 @@ async function main() {
       summary.phase = 'product_stream';
       summary.passed = false;
       const productPassed = await qualifyStream(configFile,tlsDirectory,streamConfig);
+      // Observe product audio on the first output RPC subscription. Record the
+      // independent Android system tone after the real stream has shut down.
+      summary.phase = 'independent_playout';
+      await observeIndependentGuestPlayout(configFile);
       summary.passed = summary.microphone.passed && productPassed;
+      summary.phase = 'completed';
     }
   } catch (error) {
     summary.failure = 'WINDOWS_FIXTURE_DID_NOT_COMPLETE';
