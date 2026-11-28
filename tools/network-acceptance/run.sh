@@ -83,6 +83,7 @@ for attempt in $(seq 1 100); do [[ -f "$scratch/client.pid" ]] && break; sudo ki
 tls="$scratch/tls"
 if [[ -n "${STREAM_KIT_NETWORK_ANDROID_SERIAL:-}" ]]; then
   [[ "$STREAM_KIT_NETWORK_ANDROID_SERIAL" == emulator-5580 && "$STREAM_KIT_NETWORK_ANDROID_CA" == "$RUNNER_TEMP"/stream-kit-input.*/tls ]]
+  ip -4 -j address show dev sknet-android-dns | jq -e --arg address "$STREAM_KIT_NETWORK_ANDROID_RESOLVER" '.[] | any(.addr_info[]; .local == $address)' >/dev/null
   cp "$STREAM_KIT_NETWORK_ANDROID_CA"/{ca.crt,ca.key} "$tls/"
   mkdir -m 755 "$scratch/dns-records"
   export STREAM_KIT_NETWORK_ANDROID_HOST=stream-kit-server.test
@@ -90,8 +91,9 @@ if [[ -n "${STREAM_KIT_NETWORK_ANDROID_SERIAL:-}" ]]; then
   chmod 644 "$scratch/dns-records/server"
   # The emulator uses this ordinary DNS server for the fixed name. Host records
   # change with the owned LAN address while the guest configuration stays put.
-  sudo dnsmasq --conf-file=/dev/null --keep-in-foreground --no-resolv --no-hosts \
-    --bind-interfaces --listen-address=127.0.0.1 --local=/$STREAM_KIT_NETWORK_ANDROID_HOST/ \
+  sudo dnsmasq --conf-file=/dev/null --keep-in-foreground --no-resolv --no-hosts --local-ttl=0 \
+    --bind-interfaces --listen-address="$STREAM_KIT_NETWORK_ANDROID_RESOLVER" --local=/$STREAM_KIT_NETWORK_ANDROID_HOST/ \
+    --log-facility=- --log-queries \
     --hostsdir="$scratch/dns-records" > "$scratch/android-dns.log" 2>&1 &
   dns_pid=$!
 else

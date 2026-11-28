@@ -15,11 +15,12 @@ emulator_dns=()
 ca_days=1
 if [[ "$address_change" == true ]]; then
   [[ -z "${ANDROID_BASELINE_TAG:-}" ]]
-  emulator_dns=(-dns-server 127.0.0.1)
+  export STREAM_KIT_NETWORK_ANDROID_RESOLVER=192.0.2.53
+  emulator_dns=(-dns-server "$STREAM_KIT_NETWORK_ANDROID_RESOLVER")
   # Managed LAN identity must be able to issue a leaf and still retain its CA.
   ca_days=3650
 fi
-display_pid='' wm_pid='' emulator_pid=''
+display_pid='' wm_pid='' emulator_pid='' dns_interface_created=false
 cleanup() {
   # Retain only resource/termination diagnostics, never intent URLs, full
   # logcat, UI contents or credentials. These remain test artifacts only.
@@ -32,8 +33,17 @@ cleanup() {
   if [[ -n "$emulator_pid" ]]; then timeout 10s adb -s "$serial" emu kill >/dev/null 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true; fi
   if [[ -n "$wm_pid" ]]; then kill "$wm_pid" 2>/dev/null || true; fi
   if [[ -n "$display_pid" ]]; then kill "$display_pid" 2>/dev/null || true; fi
+  if [[ "$dns_interface_created" == true ]]; then sudo ip link delete sknet-android-dns 2>/dev/null || true; fi
 }
 trap cleanup EXIT
+if [[ "$address_change" == true ]]; then
+  ! ip link show sknet-android-dns >/dev/null 2>&1
+  ip -4 -j route show match "$STREAM_KIT_NETWORK_ANDROID_RESOLVER/32" | jq -e 'all(.dst == "default")' >/dev/null
+  sudo ip link add sknet-android-dns type dummy
+  dns_interface_created=true
+  sudo ip address add "$STREAM_KIT_NETWORK_ANDROID_RESOLVER/32" dev sknet-android-dns
+  sudo ip link set sknet-android-dns up
+fi
 openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days "$ca_days" -subj '/CN=Stream Kit isolated input CI CA' \
   -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
   -keyout "$tls/ca.key" -out "$tls/ca.crt" >/dev/null 2>&1

@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const {Resolver} = require('node:dns/promises');
 const {execFileSync} = require('node:child_process');
 const {setTimeout: delay} = require('node:timers/promises');
 const {androidParticipant} = require('../../scripts/lib/android-input-acceptance.cjs');
@@ -18,18 +19,23 @@ module.exports = function androidMigration({scratch, api, report, save, hostname
   assert.equal(provenance.apk_signature_verified, true);
   const state = report.android_server_migration = {passed:false, apk_sha256:provenance.apk_sha256, hostname, connection_interruption_observed:false};
   const android = androidParticipant({adb, serial, report, save, watchHostname:hostname});
+  const resolver = new Resolver({timeout:1500, tries:1});
+  resolver.setServers([process.env.STREAM_KIT_NETWORK_ANDROID_RESOLVER]);
   let active = false, original;
 
   async function androidDns(address) {
     const deadline = Date.now() + 25000;
     do {
+      const answers = await resolver.resolve4(hostname).catch(() => []);
+      if (answers.length !== 1 || answers[0] !== address) { await delay(400); continue; }
+      state.resolver_last_ip = answers[0];save();
       const output = execFileSync(adb, ['-s', serial, 'shell', `ping -c 1 -W 1 ${hostname} || true`],
         {encoding:'utf8',timeout:5000,stdio:['ignore','pipe','pipe']});
       const observed = output.match(/^PING\s+\S+\s+\(([\d.]+)\)/m)?.[1];
       if (observed === address) return observed;
       await delay(400);
     } while (Date.now() < deadline);
-    throw Error('Android system DNS did not resolve the expected fixture IPv4');
+    throw Error(state.resolver_last_ip === address ? 'Android system DNS did not resolve the expected fixture IPv4' : 'Fixture DNS did not publish the expected IPv4');
   }
 
   async function connectedViewer() {
