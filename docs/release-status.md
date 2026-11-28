@@ -1,12 +1,12 @@
 # 发布与部署基线
 
-核对日期 2026-11-28。这里记录可下载版本、现场安装及验收范围。安装、配网和维护操作分别见 [Windows 安装](../deploy/windows/README.md)、[地址与证书](lan-address-configuration.md)和[部署运维](../deploy/README.md)。
+核对日期 2026-11-29。这里记录可下载版本、现场安装及验收范围。安装、配网和维护操作分别见 [Windows 安装](../deploy/windows/README.md)、[地址与证书](lan-address-configuration.md)和[部署运维](../deploy/README.md)。
 
 ## 当前版本
 
 | 对象 | 版本 | 对应交付 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.0](https://github.com/bei612/stream-kit/releases/tag/v0.1.0)，`f8ede8b2` | Windows 和 Ubuntu 24.04 amd64 各一个安装器。Android 签名 APK 的 versionCode 为 `1000015`。[发布证据](evidence/release-0.1.0-20261115.json) |
+| 公开正式版 | [v0.1.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.1)，`8bb57538` | Windows 和 Ubuntu 24.04 amd64 各一个安装器。Android 签名 APK 的 versionCode 为 `1000034`。三个包已匿名完整下载并校验 SHA-256，全部 14 个附件的字节长度和摘要与 RC5 对应文件相同。[正式发布证据](evidence/release-0.1.1-20261128.json) |
 | 公开预发布 | [v0.1.1-rc.5](https://github.com/bei612/stream-kit/releases/tag/v0.1.1-rc.5)，`8bb57538` | Windows、Ubuntu 和 Android 使用同一源码构建，Android versionCode 为 `1000034`。14 个附件均已匿名下载并逐个验证长度及 SHA-256。[发布证据](evidence/release-0.1.1-rc.5-20261128.json) |
 | 本机 Windows | `53c7385a` | 已整体维护三组件及管理前端，使用已有安装关系、驱动和运行数据。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
 | 本机 Android 平板 | `8bb57538`，versionCode `1000034` | 已覆盖安装项目签名候选包，原固定主机名书签可读取。当前 Windows 仍为 `53c7385a`。原 RC4 版本的真机串流证据单独保留。[覆盖升级](evidence/windows11-tablet-upgrade-8bb57538-20261128.json) · [RC4 真机串流](evidence/windows11-tablet-mdns-signed-20261128.json) |
@@ -72,7 +72,7 @@ RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试�
 
 ## 交付结果
 
-每个服务端平台提供一个安装器，Android 提供原生签名 APK。下载附带源码版本、SHA-256、分发说明、许可证材料和 SBOM。[GitHub Releases](https://github.com/bei612/stream-kit/releases) · [RC5 安装与下载说明](../deploy/releases/0.1.1-rc.5.md)
+每个服务端平台提供一个安装器，Android 提供原生签名 APK。下载附带源码版本、SHA-256、分发说明、许可证材料和 SBOM。[GitHub Releases](https://github.com/bei612/stream-kit/releases) · [0.1.1 安装与下载说明](../deploy/releases/0.1.1.md)
 
 此前版本的发布、失败及回归记录按原运行环境保留。[RC4 发布证据](evidence/release-0.1.1-rc.4-20261128.json) · [RC3 发布证据](evidence/release-0.1.1-rc.3-20261128.json) · [RC2 发布证据](evidence/release-0.1.1-rc.2-20261127.json) · [RC1 发布证据](evidence/release-0.1.1-rc.1-20261127.json) · [历史验收索引](https://github.com/bei612/stream-kit/blob/8c4ffb5bdc05fbfda73c305fcc0af9b8fb066af9/docs/release-status.md)
 
