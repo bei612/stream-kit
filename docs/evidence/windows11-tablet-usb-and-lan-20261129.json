@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-11-28T18:16:50Z",
+  "tablet": {
+    "model": "ERAZER M10 4G",
+    "android_version": 13,
+    "adb_version": "37.0.1",
+    "winusb_interface_enabled": true,
+    "default_adb_backend": "LIBADBUSB",
+    "default_adb_backend_listed_tablet": false,
+    "dedicated_adb_usb_backend": "NATIVE",
+    "normal_usb_authorization_succeeded": true,
+    "adb_shell_connected": true,
+    "version_code": 1000034,
+    "installed_base_apk_sha256": "8efcb69be560c5027637f7cca10946eaa023c937ce294a23c34f33c2481f4f3d",
+    "installed_apk_matches_public_release": true
+  },
+  "lan": {
+    "windows_source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+    "windows_ipv4": "192.168.2.131",
+    "tablet_ipv4": "192.168.2.28",
+    "tablet_direct_tcp_management_9000": true,
+    "tablet_direct_tcp_media_8080": true,
+    "physical_wlan_route_confirmed": true,
+    "fixed_hostname": "volcengine.local",
+    "tablet_system_resolved_fixed_hostname": false,
+    "tablet_received_matching_mdns_a_or_service_ptr_reply": false,
+    "windows_mdns_inbound_firewall_rule_active_for_local_subnet": true,
+    "host_address_changed": false
+  },
+  "scope": "Physical-device read-only preflight. USB authorization and the installed public APK were verified. The direct port check proves TCP from the tablet, not a new live media session. The bounded mDNS probe requested unicast replies from ephemeral UDP source ports, both through the multicast group and the host IPv4. It does not establish why discovery failed. No system or application configuration was changed."
+}
