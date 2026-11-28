@@ -7,7 +7,7 @@
 | 对象 | 版本 | 对应交付 |
 | --- | --- | --- |
 | 公开正式版 | [v0.1.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.1)，`8bb57538` | Windows 和 Ubuntu 24.04 amd64 各一个安装器。Android 签名 APK 的 versionCode 为 `1000034`。三个包已匿名完整下载并校验 SHA-256，全部 14 个附件的字节长度和摘要与 RC5 对应文件相同。[正式发布证据](evidence/release-0.1.1-20261128.json) |
-| 公开预发布 | [v0.1.2-rc.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.2-rc.1)，`f4fee0ed` | Windows、Ubuntu 和 Android 产物同源。Android versionCode 为 `1000035`。14 个附件已核对，三个主要安装包均已匿名完整下载并核验 SHA-256。[发布证据](evidence/release-0.1.2-rc.1-20261129.json) |
+| 最新公开预发布 | [v0.1.2-rc.2](https://github.com/bei612/stream-kit/releases/tag/v0.1.2-rc.2)，`3914f13f` | Windows、Ubuntu 和 Android 产物同源。Android versionCode 为 `1000036`。14 个附件已与构建文件核对，三个主要安装包均已匿名完整下载并核验 SHA-256。[发布证据](evidence/release-0.1.2-rc.2-20261129.json) |
 | 本机 Windows | `53c7385a` | 已整体维护三组件及管理前端，使用已有安装关系、驱动和运行数据。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
 | 本机 Android 平板 | `8bb57538`，versionCode `1000034` | 已覆盖安装与正式发布字节一致的签名 APK，现有 Windows 地址下通过固定主机名进入 Example，实收视频和音频包。[覆盖升级](evidence/windows11-tablet-upgrade-8bb57538-20261128.json) · [固定链接实测与截图](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json) |
 
