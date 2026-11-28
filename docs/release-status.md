@@ -83,6 +83,7 @@ RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试�
 - 当前 Android 源码优先发现固定 `.local` 入口在当前链路发布的地址，避免系统解析仍返回旧地址而跳过发现。CI、Windows 本地测试及实体平板的独立调试包安装和冷启动通过。公开 `v0.1.1` APK 仍为原发布内容，现场换址和该修复的签名发布尚待执行。[解析顺序与真机启动证据](evidence/android-fixed-origin-resolution-20261129.json)
 - `0.1.2` Android 签名候选包 `1000035` 与同源 Ubuntu 安装器已生成并校验。本机验证了项目签名、非调试 APK、完整下载摘要及 Ubuntu 安装器摘要。两个产物来自 `f4fee0ed`，当前处于发布前验收。[构建与签名证据](evidence/release-0.1.2-android-ubuntu-build-20261129.json)
 - `0.1.2` 同源 Windows 安装包已生成。本机校验了原始安装器摘要、三个组件共 194 个文件及正式载荷规则。Windows 安装包的控制程序与此前扫描通过的构建产物一致。安装、回滚和现场使用分别验收。[安装包与依赖核验](evidence/release-0.1.2-control-and-dependency-scan-20261129.json)
+- `0.1.2` 原始安装器通过托管 Windows 静默安装、后台登录、SCM 与网关重启以及卸载保留数据。原生录音捕获 144,000 帧且目标队列零丢帧，系统默认音频设备保持。[托管安装验收](evidence/windows-hosted-install-f4fee0ed-20261129.json)
 - `0.1.2` 签名候选包已通过隔离服务器真实 IPv4 切换。Android 使用普通 DNS，Web 使用 mDNS。原观看入口恢复到新地址，Android 保持同一连接和渲染实例，实收 691 帧视频和 1,878 个音频包。两个 HTTPS 入口沿用原 CA，现场 Windows 与实体平板的换址联验仍待执行。[候选换址证据](evidence/android-server-address-change-f4fee0ed-20261129.json)
 - `0.1.2` 签名候选包已通过从 `v0.1.1` 覆盖安装、原书签恢复、Android 与 Web 向实际应用输入、控制权交接与撤销、前后台恢复、系统拒绝麦克风和断网恢复。该轮使用同源 Ubuntu 和官方 Android 模拟器，正向麦克风 PCM 仍按音频专项验收。[Android 联验](evidence/android-input-f4fee0ed-20261129.json)
 - 托管 Windows 已用现场旧版 `53c7385a` 的原始安装包和正式版 `8bb57538` 的运行载荷完成定向升级演练。模拟旧版使用 Windows 机器证书库的信任条件后，真实端口冲突触发回滚，旧服务、录音策略和永久观看链接恢复。移除冲突后升级通过，原配置、证书和卸载程序保留，测试 CA 已清除。现场仍运行旧版，待执行实际升级及平板换址联验。[升级和回滚证据](evidence/windows-field-baseline-maintenance-53c7385a-to-8bb57538-20261129.json)

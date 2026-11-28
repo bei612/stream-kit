@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "f4fee0edae3f9f42e2138364a6e31f1cf3198b91",
+  "acceptance_commit": "f72fe77e7fd8dec48924d9c7c3ab2c4616b18e00",
+  "product_run_id": 46187194924,
+  "acceptance_run_id": 46191712089,
+  "artifact_id": 15281976422,
+  "artifact_sha256": "d97b0f5d6f6d645ce96b29de1a4551300f2ebdc7a175d19749fb9bb41085cf58",
+  "result_sha256": "41a037b7f3a2775a1e94fd052a159b985a55776790ee596dc4c21cd404b71638",
+  "installer_sha256": "56805b4133d1ad3e4eb7a67cc48162fe63db2c8c0f0cd552b861072f430fff3a",
+  "environment": "Disposable GitHub-hosted Windows Server 2022",
+  "install_exit": 0,
+  "admin_login": true,
+  "automatic_local_system_service_verified": true,
+  "gateway_restarted": true,
+  "scm_restarted_with_new_process": true,
+  "system_audio_defaults_preserved": true,
+  "native_audio": {
+    "analyzed_pcm_frames": 144000,
+    "target_dropped_frames": 0,
+    "initial_tone_amplitude": 0.09783871252972734,
+    "recording_quiet_after_input_cleared": true,
+    "device_closed_after_drop": true
+  },
+  "uninstall_exit": 0,
+  "service_removed": true,
+  "data_preserved": true,
+  "scope": "The unmodified candidate Windows installer was installed and removed on a disposable Windows Server 2022 runner. This covers the installation lifecycle, SCM and gateway restart, and the local recording pair. Windows 11 whole-machine reboot, same-link LAN address migration, and field upgrade are separate acceptance items."
+}
