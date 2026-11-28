@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "tag": "v0.1.2-rc.1",
+  "source_commit": "f4fee0edae3f9f42e2138364a6e31f1cf3198b91",
+  "installer_sha256": "56805b4133d1ad3e4eb7a67cc48162fe63db2c8c0f0cd552b861072f430fff3a",
+  "linux_installer_sha256": "c8c97f6c64a67932ec756ed3b83e4292917d5394603f7916e8574a451f631385",
+  "apk_sha256": "3a75bf7f1c651e395720d2aecc6e38b447f0d9d72b1be8276279ffbd94ee9c60",
+  "android_version_code": 1000035,
+  "checks": {
+    "hosted_maintenance_rollback": {"passed": true, "evidence": "docs/evidence/windows-hosted-maintenance-f4fee0ed-20261129.json"},
+    "isolated_lan_migration": {"passed": true, "evidence": "docs/evidence/android-server-address-change-f4fee0ed-20261129.json"},
+    "android_upgrade": {"passed": true, "evidence": "docs/evidence/android-input-f4fee0ed-20261129.json"},
+    "android_input_lifecycle": {"passed": true, "evidence": "docs/evidence/android-input-f4fee0ed-20261129.json"},
+    "android_media_input_audio": {"passed": true, "evidence": "docs/evidence/windows-android-packaged-audio-f4fee0ed-20261129.json"},
+    "dependency_review": {"passed": true, "evidence": "docs/evidence/release-0.1.2-control-and-dependency-scan-20261129.json"},
+    "cleanup_verified": {"passed": true, "evidence": "docs/evidence/windows-hosted-install-f4fee0ed-20261129.json"}
+  },
+  "pending_stable_acceptance": ["Clean Win11 reboot and LAN address migration", "Field Windows maintenance", "Physical tablet playback after the field Windows host changes address"]
+}
