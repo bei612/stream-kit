@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "source_commit": "3c1c287f1f3a5dcd3adc158c53170e23459b68a3",
+  "ci": {
+    "run_id": 46186676795,
+    "conclusion": "success",
+    "workflow": "android-client"
+  },
+  "local_windows_build": {
+    "release_variant_unit_tests_passed": 21,
+    "managed_protocol_checks_passed": 49,
+    "debug_build_succeeded": true,
+    "fixed_authority_prefers_discovered_ip_when_system_returns_old_ip_in_unit_test": true,
+    "system_resolution_retained_for_other_authorities_and_unavailable_discovery": true
+  },
+  "physical_tablet_debug_installation": {
+    "model": "ERAZER M10 4G",
+    "package": "io.github.bei612.streamkit.debug",
+    "apk_sha256": "da4df190bb8f84db8c3ade35ae508080b7ab94ebb1c1ff7784ebea2381065ef7",
+    "installed_and_cold_launched": true,
+    "debug_package_removed_after_check": true,
+    "production_version_code_preserved": 1000034,
+    "production_apk_sha256_after_check": "8efcb69be560c5027637f7cca10946eaa023c937ce294a23c34f33c2481f4f3d"
+  },
+  "scope": "The lookup-order regression is covered in an isolated unit test with two distinct address results. The tablet check covers side-by-side debug installation and startup. It did not exercise conflicting DNS records on the field network, live audio or video, a host address transition, or a new signed release."
+}
