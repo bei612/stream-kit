@@ -83,7 +83,7 @@ for attempt in $(seq 1 100); do [[ -f "$scratch/client.pid" ]] && break; sudo ki
 tls="$scratch/tls"
 if [[ -n "${STREAM_KIT_NETWORK_ANDROID_SERIAL:-}" ]]; then
   [[ "$STREAM_KIT_NETWORK_ANDROID_SERIAL" == emulator-5580 && "$STREAM_KIT_NETWORK_ANDROID_CA" == "$RUNNER_TEMP"/stream-kit-input.*/tls ]]
-  ip -4 -j address show dev sknet-android-dns | jq -e --arg address "$STREAM_KIT_NETWORK_ANDROID_RESOLVER" '.[] | any(.addr_info[]; .local == $address)' >/dev/null
+  ip -4 -j address show dev sknet-dns | jq -e --arg address "$STREAM_KIT_NETWORK_ANDROID_RESOLVER" '.[] | any(.addr_info[]; .local == $address)' >/dev/null
   cp "$STREAM_KIT_NETWORK_ANDROID_CA"/{ca.crt,ca.key} "$tls/"
   mkdir -m 755 "$scratch/dns-records"
   export STREAM_KIT_NETWORK_ANDROID_HOST=stream-kit-server.test

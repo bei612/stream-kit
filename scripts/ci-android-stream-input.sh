@@ -33,16 +33,16 @@ cleanup() {
   if [[ -n "$emulator_pid" ]]; then timeout 10s adb -s "$serial" emu kill >/dev/null 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true; fi
   if [[ -n "$wm_pid" ]]; then kill "$wm_pid" 2>/dev/null || true; fi
   if [[ -n "$display_pid" ]]; then kill "$display_pid" 2>/dev/null || true; fi
-  if [[ "$dns_interface_created" == true ]]; then sudo ip link delete sknet-android-dns 2>/dev/null || true; fi
+  if [[ "$dns_interface_created" == true ]]; then sudo ip link delete sknet-dns 2>/dev/null || true; fi
 }
 trap cleanup EXIT
 if [[ "$address_change" == true ]]; then
-  ! ip link show sknet-android-dns >/dev/null 2>&1
+  ! ip link show sknet-dns >/dev/null 2>&1
   ip -4 -j route show match "$STREAM_KIT_NETWORK_ANDROID_RESOLVER/32" | jq -e 'all(.dst == "default")' >/dev/null
-  sudo ip link add sknet-android-dns type dummy
+  sudo ip link add sknet-dns type dummy
   dns_interface_created=true
-  sudo ip address add "$STREAM_KIT_NETWORK_ANDROID_RESOLVER/32" dev sknet-android-dns
-  sudo ip link set sknet-android-dns up
+  sudo ip address add "$STREAM_KIT_NETWORK_ANDROID_RESOLVER/32" dev sknet-dns
+  sudo ip link set sknet-dns up
 fi
 openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days "$ca_days" -subj '/CN=Stream Kit isolated input CI CA' \
   -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
