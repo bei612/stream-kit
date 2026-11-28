@@ -83,32 +83,36 @@ function requireProtectedProgramDirectory(directory) {
     $folder = ${quote(directory)};
     $program = $true;
     $depth = 0;
-    while ($null -ne $folder) {
-      $acl = Get-Acl -LiteralPath $folder;
-      $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0);
-      if ($null -eq $descriptor.DiscretionaryAcl) { "Missing directory DACL at parent depth $depth"; return }
-      if ($descriptor.Owner.Value -notin $trusted) { "Non-privileged directory owner at parent depth $depth"; return }
-      $mask = if ($program) {
-        [Security.AccessControl.FileSystemRights]'Write,Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';
-      } else {
-        [Security.AccessControl.FileSystemRights]'Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';
-      };
-      $mask = [int]$mask -bor 0x50000000; # generic write and all-access grants
-      foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
-        if ($rule.AccessControlType -ne 'Allow' -or $rule.IdentityReference.Value -in $trusted) { continue };
-        if (($rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) -and
-            (!$program -or $rule.IdentityReference.Value -eq 'S-1-3-0')) { continue };
-        if ([int]$rule.FileSystemRights -band $mask) {
-          "Write or replacement grant to another identity at parent depth $depth"; return
+    try {
+      while ($null -ne $folder) {
+        $acl = Get-Acl -LiteralPath $folder;
+        $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0);
+        if ($null -eq $descriptor.DiscretionaryAcl) { "Missing directory DACL at parent depth $depth"; return }
+        if ($descriptor.Owner.Value -notin $trusted) { "Non-privileged directory owner at parent depth $depth"; return }
+        $mask = if ($program) {
+          [Security.AccessControl.FileSystemRights]'Write,Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';
+        } else {
+          [Security.AccessControl.FileSystemRights]'Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';
         };
-      };
-      $parent = [IO.Directory]::GetParent($folder);
-      $folder = if ($null -ne $parent) { $parent.FullName } else { $null };
-      $program = $false;
-      $depth++;
+        $mask = [int]$mask -bor 0x50000000; # generic write and all-access grants
+        foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+          if ($rule.AccessControlType -ne 'Allow' -or $rule.IdentityReference.Value -in $trusted) { continue };
+          if (($rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) -and
+              (!$program -or $rule.IdentityReference.Value -eq 'S-1-3-0')) { continue };
+          if ([int]$rule.FileSystemRights -band $mask) {
+            "Write or replacement grant to another identity at parent depth $depth"; return
+          };
+        };
+        $parent = [IO.Directory]::GetParent($folder);
+        $folder = if ($null -ne $parent) { $parent.FullName } else { $null };
+        $program = $false;
+        $depth++;
+      }
+    } catch {
+      "Unable to read Windows directory security at parent depth $depth ($($_.Exception.GetType().Name), $($_.FullyQualifiedErrorId))";
     }
   `).trim();
-  assert.equal(issue, '', 'Unsafe Windows installation path');
+  if (issue) throw Error(`Unsafe Windows installation path: ${issue}`);
 }
 
 function verifyReleasePayload(directory, commit, expectedDigest) {
@@ -367,11 +371,14 @@ class RuntimeMaintenance {
     this.report.staging_directory=stagingDirectory;
     this.save('staging_payload');
     const icacls = path.join(process.env.SystemRoot, 'System32/icacls.exe');
+    const administrators = '*S-1-5-32-544';
+    execute(icacls,[stagingDirectory,'/setowner',administrators]);
     execute(icacls,[stagingDirectory,'/inheritance:r','/grant:r','*S-1-5-18:(OI)(CI)F',
-      '*S-1-5-32-544:(OI)(CI)F','*S-1-5-32-545:(OI)(CI)RX']);
+      administrators+':(OI)(CI)F','*S-1-5-32-545:(OI)(CI)RX']);
     requireProtectedProgramDirectory(stagingDirectory);
     copyTree(this.source,this.stage,runtimeBudget);
     rendererBootstrap(this.stage,true);
+    execute(icacls,[this.stage,'/setowner',administrators,'/t','/q']);
     verifyReleasePayload(this.stage, this.report.source, this.report.expected_platform_sha256);
     this.verifyNativeCandidate(this.stage);
     this.report.staged_payload_verified = true;

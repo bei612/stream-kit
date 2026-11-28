@@ -9,7 +9,7 @@
 | 公开正式版 | [v0.1.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.1)，`8bb57538` | Windows 和 Ubuntu 24.04 amd64 各一个安装器。Android 签名 APK 的 versionCode 为 `1000034`。三个包已匿名完整下载并校验 SHA-256，全部 14 个附件的字节长度和摘要与 RC5 对应文件相同。[正式发布证据](evidence/release-0.1.1-20261128.json) |
 | 公开预发布 | [v0.1.1-rc.5](https://github.com/bei612/stream-kit/releases/tag/v0.1.1-rc.5)，`8bb57538` | Windows、Ubuntu 和 Android 使用同一源码构建，Android versionCode 为 `1000034`。14 个附件均已匿名下载并逐个验证长度及 SHA-256。[发布证据](evidence/release-0.1.1-rc.5-20261128.json) |
 | 本机 Windows | `53c7385a` | 已整体维护三组件及管理前端，使用已有安装关系、驱动和运行数据。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
-| 本机 Android 平板 | `8bb57538`，versionCode `1000034` | 已覆盖安装项目签名候选包，原固定主机名书签可读取。当前 Windows 仍为 `53c7385a`。原 RC4 版本的真机串流证据单独保留。[覆盖升级](evidence/windows11-tablet-upgrade-8bb57538-20261128.json) · [RC4 真机串流](evidence/windows11-tablet-mdns-signed-20261128.json) |
+| 本机 Android 平板 | `8bb57538`，versionCode `1000034` | 已覆盖安装与正式发布字节一致的签名 APK，现有 Windows 地址下通过固定主机名进入 Example，实收视频和音频包。[覆盖升级](evidence/windows11-tablet-upgrade-8bb57538-20261128.json) · [固定链接实测与截图](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
 
@@ -25,9 +25,9 @@
 
 11 月 27 日，`53c7385a` 实际整机重启后控制服务在 14.42 秒启动，Sunshine 与媒体网关在桌面会话中约 31 秒启动。WLAN 从 `192.168.0.119` 迁移到 `192.168.2.131`，管理、媒体 HTTPS 在原 CA 下恢复。同机 Web 验证 Example 实际解码和两位控制者的交接、撤权。平板在新 WLAN 的邻居解析失败，跨设备媒体恢复仍待验收。[整机与换址证据](evidence/windows11-reboot-and-lan-53c7385a-20261127.json)
 
-Playwright CLI 驱动 Chrome 打开本机登录页及当前 WLAN 上的管理、媒体入口。11 月 28 日的直连检查确认两端口均通过当前 WLAN 地址建立 TLS 1.3。用固定主机名访问时，同机浏览器实际选中了虚拟网卡，因此跨设备的名称解析与媒体路径仍需现场验证。[WLAN 直连与固定主机名证据](evidence/windows11-direct-https-origins-53c7385a-20261128.json) · [地址与证书](lan-address-configuration.md)
+Playwright CLI 驱动 Chrome 打开本机登录页及当前 WLAN 上的管理、媒体入口。11 月 28 日的直连检查确认两端口均通过当前 WLAN 地址建立 TLS 1.3。用固定主机名访问时，同机浏览器实际选中了虚拟网卡。之后已从独立的实体平板验证物理 WLAN 上的名称解析和媒体路径。[WLAN 直连证据](evidence/windows11-direct-https-origins-53c7385a-20261128.json) · [实体平板固定链接](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json) · [地址与证书](lan-address-configuration.md)
 
-实体平板接入 Windows 所在的 WLAN 后，通过当前 IPv4 地址直接访问管理端与媒体网关，两端均以原部署 CA 完成 TLS 1.3 验证并返回 HTTP 200。平板系统仍无法解析 `volcengine.local`；本次证据覆盖独立设备的数字 IP 直连，固定主机名发现仍待解决。[平板直连证据](evidence/windows11-tablet-lan-53c7385a-20261128.json)
+实体平板接入 Windows 所在的 WLAN 后，通过当前 IPv4 地址直接访问管理端与媒体网关，两端均以原部署 CA 完成 TLS 1.3 验证并返回 HTTP 200。平板系统解析器未返回 `volcengine.local`。签名 App 使用自身的局域网发现恢复固定入口，见下方现场串流记录。[平板直连证据](evidence/windows11-tablet-lan-53c7385a-20261128.json)
 
 RC3 签名 APK 在实体平板使用当前 IPv4 观看链接启动 Example，实际解码 5,450 帧并收到 8,458 个 Opus 包。断网后 Android 自动选了另一已保存的 WLAN，串流未恢复。通过系统设置切回现场 WLAN 并回到应用后，原会话恢复画面，无需重输链接。现场授权和撤权已生效，Example 按键计数未递增，本次没有确认目标输入或声学表现。测试结束后 Example 已停止。[现场联验](evidence/windows11-tablet-rc3-onsite-20261128.json) · [恢复画面](evidence/windows11-tablet-rc3-onsite-reconnected-20261128.png)
 
@@ -35,7 +35,7 @@ RC3 签名 APK 在实体平板使用当前 IPv4 观看链接启动 Example，实
 
 独立 Win11 使用 RC5 原始安装器完成首装、整机重启和三组件自动恢复，录得 144,000 个采样帧且目标队列零丢块。服务端实际换 IPv4 后，独立浏览器通过原固定主机名恢复同一观看页，直接连接新地址并解码 42 帧、收到 82 个音频包。两路 HTTPS 使用原 CA，在 16.191 秒内更新证书，组件、配置和永久链接保持。测试最后阶段的 Windows 服务查询超时，未取得卸载结果，整条验收仍未通过。[Win11 重启、录音与换址证据](evidence/windows11-lan-8bb57538-20261128.json)
 
-现场平板已更新至 RC5。与现场 Windows 连接同一 Wi-Fi，经原 CA 验证后可用当前数字 IP 启动 Example，实际解码 211 帧并收到 328 个音频包。固定主机名当前仍无法进入应用，平板没有收到 Windows 的 mDNS 回应。Sunshine 在空闲时重启并重新登记 mDNS 后，现象不变。已恢复平板原固定主机名书签，Example 停止。现场换址自动恢复待验收。[现场实测](evidence/windows11-tablet-field-lan-8bb57538-20261128.json) · [平板直连画面](evidence/windows11-tablet-field-direct-8bb57538-20261128.png)
+正式 APK 在当前 Wi-Fi 可用数字 IP 和固定主机名进入 Example。数字 IP 检查解码 211 帧并收到 328 个音频包，先前以临时端口探测 mDNS 未收到 Windows 应答。随后实体平板通过标准 mDNS 收到来自物理 WLAN 的响应，通过 `volcengine.local` 启动 Example 并解码 247 帧，接收 397 个 Opus 包。两次测试均使用原部署信任，结束后原书签恢复，Example 停止。现场换址后的自动恢复待验收。[数字 IP 记录](evidence/windows11-tablet-field-lan-8bb57538-20261128.json) · [固定主机名记录](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json) · [固定入口画面](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.png)
 
 最新独立 Win11 已跨重启读取同一检查点，整机重启、三组件自动启动和原生录音均达到验收条件。实际换 IPv4 后，原观看页恢复直连并解码 48 帧、接收 97 个音频包，双端 HTTPS 在 12.591 秒内更新。Example 已停止。卸载前的 PowerShell 所有权查询超时，该次卸载未执行。独立首装、重启及卸载验收专门核对剩余生命周期，换址沿用本次完整证据。[Windows 换址验收](evidence/windows11-lan-scope-8bb57538-20261128.json) · [检查点故障及修复](evidence/windows11-rc5-reporter-20261128.json)
 
