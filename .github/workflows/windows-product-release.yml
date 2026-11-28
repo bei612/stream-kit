@@ -109,6 +109,8 @@ jobs:
           workspaces: third_party/moonlight-web-stream -> ../../.local/targets/native
           key: ${{ hashFiles('components/audio-target/Cargo.lock', 'third_party/moonlight-common-rust/Cargo.lock', 'third_party-manifests/gateway-web/*.Cargo.lock') }}
           cache-on-failure: 'true'
+      - name: Verify WASAPI capture packet handling
+        run: cargo test --locked --manifest-path third_party/cpal/Cargo.toml --lib capture_packet_tests
       - name: Prepare official release tools
         run: ./scripts/prepare-windows-release-tools.ps1
       - name: Verify actual silent setup failure and restart exit codes

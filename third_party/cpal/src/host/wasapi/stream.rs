@@ -624,13 +624,10 @@ fn run_input(
     }
 
     let stream = &run_ctxt.stream;
-    let scratch_len = if stream.sample_format == SampleFormat::I24 {
-        stream.max_frames_in_buffer as usize * stream.bytes_per_frame as usize / size_of::<i32>()
-    } else {
-        // The scratch buffer won't be used in this case.
-        0 // Vec::with_capacity(0) does not allocate.
-    };
-    let mut scratch_buffer = vec![0; scratch_len].into_boxed_slice();
+    // Allow converted I24 and silent packets in every supported format, including F64.
+    let scratch_bytes = stream.max_frames_in_buffer as usize * stream.bytes_per_frame as usize;
+    let mut scratch_buffer =
+        vec![0u64; scratch_bytes.div_ceil(size_of::<u64>())].into_boxed_slice();
 
     loop {
         match process_commands_and_await_signal(&mut run_ctxt, error_callback) {
@@ -789,12 +786,10 @@ fn process_input(
     capture_client: Audio::IAudioCaptureClient,
     data_callback: &mut dyn FnMut(&Data, &InputCallbackInfo),
     error_callback: &ErrorCallbackArc,
-    scratch_buffer: &mut [i32],
+    scratch_buffer: &mut [u64],
 ) -> Result<(), Error> {
     unsafe {
         // Get the available data in the shared buffer.
-        let mut buffer: *mut u8 = ptr::null_mut();
-        let mut flags = mem::MaybeUninit::uninit();
         loop {
             let mut frames_available = match capture_client.GetNextPacketSize() {
                 Ok(0) => return Ok(()),
@@ -803,6 +798,8 @@ fn process_input(
             };
             let mut qpc_position: u64 = 0;
             let mut device_position: u64 = 0;
+            let mut buffer = ptr::null_mut();
+            let mut flags = mem::MaybeUninit::uninit();
             let result = capture_client.GetBuffer(
                 &mut buffer,
                 &mut frames_available,
@@ -818,41 +815,38 @@ fn process_input(
                 Ok(_) => (),
             }
 
+            if frames_available == 0 {
+                return Ok(());
+            }
             let flags = flags.assume_init();
             // The first GetBuffer after Start can have a nonzero device position
             // (observed with usbaudio2). Track the actual first packet instead.
             // The initial discontinuity flag is undefined; later glitches remain
             // errors regardless of position, including a reset back to zero.
             let first_packet = std::mem::replace(&mut stream.first_capture_packet, false);
-            if !first_packet
-                && flags & Audio::AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY.0 as u32 != 0
+            if !first_packet && flags & Audio::AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY.0 as u32 != 0
             {
                 let _ = try_emit_error(error_callback, ErrorKind::Xrun.into());
             }
 
-            debug_assert!(!buffer.is_null());
-
+            let silent = flags & Audio::AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 != 0;
+            if frames_available > stream.max_frames_in_buffer || (!silent && buffer.is_null()) {
+                capture_client
+                    .ReleaseBuffer(frames_available)
+                    .context("Failed to release invalid capture buffer")?;
+                return Err(Error::with_message(
+                    ErrorKind::BackendError,
+                    "Invalid WASAPI capture buffer",
+                ));
+            }
             let byte_count = frames_available as usize * stream.bytes_per_frame as usize;
-            let data = if stream.sample_format == SampleFormat::I24 {
-                // WASAPI stores i24 in the upper bits
-                let source_data =
-                    slice::from_raw_parts(buffer.cast(), byte_count / size_of::<i32>());
-                // use a scratch buffer since the capture buffer isn't meant to be written
-                let dst = &mut scratch_buffer[..source_data.len()];
-                dst.copy_from_slice(source_data);
-                for sample in dst.iter_mut() {
-                    // On signed integers, >> is an arithmetic shift,
-                    // which ensures the correct upper bits get shifted in
-                    *sample >>= 8;
-                }
-
-                dst.as_mut_ptr().cast()
-            } else {
-                buffer.cast()
-            };
-
-            let len = byte_count / stream.sample_format.sample_size();
-            let data = Data::from_parts(data, len, stream.sample_format);
+            let data = capture_packet(
+                buffer,
+                byte_count,
+                stream.sample_format,
+                silent,
+                scratch_buffer,
+            );
 
             // The `qpc_position` is in 100 nanosecond units. Convert it to nanoseconds.
             let timestamp = input_timestamp(stream, qpc_position)?;
@@ -864,6 +858,97 @@ fn process_input(
                 .ReleaseBuffer(frames_available)
                 .context("Failed to release capture buffer")?;
         }
+    }
+}
+
+// SAFETY: `byte_count` fits in `scratch` and describes a whole number of samples.
+// For non-silent packets, `buffer` points to valid aligned samples. The returned
+// data may be read only before the packet is released or the scratch is reused.
+unsafe fn capture_packet(
+    buffer: *mut u8,
+    byte_count: usize,
+    format: SampleFormat,
+    silent: bool,
+    scratch: &mut [u64],
+) -> Data {
+    let samples = byte_count / format.sample_size();
+    let data = if silent {
+        // WASAPI does not define the contents of a packet flagged silent.
+        let bytes = unsafe { slice::from_raw_parts_mut(scratch.as_mut_ptr().cast(), byte_count) };
+        fill_equilibrium(bytes, format);
+        bytes.as_mut_ptr().cast()
+    } else if format == SampleFormat::I24 {
+        // WASAPI stores I24 in the upper 24 bits of each 32-bit word.
+        let source = unsafe { slice::from_raw_parts(buffer.cast::<i32>(), samples) };
+        let converted =
+            unsafe { slice::from_raw_parts_mut(scratch.as_mut_ptr().cast::<i32>(), samples) };
+        for (output, input) in converted.iter_mut().zip(source) {
+            *output = *input >> 8;
+        }
+        converted.as_mut_ptr().cast()
+    } else {
+        buffer.cast()
+    };
+    unsafe { Data::from_parts(data, samples, format) }
+}
+
+#[cfg(test)]
+mod capture_packet_tests {
+    use super::*;
+
+    #[test]
+    fn silent_packets_ignore_the_driver_data_and_use_format_equilibrium() {
+        let mut scratch = [u64::MAX; 2];
+        let mut unknown = [0xffu8; 4];
+        let unsigned = unsafe {
+            capture_packet(
+                unknown.as_mut_ptr(),
+                4,
+                SampleFormat::U8,
+                true,
+                &mut scratch,
+            )
+        };
+        assert_eq!(unsigned.as_slice::<u8>().unwrap(), &[0x80; 4]);
+
+        let float =
+            unsafe { capture_packet(ptr::null_mut(), 16, SampleFormat::F64, true, &mut scratch) };
+        assert_eq!(float.as_slice::<f64>().unwrap(), &[0.0; 2]);
+    }
+
+    #[test]
+    fn unflagged_packets_keep_their_samples() {
+        let mut scratch = [0u64; 1];
+        let mut samples = [3i16, -12];
+        let data = unsafe {
+            capture_packet(
+                samples.as_mut_ptr().cast(),
+                4,
+                SampleFormat::I16,
+                false,
+                &mut scratch,
+            )
+        };
+        assert_eq!(data.as_slice::<i16>().unwrap(), &samples);
+    }
+
+    #[test]
+    fn capture_converts_left_aligned_i24_without_modifying_the_driver_buffer() {
+        let mut scratch = [0u64; 1];
+        let original = [1i32 << 8, -2i32 << 8];
+        let mut samples = original;
+        let data = unsafe {
+            capture_packet(
+                samples.as_mut_ptr().cast(),
+                size_of::<[i32; 2]>(),
+                SampleFormat::I24,
+                false,
+                &mut scratch,
+            )
+        };
+        let converted = data.as_slice::<crate::I24>().unwrap();
+        assert_eq!([converted[0].inner(), converted[1].inner()], [1, -2]);
+        assert_eq!(samples, original);
     }
 }
 

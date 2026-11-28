@@ -8,6 +8,7 @@
   "path": "third_party/cpal",
   "license": "Apache-2.0",
   "changes": [
-    "WASAPI capture tracks the actual first GetBuffer after each Start, instead of assuming its device position is zero. Only that undefined initial discontinuity flag is ignored; subsequent discontinuities still report Xrun."
+    "WASAPI capture tracks the actual first GetBuffer after each Start, instead of assuming its device position is zero. Only that undefined initial discontinuity flag is ignored; subsequent discontinuities still report Xrun.",
+    "Adapt the silent capture handling from upstream commit c14f262 (https://github.com/RustAudio/cpal/commit/c14f262). Emit the format's equilibrium samples for AUDCLNT_BUFFERFLAGS_SILENT using bounded aligned scratch allocated before capture callbacks; retain the pinned backend's supported formats."
   ]
 }
