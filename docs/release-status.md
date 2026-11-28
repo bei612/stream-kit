@@ -39,7 +39,7 @@ RC3 签名 APK 在实体平板使用当前 IPv4 观看链接启动 Example，实
 
 最新独立 Win11 已跨重启读取同一检查点，整机重启、三组件自动启动和原生录音均达到验收条件。实际换 IPv4 后，原观看页恢复直连并解码 48 帧、接收 97 个音频包，双端 HTTPS 在 12.591 秒内更新。Example 已停止。卸载前的 PowerShell 所有权查询超时，该次卸载未执行。独立首装、重启及卸载验收专门核对剩余生命周期，换址沿用本次完整证据。[Windows 换址验收](evidence/windows11-lan-scope-8bb57538-20261128.json) · [检查点故障及修复](evidence/windows11-rc5-reporter-20261128.json)
 
-随后单独执行的清洁 Win11 安装生命周期验收在首装成功并发出重启检查点后未返回结果，虚拟机画面显示系统停机 `SYSTEM_SERVICE_EXCEPTION (0x3B)`。该次未取得卸载结果，故障模块待定位，正式发布暂缓。该结果与已通过的换址范围分别记录。[停机记录](evidence/windows11-rc5-kernel-stop-20261128.json) · [虚拟机停机画面](evidence/windows11-rc5-kernel-stop-20261128.png)
+一次清洁 Win11 安装生命周期验收在首装后出现 `SYSTEM_SERVICE_EXCEPTION (0x3B)`。后续携带同一安装器的独立试验完整通过首装、重启、三组件恢复、录音和卸载。另一台相同镜像及配置的虚拟机在产品安装器、服务和音频驱动均不存在的情况下仍发生 `0x3B`。原故障的确切指令和模块尚不明确。正式发布采用完整通过的安装生命周期及独立换址证据。[安装生命周期结果](evidence/windows11-release-8bb57538-20261128.json) · [原停机记录](evidence/windows11-rc5-kernel-stop-20261128.json) · [无产品对照](evidence/windows11-os-reboot-control-20261128.json)
 
 RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试时钟和评估镜像下载的边界。[RC3 重启](evidence/windows11-lan-rc3-first-run-20261128.json) · [RC3 镜像安装](evidence/windows11-lan-rc3-setup-timeout-20261128.json) · [RC4 重启](evidence/windows11-lan-rc4-first-run-20261128.json) · [结果采集](evidence/windows11-lan-rc4-reporter-failure-20261128.json) · [虚拟机时钟](evidence/windows11-lan-rc4-clock-skew-20261128.json) · [镜像续传](evidence/windows11-lan-rc4-iso-interrupted-20261128.json)
 
@@ -78,7 +78,7 @@ RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试�
 
 ## 持续边界
 
-- 正式 0.1.1 发布前需定位独立 Win11 的 `0x3B` 内核停机，并取得同一安装包的完整首装、重启和卸载结果。独立 Win11 换址联验已经通过。现场仍需完成 Windows 原位更新和实体平板在该主机换址后的媒体恢复。安装返回 `3010` 时需核对重启后的服务和音频准备。[Win11 停机记录](evidence/windows11-rc5-kernel-stop-20261128.json) · [独立换址结果](evidence/windows11-lan-scope-8bb57538-20261128.json) · [旧版 3010 证据](evidence/windows-installer-restart-954a1e6e-20261120.json)
+- 正式 0.1.1 已具备同一安装包的独立 Win11 生命周期及换址证据。现场仍需完成 Windows 原位更新和实体平板在该主机换址后的媒体恢复。安装返回 `3010` 时需核对重启后的服务和音频准备。[Win11 安装生命周期](evidence/windows11-release-8bb57538-20261128.json) · [独立换址结果](evidence/windows11-lan-scope-8bb57538-20261128.json) · [旧版 3010 证据](evidence/windows-installer-restart-954a1e6e-20261120.json)
 - Win11 主机换 IP 后，远端还需通过可达的固定主机名或新 IP 访问。固定主机名取决于现场 DNS/mDNS 和实际路由。独立 Linux 与本机 Web 的换址证据分别覆盖上述范围。实体设备跨网络恢复还需现场核对。
 - 用户已接受原版本 20 客户端四小时稳定性与既有真人语音证据。本轮范围为 Win11 和 Android，Android 模拟器联验和实体平板的证据分别归档。[真人语音证据](evidence/human-voice-installed-20261105.json)
 - 7×24 是资源设计目标。当前新版本尚无服务端、Web、Android 的完整 168 小时联合观测。通用 Windows 原位升级、多应用并行隔离及独立安全评估仍在当前已验证交付范围之外。[运行资源与释放](runtime-resources.md)

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "source_commit": "8bb57538c064bdf763bb153439b2c973e69afd3b",
+  "acceptance_commit": "776b81c13b4d23e82c35fa0359f9e538c3586415",
+  "run_id": 46164375061,
+  "run_conclusion": "failure",
+  "artifact_id": 15271253233,
+  "artifact_sha256": "888e581ae3933eccb177a5144da61650cdff963ecceff35f0cdfa1d658dd0522",
+  "checkpoint_sha256": "6fb7bed0c978e734009aa71c9268776baa38526fd7c97bf7714e6cbf82de622f",
+  "guest_result_sha256": "547a3f6aa9ca55bc7a4d606c7b27f9e4b61f131a2a1d089775f8dd49590f2bfe",
+  "windows_build": 26300,
+  "secure_boot": true,
+  "tpm_present": true,
+  "installer_executable_absent": true,
+  "product_service_absent": true,
+  "product_usb_audio_drivers_absent": true,
+  "observed_bugcheck": {
+    "code": "0x3B",
+    "exception_status": "0xc0000096",
+    "event_record_id": 356,
+    "recorded_utc": "2026-11-28T16:39:44.5278621Z"
+  },
+  "scope": "The same stock Windows build and VM profile emitted SYSTEM_SERVICE_EXCEPTION during a reboot with the product and its audio drivers absent. Product presence is not necessary for this stop code to occur in the fixture. The original installed run's failing instruction and exact cause remain unknown. This run is not product qualification."
+}

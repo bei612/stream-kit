@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "passed": true,
+  "source_commit": "8bb57538c064bdf763bb153439b2c973e69afd3b",
+  "acceptance_commit": "3a7bda9c6606e12152a4cdd6bc667865fc9aad1c",
+  "installer_sha256": "5bdba8eca1bd792a4f2ffc0d18f20076c464ca2626d0d8019da7d3b8287dffd8",
+  "tested_release_tag": "v0.1.1-rc.5",
+  "run_id": 46163304565,
+  "artifact_id": 15272045571,
+  "artifact_sha256": "982c7e998433397c209d3c984e2cacdc65724db1f67a880324a431b5ffdcbecd",
+  "guest_result_sha256": "632924075738efe2fa72f1aef3973c99f0ba8f54a2b6c6a881e2c418c04309ee",
+  "verified_reboot_checkpoint_sha256": "5550be9e1b6ccc276137834671f6d7b767439a1a854c6a67bdff303a291a627c",
+  "windows": {
+    "build": 26300,
+    "secure_boot": true,
+    "tpm_present": true,
+    "install_exit": 0,
+    "new_boot_utc": "2026-11-28T16:32:18.5000000Z",
+    "automatic_components": ["orchestrator", "sunshine", "web_server"],
+    "native_recording_frames": 144000,
+    "target_dropped_frames": 0,
+    "default_audio_roles_retained": true,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "scope": "Successful isolated Windows 11 installer lifecycle on the exact published RC5 bytes. Windows LAN migration and the stock OS kernel-stop control have independent evidence. The field installation and field address change were not exercised here."
+}
