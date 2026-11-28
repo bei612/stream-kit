@@ -1,5 +1,11 @@
 'use strict';
 
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {execFile} = require('node:child_process');
+const {promisify} = require('node:util');
+
 // Development-only QEMU output observation through the official emulator RPC.
 // Keep only bounded numeric aggregates; never retain PCM or replace the native
 // PulseAudio acceptance with this diagnostic. No input or volume state changes.
@@ -41,6 +47,59 @@ function createToneMetrics(frequency = 997) {
   };
 }
 
+function measurePlaybackWav(bytes, frequency = 997) {
+  assert.ok(bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF'
+    && bytes.toString('ascii', 8, 12) === 'WAVE', 'Expected bounded PCM WAV');
+  let format, audio;
+  for (let offset = 12; offset + 8 <= bytes.length;) {
+    const tag = bytes.toString('ascii', offset, offset + 4);
+    const length = bytes.readUInt32LE(offset + 4);
+    const start = offset + 8, end = start + length;
+    assert.ok(end <= bytes.length, 'Truncated WAV chunk');
+    if (tag === 'fmt ') format = bytes.subarray(start, end);
+    if (tag === 'data') audio = bytes.subarray(start, end);
+    offset = end + (length % 2);
+  }
+  assert.ok(format?.length >= 16 && format.readUInt16LE(0) === 1
+    && format.readUInt32LE(4) === RATE && format.readUInt16LE(14) === 16 && audio, 'Expected 48 kHz signed PCM');
+  const channels = format.readUInt16LE(2);
+  assert.ok((channels === 1 || channels === 2) && audio.length % (channels * 2) === 0
+    && audio.length <= MAX_FRAMES * channels * 2, 'Invalid WAV channel or frame count');
+  const mono = channels === 1 ? audio : Buffer.alloc(audio.length / 2);
+  if (channels === 2) {
+    for (let offset = 0; offset < audio.length; offset += 4) {
+      mono.writeInt16LE(Math.round((audio.readInt16LE(offset) + audio.readInt16LE(offset + 2)) / 2), offset / 2);
+    }
+  }
+  const metrics = createToneMetrics(frequency);
+  metrics.consume(mono);
+  return {...metrics.result(), capture_channels: channels};
+}
+
+async function measureGuestPlayout({tool, adb, serial, output}) {
+  assert.equal(process.platform, 'win32');
+  assert.equal(serial, 'emulator-5582');
+  const adbArgs = ['-s', serial, 'emu', 'avd', 'name'];
+  const exec = promisify(execFile);
+  const {stdout} = await exec(adb, adbArgs, {timeout: 5000, windowsHide: true});
+  assert.equal(stdout.split(/\r?\n/)[0].trim(), 'StreamKit_AudioFixture');
+  const directory = fs.mkdtempSync(path.join(output, 'guest-playout-'));
+  const wav = path.join(directory, 'playout.wav');
+  try {
+    await exec(tool, ['--serial', serial, '--no-window', '--no-video', '--no-control', '--no-playback',
+      '--audio-source=playback', '--audio-dup', '--require-audio', '--audio-codec=raw', '--time-limit=5',
+      '--record', wav], {timeout: 15000, windowsHide: true, maxBuffer: 128 * 1024,
+      env: {...process.env, ADB: path.resolve(adb), SCRCPY_SERVER_PATH: path.join(path.dirname(tool), 'scrcpy-server')}});
+    assert.ok(fs.statSync(wav).size <= MAX_FRAMES * 4 + 4096, 'Guest playback recording exceeds the test budget');
+    const metrics = measurePlaybackWav(fs.readFileSync(wav));
+    return {source: 'Android playback mixer via scrcpy in the owned AVD', rpc_error_code: null, failure: null,
+      pcm_saved: false, ...metrics};
+  } finally {
+    fs.rmSync(wav, {force: true});
+    fs.rmdirSync(directory);
+  }
+}
+
 function observeEmulatorPlayout(client, metadata, frequency = 997) {
   const metrics = createToneMetrics(frequency);
   const started = Date.now();
@@ -72,4 +131,4 @@ function observeEmulatorPlayout(client, metadata, frequency = 997) {
   };
 }
 
-module.exports = { createToneMetrics, observeEmulatorPlayout };
+module.exports = { createToneMetrics, measurePlaybackWav, measureGuestPlayout, observeEmulatorPlayout };

@@ -7,7 +7,7 @@ const grpc = require('../android/emulator-audio/node_modules/@grpc/grpc-js');
 const loader = require('../android/emulator-audio/node_modules/@grpc/proto-loader');
 const { assertContinuousInjection } = require('./emulator-audio-evidence.cjs');
 const { configureMicrophoneSource } = require('./emulator-microphone-source.cjs');
-const { observeEmulatorPlayout } = require('../android/emulator-playout-observation.cjs');
+const { measureGuestPlayout, observeEmulatorPlayout } = require('../android/emulator-playout-observation.cjs');
 
 async function verifyAndroidAudio({ android, adb, serial, page, api, sessionId, app, example, audioProbe, captureDevice, grpcConfig, report, save }) {
   const windows = process.platform === 'win32';
@@ -297,10 +297,15 @@ async function verifyAndroidAudio({ android, adb, serial, page, api, sessionId, 
     };
   };
   async function windowsPlayout() {
-    const stop = observeEmulatorPlayout(client, metadata);
     let measurement;
-    try { await delay(5000); }
-    finally { measurement = await stop(); }
+    const tool = process.env.STREAM_KIT_WINDOWS_GUEST_PLAYOUT_TOOL;
+    if (tool) {
+      measurement = await measureGuestPlayout({tool, adb, serial, output: path.dirname(grpcConfig)});
+    } else {
+      const stop = observeEmulatorPlayout(client, metadata);
+      try { await delay(5000); }
+      finally { measurement = await stop(); }
+    }
     state.android_playout = {
       source: measurement.source,
       frames: measurement.frames,

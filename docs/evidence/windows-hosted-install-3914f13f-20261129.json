@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "acceptance_commit": "75a08669f969a12011e4289628d53d96b0cced8d",
+  "product_run_id": 46198734788,
+  "acceptance_run_id": 46200766953,
+  "artifact_id": 15285672588,
+  "artifact_sha256": "eb79782d513629d020f72bf88d238ec439aa968936d095f326a419bcef841bb2",
+  "result_sha256": "d9afd3373e70396e2a2adf8ec253043c4cc1a37c915c65e3c16a8ce4685dac03",
+  "installer_sha256": "3eda70d4c16acd2bc4fee5c805aa937d8641f481bc3ab6b537da3bcb7c93cb42",
+  "environment": "Disposable GitHub-hosted Windows Server 2022",
+  "install_exit": 0,
+  "admin_login": true,
+  "automatic_local_system_service_verified": true,
+  "gateway_restarted": true,
+  "scm_restarted_with_new_process": true,
+  "system_audio_defaults_preserved": true,
+  "native_audio": {
+    "analyzed_pcm_frames": 144000,
+    "target_dropped_blocks": 0,
+    "tone_amplitude": 0.097827130187629,
+    "recording_quiet_after_input_cleared": true,
+    "device_closed_after_drop": true
+  },
+  "uninstall_exit": 0,
+  "service_removed": true,
+  "data_preserved": true,
+  "scope": "The original repaired-candidate installer passed silent installation, native audio, service restart and removal with data retention in hosted Windows. Win11 whole-machine reboot and the field installation are separate checks."
+}

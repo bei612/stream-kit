@@ -18,7 +18,7 @@ const exec = promisify(execFile);
 const {values: args} = parseArgs({options: {
   observer: {type: 'string'}, output: {type: 'string'}, 'emulator-dir': {type: 'string'},
   'candidate-directory': {type: 'string'}, 'source-commit': {type: 'string'},
-  'stream-config': {type: 'string'}, 'diagnostic-control': {type: 'string'},
+  'stream-config': {type: 'string'}, 'diagnostic-control': {type: 'string'}, 'guest-playout-tool': {type: 'string'},
 }});
 assert.equal(process.platform, 'win32');
 assert.ok(args.observer && args.output);
@@ -30,6 +30,7 @@ const candidateRoot = args['candidate-directory'] && path.resolve(args['candidat
 assert.equal(Boolean(candidateRoot), Boolean(args['source-commit']));
 assert.ok(!args['stream-config'] || candidateRoot);
 assert.ok(!args['diagnostic-control'] || args['stream-config']);
+assert.ok(!args['guest-playout-tool'] || args['stream-config']);
 const avd = candidateRoot ? 'StreamKit_AudioFixture' : 'StreamKit_API_36';
 const serial = 'emulator-5582', controlPort = 8556;
 const observer = 'io.github.bei612.streamkit.inputobserver';
@@ -336,7 +337,8 @@ async function qualifyStream(configFile, tlsDirectory, config) {
     '--tls-dir',tlsDirectory,'--hold-seconds','0','--clients','2','--report-dir',reportDirectory,
     '--expected-control-commit',summary.candidate.source_commit];
   const environment = {...process.env, NODE_EXTRA_CA_CERTS:path.join(tlsDirectory,'ca.crt'),
-    STREAM_KIT_AUDIO_EMULATOR_DIR:emulatorDir, STREAM_KIT_AUDIO_MICROPHONE_SOURCE:'emulator-rpc'};
+    STREAM_KIT_AUDIO_EMULATOR_DIR:emulatorDir, STREAM_KIT_AUDIO_MICROPHONE_SOURCE:'emulator-rpc',
+    STREAM_KIT_WINDOWS_GUEST_PLAYOUT_TOOL:args['guest-playout-tool'] ? fs.realpathSync(args['guest-playout-tool']) : ''};
   const log = fs.openSync(path.join(output,'stream-runner.log'),'wx');
   let child;
   try { child = spawn(process.execPath,argv,{stdio:['ignore',log,log],windowsHide:true,env:environment}); }

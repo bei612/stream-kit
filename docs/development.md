@@ -93,6 +93,8 @@ Android 音频 CI 使用一次性官方模拟器。独立 `testOnly` 工具通�
 
 Windows 上若需区分模拟器输入与产品回传，可先运行独立采集探针。用 `tools/input-acceptance/android-build.ps1 -Profile observer -OutputDirectory <新目录>` 构建探针，按锁文件安装 `scripts/android/emulator-audio` 依赖，再运行 `node scripts/android/accept-windows-emulator-microphone.cjs --observer <observer.apk> --output <新目录>`。它复用本机 API 36 AVD 的只读实例，通过本机回环 RPC 注入合成音，可通过 `--emulator-dir` 指向另存的官方模拟器目录。结果包含 Android 采集和释放指标。此检查的通过结果仅证明该模拟器能采到合成音，正式 APK 到目标录音设备与观众的回传需另测。
 
+Win11 的完整串流音频联验向同一脚本传入已校验的 Windows 载荷、签名 APK 和 `--stream-config`。若宿主 `streamAudio` 无法稳定采集安卓输出，可指定 `--guest-playout-tool <scrcpy.exe>`，从同一只读 AVD 的安卓播放混音器测量程序测试音。使用已核对发行摘要的 [scrcpy v5.0.1](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1)，同时保留安卓播放，限定为五秒采样并在分析后删除 WAV。Windows 目标录音、Web 观众收音及撤权继续由完整链路验证。scrcpy 仅用于此开发验收。
+
 如需核对同一环境可安装正式签名产物，同时传入 `--candidate-directory <候选产物目录>` 和 `--source-commit <冻结提交>`。工具使用现有 Android SDK 创建全新临时 AVD，在独立采集后验证发行签名、安装版本和来宾 `base.apk` 摘要。采集探针读到首批 PCM 后才启动注入，避免录音线程尚未开始读数据时误判输入缺失。临时 AVD 停止后自动清理。
 
 联验可再传入 `--stream-config <本机配置 JSON>`。填写 Windows 候选平台目录 `platform_directory`、Example 路径 `example`、原生测量工具 `audio_probe`、OpenSSL 路径 `openssl` 和独立的程序发声端点名称 `program_output`。工具使用临时 CA、独立回环监听和应用数据启动同源组件，向临时来宾导入 CA。Windows 上的 Chromium 测量进程只接受该次运行生成的回环证书公钥。Android 保持正常 TLS 验证。录音测量使用 Stream Kit 专用虚拟设备，且与程序发声端点分开。结束后清理临时 CA 与来宾。
