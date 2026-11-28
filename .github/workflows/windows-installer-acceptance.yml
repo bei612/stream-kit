@@ -22,6 +22,10 @@ on:
         description: 'After rollback, verify the same candidate installs successfully with the conflict removed'
         type: boolean
         default: false
+      baseline_machine_ca_trust:
+        description: 'Model a legacy installed baseline that trusts its generated deployment CA through Windows LocalMachine Root'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -38,6 +42,7 @@ jobs:
       PRODUCT_RUN_ID: ${{ github.event.workflow_run.id || inputs.product_run_id }}
       PRODUCT_COMMIT: ${{ github.event.workflow_run.head_sha }}
       VERIFY_MAINTENANCE_APPLY: ${{ inputs.verify_maintenance_apply }}
+      BASELINE_MACHINE_CA_TRUST: ${{ inputs.baseline_machine_ca_trust }}
       MAINTENANCE_CANDIDATE_RUN_ID: ${{ inputs.maintenance_candidate_run_id }}
     steps:
       - name: Select an installer build, excluding publication-only runs
@@ -51,8 +56,8 @@ jobs:
           if [[ -n "$PRODUCT_RUN_ID" && ! "$PRODUCT_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
             echo 'Invalid product run ID' >&2; exit 1
           fi
-          if [[ "$VERIFY_MAINTENANCE_APPLY" == true && -z "$MAINTENANCE_CANDIDATE_RUN_ID" ]]; then
-            echo 'A successful maintenance check requires a distinct candidate run' >&2; exit 1
+          if [[ -z "$MAINTENANCE_CANDIDATE_RUN_ID" ]] && [[ "$VERIFY_MAINTENANCE_APPLY" == true || "$BASELINE_MACHINE_CA_TRUST" == true ]]; then
+            echo 'Maintenance options require a distinct candidate run' >&2; exit 1
           fi
           if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
             gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$PRODUCT_RUN_ID/artifacts" > source-artifacts.json
@@ -74,6 +79,7 @@ jobs:
       PRODUCT_RUN_ID: ${{ github.event.workflow_run.id || inputs.product_run_id }}
       MAINTENANCE_CANDIDATE_RUN_ID: ${{ inputs.maintenance_candidate_run_id }}
       VERIFY_MAINTENANCE_APPLY: ${{ inputs.verify_maintenance_apply }}
+      BASELINE_MACHINE_CA_TRUST: ${{ inputs.baseline_machine_ca_trust }}
     defaults:
       run:
         shell: pwsh

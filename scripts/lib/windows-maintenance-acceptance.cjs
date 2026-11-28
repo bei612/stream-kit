@@ -11,7 +11,7 @@ const {RuntimeMaintenance, execute, serviceStartTimeout, endpointPolicyVersion} 
 
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-function configureTLS(program, data, origin, openssl) {
+function configureTLS(program, data, origin, openssl, prepareTrust) {
   const control = path.join(program, 'orchestrator', 'orchestrator.exe');
   const config = path.join(data, 'orchestrator.json');
   const gateway = path.join(data, 'gateway', 'config.json');
@@ -39,10 +39,42 @@ function configureTLS(program, data, origin, openssl) {
   media.web_server.session_cookie_secure = true;
   fs.writeFileSync(config, JSON.stringify(settings));
   fs.writeFileSync(gateway, JSON.stringify(media));
-  // Production startup issues the leaf and the Node maintenance client loads
-  // this fixture CA from configuration. No machine trust store is changed.
+  prepareTrust(caCert);
+  // The baseline service issues the leaf and the maintenance client uses the configured CA.
   execute(control, ['service', 'start', '--config', config], undefined, serviceStartTimeout);
   return [caCert, caKey, leafKey];
+}
+
+function addFixtureMachineRoot(file) {
+  const ca = new crypto.X509Certificate(fs.readFileSync(file));
+  assert.ok(ca.ca && ca.checkIssued(ca) && ca.verify(ca.publicKey));
+  const thumbprint = ca.fingerprint.replaceAll(':', '');
+  assert.match(thumbprint, /^[A-F0-9]{40}$/);
+  const storePath = `Cert:\\LocalMachine\\Root\\${thumbprint}`;
+  const powershell = script => {
+    const command = Buffer.from(`$ErrorActionPreference = 'Stop'\n${script}`, 'utf16le').toString('base64');
+    execute('pwsh.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', command]);
+  };
+  powershell(`if (Test-Path -LiteralPath '${storePath}') { throw 'Fixture root already exists' }`);
+  const remove = () => powershell(`
+    if (Test-Path -LiteralPath '${storePath}') { Remove-Item -LiteralPath '${storePath}' }
+    if (Test-Path -LiteralPath '${storePath}') { throw 'Fixture root was not removed' }
+  `);
+  try {
+    powershell(`
+      $root = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root', 'LocalMachine')
+      try {
+        $ca = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new([Convert]::FromBase64String('${ca.raw.toString('base64')}'))
+        $root.Open('ReadWrite,OpenExistingOnly')
+        $root.Add($ca)
+      } finally { $root.Dispose() }
+      if (-not (Test-Path -LiteralPath '${storePath}')) { throw 'Fixture root was not installed' }
+    `);
+  } catch (error) {
+    remove();
+    throw error;
+  }
+  return remove;
 }
 
 class PortConflictMaintenance extends RuntimeMaintenance {
@@ -61,10 +93,24 @@ class PortConflictMaintenance extends RuntimeMaintenance {
   }
 }
 
-async function verifyWindowsMaintenance({program, data, output, candidate, candidateCommit, openssl, example, control, request, baselineCommit, verifyApply}) {
+async function verifyWindowsMaintenance(options) {
   assert.equal(process.platform, 'win32');
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
   assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+  const needsMachineTrust = process.env.BASELINE_MACHINE_CA_TRUST === 'true';
+  let removeFixtureRoot;
+  let evidence;
+  try {
+    evidence = await exerciseMaintenance(options, caCert => {
+      if (needsMachineTrust) removeFixtureRoot = addFixtureMachineRoot(caCert);
+    });
+  } finally {
+    if (removeFixtureRoot) removeFixtureRoot();
+  }
+  return {...evidence, legacy_machine_ca_fixture_used_and_removed: needsMachineTrust};
+}
+
+async function exerciseMaintenance({program, data, output, candidate, candidateCommit, openssl, example, control, request, baselineCommit, verifyApply}, prepareTrust) {
   assert.match(candidateCommit, /^[a-f0-9]{40}$/);
   assert.notEqual(candidateCommit, baselineCommit, 'Select two distinct immutable runtime builds');
 
@@ -79,7 +125,7 @@ async function verifyWindowsMaintenance({program, data, output, candidate, candi
   const before = await request(watchPath, 'POST');
   assert.ok(before.enabled && /^\/watch#key=[A-Za-z0-9_-]+$/.test(before.path), 'Baseline viewing link unavailable');
 
-  const trustFiles = configureTLS(program, data, origin, openssl);
+  const trustFiles = configureTLS(program, data, origin, openssl, prepareTrust);
   const digest = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
   const trustBefore = trustFiles.map(digest);
   const result = path.join(output, 'maintenance-result.json');
@@ -112,7 +158,7 @@ async function verifyWindowsMaintenance({program, data, output, candidate, candi
   assert.deepEqual(trustFiles.map(digest), trustBefore, 'Deployment trust changed during rollback');
   const evidence = {passed: true, baseline_commit: baselineCommit, candidate_commit: candidateCommit,
     real_listener_conflict: true, original_runtime_ready: true, original_watch_link_preserved: true,
-    ca_and_private_keys_preserved: true, machine_trust_changed: false,
+    ca_and_private_keys_preserved: true,
     endpoint_policy_migrated_and_restored: endpointPolicyChanged};
   if (verifyApply) {
     const protectedFiles = [...trustFiles, path.join(data, 'orchestrator.json'), path.join(program, 'unins000.exe')];
