@@ -124,6 +124,8 @@ node scripts/maintain-windows-runtime.cjs --platform $candidate --program-dir $p
 
 同一台 Windows 主机只允许一个运行维护进程。另一个管理员会话在服务预检前退出，并把冲突写入自己的结果文件。若维护进程在替换期间中断，先核对它的结果文件及回退位置，再决定是否重试。[Windows 跨会话内核对象](https://learn.microsoft.com/en-us/windows/win32/termserv/kernel-object-namespaces)
 
+若旧版音频策略恢复返回 `3010`，报告会同时记录 `rollback_files_restored` 与 `rollback_restart_required`。此时原服务仍配置为自动启动，运行就绪待确认。保留维护备份，在获准的窗口重启 Windows，登录渲染用户后先检查旧版本、三个组件和原录音端点，再重新发起升级。[Windows 3010 返回码](https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--1700-3999-#ERROR_SUCCESS_REBOOT_REQUIRED)
+
 ## 构建与精确发布
 
 构建使用干净来源、组件清单和统一包验证；必须排除 Example、音源、probe、Playwright、签名私钥和开发 CA。官方 CMake、Inno Setup 与签名工具由构建环境提供，不装进客户机。

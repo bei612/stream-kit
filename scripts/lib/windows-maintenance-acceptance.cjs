@@ -151,7 +151,15 @@ async function exerciseMaintenance({program, data, output, candidate, candidateC
   assert.ok(Number.isInteger(record.command_failure?.exit_code) && record.command_failure.exit_code !== 0,
     'The native candidate service start must return a real failure');
   assert.equal(record.success, false);
+  if (record.rollback_restart_required) {
+    assert.equal(record.rollback_files_restored, true);
+    assert.equal(record.rollback_failed_step, 'restoring_legacy_audio_policy');
+    assert.equal(record.rollback_command_failure?.exit_code, 3010);
+    assert.equal(record.original_service_start_mode, 'Auto');
+    assert.fail('Legacy audio rollback requires a Windows restart; the hosted run has no post-restart readiness evidence');
+  }
   assert.equal(record.rollback, true);
+  assert.equal(record.rollback_files_restored, true);
   assert.equal(record.previous_source, baselineCommit);
   assert.equal(record.source, candidateCommit);
   const endpointPolicyChanged = endpointPolicyVersion(program) !== endpointPolicyVersion(candidate);
@@ -168,6 +176,7 @@ async function exerciseMaintenance({program, data, output, candidate, candidateC
   const evidence = {passed: true, baseline_commit: baselineCommit, candidate_commit: candidateCommit,
     real_listener_conflict: true, original_runtime_ready: true, original_watch_link_preserved: true,
     ca_and_private_keys_preserved: true, concurrent_maintenance_rejected_before_validation: true,
+    rollback_files_restored: true,
     endpoint_policy_migrated_and_restored: endpointPolicyChanged};
   if (verifyApply) {
     const protectedFiles = [...trustFiles, path.join(data, 'orchestrator.json'), path.join(program, 'unins000.exe')];

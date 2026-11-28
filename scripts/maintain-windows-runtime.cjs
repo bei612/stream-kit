@@ -14,6 +14,7 @@ const components = ['orchestrator', 'media-gateway', 'sunshine'];
 const runtimeEntries = [...components, 'platform-manifest.json', 'README.md'];
 const runtimeBudget = 2 * 1024 ** 3;
 const databaseSuffixes = ['', '-wal', '-shm'];
+const windowsRebootRequired = 3010;
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 function hash(file) {
   const digest=crypto.createHash('sha256'),buffer=Buffer.alloc(65536),fd=fs.openSync(file,'r');
@@ -358,11 +359,22 @@ class RuntimeMaintenance {
     }
     const oldRecord=path.join(this.backup,'control-maintenance.json');
     if(fs.existsSync(oldRecord))this.move(oldRecord,path.join(this.root,'control-maintenance.json'),this.root);
+    this.report.rollback_files_restored=true;
     if(this.audioPolicyMayHaveChanged){
+      this.save('restoring_legacy_audio_policy');
       const candidate=path.join(this.backup,'failed-orchestrator','orchestrator.exe');
-      execute(candidate,['audio-driver','restore-legacy-policy','--config',this.configFile],undefined,serviceStartTimeout);
+      try{
+        execute(candidate,['audio-driver','restore-legacy-policy','--config',this.configFile],undefined,serviceStartTimeout);
+      }catch(error){
+        if(error.commandFailure?.exit_code===windowsRebootRequired){
+          this.report.rollback_restart_required=true;
+          this.report.original_service_start_mode=this.service().StartMode;
+        }
+        throw error;
+      }
       this.report.audio_policy_rolled_back=true;
     }
+    this.save('starting_restored_service');
     await this.startService();
     await this.waitReady(this.report.previous_source);
     await this.verifyDeploymentState();
@@ -384,6 +396,8 @@ class RuntimeMaintenance {
       this.report.error=error.message;
       this.report.failed_step=this.report.step;
       if(error.commandFailure)this.report.command_failure=error.commandFailure;
+      if(this.report.failed_step==='preparing_audio_policy'&&error.commandFailure?.exit_code===windowsRebootRequired)
+        this.report.upgrade_audio_restart_required=true;
       if(this.started){
         try{
           const health=await this.api('/health');
@@ -391,7 +405,14 @@ class RuntimeMaintenance {
             Object.entries(health.components||{}).map(([name,value])=>[name,{status:value.status,pid:value.pid,crash_count:value.crash_count}]))};
         }catch{this.report.failed_health={unavailable:true};}
       }
-      try{await this.rollback();}catch(rollbackError){this.report.rollback=false;this.report.rollback_error=rollbackError.message;}
+      try{await this.rollback();}catch(rollbackError){
+        this.report.rollback=false;
+        this.report.rollback_failed_step=this.report.step;
+        this.report.rollback_error=this.report.rollback_restart_required
+          ? 'Windows requires a restart to finish restoring the previous audio policy. Original files are restored; service readiness is pending.'
+          : rollbackError.message;
+        if(rollbackError.commandFailure)this.report.rollback_command_failure=rollbackError.commandFailure;
+      }
       this.save('failed');throw Error('Runtime maintenance failed; inspect the result file');
     }finally{
       if(release)await release();
