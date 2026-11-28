@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "product_run_id": 46198734788,
+  "android": {
+    "run_id": 46198735085,
+    "artifact_id": 15285026637,
+    "artifact_sha256": "970a8c7b14e045f78d14b627f34f7483c59176cf750e7f3313f77c50e303233e",
+    "apk_name": "stream-kit-android-0.1.2.apk",
+    "apk_sha256": "bdd6d7affde653c9f9d5c268dab3c79a330526d97a18246583f9a280ad63d796",
+    "apk_bytes": 33219046,
+    "application_id": "io.github.bei612.streamkit",
+    "version": "0.1.2",
+    "version_code": 1000036,
+    "signing_certificate_sha256": "2dcccab9fddfb420a47cb1ef870e8bae96b4a8025a4e42156528cc3e07d28d4f",
+    "same_certificate_as_rc1": true,
+    "ci_signing_inventory_and_native_jni_smoke_passed": true,
+    "downloaded_checksummed_files": 4
+  },
+  "ubuntu": {
+    "artifact_id": 15285496430,
+    "artifact_sha256": "69abdcd0eff747e93e4488c6d1fa2a214a9d9f0fd40f46187c33994dda3ccec2",
+    "installer_name": "stream-kit-0.1.2-3914f13fdd93-ubuntu24.04-amd64-setup.run",
+    "installer_sha256": "9553156642344ad42ac29bcdcb24acb21905d46ca3910da7d353c1c4aa907cdc",
+    "installer_bytes": 62915703
+  },
+  "scope": "CI signed this Android build, verified its inventory and exercised the minified JNI path on the official emulator. The four Android downloads and exact native Ubuntu installer were downloaded and hashed locally. This record covers immutable build outputs; Android's managed input, IPv4 migration and the Windows installer have separate evidence."
+}
