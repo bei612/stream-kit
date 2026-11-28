@@ -2,7 +2,7 @@
   "schema_version": 1,
   "passed": true,
   "source_commit": "f4fee0edae3f9f42e2138364a6e31f1cf3198b91",
-  "acceptance_tool_commit": "53a7045f",
+  "acceptance_tool_commit": "53a7045fab1e841cb7302122e3efc1891d3bd767",
   "environment": "Windows 11 x64, temporary official Android API 36 emulator, isolated Example and Web viewer",
   "product_run_id": 46187194924,
   "windows_payload_artifact_id": 15282465213,
