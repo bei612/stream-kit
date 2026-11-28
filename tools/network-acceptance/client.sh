@@ -6,8 +6,8 @@ scratch="$1"
 [[ "$scratch" == "$RUNNER_TEMP"/stream-kit-network.* && -d "$scratch/client-run" ]]
 mount --make-rprivate /
 mount --bind "$scratch/client-run" /run
-mkdir -p /run/dbus /run/avahi-daemon
-chown avahi:avahi /run/avahi-daemon
+install -d -m 755 /run/dbus
+install -d -m 755 -o avahi -g avahi /run/avahi-daemon
 bus_pid='' avahi_pid=''
 cleanup() {
   if [[ -n "$avahi_pid" ]]; then kill "$avahi_pid" 2>/dev/null || true; fi

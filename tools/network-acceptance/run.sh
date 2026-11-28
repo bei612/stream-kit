@@ -3,7 +3,8 @@ set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $EUID != 0 ]]
 scratch=$(mktemp -d "$RUNNER_TEMP/stream-kit-network.XXXXXXXX")
 export STREAM_KIT_NETWORK_FIXTURE="$scratch"
-mkdir -p "$scratch/client-run" "$scratch/tls" artifacts/network-address-evidence
+install -d -m 755 "$scratch/client-run"
+mkdir -p "$scratch/tls" artifacts/network-address-evidence
 umask 077
 server_if=sknet-server
 client_ns=sknet-client
