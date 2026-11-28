@@ -1,5 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync, readFileSync, rmdirSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {productRelease,manifestRelease,promotionProfile,verifyInstallerAcceptance,verifyWindows11RebootAcceptance,verifyWindows11LanAcceptance,verifyWindows11LanForPublication} from './lib/product-release.mjs'
 import {verifyCombinedEvidence,verifyLinuxInstaller,verifyLinuxRun} from './verify-windows-android-promotion.mjs'
 const commit='a'.repeat(40)
@@ -57,6 +62,42 @@ test('stable Windows evidence requires a full clean reboot of the exact installe
     assert.throws(() => verifyWindows11RebootAcceptance(manifest, guest, { ...result, ...patch }))
   }
   assert.throws(() => verifyWindows11RebootAcceptance(manifest, { ...guest, secure_boot: false }, result))
+})
+
+test('Win11 guest report retains native PCM failure measurements without exposing backend details', () => {
+  const native = JSON.parse(readFileSync(new URL('../contracts/audio-devices/pair-result-v1.fixture.json', import.meta.url), 'utf8'))
+  const reporter = fileURLToPath(new URL('../.github/fixtures/windows11/result-report.cjs', import.meta.url))
+  const directory = mkdtempSync(join(tmpdir(), 'streamkit-win11-report-'))
+  const manifestFile = join(directory, 'manifest.json')
+  const resultFile = join(directory, 'result.json')
+  const hash = 'b'.repeat(64)
+  const backendDetail = 'private native endpoint detail'
+  try {
+    writeFileSync(manifestFile, JSON.stringify({commit, file: {sha256: hash}}))
+    writeFileSync(resultFile, JSON.stringify({
+      phase: 'failed', passed: false, commit, installer_sha256: hash,
+      pair: {...native, passed: false, target: {...native.target, error: backendDetail}},
+    }))
+    const [phase, diagnostic, evidence] = execFileSync(process.execPath,
+      [reporter, manifestFile, resultFile, '1', 'resume'], {encoding: 'utf8'}).trim().split(' ')
+    assert.equal(phase, 'failed')
+    assert.equal(diagnostic, '0')
+    const decoded = Buffer.from(evidence, 'base64').toString('utf8')
+    const report = JSON.parse(decoded)
+    assert.equal(report.passed, false)
+    assert.equal(report.pcm_frames, native.captured_frames)
+    assert.equal(report.pcm_dropped, native.target.dropped_frames)
+    assert.equal(report.pcm_verification.passed, false)
+    assert.deepEqual(report.pcm_verification.baseline, native.baseline)
+    assert.deepEqual(report.pcm_verification.tone, native.tone)
+    assert.deepEqual(report.pcm_verification.after_clear, native.after_clear)
+    assert.equal(report.pcm_verification.target.has_error, true)
+    assert.equal(decoded.includes(backendDetail), false)
+  } finally {
+    rmSync(resultFile, {force: true})
+    rmSync(manifestFile, {force: true})
+    rmdirSync(directory)
+  }
 })
 
 test('stable Windows LAN evidence requires two trusted listeners and live media on both addresses', () => {
