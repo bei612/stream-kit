@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "environment": "Disposable GitHub-hosted Windows Server 2022",
+  "passed": true,
+  "baseline_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "baseline_installer_build_run_id": 45798220979,
+  "baseline_installer_sha256": "e494411f8063057e4db5cb4767770f1852472a9886439043462f113ef1bd7676",
+  "candidate_release_tag": "v0.1.1",
+  "candidate_commit": "8bb57538c064bdf763bb153439b2c973e69afd3b",
+  "candidate_payload_build_run_id": 46141887890,
+  "candidate_payload_artifact_id": 15263463438,
+  "fixture_preflight_failure": {
+    "run_id": 46172670288,
+    "artifact_id": 15274810739,
+    "artifact_sha256": "795c4d59dd9780e3065b3d91ae66b42c3d6b5613a1f5b08c947c00f6043b083f",
+    "result_sha256": "ee3ec97251516c4a0d53faf96a0f6fea7e0993ae637d940bc69a4674b43ade55",
+    "stage": "Starting the baseline with a fresh fixture CA before maintenance began",
+    "error": "The baseline could not validate the local HTTPS gateway because its generated root was missing from Windows LocalMachine Root."
+  },
+  "acceptance_commit": "655e2459980de3a519dbba4ca07985cc36bad50a",
+  "acceptance_run_id": 46173550956,
+  "artifact_id": 15274947485,
+  "artifact_sha256": "0e6aca396d49dd5d4139afacaf31154420d05f697140ac0b1fd5e17f239f4f2a",
+  "result_sha256": "c6810196d507018ab4ee715af2b2ea407b9e0d10d31686c2990311657681e479",
+  "rollback_report_sha256": "6419f29e59866780c85ae11c8288c231d042007eb66ddc8466e9293f6fbf6e3f",
+  "apply_report_sha256": "ee88d3ef0f28874602510a5c65b2ff989ff6b50d5f9558943e517c03959cbd8e",
+  "checks": {
+    "isolated_legacy_machine_root_added_and_removed": true,
+    "real_port_conflict_triggered_rollback": true,
+    "baseline_service_and_media_recovered": true,
+    "audio_policy_migrated_and_restored_on_rollback": true,
+    "candidate_applied_after_conflict_removed": true,
+    "original_watch_link_config_ca_and_private_keys_preserved": true,
+    "candidate_audio_endpoint_policy_verified": true,
+    "original_uninstaller_preserved": true,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "scope": "Component maintenance reconstructed the exact field baseline version, legacy machine trust and release runtime in an isolated environment. It did not update the field Windows host, change the field certificate store, or test physical tablet recovery after a site IP change."
+}
