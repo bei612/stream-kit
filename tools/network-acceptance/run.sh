@@ -92,6 +92,7 @@ if [[ -n "${STREAM_KIT_NETWORK_ANDROID_SERIAL:-}" ]]; then
   # The emulator uses this ordinary DNS server for the fixed name. Host records
   # change with the owned LAN address while the guest configuration stays put.
   sudo dnsmasq --conf-file=/dev/null --keep-in-foreground --no-resolv --no-hosts --local-ttl=0 \
+    --user="$(id -un)" --group="$(id -gn)" \
     --bind-interfaces --listen-address="$STREAM_KIT_NETWORK_ANDROID_RESOLVER" --local=/$STREAM_KIT_NETWORK_ANDROID_HOST/ \
     --log-facility=- --log-queries \
     --hostsdir="$scratch/dns-records" > "$scratch/android-dns.log" 2>&1 &
