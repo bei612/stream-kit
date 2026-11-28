@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "f4fee0edae3f9f42e2138364a6e31f1cf3198b91",
+  "acceptance_commit": "90691774f1d3e0f63a7b9e25c2b36a9049bf2fea",
+  "installer_sha256": "56805b4133d1ad3e4eb7a67cc48162fe63db2c8c0f0cd552b861072f430fff3a",
+  "product_run_id": 46187194924,
+  "run_id": 46195967466,
+  "artifact_id": 15285236512,
+  "artifact_sha256": "ac5f381f65ad0c01e117187d046576f892a77cbb7932a8b9b87cede58653adb9",
+  "result_sha256": "02506b197e0f6d1cc4d1ea45b1daa6ed91e328c597e899ecae1c61ffaff381ee",
+  "lan_client_result_sha256": "9aeace685de328e901cbe86245b4e1e495b9b3ef7c37b48f9d7565ee13957e27",
+  "reboot_checkpoint_sha256": "bdb4bb682e446df57898580f3dbbe2f8e99c36e3a4cfc9c7a85193dc5b3526fd",
+  "windows": {
+    "build": 26300,
+    "secure_boot": true,
+    "tpm_present": true,
+    "install_exit": 0,
+    "boot_utc_before": "2026-11-28T22:42:02.5000000Z",
+    "boot_utc_after": "2026-11-28T22:49:22.5000000Z",
+    "automatic_components": [
+      {"role": "orchestrator", "session": 0, "seconds_after_boot": 20.149},
+      {"role": "sunshine", "session": 1, "seconds_after_boot": 33.236},
+      {"role": "web_server", "session": 1, "seconds_after_boot": 36.508}
+    ],
+    "admin_login": true,
+    "gateway_restarted": true,
+    "scm_restarted": true,
+    "defaults_preserved": true,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "pcm": {
+    "passed": true,
+    "captured_frames": 144000,
+    "target_dropped_blocks": 0,
+    "submitted_blocks": 150,
+    "tone_amplitude": 0.09745709161449374,
+    "baseline_quiet": true,
+    "after_clear_quiet": true,
+    "first_capture_error_frame": null,
+    "target_reported_error": false,
+    "target_closed": true
+  },
+  "lan": {
+    "old_address": "10.253.241.10",
+    "new_address": "10.253.241.20",
+    "client_address": "10.253.241.100",
+    "both_https_listeners_observed_after_ms": 15561,
+    "same_page_and_original_watch_recovered": true,
+    "direct_media_ipv4_recovered": true,
+    "decoded_video_frames_after_change": 45,
+    "audio_packets_after_change": 97,
+    "deployment_ca_and_configuration_preserved": true,
+    "component_pids_preserved": true,
+    "owned_example_stopped": true
+  },
+  "scope": "This run verifies the exact published RC1 installer in a clean Win11 virtual machine. Both release evidence verifiers accepted the original artifact. The result does not identify the failed PCM criterion in run 46191760719. The separately corrected WASAPI silent-packet handling is not present in this installer. The field Windows host and physical tablet were not changed."
+}
