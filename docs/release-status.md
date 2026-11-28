@@ -78,6 +78,7 @@ RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试�
 
 ## 持续边界
 
+- 正式签名 APK `1000034` 已用同源 Ubuntu 运行时通过独立的服务端换址联验。实际移除旧 IP 后，Android 进入重连，随后使用同一固定入口恢复原连接和渲染实例，解码 236 帧并收到 913 个音频包。Web 同时恢复到新媒体地址，原 CA、配置和三个组件进程保留。Android 模拟器使用普通 DNS，Web 使用 mDNS。[正式 APK 服务端换址证据](evidence/android-server-address-change-8bb57538-20261129.json)
 - 实体平板上 APK 的 SHA-256 与正式版一致。较早的探查确认管理与媒体端口可直连，未收到 mDNS 单播应答。随后用标准 mDNS 端口和组播请求在平板收到 6 个 Windows WLAN 应答及 3 条服务记录，正式 APK 通过 `volcengine.local` 启动 Example，解码 247 帧并收到 397 个 Opus 包。原书签已恢复，Example 已停止。现场换址后的复验仍待执行。[USB 与直接连通预检](evidence/windows11-tablet-usb-and-lan-20261129.json) · [固定链接实测](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json) · [平板截图](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.png)
 - 托管 Windows 已用现场旧版 `53c7385a` 的原始安装包和正式版 `8bb57538` 的运行载荷完成定向升级演练。模拟旧版使用 Windows 机器证书库的信任条件后，真实端口冲突触发回滚，旧服务、录音策略和永久观看链接恢复。移除冲突后升级通过，原配置、证书和卸载程序保留，测试 CA 已清除。现场仍运行旧版，待执行实际升级及平板换址联验。[升级和回滚证据](evidence/windows-field-baseline-maintenance-53c7385a-to-8bb57538-20261129.json)
 - 正式 0.1.1 已具备同一安装包的独立 Win11 生命周期及换址证据。现场仍需完成 Windows 原位更新和实体平板在该主机换址后的媒体恢复。安装返回 `3010` 时需核对重启后的服务和音频准备。[Win11 安装生命周期](evidence/windows11-release-8bb57538-20261128.json) · [独立换址结果](evidence/windows11-lan-scope-8bb57538-20261128.json) · [旧版 3010 证据](evidence/windows-installer-restart-954a1e6e-20261120.json)

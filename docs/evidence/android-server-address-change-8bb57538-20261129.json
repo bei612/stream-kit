@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "release_tag": "v0.1.1",
+  "source_commit": "8bb57538c064bdf763bb153439b2c973e69afd3b",
+  "acceptance_commit": "1ae7ea388ea5acb88e9457fbc0a2893408bf5d9e",
+  "acceptance_run_id": 46179788062,
+  "artifact_id": 15277520689,
+  "artifact_sha256": "b3b8313b4ea714c3953cfe6c52f6b27a1d1043455e58698e34e818f94c06b552",
+  "provenance_sha256": "3d704ac1b32481ed9b7b859eb6b0ee91c008fa18f074fe3c533dfdd9d1240442",
+  "result_sha256": "274933473eb54b8313ce86ac3ba7a585dc95fd76387e57f203e9b825454bc921",
+  "ubuntu_installer_sha256": "f790789df43d9fa2c1cf6f68de45d81c32c847be7f64218db83b05d6b653eaa6",
+  "android_apk_sha256": "8efcb69be560c5027637f7cca10946eaa023c937ce294a23c34f33c2481f4f3d",
+  "android_apk_signature_verified": true,
+  "android_version_code": 1000034,
+  "server_ipv4_before": "10.253.16.1",
+  "server_ipv4_after": "10.253.16.2",
+  "android": {
+    "origin": "https://stream-kit-server.test:19000",
+    "system_dns_observed_old_and_new_ipv4": true,
+    "entered_reconnecting_before_new_ipv4": true,
+    "recovered_without_relaunch": true,
+    "original_connection_and_renderer_preserved": true,
+    "media_before": {"decoded_frames": 343, "audio_packets": 854},
+    "media_after": {"decoded_frames": 236, "audio_packets": 913}
+  },
+  "browser": {
+    "origin": "https://stream-kit-server.local:19000",
+    "same_page_recovered": true,
+    "new_direct_media_ipv4": "10.253.16.2",
+    "media_after": {"decoded_frames": 60, "audio_packets": 78}
+  },
+  "server": {
+    "both_https_listeners_refreshed_after_ms": 4217,
+    "old_ipv4_unreachable_and_removed_from_certificate": true,
+    "ca_private_keys_configuration_and_processes_preserved": true,
+    "test_application_stopped": true
+  },
+  "scope": "Disposable GitHub-hosted Ubuntu runtime, an independent browser on an Avahi LAN, and the official Android emulator using ordinary unicast DNS for the fixed hostname. The assigned server IPv4 really changed. This run did not change the field Windows host or the physical tablet network. Android audio counts demonstrate media transport, not acoustic or microphone acceptance."
+}
