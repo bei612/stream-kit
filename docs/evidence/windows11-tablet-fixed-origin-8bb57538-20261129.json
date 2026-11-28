@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "observed_at_utc": "2026-11-28T18:29:34Z",
+  "windows_source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "android_source_commit": "8bb57538c064bdf763bb153439b2c973e69afd3b",
+  "android_version_code": 1000034,
+  "watch_origin": "https://volcengine.local:9000",
+  "windows_native_dns_sd": {
+    "service": "volcengine._nvstream._tcp.local",
+    "service_port": 48989,
+    "wlan_query": {"interface_index": 19, "status": 0, "resolved_interface_index": 19, "ipv4": "192.168.2.131"},
+    "unscoped_query": {"interface_index": 0, "status": 0, "resolved_interface_index": 21, "ipv4": "172.18.0.1", "interface": "singbox_tun"}
+  },
+  "on_device_mdns": {
+    "device": "ERAZER M10 4G",
+    "tablet_wlan_ipv4": "192.168.2.28",
+    "android_system_resolver_only_succeeded": false,
+    "source_port": 5353,
+    "multicast_group": "224.0.0.251",
+    "query_count": 6,
+    "response_packets_from_windows_wlan": 6,
+    "a_records_with_windows_wlan_address": 6,
+    "a_records_with_other_addresses": 0,
+    "sunshine_service_ptr_records": 3
+  },
+  "fixed_tls_published_wlan_address": {
+    "tested_from_windows": true,
+    "normal_certificate_validation": true,
+    "existing_ca": true,
+    "protocol": "TLSv1.3",
+    "management_9000_http_status": 200,
+    "media_8080_http_status": 200
+  },
+  "native_example": {
+    "permanent_example_capability_reused": true,
+    "address_or_trust_override_on_tablet": false,
+    "decoded_video_frames": 247,
+    "received_audio_packets": 397,
+    "audio_codec": "OPUS",
+    "sample_role": "viewer",
+    "microphone_measurement_performed": false,
+    "audible_program_signal_measured": false,
+    "screenshot": "windows11-tablet-fixed-origin-8bb57538-20261129.png",
+    "screenshot_sha256": "84992c1c0eaf9caadcea2553e4cc5b50d2b6e48f4aa897fd86c6460e780a5f0d"
+  },
+  "cleanup": {
+    "example_stopped": true,
+    "original_encrypted_bookmark_sha256_unchanged_after_restore": true,
+    "temporary_bookmark_helper_removed": true,
+    "native_mdns_probe_and_ui_dump_removed": true
+  },
+  "scope": "The field tablet received standard multicast DNS-SD packets from the physical Windows WLAN and used the matching fixed hostname to start an actual Example stream with the installed release APK. The Android system resolver alone did not resolve that name. No Windows address transition, service replacement, trust change, or acoustic audio validation took place."
+}

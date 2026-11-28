@@ -85,6 +85,8 @@ Android 可直接导入固定主机名链接，也可在入口「修改服务器
 
 多网卡部署应从独立客户端核对固定主机名解析出的地址和浏览器实际连接的地址，再检查媒体连接选中的网络路径。本机能打开同一主机名只证明本机可达。若局域网客户端解析到不可达的虚拟网卡或 VPN 地址，应核对实际 DNS/mDNS 发布与路由。调整证书的网卡筛选只改变自动纳入证书的 IP。
 
+Windows 可用原生 DNS-SD 的按接口浏览与解析，分别核对 WLAN 和不限接口的结果。Android 的系统解析失败时，仍需验证客户端实际用同一名称进入串流。现场实测中，Windows 不限接口查询选择了虚拟网卡，而平板通过实际 WLAN 收到正确地址的 mDNS 记录，正式 APK 用该名称启动并收取媒体。主机换址后的复验仍须使用独立客户端。[Windows 原生 DNS-SD 查询](https://learn.microsoft.com/en-us/windows/win32/api/windns/nf-windns-dnsserviceresolve) · [现场固定入口证据](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json)
+
 当管理、媒体端口都能通过数字 IP 和原 CA 建立 HTTPS，固定主机名仍打不开时，从同一客户端核对 DNS/mDNS 是否有应答。共用 Wi-Fi 名称的设备可能关联不同接入点或信道，需核对接入点之间是否转发组播，以及虚拟网卡是否影响路由。Android 可用「修改服务器地址」保存当前可达的数字 IP，并继续使用原应用密钥和原 CA。使用数字地址时，服务器再次换址后需要更新该地址。[实体平板排查与直连实例](evidence/windows11-tablet-field-lan-8bb57538-20261128.json)
 
 ## 证据与维护边界
