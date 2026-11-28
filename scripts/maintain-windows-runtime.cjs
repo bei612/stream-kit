@@ -73,6 +73,7 @@ function execute(executable, args, cwd, timeout=90000) {
 }
 const shell = script => execute(path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe'),
   ['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop';"+script]);
+const accessControl = (args, cwd) => execute(path.join(process.env.SystemRoot,'System32/icacls.exe'), args, cwd);
 
 function requireProtectedProgramDirectory(directory) {
   assert.match(directory, /^[a-z]:\\/i, 'Program directory must be on a local drive');
@@ -83,9 +84,10 @@ function requireProtectedProgramDirectory(directory) {
     $folder = ${quote(directory)};
     $program = $true;
     $depth = 0;
+    $sections = [Security.AccessControl.AccessControlSections]'Owner,Access';
     try {
       while ($null -ne $folder) {
-        $acl = Get-Acl -LiteralPath $folder;
+        $acl = [IO.Directory]::GetAccessControl($folder, $sections);
         $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0);
         if ($null -eq $descriptor.DiscretionaryAcl) { "Missing directory DACL at parent depth $depth"; return }
         if ($descriptor.Owner.Value -notin $trusted) { "Non-privileged directory owner at parent depth $depth"; return }
@@ -317,7 +319,7 @@ class RuntimeMaintenance {
     this.apps=await this.requireIdle();
     const health=await this.api('/health');this.report.previous_source=health.commit;
     this.report.previous_components=Object.fromEntries(components.map(component=>[component,read(path.join(this.root,component,'bundle-manifest.json')).commit]));
-    execute(this.binary,['verify-bundle',path.join(this.root,'orchestrator')]);
+    execute(this.binary,['verify-bundle',path.dirname(this.binary)],path.dirname(this.binary));
     this.health=health;
     for(const folder of ['gateway','sunshine'])inventory(path.join(this.data,folder),512<<20);
   }
@@ -360,7 +362,7 @@ class RuntimeMaintenance {
       "(Get-Service StreamKitOrchestrator).WaitForStatus('Stopped',[TimeSpan]::FromSeconds(45));if($owned.Count){$owned|Wait-Process -Timeout 45}");
   }
   async startService() {
-    execute(this.binary,['service','start','--config',this.configFile],undefined,serviceStartTimeout);
+    execute(this.binary,['service','start','--config',this.configFile],path.dirname(this.binary),serviceStartTimeout);
   }
   async apply() {
     const stamp=Date.now()+'-'+crypto.randomBytes(3).toString('hex');
@@ -370,15 +372,14 @@ class RuntimeMaintenance {
     this.state=inside(this.data,path.join(this.data,'runtime-maintenance-'+stamp));
     this.report.staging_directory=stagingDirectory;
     this.save('staging_payload');
-    const icacls = path.join(process.env.SystemRoot, 'System32/icacls.exe');
     const administrators = '*S-1-5-32-544';
-    execute(icacls,[stagingDirectory,'/setowner',administrators]);
-    execute(icacls,[stagingDirectory,'/inheritance:r','/grant:r','*S-1-5-18:(OI)(CI)F',
+    accessControl([stagingDirectory,'/setowner',administrators]);
+    accessControl([stagingDirectory,'/inheritance:r','/grant:r','*S-1-5-18:(OI)(CI)F',
       administrators+':(OI)(CI)F','*S-1-5-32-545:(OI)(CI)RX']);
     requireProtectedProgramDirectory(stagingDirectory);
     copyTree(this.source,this.stage,runtimeBudget);
     rendererBootstrap(this.stage,true);
-    execute(icacls,[this.stage,'/setowner',administrators,'/t','/q']);
+    accessControl([this.stage,'/setowner',administrators,'/t','/q']);
     verifyReleasePayload(this.stage, this.report.source, this.report.expected_platform_sha256);
     this.verifyNativeCandidate(this.stage);
     this.report.staged_payload_verified = true;
@@ -393,7 +394,7 @@ class RuntimeMaintenance {
     const moveCheck=this.stage+'-move-check';
     this.move(this.stage,moveCheck,this.root);this.move(moveCheck,this.stage,this.root);
     fs.mkdirSync(this.backup);fs.mkdirSync(this.state);
-    execute('icacls.exe',[this.state,'/inheritance:r','/grant:r','*S-1-5-18:(OI)(CI)F','*S-1-5-32-544:(OI)(CI)F']);
+    accessControl([this.state,'/inheritance:r','/grant:r','*S-1-5-18:(OI)(CI)F',administrators+':(OI)(CI)F']);
     this.report.runtime_backup=this.backup;this.report.state_backup=this.state;
     assert.deepEqual(await this.requireIdle(),this.apps);
     assert.ok(fs.readFileSync(this.configFile).equals(this.configBytes),'Configuration changed during preflight');
@@ -406,7 +407,7 @@ class RuntimeMaintenance {
     for(const file of this.trust.keys())fs.copyFileSync(file,path.join(this.state,'trust-'+trustIndex++));
     this.databaseSnapshot = snapshotDatabase(this.db, this.state);
     for(const folder of ['gateway','sunshine']){
-      execute('icacls.exe',[folder,'/save',path.join(this.state,folder+'-acl.txt'),'/t','/q'],this.data);
+      accessControl([folder,'/save',path.join(this.state,folder+'-acl.txt'),'/t','/q'],this.data);
       copyTree(path.join(this.data,folder),path.join(this.state,folder),512<<20);
     }
     this.save('replacing_runtime');
@@ -416,11 +417,11 @@ class RuntimeMaintenance {
       this.move(path.join(this.stage,name),current,this.root);
     }
     fs.rmdirSync(this.stage);fs.rmdirSync(stagingDirectory);
-    execute(this.binary,['verify-platform',this.root]);
+    execute(this.binary,['verify-platform',this.root],path.dirname(this.binary));
     if(this.candidateAudioPolicy!==this.previousAudioPolicy){
       this.save('preparing_audio_policy');
       this.audioPolicyMayHaveChanged=true;
-      execute(this.binary,['audio-driver','prepare','--config',this.configFile],undefined,serviceStartTimeout);
+      execute(this.binary,['audio-driver','prepare','--config',this.configFile],path.dirname(this.binary),serviceStartTimeout);
       this.report.audio_policy_migrated=true;
     }
     this.save('starting_service');this.started=true;
@@ -451,7 +452,7 @@ class RuntimeMaintenance {
       for(const folder of ['gateway','sunshine']){
         this.move(path.join(this.data,folder),path.join(this.state,'failed-'+folder),this.data);
         copyTree(path.join(this.state,folder),path.join(this.data,folder),512<<20);
-        execute('icacls.exe',[this.data,'/restore',path.join(this.state,folder+'-acl.txt'),'/q']);
+        accessControl([this.data,'/restore',path.join(this.state,folder+'-acl.txt'),'/q']);
       }
     }
     const oldRecord=path.join(this.backup,'control-maintenance.json');
@@ -461,7 +462,7 @@ class RuntimeMaintenance {
       this.save('restoring_legacy_audio_policy');
       const candidate=path.join(this.backup,'failed-orchestrator','orchestrator.exe');
       try{
-        execute(candidate,['audio-driver','restore-legacy-policy','--config',this.configFile],undefined,serviceStartTimeout);
+        execute(candidate,['audio-driver','restore-legacy-policy','--config',this.configFile],path.dirname(candidate),serviceStartTimeout);
       }catch(error){
         if(error.commandFailure?.exit_code===windowsRebootRequired){
           this.report.rollback_restart_required=true;
