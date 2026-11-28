@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "acceptance_commit": "2c983186bdbe022879cb5c415e3c7e2d1cc56b35",
+  "acceptance_run_id": 46199799838,
+  "artifact_id": 15285631489,
+  "artifact_sha256": "e89e37886bf528cf53ad23393a45505343a2befd6842b3c7e5cbcc02d341fcb1",
+  "provenance_sha256": "3fea853baeeeebc64e4f8d04973c5f2d205ac552f84f5a225079755054a39a09",
+  "result_sha256": "86d3ff1c2e1eb1123c606e438778f987be52e1a81b4d81592332ecdca79cc342",
+  "ubuntu_installer_sha256": "9553156642344ad42ac29bcdcb24acb21905d46ca3910da7d353c1c4aa907cdc",
+  "android_apk_sha256": "bdd6d7affde653c9f9d5c268dab3c79a330526d97a18246583f9a280ad63d796",
+  "android_apk_signature_verified": true,
+  "android_version_code": 1000036,
+  "server_ipv4_before": "10.253.16.1",
+  "server_ipv4_after": "10.253.16.2",
+  "android": {
+    "origin": "https://stream-kit-server.test:19000",
+    "connection_interruption_observed": true,
+    "resolver_confirmed_new_ipv4": true,
+    "recovered_without_relaunch": true,
+    "original_connection_and_renderer_preserved": true,
+    "media_before": {"decoded_frames": 69, "audio_packets": 163},
+    "media_after": {"decoded_frames": 686, "audio_packets": 1754}
+  },
+  "browser": {
+    "origin": "https://stream-kit-server.local:19000",
+    "same_page_recovered": true,
+    "new_direct_media_ipv4": "10.253.16.2",
+    "media_after": {"decoded_frames": 82, "audio_packets": 83}
+  },
+  "server": {
+    "both_https_listeners_refreshed_after_ms": 5779,
+    "old_ipv4_unreachable_and_removed_from_certificate": true,
+    "ca_private_keys_configuration_and_processes_preserved": true,
+    "test_application_stopped": true
+  },
+  "scope": "The exact Ubuntu runtime changed IPv4 on the isolated LAN. Android used ordinary DNS, Web used mDNS, and both observed recovered media on the same application link. The test did not operate the field Windows NIC or the physical tablet."
+}

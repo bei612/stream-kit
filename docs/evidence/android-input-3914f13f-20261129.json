@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "acceptance_commit": "2c983186bdbe022879cb5c415e3c7e2d1cc56b35",
+  "acceptance_run_id": 46199808304,
+  "artifact_id": 15284679919,
+  "artifact_sha256": "9237f8ef3e3a3e31233ea062d3b4d8bcc8919fddfd9be247e75afab9040ae527",
+  "browser_result_sha256": "02bab7f49518fafeb6a2d2f2b4044091ef5bca35bcd2ef48a333292cc16573ae",
+  "provenance_sha256": "3fea853baeeeebc64e4f8d04973c5f2d205ac552f84f5a225079755054a39a09",
+  "android_apk_sha256": "bdd6d7affde653c9f9d5c268dab3c79a330526d97a18246583f9a280ad63d796",
+  "android_signature_verified": true,
+  "upgrade": {
+    "baseline_tag": "v0.1.1",
+    "version_code_before": 1000034,
+    "version_code_after": 1000036,
+    "installed_in_place": true,
+    "original_bookmark_reopened_without_import": true,
+    "viewer_restored_without_microphone": true
+  },
+  "shared_upstream_subscribers": 2,
+  "native_target_input": {
+    "android_controller_keys_and_clicks": [1, 1],
+    "old_android_controller_keys_and_clicks": [0, 0],
+    "web_controller_keys_and_clicks": [1, 1],
+    "revoked_web_keys_and_clicks": [0, 0],
+    "regranted_android_keys_and_clicks": [1, 1],
+    "revoked_android_keys_and_clicks": [0, 0]
+  },
+  "android_lifecycle": {
+    "background_released_connection_and_controller": true,
+    "foreground_received_original_upstream_as_viewer": true,
+    "foreground_media": {"decoded_frames": 84, "audio_packets": 225},
+    "android_system_microphone_denial_observed": true,
+    "controller_retained_with_microphone_off": true,
+    "offline_controller_lease_expiry_observed_after_ms": 18161,
+    "original_connection_resumed_as_viewer": true,
+    "post_reconnect_media": {"decoded_frames": 78, "audio_packets": 223}
+  },
+  "cleanup": {"application_stop_acknowledged": true, "sunshine_restored_idle": true},
+  "scope": "Original signed Android APK, official API 36 emulator, exact same-source Ubuntu installer and Web client. This covers shared renderer input, authority, system microphone denial, lifecycle and version upgrade. Audio packet counts prove media transport. Positive microphone PCM and physical field deployment require separate evidence."
+}
