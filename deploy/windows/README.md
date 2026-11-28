@@ -122,6 +122,8 @@ node scripts/maintain-windows-runtime.cjs --platform $candidate --program-dir $p
 
 按实际部署替换路径和端口，并使用尚不存在的结果文件。先运行不带 `--apply` 的预检并核对成功结果。正式执行前停止应用和上传，保留维护窗口。工具会校验服务归属和运行载荷，验证备份，启动失败时恢复旧组件和数据库。完成后用带原观看密钥的独立 Example 核对局域网音视频及控制权。[当前发布与现场验收范围](../../docs/release-status.md)
 
+同一台 Windows 主机只允许一个运行维护进程。另一个管理员会话在服务预检前退出，并把冲突写入自己的结果文件。若维护进程在替换期间中断，先核对它的结果文件及回退位置，再决定是否重试。[Windows 跨会话内核对象](https://learn.microsoft.com/en-us/windows/win32/termserv/kernel-object-namespaces)
+
 ## 构建与精确发布
 
 构建使用干净来源、组件清单和统一包验证；必须排除 Example、音源、probe、Playwright、签名私钥和开发 CA。官方 CMake、Inno Setup 与签名工具由构建环境提供，不装进客户机。

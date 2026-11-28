@@ -2,7 +2,40 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {DatabaseSync}=require('node:sqlite');
+const {randomBytes}=require('node:crypto');
+const {spawn}=require('node:child_process');
+const {once}=require('node:events');
+const {setTimeout:delay}=require('node:timers/promises');
+const {lockWindowsMaintenance}=require('./lib/windows-maintenance-lock.cjs');
 const {inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion}=require('./maintain-windows-runtime.cjs');
+
+test('the Windows kernel lock rejects a second process and releases for the next operator', {skip:process.platform!=='win32'}, async()=>{
+  const name='Global\\StreamKit.RuntimeMaintenance.'+randomBytes(8).toString('hex');
+  const release=await lockWindowsMaintenance(name);
+  try {
+    await assert.rejects(lockWindowsMaintenance(name), /maintenance operation is active/);
+  } finally {
+    await release();
+  }
+  const next=await lockWindowsMaintenance(name);
+  await next();
+});
+
+test('closing the operator process releases its Windows lock without a stale lock file', {skip:process.platform!=='win32'}, async t=>{
+  const name='Global\\StreamKit.RuntimeMaintenance.'+randomBytes(8).toString('hex');
+  const library=path.join(__dirname,'lib/windows-maintenance-lock.cjs');
+  const processScript=`require(${JSON.stringify(library)}).lockWindowsMaintenance(${JSON.stringify(name)}).then(()=>console.log('locked'));`;
+  const operator=spawn(process.execPath,['-e',processScript],{windowsHide:true,stdio:['ignore','pipe','ignore']});
+  const closed=once(operator,'close');
+  t.after(async()=>{if(operator.exitCode===null&&operator.signalCode===null)operator.kill();await closed;});
+  const line=await Promise.race([once(operator.stdout,'data'),closed.then(()=>[]),delay(10000,[],{ref:false})]);
+  assert.equal(String(line[0]).trim(),'locked');
+  await assert.rejects(lockWindowsMaintenance(name),/maintenance operation is active/);
+  operator.kill();
+  await closed;
+  const next=await lockWindowsMaintenance(name);
+  await next();
+});
 
 test('maintenance watchdog preserves native startup deadlines and bounded failure metadata',()=>{
   assert.ok(serviceStartTimeout>60000+90000);

@@ -168,7 +168,7 @@ class RuntimeMaintenance {
     this.moved = [];
     this.report = {schema_version:1,success:false,apply:!!options['--apply'],source:options['--expected-commit'],started_at:new Date().toISOString(),trust_changed:false,network_changed:false};
   }
-  save(step) { this.report.step=step; fs.writeFileSync(this.resultFile,JSON.stringify(this.report,null,2)+'\n'); }
+  save(step, flag='w') { this.report.step=step; fs.writeFileSync(this.resultFile,JSON.stringify(this.report,null,2)+'\n',{flag}); }
   move(from,to,base) {
     inside(base,from); inside(base,to); ordinary(from); ordinary(path.dirname(to));
     assert.ok(!fs.existsSync(to),'Move destination already exists');
@@ -214,7 +214,6 @@ class RuntimeMaintenance {
   }
   async validate() {
     this.save('validating');
-    assert.equal(shell('[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)').trim(),'True','Use an elevated maintenance terminal');
     this.verifyCandidate(this.source);
     this.previousAudioPolicy=endpointPolicyVersion(this.root);
     this.candidateAudioPolicy=endpointPolicyVersion(this.source);
@@ -370,7 +369,13 @@ class RuntimeMaintenance {
     this.report.rollback=true;
   }
   async run() {
+    this.save('checking_privileges','wx');
+    let release;
     try{
+      assert.equal(shell('[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)').trim(),'True','Use an elevated maintenance terminal');
+      this.save('acquiring_lock');
+      const {lockWindowsMaintenance} = require('./lib/windows-maintenance-lock.cjs');
+      release=await lockWindowsMaintenance();
       await this.validate();
       if(this.options['--apply'])await this.apply();
       else{this.report.success=true;this.save('preflight_complete');}
@@ -388,6 +393,8 @@ class RuntimeMaintenance {
       }
       try{await this.rollback();}catch(rollbackError){this.report.rollback=false;this.report.rollback_error=rollbackError.message;}
       this.save('failed');throw Error('Runtime maintenance failed; inspect the result file');
+    }finally{
+      if(release)await release();
     }
   }
 }

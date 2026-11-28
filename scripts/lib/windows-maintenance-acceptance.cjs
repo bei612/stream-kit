@@ -80,6 +80,14 @@ function addFixtureMachineRoot(file) {
 class PortConflictMaintenance extends RuntimeMaintenance {
   async startService() {
     if (this.report.step !== 'starting_service') return super.startService();
+    const result = path.join(path.dirname(this.resultFile), 'maintenance-concurrent-result.json');
+    const concurrent = new RuntimeMaintenance({...this.options, '--result': result});
+    await assert.rejects(concurrent.run(), /Runtime maintenance failed/);
+    const rejected = read(result);
+    assert.equal(rejected.failed_step, 'acquiring_lock');
+    assert.equal(rejected.error, 'Another Windows runtime maintenance operation is active');
+    assert.equal(rejected.success, false);
+    this.concurrentOperationRejected = true;
     const listener = net.createServer(socket => socket.destroy());
     try {
       const bound = once(listener, 'listening');
@@ -136,6 +144,7 @@ async function exerciseMaintenance({program, data, output, candidate, candidateC
   const maintenance = new PortConflictMaintenance(options);
   await assert.rejects(maintenance.run(), /Runtime maintenance failed/);
   const record = read(result);
+  assert.equal(maintenance.concurrentOperationRejected, true);
   assert.equal(maintenance.portReserved, true, 'Candidate control socket was not reserved by the fixture');
   assert.equal(record.failed_step, 'starting_service');
   assert.equal(record.command_failure?.executable, 'orchestrator.exe');
@@ -158,7 +167,7 @@ async function exerciseMaintenance({program, data, output, candidate, candidateC
   assert.deepEqual(trustFiles.map(digest), trustBefore, 'Deployment trust changed during rollback');
   const evidence = {passed: true, baseline_commit: baselineCommit, candidate_commit: candidateCommit,
     real_listener_conflict: true, original_runtime_ready: true, original_watch_link_preserved: true,
-    ca_and_private_keys_preserved: true,
+    ca_and_private_keys_preserved: true, concurrent_maintenance_rejected_before_validation: true,
     endpoint_policy_migrated_and_restored: endpointPolicyChanged};
   if (verifyApply) {
     const protectedFiles = [...trustFiles, path.join(data, 'orchestrator.json'), path.join(program, 'unins000.exe')];
