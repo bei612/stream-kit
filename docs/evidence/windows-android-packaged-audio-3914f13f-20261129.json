@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "acceptance_tool_commit": "da708a99eff16cb668e8c651fb25c73c93969a91",
+  "environment": "Windows 11 x64, disposable official Android API 36 emulator, isolated Example and Web viewer",
+  "product_run_id": 46198734788,
+  "windows_payload_artifact_id": 15285234069,
+  "windows_payload_manifest_sha256": "fdf39c92b8e705bffc94b9dd44cbb1a5e36cb0e77315b1958bf454c182bc192d",
+  "android_build_run_id": 46198735085,
+  "android_artifact_id": 15285026637,
+  "android_apk_sha256": "bdd6d7affde653c9f9d5c268dab3c79a330526d97a18246583f9a280ad63d796",
+  "android_version_code": 1000036,
+  "release_signature_verified": true,
+  "guest_playout": {
+    "source": "Android playback mixer in the isolated AVD",
+    "diagnostic_tool_version": "scrcpy v5.0.1",
+    "diagnostic_tool_archive_sha256": "b12a2c4ee8be317422451fc7dcf8ee20a71b5ea7ef9ad73ddd825a25316227a5",
+    "captured_frames": 232448,
+    "program_997_median_amplitude": 0.079988607938945,
+    "pcm_saved": false
+  },
+  "successful_run": {
+    "summary_sha256": "984ebe7f6657ffc390f14552c42185ab90f31056a741b9aa68034eb770c7ac8e",
+    "browser_result_sha256": "8b2eea7ecc6c61ae8394da0dce63e8ffe658b86fd6229ef692bc786a87725cc0",
+    "independent_microphone_result_sha256": "fba5987e563ec30e5390b1b49933ae1e479c4072b957d60ad3fa424b8b87f885",
+    "same_source_payload_verified": true,
+    "native_watch_link_opened": true,
+    "shared_stream_subscribers": 2,
+    "independent_microphone_captured_frames": 240000,
+    "independent_system_playout_frames": 264928,
+    "native_target_recording_analyzed_frames": 96000,
+    "native_target_recording_dropped_frames": 0,
+    "target_authorized_mean_amplitude": 0.13734878929463906,
+    "web_authorized_1499_db": -50.3101692199707,
+    "web_revoked_1499_db": -128.34352111816406,
+    "web_program_997_after_revocation_db": -35.53138732910156,
+    "sunshine_restored_idle": true
+  },
+  "earlier_host_playout_probe_failure": {
+    "summary_sha256": "1b436c078e1fddfa84fa3a3685fb168a1f459f03b42cf6926f5433bb38321d39",
+    "browser_result_sha256": "629d9d2e973923634adda4e3b09f8809a988e6c774e7836a05bd710a127b7887",
+    "host_rpc_frames": 16217,
+    "independent_system_tone_host_rpc_frames": 17714,
+    "native_target_microphone_and_web_revocation_observed": true,
+    "scope": "The Android client had actual decoded audio energy. The host output observation was inadequate for both the product and the independent system tone. The subsequent run observed the Android playback mixer directly on the same product binaries."
+  },
+  "cleanup": {"emulator_stopped": true, "private_tls_removed": true, "private_avd_removed": true, "pcm_saved": false, "field_application_modified": false},
+  "scope": "The same-source Windows runtime and signed Android APK verified real application audio and synthetic microphone round trip, including Web output and a native recording target. Actual Android playback was measured inside the guest. This run does not measure acoustic output on a physical tablet or change the installed field service."
+}
