@@ -336,7 +336,7 @@ async function endpoints(){
   assert.equal(result.service.StartMode,'Auto','Installer must persist automatic SCM startup');
   result.endpoints=await endpoints();
   result.pair=await request('/audio-devices/check-pair','POST',result.endpoints);
-  assert.equal(result.pair.passed,true,'Installed native pair failed PCM verification');
+  if(!resume)assert.equal(result.pair.passed,true,'Installed native pair failed PCM verification');
   // Retain a failed invariant without aborting unrelated owned lifecycle checks.
   // This never upgrades a default-selection failure to an overall pass.
   result.defaults_during=defaults();
@@ -379,6 +379,9 @@ async function endpoints(){
    result.lan_address_change=await verifyWindowsLAN({program,data,output,build:manifest.commit,ps});
    assert.equal(result.lan_address_change.passed,true);
   }
+  // A failed PCM check still fails the resumed run. Preserve separately observed
+  // service and LAN behavior in the same report for diagnosis.
+  if(resume)assert.equal(result.pair.passed,true,'Installed native pair failed PCM verification');
   result.passed=true;
  }catch(error){result.error=error.message}
  finally{

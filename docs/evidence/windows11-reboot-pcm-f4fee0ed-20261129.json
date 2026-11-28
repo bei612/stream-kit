@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "f4fee0edae3f9f42e2138364a6e31f1cf3198b91",
+  "acceptance_commit": "f72fe77e7fd8dec48924d9c7c3ab2c4616b18e00",
+  "run_id": 46191760719,
+  "artifact_id": 15283113536,
+  "artifact_sha256": "f846178db7c10dd26105a20bd6944d770673ce41e1c36ea0dbec54e2be386b06",
+  "result_sha256": "bbdebcec1bfeca27e75a8565c4a40b19a0a58ac1afbcf2dfe3cbc27b97f60bd5",
+  "installer_sha256": "56805b4133d1ad3e4eb7a67cc48162fe63db2c8c0f0cd552b861072f430fff3a",
+  "reboot_checkpoint_sha256": "3381b73525e2a94b17257f4ce4fa1b0370b586a452d8e79a8bb3b75a5bc4ffba",
+  "windows_build": 26300,
+  "install_exit": 0,
+  "boot_utc_before": "2026-11-28T22:00:42.5000000Z",
+  "boot_utc_after": "2026-11-28T22:07:54.5000000Z",
+  "post_reboot_components": [
+    {"role": "orchestrator", "session": 0, "seconds_after_boot": 17.842},
+    {"role": "sunshine", "session": 1, "seconds_after_boot": 33.735},
+    {"role": "web_server", "session": 1, "seconds_after_boot": 34.581}
+  ],
+  "admin_login": true,
+  "native_pcm_check": {"passed": false, "captured_frames": 144000, "target_dropped_frames": 0},
+  "uninstall_exit": 0,
+  "service_removed": true,
+  "data_preserved": true,
+  "lan_migration_exercised": false,
+  "scope": "The exact candidate installed and rebooted on clean Windows 11, all three components started automatically, and uninstallation preserved application data. The native diagnostic returned passed=false. The report only retained frame count and queue drops; no signal, capture error or device closure metrics were exported, so the failed criterion could not be identified. Component restarts and LAN address migration had not yet been exercised when the diagnostic stopped the main test sequence."
+}

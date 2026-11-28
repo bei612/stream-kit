@@ -6,6 +6,13 @@ const [manifestFile, resultFile, rawExit, mode] = process.argv.slice(2);
 assert.ok(manifestFile && resultFile && /^\d+$/.test(rawExit) &&
   ['stage', 'resume', 'diagnostics'].includes(mode), 'Invalid guest report arguments');
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+const measurement = value => value && {
+  captured_frames: value.captured_frames,
+  tone_amplitude: value.tone_amplitude,
+  rms: value.rms,
+  peak: value.peak,
+  quiet: value.quiet,
+};
 const manifest = read(manifestFile);
 const resultBytes = fs.readFileSync(resultFile);
 const result = JSON.parse(resultBytes.toString('utf8'));
@@ -18,6 +25,7 @@ assert.ok(
   (result.phase === 'failed' && exitCode !== 0 && result.passed === false),
   'Acceptance exited without a valid result for its phase',
 );
+const pair = result.pair;
 const report = {
   phase: result.phase,
   passed: result.passed,
@@ -32,8 +40,24 @@ const report = {
   admin_login: result.admin_login,
   defaults_preserved: result.defaults_preserved,
   audio_default_observations: result.audio_default_observations,
-  pcm_frames: result.pair?.captured_frames,
-  pcm_dropped: result.pair?.target?.dropped_frames,
+  pcm_frames: pair?.captured_frames,
+  pcm_dropped: pair?.target?.dropped_frames,
+  pcm_verification: pair && {
+    passed: pair.passed,
+    submitted_packets: pair.submitted_packets,
+    first_error_after_frames: pair.first_error_after_frames,
+    baseline: measurement(pair.baseline),
+    tone: measurement(pair.tone),
+    after_clear: measurement(pair.after_clear),
+    target: pair.target && {
+      device_open: pair.target.device_open,
+      device_sample_frames: pair.target.device_sample_frames,
+      xruns: pair.target.xruns,
+      realtime_denied: pair.target.realtime_denied,
+      has_error: pair.target.error != null,
+    },
+    closed_after_drop: pair.closed_after_drop,
+  },
   scm_restarted: result.scm_restarted,
   gateway_restarted: result.gateway_restarted,
   uninstall_exit: result.uninstall_exit,
