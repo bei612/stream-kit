@@ -24,7 +24,11 @@ if [[ -n "${ANDROID_RUN_ID:-}" ]]; then
 else
   gh api "repos/$GITHUB_REPOSITORY/releases/tags/$ANDROID_RELEASE_TAG" > artifacts/input-download/android-release.json
   gh api "repos/$GITHUB_REPOSITORY/commits/$ANDROID_RELEASE_TAG" > artifacts/input-download/android-source.json
-  gh release download "$ANDROID_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --pattern provenance.json --pattern sbom.cdx.json --dir artifacts/input-download
+  metadata=$(node scripts/verify-input-acceptance-sources.mjs release-assets)
+  mapfile -t metadata_names <<< "$metadata"
+  [[ ${#metadata_names[@]} == 2 ]]
+  gh release download "$ANDROID_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' \
+    --pattern "${metadata_names[0]}" --pattern "${metadata_names[1]}" --dir artifacts/input-download
 fi
 node scripts/verify-input-acceptance-sources.mjs downloads
 if [[ -n "${ANDROID_BASELINE_TAG:-}" ]]; then

@@ -89,6 +89,27 @@ export function releaseIdentity(release, provenance, signing, source, tag) {
   return apk[0]
 }
 
+export function publishedAndroidMetadata(release) {
+  const layouts = [
+    { provenance: 'android-provenance.json', sbom: 'android-sbom.cdx.json' },
+    { provenance: 'provenance.json', sbom: 'sbom.cdx.json' },
+  ]
+  const available = layouts.filter(layout =>
+    Object.values(layout).some(name => release.assets.some(asset => asset.name === name)))
+  assert.equal(available.length, 1, 'Expected one published Android metadata layout')
+  const [layout] = available
+  for (const name of Object.values(layout)) {
+    assert.equal(release.assets.filter(asset => asset.name === name).length, 1, `Expected one ${name} release asset`)
+  }
+  return layout
+}
+
+function selectedAndroidProvenance() {
+  if (process.env.ANDROID_RUN_ID) return read(file('provenance.json'))
+  const release = read(file('android-release.json'))
+  return JSON.parse(verifiedAsset(release, publishedAndroidMetadata(release).provenance))
+}
+
 function verifiedAsset(release, name, inputDirectory = directory) {
   const found = release.assets.filter(asset => asset.name === name)
   assert.equal(found.length, 1)
@@ -134,10 +155,11 @@ function verifyDownloads() {
     sbom = read(file('sbom.cdx.json'))
   } else {
     release = read(file('android-release.json'))
-    provenance = JSON.parse(verifiedAsset(release, 'provenance.json'))
+    const metadata = publishedAndroidMetadata(release)
+    provenance = JSON.parse(verifiedAsset(release, metadata.provenance))
     apkFile = releaseIdentity(release, provenance, read('third_party-manifests/android-signing.json'), read(file('android-source.json')), process.env.ANDROID_RELEASE_TAG).name
     assert.equal(digest(verifiedAsset(release, apkFile)), provenance.apk_sha256)
-    sbom = JSON.parse(verifiedAsset(release, 'sbom.cdx.json'))
+    sbom = JSON.parse(verifiedAsset(release, metadata.sbom))
   }
   assert.equal(sbom.bomFormat, 'CycloneDX')
   assert.ok(sbom.metadata.component.hashes.some(h => h.alg === 'SHA-256' && h.content === provenance.apk_sha256))
@@ -175,7 +197,7 @@ function verifyApkBytes(apk, provenance) {
 
 function verifyAPK() {
   const report = read(path.join(evidence, 'provenance.json'))
-  const provenance = read(file('provenance.json'))
+  const provenance = selectedAndroidProvenance()
   assert.equal(provenance.apk_sha256, report.apk_sha256)
   assert.equal(provenance.source_commit, report.apk_source_commit)
   assert.equal(provenance.signing_certificate_sha256, report.apk_signer_sha256)
@@ -187,7 +209,7 @@ function verifyAPK() {
 function verifyUpgradeBaseline() {
   const baseline = 'artifacts/input-android-baseline'
   const release = read(path.join(baseline, 'release.json'))
-  const target = read(file('provenance.json'))
+  const target = selectedAndroidProvenance()
   const provenance = JSON.parse(verifiedAsset(release, 'android-provenance.json', baseline))
   const tag = process.env.ANDROID_BASELINE_TAG
   assert.equal(release.prerelease, false)
@@ -204,8 +226,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const mode = process.argv[2]
   if (mode === 'product-run') console.log(selectedProductSource(process.argv[3]).commit)
   else if (mode === 'android-run') console.log(androidCandidateSource(read(file('android-run.json')), process.env.GITHUB_REPOSITORY, process.env.ANDROID_RUN_ID))
+  else if (mode === 'release-assets') console.log(Object.values(publishedAndroidMetadata(read(file('android-release.json')))).join('\n'))
   else if (mode === 'downloads') verifyDownloads()
   else if (mode === 'apk') verifyAPK()
   else if (mode === 'baseline') verifyUpgradeBaseline()
-  else throw Error('Expected product-run, downloads, apk or baseline')
+  else throw Error('Expected product-run, android-run, release-assets, downloads, apk or baseline')
 }

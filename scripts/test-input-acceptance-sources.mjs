@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { productSource, linuxRuntimeSource, releaseIdentity, androidCandidateSource } from './verify-input-acceptance-sources.mjs'
+import fs from 'node:fs'
+import { productSource, linuxRuntimeSource, releaseIdentity, androidCandidateSource, publishedAndroidMetadata } from './verify-input-acceptance-sources.mjs'
 
 const sha = 'a'.repeat(40)
 const run = () => ({ id: 123, status: 'in_progress', path: '.github/workflows/windows-product-release.yml', head_repository: { full_name: 'bei612/stream-kit' }, head_branch: 'main', event: 'workflow_dispatch', head_sha: sha })
@@ -50,4 +51,14 @@ test('candidate APK requires a successful owned signing workflow, not an arbitra
     {path:'.github/workflows/android-client.yml'}, {head_branch:'other'}, {head_repository:{full_name:'fork/stream-kit'}}, {head_sha:'invalid'}]) {
     assert.throws(() => androidCandidateSource({...candidate,...patch}, 'bei612/stream-kit', '123'))
   }
+})
+
+test('unified release uses its published Android metadata names and rejects incomplete or mixed layouts', () => {
+  const release = JSON.parse(fs.readFileSync(new URL('../docs/evidence/release-0.1.1-20261128.json', import.meta.url), 'utf8'))
+  const metadata = publishedAndroidMetadata(release)
+  assert.deepEqual(metadata, { provenance: 'android-provenance.json', sbom: 'android-sbom.cdx.json' })
+  assert.throws(() => publishedAndroidMetadata({assets: release.assets.filter(asset => asset.name !== metadata.sbom)}))
+  assert.throws(() => publishedAndroidMetadata({assets: [...release.assets, {name:'provenance.json'}]}))
+  assert.deepEqual(publishedAndroidMetadata({assets: [{name:'provenance.json'}, {name:'sbom.cdx.json'}]}),
+    {provenance:'provenance.json', sbom:'sbom.cdx.json'})
 })
