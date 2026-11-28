@@ -73,17 +73,32 @@ final class ManagedLanDns implements Dns {
 
     @Override
     public List<InetAddress> lookup(String hostname) throws UnknownHostException {
+        return resolve(hostname, watchHostname, this::discover, Dns.SYSTEM);
+    }
+
+    @FunctionalInterface
+    interface LocalDiscovery {
+        List<InetAddress> lookup() throws IOException;
+    }
+
+    static List<InetAddress> resolve(String hostname, String watchHostname,
+                                     LocalDiscovery discovery, Dns system) throws UnknownHostException {
+        if (!allowsDiscovery(hostname, watchHostname)) return system.lookup(hostname);
+
+        // The fixed .local authority belongs to the current link. A successful
+        // system lookup can still hold the previous address after a server move.
+        Exception discoveryFailure = null;
         try {
-            return Dns.SYSTEM.lookup(hostname);
+            List<InetAddress> addresses = discovery.lookup();
+            if (!addresses.isEmpty()) return addresses;
+        } catch (IOException | SecurityException error) {
+            discoveryFailure = error;
+        }
+        try {
+            return system.lookup(hostname);
         } catch (UnknownHostException failure) {
-            if (allowsDiscovery(hostname, watchHostname)) {
-                try {
-                    List<InetAddress> addresses = discover();
-                    if (!addresses.isEmpty()) return addresses;
-                } catch (IOException | SecurityException error) {
-                    failure.addSuppressed(error);
-                }
-            }
+            if (discoveryFailure != null && discoveryFailure != failure)
+                failure.addSuppressed(discoveryFailure);
             throw failure;
         }
     }
