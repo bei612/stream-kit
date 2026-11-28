@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "candidate_commit": "8bb57538c064bdf763bb153439b2c973e69afd3b",
+  "operator_tool_commit": "cb27d7c35112a7af1fb897cfe83dd89913580557",
+  "acceptance_environment": "Disposable GitHub-hosted Windows Server 2022",
+  "successful_rehearsal": {
+    "run_id": 46182231332,
+    "artifact_id": 15278371256,
+    "artifact_sha256": "4ddaa6346c36a0b233d802d11376a2a76b593778bea097565c2d96b9233b6dd7",
+    "result_sha256": "9623abcc0c542adaa3da8b743a9077df4b4afa2d5f680d9a48c3475179dba848",
+    "rejected_contender_report_sha256": "b1a3ee110b2ed801ce69ce0f9dccaa27e98361978419badbea05906dc2533fc2",
+    "rollback_report_sha256": "3692778213fc85f110af4118a748ca15f3e1f3ff41db0799d58d9a667eb4eb74",
+    "apply_report_sha256": "0c000f2d16dded754c013d2be725f1dde6d3702602bbaf34f6831f7cce81cf5a",
+    "second_operation_rejected_before_validation": true,
+    "original_files_and_service_recovered_after_real_listener_conflict": true,
+    "candidate_applied_on_retry": true,
+    "original_watch_config_ca_and_uninstaller_preserved": true,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "observed_restart_required_case": {
+    "run_id": 46181314675,
+    "artifact_id": 15277933073,
+    "artifact_sha256": "6f778ba108d69c6854b793b1c594a2699814ff85cc53c3674d6ece214c320aeb",
+    "result_sha256": "ef9ee217a457f919e68577659fa8e30d507716c297d4a4c90e8f17f2326f2264",
+    "rejected_contender_report_sha256": "ff4d845c71915a6a0a10eb470ae622c7b126878227efba29ea6394b37ba1d1c6",
+    "rollback_report_sha256": "82f338025f17c7112f6685c43f13f001ef22d315e8b5130c96c95bc44ba7d722",
+    "second_operation_rejected_before_validation": true,
+    "legacy_audio_restore_exit": 3010,
+    "service_recovery_confirmed": false,
+    "post_restart_readiness_exercised": false
+  },
+  "scope": "Tested the new operator-tool mutex with the same released runtime and the exact field baseline in isolation. The successful retry did not reproduce the earlier Windows audio reboot request. The reboot-required reporting now keeps the failed rollback distinct from restored files, but recovery after a reboot from that condition still needs execution. Neither run updated the field deployment."
+}
