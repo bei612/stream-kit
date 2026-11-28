@@ -78,16 +78,16 @@ function requireProtectedProgramDirectory(directory) {
   assert.match(directory, /^[a-z]:\\/i, 'Program directory must be on a local drive');
   // Check effective grants on the ancestor path as well as grants that the
   // program directory can pass to a newly created staging directory.
-  shell(`
+  const issue = shell(`
     $trusted = @('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464');
     $folder = ${quote(directory)};
     $program = $true;
+    $depth = 0;
     while ($null -ne $folder) {
       $acl = Get-Acl -LiteralPath $folder;
       $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0);
-      if ($null -eq $descriptor.DiscretionaryAcl -or $descriptor.Owner.Value -notin $trusted) {
-        throw 'Program path needs a protected ACL and a privileged owner';
-      }
+      if ($null -eq $descriptor.DiscretionaryAcl) { "Missing directory DACL at parent depth $depth"; return }
+      if ($descriptor.Owner.Value -notin $trusted) { "Non-privileged directory owner at parent depth $depth"; return }
       $mask = if ($program) {
         [Security.AccessControl.FileSystemRights]'Write,Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';
       } else {
@@ -98,13 +98,17 @@ function requireProtectedProgramDirectory(directory) {
         if ($rule.AccessControlType -ne 'Allow' -or $rule.IdentityReference.Value -in $trusted) { continue };
         if (($rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) -and
             (!$program -or $rule.IdentityReference.Value -eq 'S-1-3-0')) { continue };
-        if ([int]$rule.FileSystemRights -band $mask) { throw 'Program path grants write or replacement to an unprivileged identity' };
+        if ([int]$rule.FileSystemRights -band $mask) {
+          "Write or replacement grant to another identity at parent depth $depth"; return
+        };
       };
       $parent = [IO.Directory]::GetParent($folder);
       $folder = if ($null -ne $parent) { $parent.FullName } else { $null };
       $program = $false;
+      $depth++;
     }
-  `);
+  `).trim();
+  assert.equal(issue, '', 'Unsafe Windows installation path');
 }
 
 function verifyReleasePayload(directory, commit, expectedDigest) {
@@ -274,8 +278,7 @@ class RuntimeMaintenance {
     assert.equal(archives.uploading,false,'Wait for the active application archive to finish uploading and extracting');
     return apps.map(app=>app.id).sort();
   }
-  verifyCandidate(directory) {
-    verifyReleasePayload(directory, this.report.source, this.report.expected_platform_sha256);
+  verifyNativeCandidate(directory) {
     // Use the installed verifier, never an executable from the external payload.
     execute(this.binary, ['verify-platform', directory], path.dirname(this.binary));
     for (const component of components) {
@@ -283,13 +286,14 @@ class RuntimeMaintenance {
     }
   }
   async validate() {
-    this.save('validating');
+    this.save('authenticating_payload');
+    verifyReleasePayload(this.source, this.report.source, this.report.expected_platform_sha256);
+    this.save('checking_program_directory');
     this.service();
     requireProtectedProgramDirectory(this.root);
-    this.save('authenticating_payload');
-    this.verifyCandidate(this.source);
-    this.report.source_payload_verified = true;
     this.save('validating');
+    this.verifyNativeCandidate(this.source);
+    this.report.source_payload_verified = true;
     this.previousAudioPolicy=endpointPolicyVersion(this.root);
     assert.ok(endpointPolicyVersion(this.source)>=this.previousAudioPolicy,'Windows endpoint policy cannot be downgraded by runtime maintenance');
     rendererBootstrap(this.root);
@@ -368,7 +372,8 @@ class RuntimeMaintenance {
     requireProtectedProgramDirectory(stagingDirectory);
     copyTree(this.source,this.stage,runtimeBudget);
     rendererBootstrap(this.stage,true);
-    this.verifyCandidate(this.stage);
+    verifyReleasePayload(this.stage, this.report.source, this.report.expected_platform_sha256);
+    this.verifyNativeCandidate(this.stage);
     this.report.staged_payload_verified = true;
     this.candidateAudioPolicy=endpointPolicyVersion(this.stage);
     assert.ok(this.candidateAudioPolicy>=this.previousAudioPolicy,'Windows endpoint policy cannot be downgraded by runtime maintenance');
