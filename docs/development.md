@@ -99,6 +99,8 @@ Windows 上若需区分模拟器输入与产品回传，可先运行独立采集
 
 联验先核对录音探针支持当前分析协议，再通过 Android 测试探针校准临时来宾的媒体音量。需要在完整安装包出包前诊断问题时，可显式传入 `--diagnostic-control <.local 内的开发构建>`。只有网关和编码器源码与目标版本一致时才使用旧构建组件，且必须从运行中的管理服务核对源码提交。此方式生成的结果记录各组件实际来源，完整安装包仍需在默认同源模式下验证。
 
+服务器换址联验使用 `android-stream-input-acceptance` 的 `verify_server_address_change` 选项，传入同源服务端构建和正式 APK 的发布标签。任务在一次性 CI 网络中移除旧服务端 IPv4，观察 Android 主动进入重连状态，再添加新地址并更新隔离 DNS。核对同一客户端连接和渲染实例恢复、实际音视频计数增加、原 CA 不变以及两个 HTTPS 监听热更新。Web 通过 mDNS，Android 模拟器经普通 DNS 使用固定名称；实体平板的 mDNS 和现场换址另行验收。[Android 模拟器 DNS 配置](https://developer.android.com/studio/run/emulator-networking-dns)
+
 ## 检查按影响执行
 
 | 变更 | 最小相关检查 |

@@ -12,9 +12,12 @@ mkdir -p "$ANDROID_AVD_HOME"
 serial=emulator-5580
 address_change=${VERIFY_SERVER_ADDRESS_CHANGE:-false}
 emulator_dns=()
+ca_days=1
 if [[ "$address_change" == true ]]; then
   [[ -z "${ANDROID_BASELINE_TAG:-}" ]]
   emulator_dns=(-dns-server 127.0.0.1)
+  # Managed LAN identity must be able to issue a leaf and still retain its CA.
+  ca_days=3650
 fi
 display_pid='' wm_pid='' emulator_pid=''
 cleanup() {
@@ -31,7 +34,7 @@ cleanup() {
   if [[ -n "$display_pid" ]]; then kill "$display_pid" 2>/dev/null || true; fi
 }
 trap cleanup EXIT
-openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 -subj '/CN=Stream Kit isolated input CI CA' \
+openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days "$ca_days" -subj '/CN=Stream Kit isolated input CI CA' \
   -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
   -keyout "$tls/ca.key" -out "$tls/ca.crt" >/dev/null 2>&1
 openssl req -new -newkey rsa:2048 -nodes -subj '/CN=Stream Kit isolated input CI' \
