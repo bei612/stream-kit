@@ -10,9 +10,9 @@ client_ns=sknet-client
 ! ip link show "$server_if" >/dev/null 2>&1
 ! ip netns list | cut -d ' ' -f 1 | grep -Fxq "$client_ns"
 namespace_created=false interface_created=false
-client_pid='' avahi_pid='' display_pid=''
+client_pid='' avahi_pid='' display_pid='' dns_pid=''
 cleanup() {
-  for log in server-avahi client-avahi client-dbus xvfb; do
+  for log in server-avahi client-avahi client-dbus xvfb android-dns; do
     if [[ -f "$scratch/$log.log" ]]; then sudo cat "$scratch/$log.log" > "artifacts/network-address-evidence/$log.log"; fi
   done
   if [[ -f "$scratch/client.pid" ]]; then
@@ -20,6 +20,7 @@ cleanup() {
     if [[ "$owned_pid" =~ ^[1-9][0-9]*$ ]] && sudo cat "/proc/$owned_pid/cmdline" 2>/dev/null | tr '\0' '\n' | grep -Fxq "$GITHUB_WORKSPACE/tools/network-acceptance/client.sh"; then sudo kill -TERM "$owned_pid" || true; fi
   fi
   if [[ -n "$avahi_pid" ]]; then sudo kill "$avahi_pid" 2>/dev/null || true; fi
+  if [[ -n "$dns_pid" ]]; then sudo kill "$dns_pid" 2>/dev/null || true; fi
   if [[ -n "$display_pid" ]]; then kill "$display_pid" 2>/dev/null || true; fi
   if [[ "$interface_created" == true ]]; then sudo ip link delete "$server_if" 2>/dev/null || true; fi
   if [[ "$namespace_created" == true ]]; then sudo ip netns delete "$client_ns" 2>/dev/null || true; fi
@@ -79,9 +80,24 @@ client_pid=$!
 for attempt in $(seq 1 100); do [[ -f "$scratch/client.pid" ]] && break; sudo kill -0 "$client_pid"; sleep 0.1; done
 [[ -f "$scratch/client.pid" ]]
 tls="$scratch/tls"
-openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 3650 -subj '/CN=Stream Kit isolated network CI CA' \
-  -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
-  -keyout "$tls/ca.key" -out "$tls/ca.crt" >/dev/null 2>&1
+if [[ -n "${STREAM_KIT_NETWORK_ANDROID_SERIAL:-}" ]]; then
+  [[ "$STREAM_KIT_NETWORK_ANDROID_SERIAL" == emulator-5580 && "$STREAM_KIT_NETWORK_ANDROID_CA" == "$RUNNER_TEMP"/stream-kit-input.*/tls ]]
+  cp "$STREAM_KIT_NETWORK_ANDROID_CA"/{ca.crt,ca.key} "$tls/"
+  mkdir -m 755 "$scratch/dns-records"
+  export STREAM_KIT_NETWORK_ANDROID_HOST=stream-kit-server.test
+  printf '%s %s\n' "$old_address" "$STREAM_KIT_NETWORK_ANDROID_HOST" > "$scratch/dns-records/server"
+  chmod 644 "$scratch/dns-records/server"
+  # The emulator uses this ordinary DNS server for the fixed name. Host records
+  # change with the owned LAN address while the guest configuration stays put.
+  sudo dnsmasq --conf-file=/dev/null --keep-in-foreground --no-resolv --no-hosts \
+    --bind-interfaces --listen-address=127.0.0.1 --local=/$STREAM_KIT_NETWORK_ANDROID_HOST/ \
+    --hostsdir="$scratch/dns-records" > "$scratch/android-dns.log" 2>&1 &
+  dns_pid=$!
+else
+  openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 3650 -subj '/CN=Stream Kit isolated network CI CA' \
+    -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+    -keyout "$tls/ca.key" -out "$tls/ca.crt" >/dev/null 2>&1
+fi
 openssl req -new -newkey rsa:2048 -nodes -subj '/CN=stream-kit-server.local' \
   -keyout "$tls/server.key" -out "$tls/server.csr" >/dev/null 2>&1
 cat > "$tls/leaf.ext" <<'CERT'

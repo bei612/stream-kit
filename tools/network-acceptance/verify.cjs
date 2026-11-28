@@ -7,13 +7,16 @@ const crypto=require('node:crypto');
 assert.equal(process.platform,'linux');assert.equal(process.env.GITHUB_ACTIONS,'true');assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');assert.notEqual(process.getuid(),0);
 const scratch=process.env.STREAM_KIT_NETWORK_FIXTURE;
 assert.ok(scratch&&scratch.startsWith(process.env.RUNNER_TEMP+'/stream-kit-network.'));
-const root=path.resolve('artifacts/network-runtime/opt/stream-kit'),data=path.join(scratch,'runtime'),tls=path.join(scratch,'tls');
+const androidSerial=process.env.STREAM_KIT_NETWORK_ANDROID_SERIAL;
+const androidHost=process.env.STREAM_KIT_NETWORK_ANDROID_HOST;
+const root=path.resolve(androidSerial?'artifacts/input-runtime/opt/stream-kit':'artifacts/network-runtime/opt/stream-kit');
+const data=path.join(scratch,'runtime'),tls=path.join(scratch,'tls');
 const control=path.join(root,'orchestrator/orchestrator'),host='stream-kit-server.local';
 const network=JSON.parse(fs.readFileSync(path.join(scratch,'network.json')));
 assert.equal(network.prefix,24);
 for(const address of [network.old_address,network.new_address,network.client_address])assert.match(address,/^(10\.253\.|172\.29\.|192\.168\.)\d+\.\d+$/);
 const clientPID=fs.readFileSync(path.join(scratch,'client.pid'),'utf8').trim();assert.match(clientPID,/^[1-9][0-9]*$/);
-const report={schema_version:2,passed:false,scope:'Separate client network and Avahi/DBus namespaces; managed LAN identity discovery and live leaf reload on both native HTTPS listeners, renderer discovery and browser WebRTC recovery across an actual private test-NIC IP change without configuration edits or process restarts. No local Windows deployment, physical LAN, Android migration or new audio-quality acceptance.',acceptance_commit:process.env.GITHUB_SHA,network,observations:[]};
+const report={schema_version:2,passed:false,scope:'Separate browser/Avahi network; native HTTPS and WebRTC recovery across a real private NIC address change.'+(androidSerial?' A signed Android APK uses a fixed unicast DNS entry on the same runtime.':' Browser participant only.'),acceptance_commit:process.env.GITHUB_SHA,network,observations:[]};
 const requireDirectIPv4Media=process.env.REQUIRE_DIRECT_IPV4_MEDIA==='true';
 report.require_direct_ipv4_media=requireDirectIPv4Media;
 const stableWatchOrigin=process.env.VERIFY_STABLE_WATCH_ORIGIN==='true'?`https://${host}:19000`:null;
@@ -23,7 +26,7 @@ const client=(...args)=>run('sudo',['nsenter','-t',clientPID,'-m','-n','--',...a
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 async function until(fn,label,ms=30000){const end=Date.now()+ms;do{try{const value=await fn();if(value)return value;}catch{}await delay(300);}while(Date.now()<end);throw Error('Timeout: '+label);}
 const get=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(3000)});assert.ok(r.ok);return r;};
-let child,exit,login,media;
+let child,exit,login,media,android;
 async function main(){
   report.stage='initialize_native_deployment';save();
   run(control,['init-platform','--root',root,'--data-dir',data,'--control-port','19000','--gateway-port','18080']);
@@ -31,6 +34,7 @@ async function main(){
   const c=JSON.parse(fs.readFileSync(cp)),g=JSON.parse(fs.readFileSync(gp));
   c.server.bind_address='0.0.0.0:19000';c.server.tls_cert=path.join(tls,'server.crt');c.server.tls_key=path.join(tls,'server.key');c.server.cors_origins=['https://{host}:18080'];
   c.server.lan_tls={ca_cert:path.join(tls,'ca.crt'),ca_key:path.join(tls,'ca.key'),hosts:[host,'localhost','127.0.0.1','::1'],auto_detect:true,auto_interfaces:['sknet-server']};
+  if(androidSerial){assert.match(androidHost,/^[a-z0-9-]+\.test$/);c.server.lan_tls.hosts.push(androidHost);}
   if(stableWatchOrigin){
     c.server.lan_tls.hosts=c.server.lan_tls.hosts.filter(name=>name!==host);
     c.server.lan_tls.watch_hostname=host;
@@ -105,12 +109,19 @@ async function main(){
   report.stage='start_remote_media';save();
   media=await require('./media.cjs')({config:c,api,clientPID,network,report,save,stableWatchOrigin});
   if(requireDirectIPv4Media)assert.deepEqual(report.media_before.remote_host_addresses,[network.old_address]);
+  if(androidSerial){
+    report.stage='start_android_media';save();
+    android=require('./android.cjs')({scratch,api,report,save,hostname:androidHost,serial:androidSerial});
+    await android.start(media.watchPath,network.old_address);
+  }
   report.stage='change_owned_nic';save();
   const addresses=JSON.parse(run('ip',['-j','address','show','dev','sknet-server']))[0].addr_info.filter(x=>x.family==='inet');
   assert.deepEqual(addresses.map(x=>[x.local,x.prefixlen]),[[network.old_address,network.prefix]]);
-  const changeStarted=Date.now();
   run('sudo',['ip','address','del',`${network.old_address}/${network.prefix}`,'dev','sknet-server']);
+  if(android)await android.disconnected();
+  const changeStarted=Date.now();
   run('sudo',['ip','address','add',`${network.new_address}/${network.prefix}`,'dev','sknet-server']);
+  if(android)android.publishAddress(network.new_address);
   report.tls_after=await until(()=>liveTLS(network.new_address,network.old_address),'automatic leaf issuance and both live listener reloads',45000);
   report.tls_refresh_elapsed_ms=Date.now()-changeStarted;
   assert.notEqual(report.tls_after.leaf_sha256,report.tls_before.leaf_sha256,'Address migration did not replace the leaf');
@@ -118,6 +129,7 @@ async function main(){
   await observe(network.new_address);
   report.stage='recover_remote_media';save();
   await media.recover();
+  if(android){report.stage='recover_android_media';save();await android.recover(network.new_address);}
   if(requireDirectIPv4Media)assert.deepEqual(report.media_after.remote_host_addresses,[network.new_address]);
   let oldReachable=true;
   try{client('curl','--noproxy','*','--fail','--silent','--max-time','3','--cacert',path.join(tls,'ca.crt'),'--resolve',`${host}:19000:${network.old_address}`,`https://${host}:19000/api/v1/health`);}catch{oldReachable=false;}
@@ -130,6 +142,7 @@ async function main(){
   report.old_address_unreachable=true;report.renderer_identity_preserved=true;report.components_not_restarted=true;report.control_not_restarted=true;report.configuration_unchanged=true;report.ca_and_private_keys_unchanged=true;report.leaf_reissued=true;report.passed=true;report.stage='complete';save();
 }
 main().catch(error=>{report.error=error.message.replaceAll(login||'__no_token__','[redacted]');process.exitCode=1;}).finally(async()=>{
+  if(android)try{android.close();}catch{report.passed=false;report.android_cleanup_failed=true;process.exitCode=1;}
   if(media)try{await media.close();report.target_stopped=true;}catch{report.passed=false;report.cleanup_failed=true;process.exitCode=1;}
   if(child&&child.exitCode===null){child.kill('SIGTERM');await Promise.race([exit,delay(15000,undefined,{ref:false}).then(()=>{if(child.exitCode===null){child.kill('SIGKILL');report.cleanup_forced=true;report.passed=false;process.exitCode=1;}})]);}
   report.finished_at=new Date().toISOString();save();console.log(JSON.stringify({passed:report.passed,stage:report.stage,error:report.error}));

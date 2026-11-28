@@ -8,7 +8,7 @@ const {execFile,execFileSync}=require('node:child_process');
 const {setTimeout:delay}=require('node:timers/promises');
 const {targetInputObserver,untilInput:until}=require('./target-input-observer.cjs');
 
-function androidParticipant({adb,serial,report,save=()=>{}}) {
+function androidParticipant({adb,serial,report,save=()=>{},watchHostname='10.0.2.2'}) {
   assert.match(serial,/^emulator-[0-9]+$/);
   const activity='io.github.bei612.streamkit/com.limelight.streamkit.ManagedActivity';
   const state=report?(report.android_participant={role_waits:[],launches:[],scope:'Test-only accessibility root and exact fixed-state classifications; no UI content, links or permission bypass'}):null;
@@ -125,7 +125,7 @@ function androidParticipant({adb,serial,report,save=()=>{}}) {
   }
   return {
     async connect(link){
-      const parsed=new URL(link);assert.equal(parsed.protocol,'https:');assert.equal(parsed.hostname,'10.0.2.2');
+      const parsed=new URL(link);assert.equal(parsed.protocol,'https:');assert.equal(parsed.hostname,watchHostname);
       launch('view_link','-a','android.intent.action.VIEW','-d',link);
       await role(false);
     },
@@ -183,6 +183,11 @@ function androidParticipant({adb,serial,report,save=()=>{}}) {
       }
     },
     role,
+    waitForState(expected, timeoutMs){
+      assert.ok(allowedStates.has(expected));
+      return until(()=>{const current=snapshot();return current.root==='client'&&current.state===expected?current:false;},
+        'Android state '+expected,timeoutMs);
+    },
     async mediaStatistics(timeoutMs){
       const result=await statistics(timeoutMs);
       if(state){(state.media_statistics||=[]).push(result);save();}

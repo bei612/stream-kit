@@ -23,6 +23,10 @@ on:
         description: 'Optional previous stable Android release to upgrade in place before the acceptance'
         type: string
         required: false
+      verify_server_address_change:
+        description: 'Keep the signed Android client connected while the isolated server changes IPv4'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -37,6 +41,7 @@ jobs:
       ANDROID_RELEASE_TAG: ${{ inputs.android_release_tag }}
       ANDROID_RUN_ID: ${{ inputs.android_run_id }}
       ANDROID_BASELINE_TAG: ${{ inputs.android_baseline_tag }}
+      VERIFY_SERVER_ADDRESS_CHANGE: ${{ inputs.verify_server_address_change }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,6 +66,9 @@ jobs:
           for dependency in "${dependencies[@]}"; do [[ "$dependency" =~ ^[a-z0-9][a-z0-9+.-]*$ ]]; done
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends "${dependencies[@]}" libx11-dev x11-utils xvfb xauth xdotool openbox pulseaudio libnss3-tools
+          if [[ "$VERIFY_SERVER_ADDRESS_CHANGE" == true ]]; then
+            sudo apt-get install -y --no-install-recommends dnsmasq-base avahi-daemon avahi-utils dbus iproute2 util-linux curl libnss-mdns
+          fi
           artifacts/input-runtime/opt/stream-kit/orchestrator/orchestrator verify-platform artifacts/input-runtime/opt/stream-kit
           npm ci --prefix third_party/moonlight-web-stream --ignore-scripts --no-audit --no-fund
           android --sdk="$ANDROID_HOME" sdk install 'emulator' 'system-images;android-36;google_apis;x86_64' 'platforms;android-36' 'build-tools;36.0.0'
@@ -70,7 +78,12 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror tools/input-acceptance/x11-observer.c -lX11 -o artifacts/input-example/x11-observer
           bash tools/input-acceptance/android/build.sh
       - name: Verify Android and Web input in the same real renderer
+        if: ${{ !inputs.verify_server_address_change }}
         timeout-minutes: 12
+        run: bash scripts/ci-android-stream-input.sh
+      - name: Verify Android and Web keep their fixed entry across server IPv4 change
+        if: inputs.verify_server_address_change
+        timeout-minutes: 13
         run: bash scripts/ci-android-stream-input.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -78,6 +91,7 @@ jobs:
           name: android-stream-input-evidence
           path: |
             artifacts/android-input-evidence/
+            artifacts/network-address-evidence/
             artifacts/input-download/product-run.json
             artifacts/input-download/product-jobs.json
             artifacts/input-download/android-run.json

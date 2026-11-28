@@ -48,6 +48,6 @@ module.exports=async function startMedia({config,api,clientPID,network,report,sa
     report.media_before=await send({action:'start',url:new URL(watch.path,stableWatchOrigin?watch.stable_origin:'https://stream-kit-server.local:19000').href,address:network.old_address});
     const registered=await hosts();assert.equal(registered.length,1);assert.equal(registered[0].paired,'Paired');
     report.renderer_enrollment={automatic:true,host_count:registered.length,host_id:registered[0].host_id,paired:true,fixture_pairing_mutations:0};save();
-    return {recover:async()=>{report.media_after=await send({action:'recover',address:network.new_address});report.media_reconnected_without_reload=true;save();},close};
+    return {watchPath:watch.path,recover:async()=>{report.media_after=await send({action:'recover',address:network.new_address});report.media_reconnected_without_reload=true;save();},close};
   }catch(error){await close().catch(()=>{});throw error;}
 };

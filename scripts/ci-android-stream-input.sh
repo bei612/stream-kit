@@ -10,6 +10,12 @@ umask 077
 export ANDROID_AVD_HOME="$scratch/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 serial=emulator-5580
+address_change=${VERIFY_SERVER_ADDRESS_CHANGE:-false}
+emulator_dns=()
+if [[ "$address_change" == true ]]; then
+  [[ -z "${ANDROID_BASELINE_TAG:-}" ]]
+  emulator_dns=(-dns-server 127.0.0.1)
+fi
 display_pid='' wm_pid='' emulator_pid=''
 cleanup() {
   # Retain only resource/termination diagnostics, never intent URLs, full
@@ -51,7 +57,7 @@ export NODE_EXTRA_CA_CERTS="$tls/ca.crt"
 sudo chmod a+rw /dev/kvm
 avdmanager create avd --name StreamKit_Input_CI --package 'system-images;android-36;google_apis;x86_64' --device pixel_6 <<< no
 "$ANDROID_HOME/emulator/emulator" -avd StreamKit_Input_CI -port 5580 -memory 4096 -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader \
-  > "$evidence/emulator.log" 2>&1 &
+  "${emulator_dns[@]}" > "$evidence/emulator.log" 2>&1 &
 emulator_pid=$!
 ready=false
 boot_deadline=$((SECONDS + 300))
@@ -105,6 +111,11 @@ adb -s "$serial" install "${initial_apks[0]}"
 adb -s "$serial" install -t artifacts/input-example/android/observer.apk
 adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
 adb -s "$serial" shell wm dismiss-keyguard
+if [[ "$address_change" == true ]]; then
+  STREAM_KIT_NETWORK_ANDROID_SERIAL="$serial" STREAM_KIT_NETWORK_ANDROID_CA="$tls" \
+    REQUIRE_DIRECT_IPV4_MEDIA=true VERIFY_STABLE_WATCH_ORIGIN=true bash tools/network-acceptance/run.sh
+  exit
+fi
 export DISPLAY=:91
 Xvfb "$DISPLAY" -screen 0 1280x720x24 -nolisten tcp > "$evidence/xvfb.log" 2>&1 &
 display_pid=$!
