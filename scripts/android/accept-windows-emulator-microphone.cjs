@@ -19,6 +19,7 @@ const {values: args} = parseArgs({options: {
   observer: {type: 'string'}, output: {type: 'string'}, 'emulator-dir': {type: 'string'},
   'candidate-directory': {type: 'string'}, 'source-commit': {type: 'string'},
   'stream-config': {type: 'string'}, 'diagnostic-control': {type: 'string'}, 'guest-playout-tool': {type: 'string'},
+  'web-microphone-to-android': {type: 'boolean'},
 }});
 assert.equal(process.platform, 'win32');
 assert.ok(args.observer && args.output);
@@ -31,6 +32,7 @@ assert.equal(Boolean(candidateRoot), Boolean(args['source-commit']));
 assert.ok(!args['stream-config'] || candidateRoot);
 assert.ok(!args['diagnostic-control'] || args['stream-config']);
 assert.ok(!args['guest-playout-tool'] || args['stream-config']);
+assert.ok(!args['web-microphone-to-android'] || args['guest-playout-tool']);
 const avd = candidateRoot ? 'StreamKit_AudioFixture' : 'StreamKit_API_36';
 const serial = 'emulator-5582', controlPort = 8556;
 const observer = 'io.github.bei612.streamkit.inputobserver';
@@ -334,6 +336,7 @@ async function qualifyStream(configFile, tlsDirectory, config) {
     '--example',path.resolve(config.example), '--example-output',route.program,
     '--audio-probe',path.resolve(config.audio_probe), '--target-render-device',route.render, '--target-capture-device',route.capture,
     '--android-audio','--android-serial',serial,'--android-adb',adb,'--android-grpc-config',configFile,
+    ...(args['web-microphone-to-android'] ? ['--web-microphone-to-android'] : []),
     '--tls-dir',tlsDirectory,'--hold-seconds','0','--clients','2','--report-dir',reportDirectory,
     '--expected-control-commit',summary.candidate.source_commit];
   const environment = {...process.env, NODE_EXTRA_CA_CERTS:path.join(tlsDirectory,'ca.crt'),
@@ -444,27 +447,30 @@ async function main() {
     summary.phase = 'independent_microphone';
     fs.writeFileSync(configFile, JSON.stringify({address: '127.0.0.1:8556', token}), {flag: 'wx'});
     const measurement = path.join(output, 'system-microphone-control.json');
-    try {
-      await exec(process.execPath, [path.join(__dirname, 'emulator-microphone-control.cjs'), '--serial', serial,
-        '--adb', adb, '--output', measurement, '--grpc-config', configFile, '--windows-read-only', '--avd', avd],
-      {encoding: 'utf8', timeout: 65000, windowsHide: true, env: {...process.env,
-        STREAM_KIT_AUDIO_EMULATOR_DIR: emulatorDir, STREAM_KIT_AUDIO_MICROPHONE_SOURCE: 'emulator-rpc'}});
-    } catch { /* The fixture writes its classified result before exit. */ }
-    summary.microphone = JSON.parse(fs.readFileSync(measurement, 'utf8'));
+    if (!args['web-microphone-to-android']) {
+      try {
+        await exec(process.execPath, [path.join(__dirname, 'emulator-microphone-control.cjs'), '--serial', serial,
+          '--adb', adb, '--output', measurement, '--grpc-config', configFile, '--windows-read-only', '--avd', avd],
+        {encoding: 'utf8', timeout: 65000, windowsHide: true, env: {...process.env,
+          STREAM_KIT_AUDIO_EMULATOR_DIR: emulatorDir, STREAM_KIT_AUDIO_MICROPHONE_SOURCE: 'emulator-rpc'}});
+      } catch { /* The fixture writes its classified result before exit. */ }
+      summary.microphone = JSON.parse(fs.readFileSync(measurement, 'utf8'));
+    }
     if (candidateRoot) {
       summary.phase = 'stage_verified_candidate';
       await installSignedCandidate(environment);
     }
-    summary.passed = summary.microphone.passed;
+    summary.passed = summary.microphone?.passed ?? false;
     if (summary.candidate && streamConfig) {
       summary.phase = 'product_stream';
       summary.passed = false;
       const productPassed = await qualifyStream(configFile,tlsDirectory,streamConfig);
-      // Observe product audio on the first output RPC subscription. Record the
-      // independent Android system tone after the real stream has shut down.
-      summary.phase = 'independent_playout';
-      await observeIndependentGuestPlayout(configFile);
-      summary.passed = summary.microphone.passed && productPassed;
+      if (!args['web-microphone-to-android']) {
+        // Keep the independent tone after the product's first output subscription.
+        summary.phase = 'independent_playout';
+        await observeIndependentGuestPlayout(configFile);
+      }
+      summary.passed = productPassed && (args['web-microphone-to-android'] || summary.microphone.passed);
       summary.phase = 'completed';
     }
   } catch (error) {

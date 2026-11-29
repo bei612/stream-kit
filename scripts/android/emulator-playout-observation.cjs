@@ -76,7 +76,7 @@ function measurePlaybackWav(bytes, frequency = 997) {
   return {...metrics.result(), capture_channels: channels};
 }
 
-async function measureGuestPlayout({tool, adb, serial, output}) {
+async function measureGuestPlayout({tool, adb, serial, output, frequency = 997, referenceFrequency}) {
   assert.equal(process.platform, 'win32');
   assert.equal(serial, 'emulator-5582');
   const adbArgs = ['-s', serial, 'emu', 'avd', 'name'];
@@ -91,9 +91,12 @@ async function measureGuestPlayout({tool, adb, serial, output}) {
       '--record', wav], {timeout: 15000, windowsHide: true, maxBuffer: 128 * 1024,
       env: {...process.env, ADB: path.resolve(adb), SCRCPY_SERVER_PATH: path.join(path.dirname(tool), 'scrcpy-server')}});
     assert.ok(fs.statSync(wav).size <= MAX_FRAMES * 4 + 4096, 'Guest playback recording exceeds the test budget');
-    const metrics = measurePlaybackWav(fs.readFileSync(wav));
+    const bytes = fs.readFileSync(wav);
+    const metrics = measurePlaybackWav(bytes, frequency);
     return {source: 'Android playback mixer via scrcpy in the owned AVD', rpc_error_code: null, failure: null,
-      pcm_saved: false, ...metrics};
+      pcm_saved: false, ...metrics, ...(referenceFrequency === undefined ? {} : {
+        reference_median_amplitude: measurePlaybackWav(bytes, referenceFrequency).median_amplitude,
+      })};
   } finally {
     fs.rmSync(wav, {force: true});
     fs.rmdirSync(directory);

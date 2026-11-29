@@ -44,6 +44,8 @@ const verifyInput = process.argv.includes('--verify-input');
 const verifyNativeExit = process.argv.includes('--verify-native-exit');
 const androidAudio = process.argv.includes('--android-audio');
 const windowsAndroidAudio = androidAudio && process.platform === 'win32';
+const webMicrophoneToAndroid = process.argv.includes('--web-microphone-to-android');
+assert.ok(!webMicrophoneToAndroid || (windowsAndroidAudio && engine === 'chromium' && process.env.STREAM_KIT_WINDOWS_GUEST_PLAYOUT_TOOL), 'Reverse microphone acceptance requires the owned Windows guest playback fixture');
 const androidSerial = process.argv.includes('--android-serial') ? process.argv[process.argv.indexOf('--android-serial')+1] : null;
 const tlsDirectory = process.argv.includes('--tls-dir') ? argument('--tls-dir') : null;
 const androidAdb = process.argv.includes('--android-adb') ? argument('--android-adb') : 'adb';
@@ -144,6 +146,7 @@ if (managementLiveCLI) result.scope = 'Existing playwright-cli management accept
 if (androidSerial) result.scope = 'Actual published Android/Web input into an isolated native target over trusted HTTPS; no repeated audio/stability or physical-device claim.';
 if (targetRecording) result.scope = 'Real browser test microphone uplink, shared broadcast and explicit target input recording with authorization/revocation checks requested; completion is recorded separately. No UE5, physical microphone or Linux capture claim.';
 if (androidAudio) result.scope = 'Published Android default microphone via official emulator input injection, isolated native playout and target recording, real Web observer and runtime authorization/revocation; synthetic source, not physical speech';
+if (webMicrophoneToAndroid) result.scope = 'Browser microphone capture to native target and signed Android viewer playback through the shared renderer; file-backed signal and actual control grant/revocation';
 if(ue5Build)result.scope='Browser-generated/file test microphone through the product route, shared audience broadcast and actual UE5 native recording, including authorization/revocation. No physical microphone, human speech or business UE project claim.';
 if(microphoneSource==='physical')result.scope='Physical browser microphone uplink, native target input recording, simultaneous program/audio broadcast and authority rejection requested; completion is recorded separately. No UE5, WAN or permission-prompt claim.';
 save();
@@ -543,7 +546,7 @@ async function main() {
     browserArgs.push('--ignore-certificate-errors-spki-list=' + crypto.createHash('sha256').update(spki).digest('base64'));
     result.web_tls = 'Scoped per-run loopback leaf pin; host and product certificate policies unchanged';
   }
-  if (microphoneTest && microphoneSource === 'file') {
+  if ((microphoneTest && microphoneSource === 'file') || webMicrophoneToAndroid) {
     const rate = 48000, samples = rate * 10;
     const wav = Buffer.alloc(44 + samples * 2);
     wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
@@ -577,7 +580,7 @@ async function main() {
       return original.call(this,data);
     };
   });
-  if(microphoneTest&&microphoneSource!=='generated')await context.grantPermissions(['microphone'],{origin:gateway});
+  if((microphoneTest&&microphoneSource!=='generated')||webMicrophoneToAndroid)await context.grantPermissions(['microphone'],{origin:gateway});
   const capabilityPage = await context.newPage();
   // MediaDevices is origin-bound and absent on about:blank. Use a real local
   // gateway document without weakening secure-context/browser permission rules.
@@ -638,7 +641,7 @@ async function main() {
     watchVideos();
     const Original = window.RTCPeerConnection;
     window.RTCPeerConnection = class extends Original { constructor(...args) { super(...args); window.__acceptancePeers.push(this); } };
-  }, { microphoneTest, physicalDeviceId });
+  }, { microphoneTest: microphoneTest || webMicrophoneToAndroid, physicalDeviceId });
   const pages = [];
   const pageErrors = [];
   const videoFrames = page => page.evaluate(() => window.__presentedVideoFrames);
@@ -719,9 +722,15 @@ async function main() {
   }
   if(androidSerial){
     if(androidAudio) {
-      await require('./lib/android-audio-acceptance.cjs').verifyAndroidAudio({android,adb:androidAdb,serial:androidSerial,page:pages[0],api,sessionId:invite.session_id,app:ownedApp,example:applicationExample,audioProbe,captureDevice:targetCapture,grpcConfig:argument('--android-grpc-config'),report:result,save});
-      assert.equal(result.android_audio.passed,true);
-      result.target_recording.measurements={baseline:result.android_audio.baseline,android_controller:result.android_audio.authorized,android_revoked:result.android_audio.revoked};
+      const options = {android,adb:androidAdb,serial:androidSerial,page:pages[0],api,sessionId:invite.session_id,app:ownedApp,example:applicationExample,audioProbe,captureDevice:targetCapture,grpcConfig:argument('--android-grpc-config'),report:result,save};
+      if (webMicrophoneToAndroid) {
+        const {verifyWebMicrophoneToAndroid} = require('./lib/web-microphone-android-acceptance.cjs');
+        result.target_recording.measurements = await verifyWebMicrophoneToAndroid({...options, frequency: microphoneFrequency});
+      } else {
+        await require('./lib/android-audio-acceptance.cjs').verifyAndroidAudio(options);
+        assert.equal(result.android_audio.passed,true);
+        result.target_recording.measurements={baseline:result.android_audio.baseline,android_controller:result.android_audio.authorized,android_revoked:result.android_audio.revoked};
+      }
       result.target_recording.passed=true;
       assert.deepEqual(pageErrors,[]);
       result.upstream_connections=(fs.readFileSync(path.join(output,'gateway.log'),'utf8').match(/: connected control stream\r?\n/g)||[]).length;
