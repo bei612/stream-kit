@@ -37,5 +37,31 @@
     "authorized_microphone_signal_observed": false,
     "scoped_stop_acknowledged": true
   },
-  "scope": "The host monitor carried the synthetic tone and the emulator read that source, but independent guest AudioRecord measured no tone. The product diagnostic observed Web program audio without a passing Android audio path. These results neither qualify Linux audio nor identify the root cause of missing guest microphone samples."
+  "scope": "The host monitor carried the synthetic tone and the emulator read that source, but independent guest AudioRecord measured no tone. The product diagnostic observed Web program audio without a passing Android audio path. These results neither qualify Linux audio nor identify the root cause of missing guest microphone samples.",
+  "socket_transport_retest": {
+    "passed": false,
+    "acceptance_commit": "06f20ea189d16f84c8b9017e99f214945723e19c",
+    "run_id": 46323570327,
+    "artifact_id": 15335242389,
+    "artifact_sha256": "60a5857f3bf2e9aeda9c4bb2066a1b53f90181f13248d761389d976d43de0f08",
+    "isolated_pulse_memfd_registration_error": false,
+    "independent_playout": {
+      "failure_class": "CONTROL_SYSTEM_PLAYOUT_MISSING",
+      "report_sha256": "5d0a8b3ffec31968adef34ce932d4c15adbda140ca3ef08e3af031cc538bb221"
+    },
+    "independent_microphone": {
+      "failure_class": "CONTROL_GUEST_MICROPHONE_SIGNAL_MISSING",
+      "guest_frames": 240000,
+      "guest_windows_with_signal": 3,
+      "host_monitor_passed": true,
+      "report_sha256": "dece9d10dc7cb75eb7e0ce8c3276e72e3b04a7a411709b7056d55f4ce03656bc"
+    },
+    "product": {
+      "web_program_tone_db": -29.995084762573242,
+      "android_program_tone_observed": false,
+      "scoped_stop_acknowledged": true,
+      "report_sha256": "c8f97d0554cde49745bea4ea489ede502ec38b0a3f1ab4159d7ece705dbfa666"
+    },
+    "disposition": "Socket transport removed the observed memfd error while the independent microphone failure persisted. The attempted fixture change was reverted."
+  }
 }

@@ -68,10 +68,7 @@ load-module module-native-protocol-unix socket=$scratch/pulse.sock auth-anonymou
 set-default-sink streamkit_host
 set-default-source streamkit_guest_input.monitor
 EOF
-# Keep the disposable daemon on socket transport. The pinned emulator's
-# client has logged unregistered memfd blocks against the hosted daemon.
-pulseaudio -n --daemonize=no --use-pid-file=no --exit-idle-time=-1 --disable-shm=yes \
-  --file="$scratch/pulse.pa" --log-target="file:$evidence/pulse.log" &
+pulseaudio -n --daemonize=no --use-pid-file=no --exit-idle-time=-1 --file="$scratch/pulse.pa" --log-target="file:$evidence/pulse.log" &
 pulse_pid=$!
 for attempt in $(seq 1 50); do if pactl info >/dev/null 2>&1; then break; fi; kill -0 "$pulse_pid"; sleep 0.1; done
 pactl info >/dev/null
