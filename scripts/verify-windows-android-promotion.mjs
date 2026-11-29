@@ -165,6 +165,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       assert.equal(upgrade.baseline_exit, 0)
       assert.equal(upgrade.upgrade_exit, 0)
       assert.equal(upgrade.baseline_start_mode, 'Manual')
+      assert.ok(Number.isInteger(upgrade.rollback?.install_exit) && upgrade.rollback.install_exit !== 0)
+      for (const key of ['real_listener_conflict', 'rollback_restored_runtime', 'original_state_preserved'])
+        assert.equal(upgrade.rollback[key], true, key)
       for (const key of ['startup_policy_repaired', 'configuration_preserved', 'application_and_watch_preserved',
         'watch_preserved_after_reboot', 'runtime_removed']) assert.equal(upgrade[key], true, key)
     } else {

@@ -1,6 +1,7 @@
 // Acceptance of a released installer on a disposable Windows machine.
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 const crypto=require('node:crypto'),assert=require('node:assert/strict');
+const net=require('node:net');
 const {isDeepStrictEqual}=require('node:util');
 const {setTimeout:delay}=require('node:timers/promises');
 const {commandPath,ordinary}=require('./maintain-windows-runtime.cjs');
@@ -220,6 +221,60 @@ const silentSetup = ['/VERYSILENT','/SUPPRESSMSGBOXES','/SP-','/NORESTART'];
 const installLocation = ['/DIR='+program,'/DATADIR='+data,'/CONTROLPORT=19000','/GATEWAYPORT=18080','/RENDERERPORT=48989'];
 const digestText = text => crypto.createHash('sha256').update(text).digest('hex');
 
+async function verifySetupRollback() {
+ const temporary=fs.mkdtempSync(path.join(output,'rollback-setup-'));
+ const log=path.join(output,'upgrade-rollback.log');
+ const child=cp.spawn(installer,[...silentSetup,'/LOG='+log],{
+  env:{...process.env,TMP:temporary,TEMP:temporary},windowsHide:true,stdio:'ignore',
+ });
+ let exit;
+ const done=new Promise((resolve,reject)=>{
+  child.once('error',reject);
+  child.once('exit',code=>{exit=code;resolve(code);});
+ });
+ done.catch(()=>{});
+ const deadline=Date.now()+180000;
+ let listener, observationError, rollbackObserved=false;
+ try {
+  // Claim the actual management port after the original service releases it.
+  // The updater and the rollback execute from the unmodified setup binary.
+  while (exit===undefined && Date.now()<deadline && !listener) {
+   const attempt=net.createServer(socket=>socket.destroy());
+   listener=await new Promise((resolve,reject)=>{
+    attempt.once('error',error=>error.code==='EADDRINUSE'?resolve(null):reject(error));
+    attempt.listen({host:'127.0.0.1',port:19000,exclusive:true},()=>resolve(attempt));
+   });
+   if(!listener)await delay(40);
+  }
+  assert.ok(listener,'Could not induce a real listener conflict during installation');
+  while (exit===undefined && Date.now()<deadline && !rollbackObserved) {
+   for (const dir of fs.readdirSync(temporary,{withFileTypes:true}).filter(entry=>entry.isDirectory()).slice(0,32)) {
+    try {
+     const current=JSON.parse(fs.readFileSync(path.join(temporary,dir.name,'upgrade-result.json'),'utf8'));
+     if (current.step==='rolling_back') { rollbackObserved=true;break; }
+    } catch(error) {
+     if(error.code!=='ENOENT'&&!(error instanceof SyntaxError))throw error;
+    }
+   }
+   if (!rollbackObserved) await delay(60);
+  }
+ } catch(error) {
+  observationError=error;
+ } finally {
+  if(listener) await new Promise((resolve,reject)=>listener.close(error=>error?reject(error):resolve()));
+ }
+ const timer=AbortSignal.timeout(150000);
+ const code=await Promise.race([done,new Promise((_,reject)=>timer.addEventListener('abort',()=>{
+  child.kill();reject(Error('Setup did not finish its rollback'));
+ },{once:true}))]);
+ if (observationError) throw observationError;
+ assert.ok(rollbackObserved&&Number.isInteger(code)&&code!==0,'Setup must report failure after executing rollback');
+ const text=fs.readFileSync(log,'utf8');
+ assert.match(text,/"rollback": true/);
+ assert.match(text,/"failed_step": "starting_service"/);
+ return {install_exit:code,real_listener_conflict:true,rollback_restored_runtime:true};
+}
+
 async function upgradeInstalledProduct(baselineFile) {
  const baseline=JSON.parse(fs.readFileSync(baselineFile,'utf8'));
  assert.match(baseline.commit,/^[a-f0-9]{40}$/);
@@ -246,6 +301,12 @@ async function upgradeInstalledProduct(baselineFile) {
  const previousWatch=await request(route,'POST');
  assert.ok(previousWatch.enabled && /^\/watch#key=[A-Za-z0-9_-]+$/.test(previousWatch.path));
  evidence.watch_sha256=digestText(previousWatch.path);
+ evidence.rollback=await verifySetupRollback();
+ assert.equal((await request('/health')).commit,baseline.commit,'Rollback did not restore the original runtime');
+ assert.equal(hash(config),oldConfig,'Rollback changed the original configuration');
+ const restoredWatch=await request(route);
+ assert.ok(restoredWatch.enabled&&digestText(restoredWatch.path)===evidence.watch_sha256,'Rollback changed the original viewing link');
+ evidence.rollback.original_state_preserved=true;
  // Prove the installer actively repairs the automatic startup policy.
  ps("$ErrorActionPreference='Stop';Set-Service -Name StreamKitOrchestrator -StartupType Manual");
  assert.equal(service().StartMode,'Manual');
