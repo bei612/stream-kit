@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+  "acceptance_commit": "d5072b51a9f4dcdcca9e12b46ffe105d7a068051",
+  "product_run_id": 46318545628,
+  "run_id": 46322071960,
+  "artifact_id": 15335174815,
+  "artifact_sha256": "7c629c875888f0e95d1172b4b7f6a1c41c2a098337f4b4f69f575cc2c0a26a37",
+  "installer_sha256": "6d3dc9d452e20eb198e9102cbda96d571b6fbc7f8674efef7ec3d45b287c6ba9",
+  "guest_sha256": "e69fac2993ed51798966ffe2aa489e0dee08084b520eb2f780521953a5c3384f",
+  "result_sha256": "43f6dd4244febf2dd4d309c38e2ee6600d1c863dddbd821c3224ea2312fece9b",
+  "baseline": {
+    "version": "0.1.5",
+    "source_commit": "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+    "installer_sha256": "2ddd08a6a5b6c97c614cdbc72fd77ae82bc06f386f8a564afdda3c0c5c192c3c",
+    "install_exit": 0
+  },
+  "graphical_upgrade": {
+    "upgrade_button_invoked": true,
+    "finish_button_invoked": true,
+    "preparation_rejected": false,
+    "upgrade_exit": 0,
+    "rollback": {
+      "install_exit": 7,
+      "real_listener_conflict": true,
+      "rollback_restored_runtime": true,
+      "original_state_preserved": true
+    },
+    "configuration_preserved": true,
+    "app_and_watch_preserved": true,
+    "original_watch_sha256": "98df11caaee2266b3477755a99ce0ac68484ced466777dd57c2d1c31f3220622",
+    "watch_preserved_after_reboot": true
+  },
+  "windows11_boot": {
+    "before_utc": "2026-11-29T23:30:44.5000000Z",
+    "after_utc": "2026-11-29T23:43:27.5000000Z",
+    "baseline_service_start_mode": "Manual",
+    "service_start_mode": "Auto",
+    "delayed_start": false,
+    "automatic_policy_repaired": true,
+    "automatic_processes": [
+      {
+        "role": "orchestrator",
+        "pid": 3404,
+        "session": 0,
+        "ms_after_boot": 18843
+      },
+      {
+        "role": "sunshine",
+        "pid": 5372,
+        "session": 1,
+        "ms_after_boot": 30744
+      },
+      {
+        "role": "web_server",
+        "pid": 5896,
+        "session": 1,
+        "ms_after_boot": 32559
+      }
+    ]
+  },
+  "scm_crash_recovery": {
+    "terminated_pid": 3404,
+    "automatically_recovered_processes": [
+      {
+        "pid": 2804,
+        "created_utc": "2026-11-29T23:46:11.6307050Z",
+        "session": 0,
+        "role": "orchestrator"
+      },
+      {
+        "pid": 3368,
+        "created_utc": "2026-11-29T23:46:12.7343360Z",
+        "session": 1,
+        "role": "sunshine"
+      },
+      {
+        "pid": 6012,
+        "created_utc": "2026-11-29T23:46:38.7138280Z",
+        "session": 1,
+        "role": "web_server"
+      }
+    ]
+  },
+  "native_pcm": {
+    "passed": true,
+    "frames": 144000,
+    "dropped_frames": 0
+  },
+  "cleanup": {
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true,
+    "runtime_removed": true
+  },
+  "scope": "Exact public v0.1.5 to candidate v0.1.6 graphical upgrade in an isolated Windows 11 x64 guest with Secure Boot and TPM. The workflow exercised a real occupied listener rollback before the successful setup, repaired Manual startup, verified OS reboot and SCM crash recovery, and checked the original viewing link."
+}

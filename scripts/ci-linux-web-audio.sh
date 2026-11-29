@@ -6,6 +6,15 @@ set -euo pipefail
 
 runtime=artifacts/input-runtime/opt/stream-kit
 commit=$(jq -er '.commit | strings | select(test("^[a-f0-9]{40}$"))' "$runtime/platform-manifest.json")
+runtime_executable() {
+  local component="$1" executable
+  executable=$(jq -er --arg component "$component" '.linux[$component].executable | strings' orchestrator/internal/bundle/layouts.json)
+  test -x "$runtime/$component/$executable"
+  printf '%s\n' "$runtime/$component/$executable"
+}
+sunshine=$(runtime_executable sunshine)
+orchestrator=$(runtime_executable orchestrator)
+gateway=$(runtime_executable media-gateway)
 
 # Keep the actual native program sound separate from the microphone recorder.
 # Both endpoints belong to test-audio-target-linux.sh's private PulseAudio daemon.
@@ -15,9 +24,9 @@ window_manager=$!
 trap 'kill "$window_manager" 2>/dev/null || true; wait "$window_manager" 2>/dev/null || true' EXIT
 
 node scripts/accept-source-stream.cjs \
-  --sunshine "$runtime/sunshine/sunshine" \
-  --orchestrator "$runtime/orchestrator/orchestrator" \
-  --gateway "$runtime/media-gateway/web-server" \
+  --sunshine "$sunshine" \
+  --orchestrator "$orchestrator" \
+  --gateway "$gateway" \
   --web-assets "$runtime/media-gateway/dist" \
   --example artifacts/input-example/x11-audio-program \
   --example-output stream_kit_program \
