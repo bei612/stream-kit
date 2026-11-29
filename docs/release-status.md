@@ -17,7 +17,7 @@
 
 `0.1.4` 的签名 Android APK（`1000040`）已在官方模拟器通过覆盖升级、原书签、实际输入、权限移交、录音权限拒绝和断线恢复。同源 Ubuntu 更换 IPv4 后，Android 和 Web 使用原入口恢复媒体。Windows 升级引擎使用锁定的官方 LTS，发布流程校验运行时、许可证与 SBOM。[同源 Android 与换址验收](evidence/android-upgrade-and-network-9e98d98c-20261129.json) · [升级引擎依赖锁](../third_party-manifests/windows-upgrade-runtime.json)
 
-`v0.1.5` 候选的签名 APK（`1000041`）已在官方模拟器从 `v0.1.4` 覆盖升级，原书签、键鼠交接、撤权及前后台和断线恢复均已通过。隔离 Ubuntu 实际换 IPv4 后，原 CA 在两个 HTTPS 入口继续有效，Android 和 Web 使用原入口恢复视频与音频。当前公开和现场安装版本见上表。[候选覆盖升级与换址](evidence/android-upgrade-and-network-42669d53-20261130.json)
+`v0.1.5` 候选 `31c1b50f` 的签名 APK（`1000043`）已在官方模拟器从 `v0.1.4` 覆盖升级，原书签、键鼠交接、撤权及前后台和断线恢复均已通过。隔离 Ubuntu 实际换 IPv4 后，原 CA 在两个 HTTPS 入口继续有效，Android 和 Web 使用原入口恢复视频与音频。[候选覆盖升级与换址](evidence/android-upgrade-and-network-31c1b50f-20261130.json)
 
 同源 Windows 运行载荷与签名 APK 已在独立 Example 上通过双向麦克风回传。Android 和 Web 分别取得控制权后，合成麦克风到达 Windows 目标录音和另一观看端。撤权后麦克风回到背景水平，程序声继续。两次目标录音的丢帧数均为零，临时模拟器和证书已清理。[候选 Windows 与 Android 音频联验](evidence/windows-android-packaged-audio-42669d53-20261130.json)
 
