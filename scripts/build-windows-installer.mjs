@@ -82,6 +82,8 @@ execFileSync(process.execPath,['--build-sea',seaConfig],{stdio:'inherit',windows
 const engineSha256=hash(upgradeEngine)
 const payloadSha256=hash(path.join(payload,'platform-manifest.json'))
 const ownedFiles=['platform-manifest.json',...manifest.files.map(file=>file.path)]
+const upgradeEngineBytes=fs.statSync(upgradeEngine).size
+const upgradePayloadBytes=ownedFiles.reduce((total,file)=>total+fs.statSync(path.join(payload,file)).size,0)
 const ownedFolders=new Set(['sunshine/config'])
 for(const name of ownedFiles){
   if(/["*?{}|\r\n]/.test(name))throw Error('Unsupported installer inventory filename')
@@ -115,6 +117,7 @@ fs.writeFileSync(audioInventory,(driver?.files??[]).map(({path:name,sha256})=>
 const installerSuffix=installerCommit===commit?'':`-r${installerCommit.slice(0,8)}`
 execFileSync(compiler,['/Qp',`/DPayloadRoot=${payload}`,`/DArtifactDir=${output}`,`/DSourceCommit=${commit}`,`/DInstallerSuffix=${installerSuffix}`,`/DProductVersion=${release.version}`,`/DWindowsProductVersion=${release.windowsVersion}`,`/DProductArtifactPrefix=${release.prefix}`,
   `/DUpgradeEngine=${upgradeEngine}`,`/DUpgradeEngineSHA256=${engineSha256}`,`/DUpgradeLicense=${upgradeLicense}`,
+  `/DUpgradeEngineBytes=${upgradeEngineBytes}`,`/DUpgradePayloadBytes=${upgradePayloadBytes}`,
   `/DPayloadManifestSHA256=${payloadSha256}`,`/DUninstallInventory=${uninstallInventory}`,`/DUpgradePayloadInventory=${upgradePayloadInventory}`,`/DUpgradeAudioInventory=${audioInventory}`,
   ...(driver?[`/DUsbAudioDriverRoot=${driver.stage}`,`/DUsbAudioVendorId=${usbIdentity.vendor_id}`,`/DUsbAudioProductId=${usbIdentity.product_id}`,...(usbIdentity.serial_prefix?[`/DUsbAudioSerialPrefix=${usbIdentity.serial_prefix}`]:[])]:[]),path.join(root,'deploy/windows/stream-kit.iss')],{stdio:'inherit',windowsHide:true})
 for(const file of [upgradeEngine,seaConfig,uninstallInventory,upgradePayloadInventory,audioInventory])fs.unlinkSync(file)

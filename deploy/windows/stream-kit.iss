@@ -205,6 +205,7 @@ begin
 end;
 
 #include "audio-driver.iss"
+#include "upgrade-space.iss"
 
 function InstalledDriverMatches(Name, Digest: String): Boolean;
 var FileName: String;
@@ -230,7 +231,6 @@ end;
 function RunUpgrade: String;
 var Engine, Payload, Arguments, ReportFile, Line: String; ExitCode, I: Integer; Output: TExecOutput; Report: AnsiString;
 begin
-  Result := '升级未完成。请查看安装日志确认服务状态。';
   if CompareText(ExpandConstant('{app}'), UpgradeProgramDirectory) <> 0 then begin
     Result := '升级必须使用已有程序目录。';
     Exit;
@@ -239,8 +239,15 @@ begin
     Result := '当前驱动包与本安装包不同。已保留现有版本和服务。';
     Exit;
   end;
+  Result := CheckUpgradeSpace(ExpandConstant('{tmp}'), UpgradeProgramDirectory,
+    {#UpgradeEngineBytes}, {#UpgradePayloadBytes});
+  if Result <> '' then Exit;
   ExtractTemporaryFile('stream-kit-upgrade.exe');
   ExtractRuntimePayload;
+  { Recheck after extraction, including when the temporary volume could not be identified. }
+  Result := RequireUpgradeSpace(UpgradeProgramDirectory, {#UpgradePayloadBytes});
+  if Result <> '' then Exit;
+  Result := '升级未完成。请查看安装日志确认服务状态。';
   Engine := ExpandConstant('{tmp}\stream-kit-upgrade.exe');
   Payload := ExpandConstant('{tmp}\') + '{app}';
   ReportFile := ExpandConstant('{tmp}\upgrade-result.json');

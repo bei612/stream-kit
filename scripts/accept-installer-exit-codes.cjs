@@ -1,5 +1,4 @@
-// Executes the production Inno exit-code handler in private, non-admin setup
-// fixtures. No services, drivers, registry entries or application files change.
+// Executes the production Inno exit-code and disk-space checks without installing a runtime.
 const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
@@ -12,12 +11,36 @@ assert.ok(!fs.existsSync(output), 'Use a new fixture directory');
 const source = fs.readFileSync(path.join(__dirname, '../deploy/windows/stream-kit.iss'), 'utf8');
 const handler = source.match(/^function GetCustomSetupExitCode: Integer;\r?\n[\s\S]*?^end;/m)?.[0];
 assert.ok(handler, 'Production exit-code handler missing');
+const storageChecks = fs.readFileSync(path.join(__dirname, '../deploy/windows/upgrade-space.iss'), 'utf8');
+const verifyStorage = `
+procedure VerifyUpgradeStorage;
+var TempDir, SourceDir: String; FreeBytes, TotalBytes, PayloadBytes: Int64;
+begin
+  TempDir := ExpandConstant('{tmp}');
+  SourceDir := ExpandConstant('{src}');
+  if UpgradeVolumeName(TempDir) = '' then RaiseException('Temporary volume identity unavailable');
+  if not GetSpaceOnDisk64(TempDir, FreeBytes, TotalBytes) then RaiseException('Cannot read temporary free space');
+  PayloadBytes := FreeBytes - (FreeBytes div 4);
+  if RequireUpgradeSpace(TempDir, PayloadBytes) <> '' then RaiseException('One copy should fit the temporary volume');
+  if CheckUpgradeSpace(TempDir, TempDir, 0, PayloadBytes) = '' then
+    RaiseException('The shared volume must accommodate both copies');
+  if CheckUpgradeSpace(TempDir, TempDir, 1, 1) <> '' then
+    RaiseException('An upgrade of one byte per file must fit');
+  if (UpgradeVolumeName(SourceDir) <> '') and
+     (CompareText(UpgradeVolumeName(TempDir), UpgradeVolumeName(SourceDir)) <> 0) and
+     (RequireUpgradeSpace(SourceDir, PayloadBytes) = '') then begin
+    if CheckUpgradeSpace(TempDir, SourceDir, 0, PayloadBytes) <> '' then
+      RaiseException('Distinct volumes must be checked separately');
+  end;
+end;
+`;
 fs.mkdirSync(output, {recursive: true});
 const results = [];
-for (const [name, code, statements] of [
+for (const [name, code, statements, support = ''] of [
   ['failed', 1, "RaiseException('Fixture post-install failure');"],
   ['ready', 0, 'PlatformSetupCompleted := True;'],
   ['restart', 3010, 'AudioDriverRestartRequired := True; PlatformSetupCompleted := True;'],
+  ['upgrade-storage', 0, 'VerifyUpgradeStorage; PlatformSetupCompleted := True;', storageChecks + verifyStorage],
 ]) {
   const script = `[Setup]
 AppName=Stream Kit installer outcome fixture
@@ -35,6 +58,7 @@ OutputDir=${output}
 OutputBaseFilename=${name}
 [Code]
 var PlatformSetupCompleted, AudioDriverRestartRequired: Boolean;
+${support}
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then begin

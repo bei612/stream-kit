@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-11-29T22:15:57.9807171Z",
+  "installed_source": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "deployed_windows_build": "26200",
+  "service_state": "Running",
+  "service_start_mode": "Auto",
+  "installer_source": "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+  "installer_sha256": "2ddd08a6a5b6c97c614cdbc72fd77ae82bc06f386f8a564afdda3c0c5c192c3c",
+  "installed_driver_files_matching": 7,
+  "expected_driver_files": 7,
+  "shared_volume": true,
+  "volume": "C",
+  "free_bytes": 282189824,
+  "two_payload_copies_bytes": 331212712,
+  "two_payload_copies_fit_on_shared_volume": false,
+  "operator_session_elevated": false,
+  "authenticated_example": {
+    "status": "stopped",
+    "existing_watch_enabled": true
+  },
+  "effective_active_viewing_sessions": 0,
+  "tls": {
+    "origin": "https://volcengine.local:9000",
+    "trust": "deployed CA",
+    "both_listeners_authenticated": true,
+    "same_leaf": true,
+    "protocol": "TLSv1.3",
+    "ports": [
+      9000,
+      8080
+    ]
+  },
+  "components": {
+    "sunshine": "running",
+    "web_server": "running"
+  },
+  "rollout": {
+    "performed": false,
+    "insufficient_shared_volume_bytes": true
+  },
+  "scope": "The installed field service and exact public installer were verified read-only. The capacity comparison covers the two runtime payload copies and excludes the temporary engine and mutable data rollback snapshot."
+}

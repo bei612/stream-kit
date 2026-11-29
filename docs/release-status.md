@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.5](https://github.com/bei612/stream-kit/releases/tag/v0.1.5)，`31c1b50f` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000043`。14 个公开附件均已匿名下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.5-20261130.json) |
 | 上一正式版 | [v0.1.4](https://github.com/bei612/stream-kit/releases/tag/v0.1.4)，`9e98d98c` | Android 签名 APK 的 versionCode 为 `1000040`。[发布证据](evidence/release-0.1.4-20261130.json) · [Win11 验收](evidence/windows11-android-release-0.1.4.json) |
-| 本机 Windows | `v0.1.1`，`53c7385a` | 主控在上次开机约 11 秒后运行，比首个交互登录早约 14 秒。媒体网关在该用户进入桌面约 2.5 秒后启动，两路 HTTPS 当前正常。运行清单和健康接口标识 `53c7385a`。Windows 应用列表显示更早的安装登记版本。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [现场联验](evidence/windows11-android-joint-53c7385a.json) |
+| 本机 Windows | `v0.1.1`，`53c7385a` | 主控在上次开机约 11 秒后运行，比首个交互登录早约 14 秒。两路 HTTPS 正常，现有 Example 观看入口仍启用。原位升级预检发现临时目录与程序目录共用 C 盘，实测可用空间低于两份载荷大小。现场升级尚未执行。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [最新安装包现场预检](evidence/windows-field-upgrade-preflight-0.1.5-20261130.json) |
 | 本机 Android 平板 | `31c1b50f`，versionCode `1000043` | 已从 `v0.1.4` 原位升级至 `v0.1.5`，设备 APK 的 SHA-256 与公开发布一致。现场原入口和 WLAN 访问的历史证据对应上一版本，最新现场跨设备联验仍待完成。[覆盖升级](evidence/android-field-upgrade-0.1.5-20261130.json) · [上一版直连](evidence/windows11-tablet-upgrade-0.1.4-20261130.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
