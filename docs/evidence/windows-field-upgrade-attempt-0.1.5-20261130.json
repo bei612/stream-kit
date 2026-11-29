@@ -1,0 +1,26 @@
+{
+    "schema_version":  1,
+    "observed_utc":  "2026-11-29T23:23:25.8823749Z",
+    "installer_source":  "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+    "installer_sha256":  "2ddd08a6a5b6c97c614cdbc72fd77ae82bc06f386f8a564afdda3c0c5c192c3c",
+    "volume_recovery":  {
+                            "volume":  "C",
+                            "archive_target_volume":  "D",
+                            "archive_manifest_sha256":  "d921fcb5597c55a21bda1c0a6f9863a51987f24adc701b25201618b6d202208b",
+                            "files":  167,
+                            "bytes":  212363587,
+                            "verified":  true,
+                            "free_at_install_launch":  1498497024,
+                            "free_at_observation":  1277403136
+                        },
+    "attempt":  {
+                    "started":  true,
+                    "mode":  "Unified public EXE in silent mode with no reboot",
+                    "status":  "windows_uac_pending",
+                    "existing_runtime_preserved":  true,
+                    "setup_pid":  35588,
+                    "service_pid":  6148,
+                    "installed_source":  "53c7385ac58d39408a3aaffef33d6a95ea06a737"
+                },
+    "scope":  "Historical project downloads and generated probe build outputs were archived with verification. At observation the installer remained at Windows system elevation. This does not establish upgrade, full reboot, or live IP change."
+}
