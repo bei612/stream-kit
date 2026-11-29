@@ -128,6 +128,7 @@ test('Win11 guest report retains native PCM failure measurements without exposin
     writeFileSync(resultFile, JSON.stringify({
       phase: 'failed', passed: false, commit, installer_sha256: hash,
       pcm_capture_error_kind: 'xrun',
+      pcm_playback_pacing: {overruns: 2, maximum_lateness_us: 85000, time_limit_reached: false, detail: backendDetail},
       pair: {...native, passed: false, target: {...native.target, error: backendDetail}},
     }))
     const [phase, diagnostic, evidence] = execFileSync(process.execPath,
@@ -141,6 +142,9 @@ test('Win11 guest report retains native PCM failure measurements without exposin
     assert.equal(report.pcm_dropped, native.target.dropped_frames)
     assert.equal(report.pcm_verification.passed, false)
     assert.equal(report.pcm_verification.capture_error_kind, 'xrun')
+    assert.deepEqual(report.pcm_verification.playback_pacing, {
+      overruns: 2, maximum_lateness_us: 85000, time_limit_reached: false,
+    })
     assert.deepEqual(report.pcm_verification.baseline, native.baseline)
     assert.deepEqual(report.pcm_verification.tone, native.tone)
     assert.deepEqual(report.pcm_verification.after_clear, native.after_clear)

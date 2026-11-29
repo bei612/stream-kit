@@ -152,6 +152,11 @@ func installStartupPolicy(service windows.Handle) error {
 		windows.SERVICE_NO_CHANGE, nil, nil, nil, nil, nil, nil, nil); err != nil {
 		return fmt.Errorf("configure automatic service startup: %w", err)
 	}
+	var startup windows.SERVICE_DELAYED_AUTO_START_INFO
+	if err := windows.ChangeServiceConfig2(service, windows.SERVICE_CONFIG_DELAYED_AUTO_START_INFO,
+		(*byte)(unsafe.Pointer(&startup))); err != nil {
+		return fmt.Errorf("configure service to start during Windows boot: %w", err)
+	}
 	if err := recovery(service); err != nil {
 		return err
 	}
@@ -166,6 +171,13 @@ func installStartupPolicy(service windows.Handle) error {
 	}
 	if cfg.StartType != windows.SERVICE_AUTO_START {
 		return fmt.Errorf("installed service is not configured for automatic startup")
+	}
+	if err := windows.QueryServiceConfig2(service, windows.SERVICE_CONFIG_DELAYED_AUTO_START_INFO,
+		(*byte)(unsafe.Pointer(&startup)), uint32(unsafe.Sizeof(startup)), &needed); err != nil {
+		return fmt.Errorf("query installed service startup timing: %w", err)
+	}
+	if startup.IsDelayedAutoStartUp != 0 {
+		return fmt.Errorf("installed service is configured for delayed startup")
 	}
 	return nil
 }

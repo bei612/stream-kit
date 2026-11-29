@@ -1,0 +1,53 @@
+{
+  "source_commit": "42669d53eacfd860357b6928fe5b340bb53b6c16",
+  "acceptance_commit": "55956333d42af08b67ef27a8ed691ae00ec0781a",
+  "installer_sha256": "02d8c778af0f9328d3def1ce6b41b1be1a8528658b62d76c470db1a448ac0dda",
+  "promotion_passed": false,
+  "automatic_startup_roles": ["orchestrator", "sunshine", "web_server"],
+  "windows11_runs": [
+    {
+      "scope": "clean install, full reboot and IPv4 migration",
+      "run_id": 46300283755,
+      "artifact_id": 15326039044,
+      "artifact_sha256": "64517a1569152adf2b40296b2b884014c9d3c77721d58b83b2dbd5e4f76dcf71",
+      "guest_sha256": "6cc35f5c7f76e2e3a7dada5d318a33af12f31a9a458a494ddf8d5e8ea570785b",
+      "result_sha256": "ec273a923f606a336972ba1669ffe2981fde1c334167a473246434c6174d0905",
+      "boot_utc": "2026-11-29T19:36:00.5000000Z",
+      "install_exit": 0,
+      "uninstall_exit": 0,
+      "automatic_startup_observed": true,
+      "pcm_submitted_packets": 150,
+      "pcm_captured_frames": 140640,
+      "pcm_dropped_packets": 1,
+      "pcm_target_xruns": 0,
+      "pcm_capture_error": false,
+      "lan": {
+        "scope_passed": true,
+        "client_result_sha256": "52dcc421a97bb16b101a933acec00eb1801c3f8e1913e3b3c0e23407cd890d6a",
+        "video_frames_after": 42,
+        "audio_packets_after": 115
+      }
+    },
+    {
+      "scope": "graphical upgrade from the public v0.1.4 installer and full reboot",
+      "run_id": 46300286620,
+      "artifact_id": 15325614737,
+      "artifact_sha256": "9ef317d0e3af98b4d0cdfa035a6cb72b17f6802c06eaed37333166cbc275bfe6",
+      "guest_sha256": "126758a425fa28c6d4e47b7e8613d487a5d796a2304760d24d72c5ebde4b4790",
+      "result_sha256": "294e35507d8061732e10ba3665ab4d0a4f47b5a33cb06fe0c4b9880a879ff7b0",
+      "boot_utc": "2026-11-29T19:40:20.5000000Z",
+      "install_exit": 0,
+      "uninstall_exit": 0,
+      "automatic_startup_observed": true,
+      "pcm_submitted_packets": 150,
+      "pcm_captured_frames": 139680,
+      "pcm_dropped_packets": 1,
+      "pcm_target_xruns": 0,
+      "pcm_capture_error": false,
+      "startup_policy_repaired_from_manual": true,
+      "original_watch_preserved_after_reboot": true
+    }
+  ],
+  "diagnosis": "Each native check accepted all 150 packets and reported one eviction from the bounded playback queue. The old test tone scheduler may submit backlogged packets in a burst after a scheduling delay. These runs did not record pacing, so the cause of their evictions is unconfirmed.",
+  "gate": "The zero-drop requirement remains in effect. Both runs are ineligible for promotion."
+}

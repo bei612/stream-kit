@@ -106,6 +106,9 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Verify native Windows signature tooling
         run: node --test scripts/test-windows-powershell.mjs scripts/test-windows-usb-audio-driver.mjs scripts/test-installer-payload.mjs scripts/test-product-release.mjs
+      - name: Verify installation startup policy against Windows SCM
+        working-directory: orchestrator
+        run: go test -count=1 ./internal/windowsservice
       - uses: Swatinem/rust-cache@v2
         with:
           # Every native workspace, the official generator and the WASM shim
@@ -115,6 +118,8 @@ jobs:
           cache-on-failure: 'true'
       - name: Verify WASAPI capture packet handling
         run: cargo test --locked --manifest-path third_party/cpal/Cargo.toml --lib capture_packet_tests
+      - name: Verify native audio endpoint diagnostics
+        run: cargo test --locked --manifest-path components/audio-target/Cargo.toml --lib verification::tests
       - name: Prepare official release tools
         run: ./scripts/prepare-windows-release-tools.ps1
       - name: Verify actual silent setup failure and restart exit codes

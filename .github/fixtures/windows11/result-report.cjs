@@ -30,6 +30,10 @@ assert.ok(
 );
 const pair = result.pair;
 const captureErrorKinds = ['xrun', 'other_capture_error', 'not_found', 'unavailable'];
+const pacing = result.pcm_playback_pacing;
+const validPacing = pacing && Number.isSafeInteger(pacing.overruns) && pacing.overruns >= 0 &&
+  Number.isSafeInteger(pacing.maximum_lateness_us) && pacing.maximum_lateness_us >= 0 &&
+  typeof pacing.time_limit_reached === 'boolean';
 const report = {
   phase: result.phase,
   passed: result.passed,
@@ -52,6 +56,8 @@ const report = {
     submitted_packets: pair.submitted_packets,
     first_error_after_frames: pair.first_error_after_frames,
     capture_error_kind: captureErrorKinds.includes(result.pcm_capture_error_kind) ? result.pcm_capture_error_kind : undefined,
+    playback_pacing: validPacing ? {overruns: pacing.overruns, maximum_lateness_us: pacing.maximum_lateness_us,
+      time_limit_reached: pacing.time_limit_reached} : undefined,
     baseline: measurement(pair.baseline),
     tone: measurement(pair.tone),
     after_clear: measurement(pair.after_clear),

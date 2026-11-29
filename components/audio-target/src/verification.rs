@@ -13,6 +13,19 @@ use std::{
     time::{Duration, Instant},
 };
 
+const TONE_PACKET_INTERVAL: Duration = Duration::from_millis(20);
+const TONE_TIME_LIMIT: Duration = Duration::from_secs(5);
+
+fn next_tone_deadline(scheduled: Instant, submitted_at: Instant) -> Instant {
+    let next = scheduled + TONE_PACKET_INTERVAL;
+    if submitted_at >= next {
+        // A live source cannot send its elapsed audio time in a burst.
+        submitted_at + TONE_PACKET_INTERVAL
+    } else {
+        next
+    }
+}
+
 #[derive(Default)]
 struct Measurement {
     frames: u64,
@@ -153,8 +166,13 @@ pub fn verify_pair(pair: &EndpointPair) -> Result<serde_json::Value, Box<dyn std
     std::thread::sleep(Duration::from_millis(500));
     let baseline = std::mem::take(&mut *result.lock().map_err(|_| "capture measurement poisoned")?);
     let start = Instant::now();
+    let mut scheduled = start;
+    let time_limit = start + TONE_TIME_LIMIT;
     eprintln!("audio-pair: transmitting test tone");
     let mut submitted = 0;
+    let mut pacing_overruns = 0;
+    let mut maximum_lateness = Duration::ZERO;
+    let mut exhausted = false;
     for packet in 0..150 {
         let mut samples = [0.0; FRAME_SAMPLES];
         for (i, stereo) in samples.as_chunks_mut::<2>().0.iter_mut().enumerate() {
@@ -163,15 +181,29 @@ pub fn verify_pair(pair: &EndpointPair) -> Result<serde_json::Value, Box<dyn std
                 * 0.1;
             stereo.fill(sample);
         }
+        if Instant::now() >= time_limit {
+            exhausted = true;
+            break;
+        }
         if target.submit(&samples) {
             submitted += 1;
         }
-        std::thread::sleep(
-            (start + Duration::from_millis((packet as u64 + 1) * 20))
-                .saturating_duration_since(Instant::now()),
-        );
+        let submitted_at = Instant::now();
+        let lateness = submitted_at.saturating_duration_since(scheduled);
+        maximum_lateness = maximum_lateness.max(lateness);
+        pacing_overruns += u32::from(lateness >= TONE_PACKET_INTERVAL);
+        scheduled = next_tone_deadline(scheduled, submitted_at);
+        if scheduled > time_limit {
+            exhausted = true;
+            break;
+        }
+        std::thread::sleep(scheduled.saturating_duration_since(Instant::now()));
     }
     target.clear();
+    eprintln!(
+        "audio-pair: playback pacing overruns={pacing_overruns} max_lateness_us={} time_limit_reached={exhausted}",
+        maximum_lateness.as_micros()
+    );
     eprintln!("audio-pair: measuring silence after clear");
     let tone = std::mem::take(&mut *result.lock().map_err(|_| "capture measurement poisoned")?);
     // Allow already-submitted OS audio buffers to drain before measuring. This
@@ -191,7 +223,8 @@ pub fn verify_pair(pair: &EndpointPair) -> Result<serde_json::Value, Box<dyn std
     eprintln!("audio-pair: closing render endpoint");
     drop(target);
     let closed_after_drop = !monitor.status().device_open;
-    let passed = submitted >= 140
+    let passed = !exhausted
+        && submitted >= 140
         && tone.frames > 48_000
         && amplitude > 0.01
         && baseline.quiet()
@@ -212,6 +245,21 @@ pub fn verify_pair(pair: &EndpointPair) -> Result<serde_json::Value, Box<dyn std
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn diagnostic_tone_rebases_after_missing_a_whole_packet_interval() {
+        let start = Instant::now();
+        let interval = TONE_PACKET_INTERVAL;
+        assert_eq!(next_tone_deadline(start, start), start + interval);
+        assert_eq!(
+            next_tone_deadline(start, start + Duration::from_millis(6)),
+            start + interval
+        );
+        let late = start + Duration::from_millis(85);
+        let rebased = next_tone_deadline(start, late);
+        assert_eq!(rebased, late + interval);
+        assert_eq!(next_tone_deadline(rebased, rebased), late + 2 * interval);
+    }
 
     #[test]
     fn silence_requires_capture_and_rejects_tones_and_impulses() {

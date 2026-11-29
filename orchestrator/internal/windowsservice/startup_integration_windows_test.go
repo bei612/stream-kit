@@ -49,6 +49,11 @@ func TestInstalledStartupPolicyOnRealSCM(t *testing.T) {
 		if err := windows.ChangeServiceConfig(s, windows.SERVICE_NO_CHANGE, initial, windows.SERVICE_NO_CHANGE, nil, nil, nil, nil, nil, nil, nil); err != nil {
 			t.Fatal(err)
 		}
+		delayed := windows.SERVICE_DELAYED_AUTO_START_INFO{IsDelayedAutoStartUp: 1}
+		if err := windows.ChangeServiceConfig2(s, windows.SERVICE_CONFIG_DELAYED_AUTO_START_INFO,
+			(*byte)(unsafe.Pointer(&delayed))); err != nil {
+			t.Fatal(err)
+		}
 		if err := installStartupPolicy(s); err != nil {
 			t.Fatal(err)
 		}
@@ -63,6 +68,13 @@ func TestInstalledStartupPolicyOnRealSCM(t *testing.T) {
 		}
 		if cfg.StartType != windows.SERVICE_AUTO_START {
 			t.Fatal("automatic startup not persisted")
+		}
+		if err := windows.QueryServiceConfig2(s, windows.SERVICE_CONFIG_DELAYED_AUTO_START_INFO,
+			(*byte)(unsafe.Pointer(&delayed)), uint32(unsafe.Sizeof(delayed)), &needed); err != nil {
+			t.Fatal(err)
+		}
+		if delayed.IsDelayedAutoStartUp != 0 {
+			t.Fatalf("delayed startup survived repair from start type %d", initial)
 		}
 		if err := windows.QueryServiceConfig2(s, windows.SERVICE_CONFIG_FAILURE_ACTIONS, nil, 0, &needed); !errors.Is(err, windows.ERROR_INSUFFICIENT_BUFFER) || needed == 0 {
 			t.Fatalf("size recovery configuration: %v", err)

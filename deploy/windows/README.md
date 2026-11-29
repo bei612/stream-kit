@@ -43,7 +43,7 @@ Windows UAC 仍适用；静默模式不会绕过系统提权，也不会自动�
 安装器本身完成：
 
 1. 校验整包及原生配置，准备数据和必要音频设备。
-2. 注册唯一 SCM 服务 `StreamKitOrchestrator`，配置 Automatic、LocalSystem 及故障恢复。
+2. 注册唯一 SCM 服务 `StreamKitOrchestrator`。首装和原位升级都会写入并核验开机自动启动，以 LocalSystem 运行，并配置故障恢复。从 `v0.1.5` 起，同时清除并核验历史注册中残留的延迟启动设置。
 3. 启用 Sunshine、媒体网关的组件自动启动与恢复策略。
 4. 正常启动时检查控制端构建身份、自动组件 running 和实际 PID；不能只凭 SCM Running 报就绪。
 

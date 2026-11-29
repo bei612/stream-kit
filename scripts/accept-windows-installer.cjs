@@ -39,7 +39,12 @@ assert.equal(hash(installer),manifest.file.sha256,'Installer must match its mani
 const ps=(script,input,timeout=30000)=>cp.execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],
   {input:input===undefined?undefined:JSON.stringify(input),encoding:'utf8',windowsHide:true,timeout});
 assert.equal(ps('[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)').trim(),'True','Run the single installer acceptance helper elevated');
-const service=()=>JSON.parse(ps('$s=Get-CimInstance Win32_Service -Filter "Name=\'StreamKitOrchestrator\'";if($s){$s|Select-Object Name,State,StartMode,StartName,ProcessId,PathName|ConvertTo-Json -Compress}else{"null"}'));
+const service=()=>JSON.parse(ps(String.raw`
+$ErrorActionPreference='Stop'
+$s=Get-CimInstance Win32_Service -Filter "Name='StreamKitOrchestrator'"
+if(!$s){'null';return}
+$policy=Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\StreamKitOrchestrator'
+$s | Select-Object Name,State,StartMode,StartName,ProcessId,PathName,@{Name='DelayedAutoStart';Expression={[bool]$policy.DelayedAutoStart}} | ConvertTo-Json -Compress`));
 const windowsBoot=(stage||resume)&&JSON.parse(ps(String.raw`
 $ErrorActionPreference='Stop';$os=Get-CimInstance Win32_OperatingSystem
 @{boot_utc=$os.LastBootUpTime.ToUniversalTime().ToString('o');build=[int]$os.BuildNumber;product_type=[int]$os.ProductType;architecture=[System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()} | ConvertTo-Json -Compress`));
@@ -66,6 +71,7 @@ function installedService(){
  const current=service();
  assert.equal(current?.PathName?.toLowerCase(),expectedServicePath.toLowerCase(),'SCM service does not belong to this installation');
  assert.equal(current.StartMode,'Auto');assert.equal(current.StartName,'LocalSystem');
+ assert.equal(current.DelayedAutoStart,false,'SCM service startup must not be delayed');
  return current;
 }
 function verifyUninstallerServiceOwnership(){
@@ -224,15 +230,25 @@ async function request(route,method='GET',body){
  if(response.status!==200)throw Object.assign(Error(`Control ${method} ${route}: ${response.status}`),{status:response.status});
  return (await response.json()).data;
 }
-async function observeCaptureError(pair) {
- if(!Number.isSafeInteger(pair.first_error_after_frames))return;
+async function observeNativePcm(pair) {
+ const errorObserved=Number.isSafeInteger(pair.first_error_after_frames);
+ let lines;
  try{
   // The next lifecycle step restarts the gateway and replaces its log buffer.
-  const lines=await request('/components/web_server/logs?lines=100');
-  const message=Array.isArray(lines)?lines.findLast(line=>typeof line==='string'&&/^\[STDERR\] capture error: /.test(line)):undefined;
-  if(message==='[STDERR] capture error: A buffer underrun or overrun occurred.')return 'xrun';
-  return message?'other_capture_error':'not_found';
- }catch{return 'unavailable'}
+  lines=await request('/components/web_server/logs?lines=100');
+ }catch{return errorObserved?{captureErrorKind:'unavailable'}:{}}
+ if(!Array.isArray(lines))return errorObserved?{captureErrorKind:'unavailable'}:{};
+ const entries=lines.filter(line=>typeof line==='string');
+ let captureErrorKind;
+ if(errorObserved){
+  const message=entries.findLast(line=>/^\[STDERR\] capture error: /.test(line));
+  captureErrorKind=message?'other_capture_error':'not_found';
+  if(message==='[STDERR] capture error: A buffer underrun or overrun occurred.')captureErrorKind='xrun';
+ }
+ const pattern=/^\[STDERR\] audio-pair: playback pacing overruns=(\d+) max_lateness_us=(\d+) time_limit_reached=(true|false)$/;
+ const matches=entries.findLast(line=>pattern.test(line))?.match(pattern);
+ const playbackPacing=matches&&{overruns:Number(matches[1]),maximum_lateness_us:Number(matches[2]),time_limit_reached:matches[3]==='true'};
+ return {captureErrorKind,playbackPacing};
 }
 const componentKeys=['sunshine','web_server'];
 const silentSetup = ['/VERYSILENT','/SUPPRESSMSGBOXES','/SP-','/NORESTART'];
@@ -497,8 +513,7 @@ async function endpoints(){
    captureDeviceState('after-reboot');save();
   }
   const login=await request('/login','POST',{username:cfg.server.username,password:cfg.server.password});token=login.token;
-  assert.ok(token);result.admin_login=true;result.service=resume?installedService():service();assert.equal(result.service.StartName,'LocalSystem');
-  assert.equal(result.service.StartMode,'Auto','Installer must persist automatic SCM startup');
+  assert.ok(token);result.admin_login=true;result.service=installedService();
   if (resume && result.installer_upgrade) {
    const upgrade=result.installer_upgrade;
    const original=await request('/apps/'+upgrade.app_id+'/watch-link');
@@ -507,7 +522,9 @@ async function endpoints(){
   }
   result.endpoints=await endpoints();
   result.pair=await request('/audio-devices/check-pair','POST',result.endpoints);
-  result.pcm_capture_error_kind=await observeCaptureError(result.pair);
+  const diagnostics=await observeNativePcm(result.pair);
+  result.pcm_capture_error_kind=diagnostics.captureErrorKind;
+  result.pcm_playback_pacing=diagnostics.playbackPacing;
   if(!resume)assert.equal(result.pair.passed,true,'Installed native pair failed PCM verification');
   // Retain a failed invariant without aborting unrelated owned lifecycle checks.
   // This never upgrades a default-selection failure to an overall pass.
@@ -530,9 +547,7 @@ async function endpoints(){
   const previousServicePID=result.service.ProcessId;
   ps("$ErrorActionPreference='Stop';Restart-Service -Name StreamKitOrchestrator -ErrorAction Stop");
   await waitForInstalledHealth();
-  result.service_after_restart=service();
-  assert.equal(result.service_after_restart.StartName,'LocalSystem');
-  assert.equal(result.service_after_restart.StartMode,'Auto');
+  result.service_after_restart=installedService();
   assert.ok(result.service_after_restart.ProcessId>0&&result.service_after_restart.ProcessId!==previousServicePID,'SCM restart must create a new controller process');
   assert.deepEqual(await endpoints(),result.endpoints,'SCM restart changed persistent audio endpoint identities');
   result.defaults_after_service_restart=defaults();
