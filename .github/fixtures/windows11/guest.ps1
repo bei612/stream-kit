@@ -189,6 +189,8 @@ function Read-NativeInitialization($Identity) {
 function Read-InstallFailure([bool]$DiagnoseInitializer, $Identity) {
     $details = if ($DiagnoseInitializer) { Read-NativeInitialization $Identity } else { [ordered]@{} }
     $details.installer_log = Read-DiagnosticTail (Join-Path $output 'install.log') 100 8500
+    $details.baseline_installer_log = Read-DiagnosticTail (Join-Path $output 'install-baseline.log') 100 8500
+    $details.upgrade_installer_log = Read-DiagnosticTail (Join-Path $output 'upgrade.log') 100 8500
     $details.setupapi_delta = Read-DiagnosticTail (Join-Path $output 'setupapi-install-delta.log') 50 5000
     $lanResult = Join-Path $output 'windows-lan-guest.json'
     if (Test-Path -LiteralPath $lanResult -PathType Leaf) {

@@ -82,6 +82,7 @@ const report = {
 if (report.diagnostics && result.runtime_startup_failure) {
   report.diagnostics.runtime_startup = result.runtime_startup_failure;
 }
-const diagnoseInit = mode === 'stage' && result.phase === 'failed' && ![0, 3010].includes(result.install_exit);
+const diagnoseInit = mode === 'stage' && result.phase === 'failed' && !result.installer_upgrade &&
+  ![0, 3010].includes(result.install_exit);
 const payload = Buffer.from(JSON.stringify(report), 'utf8').toString('base64');
 console.log(`${result.phase} ${Number(diagnoseInit)} ${payload}`);
