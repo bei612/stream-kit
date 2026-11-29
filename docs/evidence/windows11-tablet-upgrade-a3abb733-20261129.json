@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "observed_at_utc": "2026-11-29T04:33:19.2494153Z",
+  "source_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+  "release_tag": "v0.1.3",
+  "release_id": 462071190,
+  "windows_source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "android_build_run_id": 46212195226,
+  "field_tablet": {
+    "device": "ERAZER M10 4G",
+    "usb_backend": "NATIVE",
+    "usb_debugging_authorized": true,
+    "application_id": "io.github.bei612.streamkit",
+    "previous_version_code": 1000036,
+    "installed_version_code": 1000037,
+    "upgrade_install_succeeded": true,
+    "installed_base_apk_sha256": "12ae02ca8d1d68fb950094e3583f0b924e5dbb0723d658e1aa9eeb12d8ff2faf",
+    "installed_apk_matches_public_release": true,
+    "project_signer_sha256": "2dcccab9fddfb420a47cb1ef870e8bae96b4a8025a4e42156528cc3e07d28d4f",
+    "managed_activity_launch_status": "ok",
+    "application_data_cleared": false
+  },
+  "scope": "Public stable APK installed in place over v0.1.2 on the physical tablet. The on-device base APK digest matches the anonymously downloaded published asset. Android reported a successful activity launch. No Windows runtime change, physical tablet post-upgrade media acceptance, bookmark readback, or host address transition was performed for this record."
+}

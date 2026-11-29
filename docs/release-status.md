@@ -2,16 +2,16 @@
 
 核对日期 2026-11-29。这里记录可下载版本、现场安装及验收范围。安装、配网和维护操作分别见 [Windows 安装](../deploy/windows/README.md)、[地址与证书](lan-address-configuration.md)和[部署运维](../deploy/README.md)。
 
-`v0.1.2` 的同一 Windows 安装包已完成 Win11 静默首装、整机重启、三组件恢复、原生录音和卸载保留数据。独立换址和跨端媒体验收已通过。早前虚拟机重启期间记录的 `0x3B` 已保留，故障模块尚未确认。[安装生命周期](evidence/windows11-release-3914f13f-20261129.json) · [换址验收](evidence/windows11-lan-scope-3914f13f-20261129.json) · [历史故障](evidence/windows11-rc2-kernel-stop-3914f13f-20261129.json)
+`v0.1.3` 已正式发布。原始 Windows 安装包通过 Win11 静默首装、整机重启、三组件自动恢复、原生录音、实际 IPv4 迁移及卸载保留数据。Windows 与 Android 的跨端媒体由同源构建隔离验收。现场平板已升级，现场 Windows 及其与平板的联合换址仍待验收。[正式发布](evidence/release-0.1.3-20261129.json) · [Win11 生命周期与换址](evidence/windows11-release-a3abb733-20261129.json)
 
 ## 当前版本
 
 | 对象 | 版本 | 对应交付 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.2](https://github.com/bei612/stream-kit/releases/tag/v0.1.2)，`3914f13f` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000036`。全部 14 个附件与 RC2 字节一致，三个安装文件已匿名完整下载并校验 SHA-256。[正式发布证据](evidence/release-0.1.2-20261129.json) |
-| 上一正式版 | [v0.1.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.1)，`8bb57538` | Android 签名 APK 的 versionCode 为 `1000034`。[发布证据](evidence/release-0.1.1-20261128.json) |
+| 公开正式版 | [v0.1.3](https://github.com/bei612/stream-kit/releases/tag/v0.1.3)，`a3abb733` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000037`。14 个公开附件通过发布校验，三个安装文件已匿名完整下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.3-20261129.json) |
+| 上一正式版 | [v0.1.2](https://github.com/bei612/stream-kit/releases/tag/v0.1.2)，`3914f13f` | Android 签名 APK 的 versionCode 为 `1000036`。[发布证据](evidence/release-0.1.2-20261129.json) · [Win11 验收](evidence/windows11-release-3914f13f-20261129.json) |
 | 本机 Windows | `53c7385a` | 已整体维护三组件及管理前端，使用已有安装关系、驱动和运行数据。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
-| 本机 Android 平板 | `3914f13f`，versionCode `1000036` | 已从 `v0.1.1` 覆盖安装与 `v0.1.2` 正式版字节一致的签名 APK，系统报告启动成功。新版原书签回读及媒体待现场验证。[覆盖升级](evidence/windows11-tablet-upgrade-3914f13f-20261129.json) |
+| 本机 Android 平板 | `a3abb733`，versionCode `1000037` | 已从 `v0.1.2` 覆盖安装到 `v0.1.3`，设备实际 APK 与正式发布字节一致，系统报告启动成功。新版原书签回读及媒体待现场验证。[覆盖升级](evidence/windows11-tablet-upgrade-a3abb733-20261129.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
 
@@ -29,7 +29,7 @@
 
 ## 本机 Windows
 
-`v0.1.2` 发布后，本机已用正式发布页的安装清单认证 Windows 三组件维护载荷，并用已安装的控制程序核验载荷。当前管理服务仍以 `53c7385a` 自动运行，更新需要管理员维护会话。实体平板已走授权 USB 原地更新至 `v0.1.2`，设备上读取的 APK 摘要与正式发布一致。现场 Windows 同版本升级、平板媒体和换址后的联合恢复待验收。[Windows 维护](../deploy/windows/README.md#维护命令与检查) · [平板升级](evidence/windows11-tablet-upgrade-3914f13f-20261129.json)
+当前管理服务仍以 `53c7385a` 自动运行，更新需要管理员维护会话。已在隔离 Windows 用该现场基线和 `v0.1.3` 的正式载荷实测维护、回滚及保留配置。实体平板已走授权 USB 原地更新至 `v0.1.3`，设备上读取的 APK 摘要与正式发布一致。现场 Windows 同版本升级、平板媒体和换址后的联合恢复待验收。[Windows 维护](../deploy/windows/README.md#维护命令与检查) · [定向维护验收](evidence/windows-hosted-maintenance-a3abb733-20261129.json) · [平板升级](evidence/windows11-tablet-upgrade-a3abb733-20261129.json)
 
 | 项目 | 核对值 |
 | --- | --- |
@@ -88,7 +88,7 @@ RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试�
 
 ## 交付结果
 
-每个服务端平台提供一个安装器，Android 提供原生签名 APK。下载附带源码版本、SHA-256、分发说明、许可证材料和 SBOM。[GitHub Releases](https://github.com/bei612/stream-kit/releases) · [0.1.2 安装与下载说明](../deploy/releases/0.1.2.md) · [RC2 发布记录](evidence/release-0.1.2-rc.2-20261129.json)
+每个服务端平台提供一个安装器，Android 提供原生签名 APK。下载附带源码版本、SHA-256、分发说明、许可证材料和 SBOM。[GitHub Releases](https://github.com/bei612/stream-kit/releases) · [0.1.3 安装与下载说明](../deploy/releases/0.1.3.md) · [正式发布记录](evidence/release-0.1.3-20261129.json)
 
 此前版本的发布、失败及回归记录按原运行环境保留。[RC4 发布证据](evidence/release-0.1.1-rc.4-20261128.json) · [RC3 发布证据](evidence/release-0.1.1-rc.3-20261128.json) · [RC2 发布证据](evidence/release-0.1.1-rc.2-20261127.json) · [RC1 发布证据](evidence/release-0.1.1-rc.1-20261127.json) · [历史验收索引](https://github.com/bei612/stream-kit/blob/8c4ffb5bdc05fbfda73c305fcc0af9b8fb066af9/docs/release-status.md)
 
