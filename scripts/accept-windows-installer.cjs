@@ -223,6 +223,16 @@ async function request(route,method='GET',body){
  if(response.status!==200)throw Object.assign(Error(`Control ${method} ${route}: ${response.status}`),{status:response.status});
  return (await response.json()).data;
 }
+async function observeCaptureError(pair) {
+ if(!Number.isSafeInteger(pair.first_error_after_frames))return;
+ try{
+  // The next lifecycle step restarts the gateway and replaces its log buffer.
+  const lines=await request('/components/web_server/logs?lines=100');
+  const message=Array.isArray(lines)?lines.findLast(line=>typeof line==='string'&&/^\[STDERR\] capture error: /.test(line)):undefined;
+  if(message==='[STDERR] capture error: A buffer underrun or overrun occurred.')return 'xrun';
+  return message?'other_capture_error':'not_found';
+ }catch{return 'unavailable'}
+}
 const componentKeys=['sunshine','web_server'];
 const silentSetup = ['/VERYSILENT','/SUPPRESSMSGBOXES','/SP-','/NORESTART'];
 const installLocation = ['/DIR='+program,'/DATADIR='+data,'/CONTROLPORT=19000','/GATEWAYPORT=18080','/RENDERERPORT=48989'];
@@ -475,6 +485,7 @@ async function endpoints(){
   }
   result.endpoints=await endpoints();
   result.pair=await request('/audio-devices/check-pair','POST',result.endpoints);
+  result.pcm_capture_error_kind=await observeCaptureError(result.pair);
   if(!resume)assert.equal(result.pair.passed,true,'Installed native pair failed PCM verification');
   // Retain a failed invariant without aborting unrelated owned lifecycle checks.
   // This never upgrades a default-selection failure to an overall pass.

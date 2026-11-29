@@ -21,9 +21,9 @@
 
 从 `v0.1.3` 升级时，候选 `d6061898` 将安装引擎许可证说明提取到了待校验的运行目录，因此在替换前被拒绝。`9e98d98c` 从发布清单生成运行文件提取范围，实测 195 个文件通过原生校验。修正后的同源安装包进入首装和升级整机验收。[升级载荷范围](evidence/windows-upgrade-payload-scope-9e98d98c-20261129.json)
 
-`9e98d98c` 已在独立 Windows 11 上从 `v0.1.3` 原位升级。真实端口冲突触发回滚并保留原状态，移除冲突后升级成功。升级恢复了自动启动策略，整机重启后主控、Sunshine 和网关自动恢复，原观看链接仍有效。重启后的原生录音队列丢弃了 3 个音频包，未通过发布要求的零丢包检查。同一安装包正在复验。[原位升级实测](evidence/windows11-upgrade-audio-drop-9e98d98c-20261130.json) · [复验任务](https://github.com/bei612/stream-kit/actions/runs/46285595029)
+`9e98d98c` 已在独立 Windows 11 上从 `v0.1.3` 原位升级。真实端口冲突触发回滚并保留原状态，移除冲突后升级成功。升级恢复了自动启动策略，整机重启后主控、Sunshine 和网关自动恢复，原观看链接仍有效。首次运行丢弃 3 个播放队列音频包。复验覆盖旧安装器返回 `3010` 后先重启，再回滚、升级并重启。三个组件正常启动，播放队列零丢包，录音回调在 28,320 个采样帧后报错。升级发布门槛尚未通过。[原位升级与两次录音结果](evidence/windows11-upgrade-audio-drop-9e98d98c-20261130.json)
 
-同一安装包在干净 Windows 11 上首装、重启并自动拉起三个组件。独立浏览器在服务器实际更换 IPv4 后，以原 CA 继续使用同一观看页，在新地址收到 44 帧视频和 121 个音频包。卸载移除服务并保留数据。本次原生录音另有 2 个音频包丢弃，正式发布仍须通过首装和升级的零丢包检查。[首装与换址实测](evidence/windows11-startup-and-lan-9e98d98c-20261130.json) · [首装录音复验](https://github.com/bei612/stream-kit/actions/runs/46286250044)
+同一安装包在干净 Windows 11 上首装、重启并自动拉起三个组件。独立浏览器在服务器实际更换 IPv4 后，以原 CA 继续使用同一观看页，在新地址收到 44 帧视频和 121 个音频包。联合任务录音丢弃了 2 个播放队列音频包。独立首装复验通过发布检查，录到 138,720 个采样帧，播放队列零丢包、录音回调无报错，卸载移除服务并保留数据。[首装与换址实测](evidence/windows11-startup-and-lan-9e98d98c-20261130.json) · [首装录音复验](https://github.com/bei612/stream-kit/actions/runs/46286250044)
 
 后续 Android 源码 `a3abb733` 保留 TCP 选路，在集中 HTTP 入口禁止带请求体的会话操作被自动重放。实际套接字回归在首选地址不可达、第二个地址返回 `503` 与 `Retry-After: 0` 的组合下，确认修复前服务端收到两次 POST，修复后只收到一次。Android release 变体 22 项测试通过，`0.1.3` 候选 APK `1000037` 已核验项目签名和 SHA-256。当前公开与现场版本见上表。[传输与签名证据](evidence/android-request-replay-a3abb733-20261129.json) · [Android 会话传输契约](../contracts/client-connections/README.md#media-http-ownership-and-logs) · [同源服务端构建](https://github.com/bei612/stream-kit/actions/runs/46212225080)
 

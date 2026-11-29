@@ -29,6 +29,7 @@ assert.ok(
   'Acceptance exited without a valid result for its phase',
 );
 const pair = result.pair;
+const captureErrorKinds = ['xrun', 'other_capture_error', 'not_found', 'unavailable'];
 const report = {
   phase: result.phase,
   passed: result.passed,
@@ -50,6 +51,7 @@ const report = {
     passed: pair.passed,
     submitted_packets: pair.submitted_packets,
     first_error_after_frames: pair.first_error_after_frames,
+    capture_error_kind: captureErrorKinds.includes(result.pcm_capture_error_kind) ? result.pcm_capture_error_kind : undefined,
     baseline: measurement(pair.baseline),
     tone: measurement(pair.tone),
     after_clear: measurement(pair.after_clear),

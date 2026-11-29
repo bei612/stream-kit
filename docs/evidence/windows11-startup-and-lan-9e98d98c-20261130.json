@@ -38,5 +38,18 @@
   "full_release_lifecycle_gate_passed": false,
   "recording_quality_gate": {"captured_sample_frames": 137280, "submitted_20ms_pcm_packets": 150, "discarded_20ms_pcm_packets": 2, "required_discarded_packets": 0},
   "clean_revalidation_run_id": 46286250044,
-  "scope": "Verified automatic startup, independent LAN media migration and cleanup for this installer. The combined run failed the unchanged zero-discard native PCM publication requirement. The isolated Windows guest is separate from the field host."
+  "independent_clean_lifecycle": {
+    "run_id": 46286250044,
+    "artifact_id": 15320957154,
+    "artifact_sha256": "113413487803964f437f459cfa3ae56f760d828611c7219453da4a42552b27a4",
+    "guest_ready_sha256": "db9d12e305db99aa249567f152951faab964bd98e35a7583093bbed0c08b9935",
+    "guest_result_sha256": "4665a1783db0ee374c45af90b517253890fafe001891dc102953f43fc55aedf4",
+    "passed_promotion_reboot_check": true,
+    "captured_sample_frames": 138720,
+    "discarded_20ms_pcm_packets": 0,
+    "capture_callback_error": false,
+    "install_exit": 0,
+    "uninstall_exit": 0
+  },
+  "scope": "Verified automatic startup, independent LAN media migration and cleanup for this installer. The combined run failed the zero-discard PCM check. The independent clean lifecycle met the unchanged zero-discard and capture requirements. Both Windows guests are separate from the field host."
 }

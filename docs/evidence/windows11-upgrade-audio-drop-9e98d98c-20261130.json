@@ -46,5 +46,27 @@
   },
   "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
   "revalidation_run_id": 46285595029,
+  "revalidation": {
+    "artifact_id": 15321430311,
+    "artifact_sha256": "37a76c6484c32c5d5ffd78b18a89935ae736a669f1862be7cc3d83f060afc5bf",
+    "guest_ready_sha256": "ab8104924e87db8df5dcae53526fc069cd9fdadd28200ddcf1bf34b1e0306055",
+    "guest_result_sha256": "6b2a395673988783e013cbe814d84c65cb342630c01edabe528eb4ff91ad2299",
+    "baseline_install_exit": 3010,
+    "baseline_reboot_utc": "2026-11-29T17:00:09.5000000Z",
+    "upgrade_exit": 0,
+    "upgraded_reboot_utc": "2026-11-29T17:06:09.5000000Z",
+    "rollback_restored_original_runtime_and_state": true,
+    "automatic_startup_policy_repaired": true,
+    "all_components_running_after_reboot": true,
+    "watch_preserved_after_reboot": true,
+    "captured_sample_frames": 140160,
+    "submitted_20ms_pcm_packets": 150,
+    "discarded_20ms_pcm_packets": 0,
+    "first_capture_callback_error_after_frames": 28320,
+    "native_endpoint_signal_check_passed": false,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
   "scope": "Actual installer upgrade, rollback and automatic startup evidence. The run failed the unchanged zero-discard native PCM publication gate. The cause of the discarded packets was not established by this run."
 }
