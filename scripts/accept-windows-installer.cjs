@@ -345,7 +345,22 @@ async function upgradeInstalledProduct(baselineFile) {
  assert.equal(service().StartMode,'Manual');
  evidence.baseline_start_mode='Manual';
  save();
- const installation=execute(installer,[...silentSetup,'/LOG='+path.join(output,'upgrade.log')]);
+ const setupLog=path.join(output,'upgrade.log');
+ let installation;
+ if (process.env.STREAM_KIT_TEST_UPGRADE_WIZARD==='1') {
+  assert.ok(stage||baselineResume,'The GUI upgrade is only supported by the isolated Win11 fixture');
+  const gui=cp.spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-File',
+   path.join(__dirname,'setup-wizard.ps1'),'-Installer',installer,'-SetupLog',setupLog],
+   {encoding:'utf8',windowsHide:true,timeout:280000,maxBuffer:32*1024});
+  if(gui.error)throw gui.error;
+  assert.equal(gui.status,0,`Upgrade wizard automation failed: ${gui.stderr.trim().slice(0,1600)}`);
+  const observation=JSON.parse(gui.stdout);
+  assert.ok(observation.upgrade_button_invoked&&observation.finish_button_invoked,'Upgrade wizard did not expose both actions');
+  evidence.wizard={upgrade_button_invoked:true,finish_button_invoked:true};
+  installation={status:observation.install_exit};
+ } else {
+  installation=execute(installer,[...silentSetup,'/LOG='+setupLog]);
+ }
  evidence.upgrade_exit=installation.status;
  assert.equal(installation.status,0,'The target setup executable failed to upgrade the existing installation');
  const health=await waitForInstalledHealth();

@@ -134,12 +134,13 @@ if [[ -n $diagnostic_run ]]; then
 fi
 jq -n --arg source "$source_commit" --arg acceptance "$GITHUB_SHA" --arg installer "$installer" --arg sha256 "$installer_hash" \
   --argjson os_control "${OS_REBOOT_CONTROL:-false}" \
+  --argjson upgrade_wizard "${UPGRADE_WITH_WIZARD:-false}" \
   --arg tag "${RELEASE_TAG:-}" --arg run "${PRODUCT_RUN_ID:-}" --arg diagnostic "$diagnostic_run" \
   --arg baseline "${UPGRADE_BASELINE_RUN_ID:-}" \
   '{source_commit:$source, acceptance_commit:$acceptance, installer_file:$installer, installer_sha256:$sha256,
     release_tag:($tag | select(length>0) // null), product_run_id:($run | tonumber? // null),
     diagnostic_product_run_id:($diagnostic | tonumber? // null), upgrade_baseline_run_id:($baseline | tonumber? // null),
-    os_reboot_control:$os_control}' > "$output/provenance.json"
+    os_reboot_control:$os_control, upgrade_with_wizard:$upgrade_wizard}' > "$output/provenance.json"
 unset GH_TOKEN
 
 fetch=(curl --fail --show-error --silent --location --proto '=https' --proto-redir '=https' --retry 2)
@@ -155,6 +156,13 @@ cp scripts/lib/windows-installer-service-observation.cjs "$work/input/scripts/li
 cp .github/fixtures/windows11/guest.ps1 "$work/input/"
 cp .github/fixtures/windows11/result-report.cjs "$work/input/scripts/"
 cp .github/fixtures/windows11/renderer-probe.cjs "$work/input/"
+if [[ ${UPGRADE_WITH_WIZARD:-false} == true ]]; then
+  [[ -n ${UPGRADE_BASELINE_RUN_ID:-} && ${OS_REBOOT_CONTROL:-false} != true && ${INITIALIZATION_ONLY:-false} != true ]] || {
+    echo 'Wizard verification requires a normal upgrade with an original installer run' >&2; exit 1;
+  }
+  cp .github/fixtures/windows11/setup-wizard.ps1 "$work/input/scripts/"
+  touch "$work/input/upgrade-with-wizard"
+fi
 if [[ ${INITIALIZATION_ONLY:-false} == true ]]; then
   touch "$work/input/initialization-only"
 fi

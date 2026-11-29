@@ -37,6 +37,10 @@ on:
         description: Optional original Windows installer run to install before upgrading with the selected package
         type: string
         required: false
+      upgrade_with_wizard:
+        description: Use the visible installer wizard for the successful in-place upgrade
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -53,6 +57,7 @@ jobs:
       OS_REBOOT_CONTROL: ${{ inputs.os_reboot_control }}
       GUEST_CPU_PROFILE: ${{ inputs.guest_cpu_profile }}
       UPGRADE_BASELINE_RUN_ID: ${{ inputs.upgrade_baseline_run_id }}
+      UPGRADE_WITH_WIZARD: ${{ inputs.upgrade_with_wizard }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -1,0 +1,68 @@
+param(
+    [Parameter(Mandatory = $true)][string]$Installer,
+    [Parameter(Mandatory = $true)][string]$SetupLog
+)
+
+$ErrorActionPreference = 'Stop'
+$computer = Get-CimInstance Win32_ComputerSystem
+if ($computer.Manufacturer -ne 'QEMU' -or $computer.Model -ne 'StreamKit-Win11-Acceptance' -or
+    (Get-Process -Id $PID).SessionId -eq 0) {
+    throw 'The setup wizard observer requires the isolated desktop guest'
+}
+
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+
+function Invoke-SetupButton([Diagnostics.Process]$Setup, [string]$Caption, [int]$TimeoutSeconds) {
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $buttonType = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
+    while ($timer.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
+        if ($Setup.HasExited) { throw "Setup closed before showing the expected button, exit $($Setup.ExitCode)" }
+
+        # The Inno loader can own a child process for the dialog itself.
+        $processes = @([uint32]$Setup.Id)
+        $processes += @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($Setup.Id)" -Property ProcessId |
+            ForEach-Object { [uint32]$_.ProcessId })
+        foreach ($processId in $processes) {
+            $owned = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$processId)
+            $windows = [Windows.Automation.AutomationElement]::RootElement.FindAll(
+                [Windows.Automation.TreeScope]::Children, $owned)
+            foreach ($window in $windows) {
+                try {
+                    if ($window.Current.IsOffscreen) { continue }
+                    foreach ($button in $window.FindAll([Windows.Automation.TreeScope]::Descendants, $buttonType)) {
+                        $properties = $button.Current
+                        # Inno's Chinese Finish caption can carry its accelerator suffix.
+                        $name = $properties.Name -creplace '\(&?[A-Z]\)$', ''
+                        if ($properties.IsOffscreen -or !$properties.IsEnabled -or $name -cne $Caption) { continue }
+                        $invoke = $null
+                        if (!$button.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$invoke)) {
+                            throw 'The expected setup button does not expose its Invoke action'
+                        }
+                        $invoke.Invoke()
+                        return
+                    }
+                } catch [Windows.Automation.ElementNotAvailableException] {
+                    # The wizard can replace a page between enumeration and lookup.
+                }
+            }
+        }
+        Start-Sleep -Milliseconds 350
+    }
+    throw 'Timed out waiting for the expected setup wizard action'
+}
+
+$arguments = @('/SP-', '/NORESTART', '/LANG=zhcn', ('/LOG="' + $SetupLog + '"'))
+$setup = Start-Process -FilePath $Installer -ArgumentList $arguments -PassThru -WindowStyle Normal
+try {
+    $upgrade = -join [char[]]@(0x5347, 0x7EA7)
+    $finish = -join [char[]]@(0x5B8C, 0x6210)
+    Invoke-SetupButton $setup $upgrade 45
+    Invoke-SetupButton $setup $finish 180
+    if (!$setup.WaitForExit(15000)) { throw 'Setup remained open after Finish' }
+    @{install_exit = $setup.ExitCode; upgrade_button_invoked = $true; finish_button_invoked = $true} |
+        ConvertTo-Json -Compress
+} finally {
+    $setup.Dispose()
+}
