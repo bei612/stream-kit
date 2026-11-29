@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "d60618984cf7ad73a77ceb92dae3f091ff535cf3",
+  "product_run_id": 46272505698,
+  "windows": {
+    "installer_artifact_id": 15314559790,
+    "installer_artifact_sha256": "e29aad385d19a727e994a2fb84610809aa7ec1bf4274554c0130d69a41dd3cc0",
+    "installer_sha256": "7e21fabe4ed2cc1ca6aa1c5e911b82020e7f1accc3a56ec341b0cdb20799455b",
+    "installer_manifest_sha256": "7d22809c9f3a655879dd024beaa929a721d0711a9451bed8b8c2ad9dfe51e8e1",
+    "installer_bytes": 70582454,
+    "platform_artifact_id": 15315900867,
+    "platform_artifact_sha256": "6152cfb8714d1a6fab331e7d7a9c25bdab15b358840e791236a1c10ada2e0a92",
+    "platform_manifest_sha256": "8ead45b351a2acd894760b370413fc1ffe72f1b0b45c8a64f95309d0cdcf3092",
+    "native_verified_files": 194,
+    "native_verified_components": 3,
+    "binary_sha256": "8e5fd9e34d145b7907a1cdd645cffca56b59b5ad6677f1436d042977bd650fbd",
+    "control_scan_result": "No vulnerabilities found.",
+    "temporary_upgrade_engine": {
+      "binary_sha256": "cc59c96f06511e97df84d8b1952e1640bd540ce82a99fe679741a0e7b1b6a43c",
+      "node_version": "v26.13.1",
+      "node_exe_sha256": "f5109dc868ec38703ad8f305e0aceece717cb60d4889873f434017af4e96cccb",
+      "notice_sha256": "cbc91dba25c546898544155e1c0fce897f00e3f1df0afc795b8da891d38f92d9"
+    }
+  },
+  "ubuntu": {
+    "installer_artifact_id": 15315665676,
+    "installer_artifact_sha256": "9970e1c3df9a5983eab85c17899f29f08a28db01b156deb85ad5d831f07b8e56",
+    "installer_sha256": "0c2c69029400d3dc7a7576ea76cc503e2f0e4b11acad741b441e7851b782708c",
+    "embedded_deb_sha256": "2adc90da83e9d091c45c0354242b4d8245829b15b5ee09736758d0f7ab6f0b81",
+    "platform_manifest_sha256": "82dc0c9410c32397dfbc835588b5bc1015712401682aa7f3c07d4cfad491e983",
+    "binary_sha256": "e5ef356b9fc60113367b9b7f5a0615a6b9168343c399f9fd928b274f7d8d298d",
+    "matches_embedded_platform_manifest": true,
+    "control_scan_result": "No vulnerabilities found."
+  },
+  "control_scanner": {"name": "govulncheck", "version": "v1.10.0", "mode": "binary", "database": "https://vuln.go.dev/"},
+  "android": {
+    "build_run_id": 46272503272,
+    "apk_sha256": "d095948617b12d31c0a12c852c5e36b3ea9e30ed351fb9756840ac76ccea01b5",
+    "certificate_sha256": "2dcccab9fddfb420a47cb1ef870e8bae96b4a8025a4e42156528cc3e07d28d4f",
+    "runtime_inventory_sha256": "22a584a4428aa2ec47ab878e76e9c3c4167d59da03140c78c01bfbee63810533",
+    "notices_sha256": "65896f681d26f3927e0a114fba30192e14282e8fc34a2230d6b0e5f06245f755",
+    "inventory_and_notices_match_0_1_3": true
+  },
+  "source_sbom": {
+    "artifact_id": 15314428603,
+    "artifact_sha256": "3dabf0af7175dbd180cf51d31495e0e6dd014a43ccad0a9bd8a75fc6abb1c63c",
+    "format": "SPDX-2.3",
+    "package_entries": 3500,
+    "sha256": "bbd06a9376e33d033e70a3d769aa2a0a7fc70c24ad0aa23fc3069278857a1329",
+    "windows_upgrade_runtime_archive_sha256": "e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7"
+  },
+  "scope": "Exact package integrity, Android inventories and known Go vulnerabilities in the two native control binaries. Installer lifecycle and field readiness have separate evidence."
+}
