@@ -15,6 +15,8 @@
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
 
+后续 Android 源码 `a3abb733` 保留 TCP 选路，在集中 HTTP 入口禁止带请求体的会话操作被自动重放。实际套接字回归在首选地址不可达、第二个地址返回 `503` 与 `Retry-After: 0` 的组合下，确认修复前服务端收到两次 POST，修复后只收到一次。Android release 变体 22 项测试通过。后续同源构建正在验证，当前公开与现场版本见上表。[Android 会话传输契约](../contracts/client-connections/README.md#media-http-ownership-and-logs) · [签名 APK 构建](https://github.com/bei612/stream-kit/actions/runs/46212195226) · [服务端构建](https://github.com/bei612/stream-kit/actions/runs/46212225080)
+
 ## 本机 Windows
 
 `v0.1.2` 发布后，本机已用正式发布页的安装清单认证 Windows 三组件维护载荷，并用已安装的控制程序核验载荷。平板待升级 APK 已核对正式发布摘要。当前管理服务仍以 `53c7385a` 自动运行。Windows 更新需要管理员维护会话，实体平板的 USB 调试传输处于离线状态。现场同版本升级及换址后的实体联验仍待执行。[Windows 维护](../deploy/windows/README.md#维护命令与检查)
