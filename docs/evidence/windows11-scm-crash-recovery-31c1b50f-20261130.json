@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "release_tag": "v0.1.5",
+  "source_commit": "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+  "acceptance_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+  "run_id": 46318545551,
+  "artifact_id": 15334045176,
+  "artifact_sha256": "896f2593dab83389e9c5e5be364376c09fbe6dc6945cbd2c729f5339f13a786f",
+  "installer_sha256": "2ddd08a6a5b6c97c614cdbc72fd77ae82bc06f386f8a564afdda3c0c5c192c3c",
+  "guest_sha256": "2704fa69b5c7b3c0598597da818b9cba6b728e6267d11c02c7c42a1fa0d7452a",
+  "result_sha256": "95485ba62cfcf806fdab3a3effefcf1f5d16383a87bff80b4ac7f8d43d9b2e57",
+  "provenance_sha256": "620ac16c715003e43ba153a7b380514bd38fd4bbf1ae3a59688dfed27bc106cb",
+  "install_exit": 0,
+  "windows11_boot": {
+    "before_utc": "2026-11-29T22:47:06.5000000Z",
+    "after_utc": "2026-11-29T22:50:53.5000000Z",
+    "service_start_mode": "Auto",
+    "delayed_start": false,
+    "service_account": "LocalSystem",
+    "automatic_processes": [
+      {"role": "orchestrator", "pid": 3312, "session": 0, "ms_after_boot": 7239},
+      {"role": "sunshine", "pid": 5904, "session": 1, "ms_after_boot": 15702},
+      {"role": "web_server", "pid": 5900, "session": 1, "ms_after_boot": 16177}
+    ]
+  },
+  "scm_crash_recovery": {
+    "terminated_pid": 3312,
+    "automatically_recovered_processes": [
+      {"role": "orchestrator", "pid": 5876, "session": 0, "created_utc": "2026-11-29T22:52:43.8947110Z"},
+      {"role": "sunshine", "pid": 2388, "session": 1, "created_utc": "2026-11-29T22:52:44.8135220Z"},
+      {"role": "web_server", "pid": 4196, "session": 1, "created_utc": "2026-11-29T22:53:10.5798460Z"}
+    ],
+    "installed_build_and_audio_endpoint_identities_preserved": true
+  },
+  "native_pcm": {"passed": true, "frames": 142560, "dropped_frames": 0},
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "scope": "Exact published installer on an isolated Windows 11 x64 guest with Secure Boot and TPM. After observing all three boot-started processes, the fixture terminated only the owned controller and waited for Windows service recovery. The field host was not modified."
+}

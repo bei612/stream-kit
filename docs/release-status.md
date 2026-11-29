@@ -4,6 +4,8 @@
 
 `v0.1.5` 已正式发布。Windows 首装和原位升级使用同一个 EXE，两种路径均通过独立 Win11 整机重启及三组件自动恢复。升级覆盖图形向导、真实端口冲突回滚和原观看链接保留。现场版本见下表。[正式发布](https://github.com/bei612/stream-kit/releases/tag/v0.1.5) · [发布验收](evidence/windows11-android-release-0.1.5.json) · [Win11 图形升级](evidence/windows11-upgrade-31c1b50f-20261130.json)
 
+同一个公开 EXE 在独立 Win11 实测整机重启与主控故障恢复。主控开机约 7.2 秒启动，Sunshine 和媒体网关约 16 秒启动。验收在隔离环境终止主控后，Windows 服务管理器自动拉起主控，两项媒体组件以新的进程恢复，实际运行版本及音频端点身份保持。[Win11 开机与主控故障恢复](evidence/windows11-scm-crash-recovery-31c1b50f-20261130.json)
+
 ## 当前版本
 
 | 对象 | 版本 | 对应交付 |
