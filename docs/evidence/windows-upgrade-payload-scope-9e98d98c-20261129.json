@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "passed": true,
+  "observed_upgrade_failure": {
+    "source_commit": "d60618984cf7ad73a77ceb92dae3f091ff535cf3",
+    "installer_sha256": "7e21fabe4ed2cc1ca6aa1c5e911b82020e7f1accc3a56ec341b0cdb20799455b",
+    "previous_release": "v0.1.3",
+    "run_id": 46276977512,
+    "artifact_id": 15316849227,
+    "artifact_sha256": "5674fb0a6e42a61c3afc8f8048e2168b8c9978021c0ae94902bc57ffa458921c",
+    "result_sha256": "f4d49aefde9b1b5919f3a6d6ee45218a9059aa8518060fd5aa8dc5f03fce1cfe",
+    "failed_step": "authenticating_payload",
+    "unexpected_file": "installer-engine-NOTICE.txt",
+    "failed_before_replacing_runtime": true
+  },
+  "extraction_verification": {
+    "compiler": "Inno Setup 7.1.1",
+    "runtime_platform_manifest_sha256": "8ead45b351a2acd894760b370413fc1ffe72f1b0b45c8a64f95309d0cdcf3092",
+    "runtime_files_including_manifest": 195,
+    "native_verify_platform_passed": true,
+    "notice_excluded_from_staged_runtime": true,
+    "log_sha256": "f0aaf6965d782c904110b24f96ce150eb5f0e0f1636f2cb7041e6888ebb51544",
+    "local_diagnostic_repack_sha256": "1aa3464e2ab0ded3288261e8e85696536d9c871fb30a7c66bf509eb01522cdb4"
+  },
+  "scope": "Confirmed original setup failure and verified official Inno extraction with the native payload validator. The diagnostic repack reuses the original platform bundle. Production upgrade, reboot and download qualification require the corrected same-source build."
+}
