@@ -2,7 +2,7 @@
 
 核对日期 2026-11-30。这里记录可下载版本、现场安装及验收范围。安装、配网和维护操作分别见 [Windows 安装](../deploy/windows/README.md)、[地址与证书](lan-address-configuration.md)和[部署运维](../deploy/README.md)。
 
-`v0.1.4` 已正式发布。Windows 同一个 EXE 支持首装和原位升级，两种路径均完成独立 Win11 的整机重启及三组件自动恢复。升级覆盖实际失败回滚，并保留原观看链接。现场 Windows 和平板的版本见下表，本次发布未重启现场机器。[正式发布](https://github.com/bei612/stream-kit/releases/tag/v0.1.4) · [发布验收](evidence/windows11-android-release-0.1.4.json)
+`v0.1.4` 已正式发布。Windows 同一个 EXE 支持首装和原位升级，两种路径均完成独立 Win11 的整机重启及三组件自动恢复。从 `v0.1.3` 升级覆盖图形向导和实际失败回滚，并保留原观看链接。现场 Windows 和平板的版本见下表。[正式发布](https://github.com/bei612/stream-kit/releases/tag/v0.1.4) · [发布验收](evidence/windows11-android-release-0.1.4.json) · [Win11 图形升级](evidence/windows11-graphic-upgrade-0.1.4-20261130.json)
 
 ## 当前版本
 

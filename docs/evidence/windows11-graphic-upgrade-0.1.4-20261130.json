@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "acceptance_commit": "efd40436cfadb3fee7ce0c5fe426761d97f3f25b",
+  "release_tag": "v0.1.4",
+  "installer_sha256": "e3f2f977cc671df3fdc500b926b805a518a33ae40d297ab3a8efba57c438b5e0",
+  "run_id": 46296497579,
+  "artifact_id": 15324684169,
+  "artifact_sha256": "849a89da8879159665564d281021ce77f44891bcc6f6131ea25a57fee8b93eab",
+  "guest_sha256": "15a51f7752ca66dca6d1f66629491077dd49186a5302fe129f0cf69944cb21c0",
+  "result_sha256": "969be7771c60e862270936857b709e8da7833796ee4c1b8535a4c24a2e21120c",
+  "baseline": {
+    "release_tag": "v0.1.3",
+    "source_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+    "installer_sha256": "8b1824e7e074a1400a1bda7725fb86ce49c36799b1aa30bfa4ab9563617a5e0c"
+  },
+  "upgrade": {
+    "port_conflict_installer_exit": 7,
+    "port_conflict_restored_original_runtime_and_state": true,
+    "visible_upgrade_and_finish_buttons_invoked": true,
+    "upgrade_installer_exit": 0,
+    "configuration_and_original_watch_link_preserved": true,
+    "previous_manual_start_mode_repaired_to_automatic": true,
+    "original_watch_link_verified_after_reboot": true
+  },
+  "boot": {
+    "windows_build": 26300,
+    "before_utc": "2026-11-29T18:53:03.5000000Z",
+    "after_utc": "2026-11-29T19:01:21.5000000Z",
+    "controller_account": "LocalSystem",
+    "controller_session": 0,
+    "media_components_session": 1,
+    "controller_started_after_seconds": 10.338,
+    "sunshine_started_after_seconds": 19.128,
+    "media_gateway_started_after_seconds": 19.440
+  },
+  "native_pcm": {"captured_sample_frames": 144000, "discarded_20ms_pcm_packets": 0},
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "scope": "Unified promotion verifier passed on the public v0.1.4 EXE after a v0.1.3 setup-to-setup upgrade using the visible wizard and a full Windows 11 reboot. This evidence does not cover an upgrade from the field's v0.1.1 deployment or a field address migration."
+}
