@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "acceptance_tool_commit": "c19ed12592b1b8d82f6ee0667dbfec914aa70941",
+  "release": "v0.1.2",
+  "windows_payload_manifest_sha256": "fdf39c92b8e705bffc94b9dd44cbb1a5e36cb0e77315b1958bf454c182bc192d",
+  "control_binary_sha256": "313996f65ad77da3fd947945e260f3f4887f6e954af03a0d0af23a41cdb0ef60",
+  "gateway_binary_sha256": "f29e4a4d3f756d11d11f8aba73ef76ea5ec844d2804ce53292c1d0c2df32609d",
+  "android_apk_sha256": "bdd6d7affde653c9f9d5c268dab3c79a330526d97a18246583f9a280ad63d796",
+  "android_version_code": 1000036,
+  "release_signer_verified": true,
+  "environment": {
+    "os": "Windows 11 x64",
+    "chromium": "158.0.8127.38",
+    "android_emulator": "37.3.10.0",
+    "android_api": 36
+  },
+  "report_sha256": "6a97f3de20a8be8237fb5ec85ecbe3ebafb0419158bcea80932b948c10607a6b",
+  "browser_report_sha256": "3774bf9c9a7b33d37f07db171ed92107580603f85de4105cb9c7cae63ad35eb6",
+  "upstream_connections": 1,
+  "subscribers": 2,
+  "android_fixed_link_opened": true,
+  "playout_observer": {
+    "source": "Android guest playback mixer via scrcpy 5.0.1",
+    "archive_sha256": "b12a2c4ee8be317422451fc7dcf8ee20a71b5ea7ef9ad73ddd825a25316227a5"
+  },
+  "observation": {
+    "passed": true,
+    "frequency_hz": 1499,
+    "viewer": {
+      "target": {
+        "frames": 96000,
+        "dropped_frames": 0,
+        "amplitude": 0.0000011436806866078145
+      },
+      "android": {
+        "frames": 225280,
+        "pcm_saved": false,
+        "microphone_amplitude": 0.0002874133232208999,
+        "program_amplitude": 0.07989892744422031
+      }
+    },
+    "authorized_control_epoch": 17,
+    "web_controller": {
+      "target": {
+        "frames": 96000,
+        "dropped_frames": 0,
+        "amplitude": 0.04436232361055125
+      },
+      "android": {
+        "frames": 231424,
+        "pcm_saved": false,
+        "microphone_amplitude": 0.021222075680149517,
+        "program_amplitude": 0.07972593114994361
+      }
+    },
+    "revoked_control_epoch": 22,
+    "web_revoked": {
+      "target": {
+        "frames": 96000,
+        "dropped_frames": 0,
+        "amplitude": 0.0000011064116609172118
+      },
+      "android": {
+        "frames": 228352,
+        "pcm_saved": false,
+        "microphone_amplitude": 0.00029865898147793477,
+        "program_amplitude": 0.07975619998177873
+      }
+    }
+  },
+  "cleanup": {
+    "isolated_renderer_idle": true,
+    "emulator_stopped": true,
+    "private_tls_removed": true,
+    "private_avd_removed": true
+  },
+  "scope": "Exact v0.1.2 Windows and signed Android packages. Chromium supplied a bounded synthetic microphone signal through the ordinary Web capture path. The signed Android observer received the signal in the guest playback mixer when Web held control. The Web client stopped microphone capture on revocation, the target and listener returned to baseline, and program sound continued. No speech, PCM retention, field host upgrade or physical tablet claim."
+}
