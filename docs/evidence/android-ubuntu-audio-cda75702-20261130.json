@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+  "acceptance_commit": "d5072b51a9f4dcdcca9e12b46ffe105d7a068051",
+  "input_transport": "pulse-monitor",
+  "emulator_version": "37.3.10",
+  "android_api": 36,
+  "product_run_id": 46318545628,
+  "android_run_id": 46318558907,
+  "run_id": 46322421170,
+  "artifact_id": 15334757395,
+  "artifact_sha256": "8a9d49f2b054ec6687779ba633465621ea6cc068dea58b030f380882addd0e3a",
+  "independent_emulator_playout": {
+    "passed": true,
+    "report_sha256": "18e113e2b6950d1dafc91320e5fa9fe2a14197525a0cf03dd09a074194d1300c"
+  },
+  "independent_emulator_microphone": {
+    "passed": false,
+    "report_sha256": "c8060b532d53caa5fa2af612d88501b2b7f14e6caab2c7a2d7581e15ace85cf0",
+    "failure_class": "CONTROL_GUEST_MICROPHONE_SIGNAL_MISSING",
+    "guest_frames": 240000,
+    "guest_windows_with_signal": 0,
+    "guest_input_client_silenced": false,
+    "guest_input_route_verified": true,
+    "host_monitor_passed": true,
+    "host_monitor_windows_with_signal": 30,
+    "isolated_pulse_memfd_registration_error": true,
+    "microphone_input_restored": true
+  },
+  "product_media_observation": {
+    "reached": true,
+    "passed": false,
+    "report_sha256": "a86ae01f3b2f26723e0f7cde583402d40c37adb0264c4e7e08c6cb078ed678bd",
+    "web_program_tone_db": -29.86140727996826,
+    "android_program_tone_observed": false,
+    "authorized_microphone_signal_observed": false,
+    "scoped_stop_acknowledged": true
+  },
+  "scope": "The host monitor carried the synthetic tone and the emulator read that source, but independent guest AudioRecord measured no tone. The product diagnostic observed Web program audio without a passing Android audio path. These results neither qualify Linux audio nor identify the root cause of missing guest microphone samples."
+}
