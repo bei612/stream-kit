@@ -24,6 +24,10 @@ if [[ -n ${UPGRADE_BASELINE_RUN_ID:-} ]] &&
   echo 'Installer upgrade requires full product lifecycle acceptance' >&2
   exit 1
 fi
+if [[ ${UPGRADE_WITH_WIZARD:-false} == true && -z ${UPGRADE_BASELINE_RUN_ID:-} ]]; then
+  echo 'Wizard verification requires an original installer run' >&2
+  exit 1
+fi
 guest_cpu_profile=${GUEST_CPU_PROFILE:-host}
 case $guest_cpu_profile in
   host) guest_cpu=host ;;
@@ -87,8 +91,14 @@ if [[ -n ${PRODUCT_RUN_ID:-} ]]; then
   source_commit=$(windows_build_commit "$PRODUCT_RUN_ID")
   gh run download "$PRODUCT_RUN_ID" --name "windows-product-installer-$source_commit" --dir "$work/input/installer"
 else
-  tag_object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG")
-  source_commit=$(jq -er '.object | select(.type == "commit") | .sha | select(test("^[a-f0-9]{40}$"))' <<< "$tag_object")
+  tag_object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object)
+  if [[ $(jq -er '.type' <<< "$tag_object") == tag ]]; then
+    annotated_sha=$(jq -er '.sha | select(test("^[a-f0-9]{40}$"))' <<< "$tag_object")
+    tag_object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$annotated_sha" --jq .object)
+  fi
+  source_commit=$(jq -er 'select(.type == "commit") | .sha | select(test("^[a-f0-9]{40}$"))' <<< "$tag_object") || {
+    echo 'Release tag does not resolve to a source commit' >&2; exit 1;
+  }
   gh release download "$RELEASE_TAG" --pattern '*windows-amd64-setup.exe' --pattern installer-manifest.json --dir "$work/input/installer"
 fi
 manifest="$work/input/installer/installer-manifest.json"
@@ -157,9 +167,6 @@ cp .github/fixtures/windows11/guest.ps1 "$work/input/"
 cp .github/fixtures/windows11/result-report.cjs "$work/input/scripts/"
 cp .github/fixtures/windows11/renderer-probe.cjs "$work/input/"
 if [[ ${UPGRADE_WITH_WIZARD:-false} == true ]]; then
-  [[ -n ${UPGRADE_BASELINE_RUN_ID:-} && ${OS_REBOOT_CONTROL:-false} != true && ${INITIALIZATION_ONLY:-false} != true ]] || {
-    echo 'Wizard verification requires a normal upgrade with an original installer run' >&2; exit 1;
-  }
   cp .github/fixtures/windows11/setup-wizard.ps1 "$work/input/scripts/"
   touch "$work/input/upgrade-with-wizard"
 fi
