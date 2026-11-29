@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "42669d53eacfd860357b6928fe5b340bb53b6c16",
+  "installer_sha256": "02d8c778af0f9328d3def1ce6b41b1be1a8528658b62d76c470db1a448ac0dda",
+  "acceptance_commit": "55956333d42af08b67ef27a8ed691ae00ec0781a",
+  "run_id": 46300292465,
+  "artifact_id": 15325718487,
+  "artifact_sha256": "a9e0f3e6fef30a868365f1b91236f4802577a4b3b4f4297aed3a9f79c3d82636",
+  "result_sha256": "752b300a4baac5f65a69d0193fcc2259a0b9faf1af439a46599524e17670429a",
+  "environment": "Disposable GitHub-hosted Windows Server 2022",
+  "baseline": {
+    "release_version": "0.1.1",
+    "source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+    "product_run_id": 45798220979,
+    "installer_sha256": "e494411f8063057e4db5cb4767770f1852472a9886439043462f113ef1bd7676",
+    "install_exit": 0
+  },
+  "checks": {
+    "deliberate_port_conflict_exit": 7,
+    "rollback_restored_original_runtime_and_application_state": true,
+    "visible_upgrade_and_finish_buttons_invoked": true,
+    "candidate_install_exit": 0,
+    "original_configuration_application_and_watch_link_preserved": true,
+    "previous_manual_start_mode_repaired_to_automatic": true,
+    "control_service_and_media_gateway_restarted": true,
+    "default_audio_devices_preserved": true,
+    "native_pcm_captured_frames": 144000,
+    "native_pcm_dropped": 0,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "scope": "Authentic setup-to-setup graphical upgrade from the field's existing runtime version, after a real listener conflict and verified rollback. The promotion installer check passed. The hosted guest did not reboot or request audio preparation restart. It was separate from the field host and its physical tablet."
+}
