@@ -23,7 +23,8 @@ begin
   PayloadBytes := FreeBytes - (FreeBytes div 4);
   if RequireUpgradeSpace(TempDir, PayloadBytes) <> '' then RaiseException('One copy should fit the temporary volume');
   if CheckUpgradeSpace(TempDir, TempDir, 0, PayloadBytes) = '' then
-    RaiseException('The shared volume must accommodate both copies');
+    RaiseException('The shared volume must accommodate both copies. Free: ' +
+      IntToStr(FreeBytes) + '; one copy: ' + IntToStr(PayloadBytes));
   if CheckUpgradeSpace(TempDir, TempDir, 1, 1) <> '' then
     RaiseException('An upgrade of one byte per file must fit');
   if (UpgradeVolumeName(SourceDir) <> '') and
@@ -71,9 +72,13 @@ ${handler}
   fs.writeFileSync(file, script);
   const built = cp.spawnSync(compiler, ['/Q', file], {encoding: 'utf8', windowsHide: true, timeout: 60000});
   assert.equal(built.status, 0, built.stdout + built.stderr);
-  const run = cp.spawnSync(path.join(output, name + '.exe'), ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/SP-', '/NORESTART', '/LOG=' + path.join(output, name + '.log')], {encoding: 'utf8', windowsHide: true, timeout: 30000});
+  const log = path.join(output, name + '.log');
+  const run = cp.spawnSync(path.join(output, name + '.exe'), ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/SP-', '/NORESTART', '/LOG=' + log], {encoding: 'utf8', windowsHide: true, timeout: 30000});
   results.push({name, expected: code, actual: run.status});
   fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({passed: results.every(r => r.expected === r.actual), results}, null, 2));
-  assert.equal(run.status, code, name + ': ' + (run.error?.message || run.stderr));
+  if (run.status !== code) {
+    const details = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split(/\r?\n/).slice(-24).join('\n') : '';
+    assert.equal(run.status, code, [name, run.error?.message, run.stderr, details].filter(Boolean).join('\n'));
+  }
 }
 console.log(JSON.stringify({passed: true, results}));

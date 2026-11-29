@@ -71,6 +71,7 @@ const report = {
     closed_after_drop: pair.closed_after_drop,
   },
   scm_restarted: result.scm_restarted,
+  scm_crash_recovery: result.scm_crash_recovery,
   service_after_restart: result.service_after_restart,
   gateway_restarted: result.gateway_restarted,
   uninstall_exit: result.uninstall_exit,

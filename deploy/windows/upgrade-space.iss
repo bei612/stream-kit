@@ -33,7 +33,8 @@ begin
   ProgramVolume := UpgradeVolumeName(ProgramDirectory);
   { The installer extracts one payload, then the upgrade engine stages a second copy. }
   if (TempVolume <> '') and (CompareText(TempVolume, ProgramVolume) = 0) then begin
-    Result := RequireUpgradeSpace(ProgramDirectory, EngineBytes + 2 * PayloadBytes);
+    { Keep each operand Int64 in Pascal Script before comparing free space. }
+    Result := RequireUpgradeSpace(ProgramDirectory, EngineBytes + PayloadBytes + PayloadBytes);
     Exit;
   end;
   Result := RequireUpgradeSpace(TemporaryDirectory, EngineBytes + PayloadBytes);

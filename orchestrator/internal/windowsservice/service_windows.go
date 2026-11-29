@@ -7,6 +7,7 @@ package windowsservice
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unsafe"
@@ -135,14 +136,41 @@ func checkOwner(actual, account string, kind uint32, expected string) error {
 	return nil
 }
 
-func recovery(service windows.Handle) error {
-	actions := []windows.SC_ACTION{{Type: windows.SC_ACTION_RESTART, Delay: 5000}, {Type: windows.SC_ACTION_RESTART, Delay: 15000}, {Type: windows.SC_ACTION_RESTART, Delay: 60000}}
-	info := windows.SERVICE_FAILURE_ACTIONS{ResetPeriod: 86400, ActionsCount: uint32(len(actions)), Actions: &actions[0]}
+func installRecoveryPolicy(service windows.Handle) error {
+	const resetSeconds = 86400
+	actions := [...]windows.SC_ACTION{
+		{Type: windows.SC_ACTION_RESTART, Delay: 5000},
+		{Type: windows.SC_ACTION_RESTART, Delay: 15000},
+		{Type: windows.SC_ACTION_RESTART, Delay: 60000},
+	}
+	info := windows.SERVICE_FAILURE_ACTIONS{ResetPeriod: resetSeconds, ActionsCount: uint32(len(actions)), Actions: &actions[0]}
 	if err := windows.ChangeServiceConfig2(service, windows.SERVICE_CONFIG_FAILURE_ACTIONS, (*byte)(unsafe.Pointer(&info))); err != nil {
-		return err
+		return fmt.Errorf("configure automatic service recovery: %w", err)
 	}
 	flag := windows.SERVICE_FAILURE_ACTIONS_FLAG{FailureActionsOnNonCrashFailures: 1}
-	return windows.ChangeServiceConfig2(service, windows.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, (*byte)(unsafe.Pointer(&flag)))
+	if err := windows.ChangeServiceConfig2(service, windows.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, (*byte)(unsafe.Pointer(&flag))); err != nil {
+		return fmt.Errorf("configure service recovery after an error exit: %w", err)
+	}
+	var needed uint32
+	// QueryServiceConfig2 limits the response to 8 KiB, including its action array.
+	buffer := make([]byte, 8192)
+	if err := windows.QueryServiceConfig2(service, windows.SERVICE_CONFIG_FAILURE_ACTIONS, &buffer[0], uint32(len(buffer)), &needed); err != nil {
+		return fmt.Errorf("query installed service recovery: %w", err)
+	}
+	installed := (*windows.SERVICE_FAILURE_ACTIONS)(unsafe.Pointer(&buffer[0]))
+	if installed.ResetPeriod != resetSeconds || installed.ActionsCount != uint32(len(actions)) || installed.Actions == nil ||
+		!slices.Equal(unsafe.Slice(installed.Actions, installed.ActionsCount), actions[:]) {
+		return fmt.Errorf("installed service recovery does not match the required restart policy")
+	}
+	flag = windows.SERVICE_FAILURE_ACTIONS_FLAG{}
+	if err := windows.QueryServiceConfig2(service, windows.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
+		(*byte)(unsafe.Pointer(&flag)), uint32(unsafe.Sizeof(flag)), &needed); err != nil {
+		return fmt.Errorf("query installed service recovery after an error exit: %w", err)
+	}
+	if flag.FailureActionsOnNonCrashFailures == 0 {
+		return fmt.Errorf("installed service recovery after an error exit is disabled")
+	}
+	return nil
 }
 
 // Reapply installation policy for an owned service as well as a new one.
@@ -156,9 +184,6 @@ func installStartupPolicy(service windows.Handle) error {
 	if err := windows.ChangeServiceConfig2(service, windows.SERVICE_CONFIG_DELAYED_AUTO_START_INFO,
 		(*byte)(unsafe.Pointer(&startup))); err != nil {
 		return fmt.Errorf("configure service to start during Windows boot: %w", err)
-	}
-	if err := recovery(service); err != nil {
-		return err
 	}
 	var needed uint32
 	if err := windows.QueryServiceConfig(service, nil, 0, &needed); !errors.Is(err, windows.ERROR_INSUFFICIENT_BUFFER) || needed == 0 {
@@ -179,7 +204,7 @@ func installStartupPolicy(service windows.Handle) error {
 	if startup.IsDelayedAutoStartUp != 0 {
 		return fmt.Errorf("installed service is configured for delayed startup")
 	}
-	return nil
+	return installRecoveryPolicy(service)
 }
 
 func waitState(service windows.Handle, wanted uint32) error {

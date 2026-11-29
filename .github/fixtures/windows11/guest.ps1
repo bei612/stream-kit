@@ -278,6 +278,7 @@ try {
     if (Test-Path -LiteralPath (Join-Path $work 'scripts\setup-wizard.ps1') -PathType Leaf) {
         $env:STREAM_KIT_TEST_UPGRADE_WIZARD = '1'
     }
+    $env:STREAM_KIT_WIN11_DISPOSABLE_GUEST = '1'
     & $node (Join-Path $work 'scripts\accept-windows-installer.cjs') $manifest $output $mode
     $testExit = $LASTEXITCODE
     $fixtureStage = 'read_acceptance_result'

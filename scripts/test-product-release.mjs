@@ -51,7 +51,7 @@ test('publication requires successful installation of the exact source and bytes
 test('stable Windows evidence requires a full clean reboot of the exact installer', () => {
   const manifest = {commit, file: {sha256: 'b'.repeat(64)}}
   const guest = {phase: 'guest_ready', build: 26300, secure_boot: true, tpm_present: true}
-  const service = {StartMode: 'Auto', StartName: 'LocalSystem', State: 'Running', ProcessId: 41}
+  const service = {StartMode: 'Auto', StartName: 'LocalSystem', State: 'Running', ProcessId: 41, DelayedAutoStart: false}
   const windows = {build: guest.build, architecture: 'X64', product_type: 1, service}
   const before = { ...windows, boot_utc: '2026-11-27T17:00:00.1234567Z' }
   const after = {
@@ -60,11 +60,16 @@ test('stable Windows evidence requires a full clean reboot of the exact installe
       role, pid: 41 + index, session: index === 0 ? 0 : 1, created_utc: '2026-11-27T17:10:04.7654321Z',
     })),
   }
+  const recoveredService = { ...service, ProcessId: 57 }
+  const recovery = { terminated_pid: service.ProcessId, processes: after.processes.map((process, index) => ({
+    ...process, pid: recoveredService.ProcessId + index, created_utc: '2026-11-27T17:10:30.7654321Z',
+  })) }
   const result = {
     phase: 'completed', passed: true, exit_code: 0, commit, installer_source_commit: commit,
     installer_sha256: manifest.file.sha256, install_exit: 3010, uninstall_exit: 0,
     pre_reboot: before, post_reboot: after, pcm_frames: 96000, pcm_dropped: 0, admin_login: true,
     gateway_restarted: true, scm_restarted: true, defaults_preserved: true, service_removed: true, data_preserved: true,
+    scm_crash_recovery: recovery, service_after_restart: recoveredService,
   }
   verifyWindows11RebootAcceptance(manifest, guest, result)
   verifyWindows11RebootAcceptance(manifest, guest, { ...result, install_exit: 0 })
@@ -75,6 +80,9 @@ test('stable Windows evidence requires a full clean reboot of the exact installe
     { post_reboot: { ...after, processes: after.processes.slice(1) } },
     { post_reboot: { ...after, processes: [...after.processes.slice(0, 2), { ...after.processes[2], session: 2 }] } },
     { post_reboot: { ...after, service: { ...service, State: 'Stopped' } } },
+    { post_reboot: { ...after, service: { ...service, DelayedAutoStart: true } } },
+    { scm_crash_recovery: undefined }, { scm_crash_recovery: { ...recovery, terminated_pid: 99 } },
+    { scm_crash_recovery: { ...recovery, processes: after.processes } }, { service_after_restart: undefined },
     { pcm_dropped: 1 }, { data_preserved: false },
   ]) {
     assert.throws(() => verifyWindows11RebootAcceptance(manifest, guest, { ...result, ...patch }))
@@ -86,7 +94,7 @@ test('stable Windows evidence requires a full clean reboot of the exact installe
     passed: false, reboot_required: true, install_exit: 3010, uninstall_exit: 0,
     cleanup_stage: 'completed', service_removed: true, data_preserved: true,
   }
-  const clean = {...result, pcm_verification: {passed: true}, service_after_restart: service}
+  const clean = {...result, pcm_verification: {passed: true}}
   verifyInstallerAcceptance(manifest, hosted, {guest, clean})
   assert.throws(() => verifyInstallerAcceptance(manifest, hosted))
   for (const patch of [{reboot_required: false}, {installer_sha256: 'c'.repeat(64)}, {service_removed: false}]) {

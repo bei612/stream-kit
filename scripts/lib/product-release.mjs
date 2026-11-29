@@ -78,7 +78,8 @@ function verifyWindowsBootTransition(guest, before, after) {
     assert.ok(boot?.product_type === 1 && boot.architecture === 'X64' &&
       Number.isSafeInteger(boot.build) && boot.build >= 22000 && Number.isFinite(Date.parse(boot.boot_utc)),
       'Missing Windows 11 x64 boot observation')
-    assert.ok(boot.service?.StartMode === 'Auto' && boot.service.StartName === 'LocalSystem',
+    assert.ok(boot.service?.StartMode === 'Auto' && boot.service.StartName === 'LocalSystem' &&
+      boot.service.DelayedAutoStart === false,
       'Windows 11 automatic service registration was not verified')
   }
   assert.ok(guest.build === before.build && guest.build === after.build,
@@ -108,6 +109,19 @@ export function verifyWindows11RebootAcceptance(manifest, guest, result) {
   assert.ok([0, 3010].includes(result.install_exit) && result.uninstall_exit === 0,
     'Windows 11 installer lifecycle did not finish successfully')
   verifyWindowsBootTransition(guest, result.pre_reboot, result.post_reboot)
+  const recovery = result.scm_crash_recovery
+  const recoveredService = result.service_after_restart
+  const bootPids = new Set(result.post_reboot.processes.map(process => process.pid))
+  assert.equal(recovery?.terminated_pid, result.post_reboot.service.ProcessId,
+    'The crash test did not terminate the automatically started Windows service')
+  verifyWindowsBootTransition(guest, result.pre_reboot, {
+    ...result.post_reboot, service: recoveredService, processes: recovery?.processes,
+  })
+  assert.ok(recovery.processes.every(process => !bootPids.has(process.pid)),
+    'The crash test did not recover every runtime process with a new identity')
+  const firstRuntimeStarted = Math.max(...result.post_reboot.processes.map(process => Date.parse(process.created_utc)))
+  assert.ok(recovery.processes.every(process => Date.parse(process.created_utc) > firstRuntimeStarted),
+    'Recovered process creation does not follow the original boot startup')
 
   assert.ok(Number.isSafeInteger(result.pcm_frames) && result.pcm_frames > 0 && result.pcm_dropped === 0,
     'Windows 11 native recording verification did not pass')

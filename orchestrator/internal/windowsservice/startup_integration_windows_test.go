@@ -54,6 +54,11 @@ func TestInstalledStartupPolicyOnRealSCM(t *testing.T) {
 			(*byte)(unsafe.Pointer(&delayed))); err != nil {
 			t.Fatal(err)
 		}
+		flag := windows.SERVICE_FAILURE_ACTIONS_FLAG{}
+		if err := windows.ChangeServiceConfig2(s, windows.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
+			(*byte)(unsafe.Pointer(&flag))); err != nil {
+			t.Fatal(err)
+		}
 		if err := installStartupPolicy(s); err != nil {
 			t.Fatal(err)
 		}
@@ -91,6 +96,13 @@ func TestInstalledStartupPolicyOnRealSCM(t *testing.T) {
 			if action.Type != windows.SC_ACTION_RESTART || action.Delay != []uint32{5000, 15000, 60000}[i] {
 				t.Fatal("wrong recovery action")
 			}
+		}
+		if err := windows.QueryServiceConfig2(s, windows.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
+			(*byte)(unsafe.Pointer(&flag)), uint32(unsafe.Sizeof(flag)), &needed); err != nil {
+			t.Fatal(err)
+		}
+		if flag.FailureActionsOnNonCrashFailures == 0 {
+			t.Fatal("recovery following an error exit not persisted")
 		}
 		var status windows.SERVICE_STATUS
 		if err := windows.QueryServiceStatus(s, &status); err != nil {

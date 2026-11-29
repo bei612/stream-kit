@@ -543,16 +543,39 @@ async function endpoints(){
   if(result.controllers_before.length)assert.deepEqual(result.controllers_after,result.controllers_before,'Existing controller was replaced');
   result.defaults_after_restart=defaults();
   assert.ok(result.defaults_preserved&&defaultsPreserved(result.defaults_before,result.defaults_after_restart),'Installation or gateway restart changed Windows default audio endpoints');
-  // Exercise the complete SCM owner as well as its interactive gateway worker.
+  // Only the verified disposable Win11 guest injects unexpected termination.
+  // Other acceptance paths exercise an orderly service restart.
   const previousServicePID=result.service.ProcessId;
-  ps("$ErrorActionPreference='Stop';Restart-Service -Name StreamKitOrchestrator -ErrorAction Stop");
-  await waitForInstalledHealth();
+  const injectCrash=resume&&process.env.STREAM_KIT_WIN11_DISPOSABLE_GUEST==='1';
+  if(injectCrash){
+   verifyInstalledManifest();
+   assert.equal(installedService().ProcessId,previousServicePID);
+   ps(String.raw`
+$ErrorActionPreference='Stop';$v=[Console]::In.ReadToEnd()|ConvertFrom-Json
+$p=[Diagnostics.Process]::GetProcessById($v.pid)
+try {
+ $null=$p.Handle
+ if($p.SessionId -ne 0 -or ![String]::Equals($p.MainModule.FileName,$v.exe,[StringComparison]::OrdinalIgnoreCase)){
+  throw 'Crash fixture process ownership mismatch'
+ }
+ $p.Kill()
+ if(!$p.WaitForExit(10000)){throw 'Crash fixture process did not exit'}
+} finally {$p.Dispose()}`,{pid:previousServicePID,exe:orchestrator});
+  }else{
+   ps("$ErrorActionPreference='Stop';Restart-Service -Name StreamKitOrchestrator -ErrorAction Stop");
+  }
+  const recoveredHealth=await waitForInstalledHealth();
   result.service_after_restart=installedService();
   assert.ok(result.service_after_restart.ProcessId>0&&result.service_after_restart.ProcessId!==previousServicePID,'SCM restart must create a new controller process');
   assert.deepEqual(await endpoints(),result.endpoints,'SCM restart changed persistent audio endpoint identities');
   result.defaults_after_service_restart=defaults();
   assert.ok(defaultsPreserved(result.defaults_before,result.defaults_after_service_restart),'SCM restart changed existing audio defaults');
   result.scm_restarted=true;
+  if(injectCrash){
+   const recovered=bootProcesses(recoveredHealth);
+   assert.deepEqual(recovered.service,result.service_after_restart,'Recovered service changed during verification');
+   result.scm_crash_recovery={terminated_pid:previousServicePID,processes:recovered.processes};
+  }
   if(!resume&&process.env.STREAM_KIT_ROLLBACK_CANDIDATE){
    const {verifyWindowsMaintenance}=require('./lib/windows-maintenance-acceptance.cjs');
    result.maintenance_rollback=await verifyWindowsMaintenance({program,data,output,control,request,baselineCommit:manifest.commit,
