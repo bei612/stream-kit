@@ -65,7 +65,10 @@ const upgradeEngine=path.join(upgradeStage,'stream-kit-upgrade.exe')
 const seaConfig=path.join(upgradeStage,'sea.json')
 const uninstallInventory=path.join(upgradeStage,'uninstall-runtime.iss')
 const upgradeLicense=path.join(path.dirname(process.execPath),'LICENSE')
-if(process.arch!=='x64'||process.version!=='v26.4.0'||!fs.statSync(upgradeLicense).isFile())
+const upgradeRuntime=JSON.parse(fs.readFileSync(path.join(root,'third_party-manifests/windows-upgrade-runtime.json'),'utf8'))
+if(upgradeRuntime.schema_version!==1||process.arch!==upgradeRuntime.architecture||process.platform!==upgradeRuntime.platform||
+  process.version!=='v'+upgradeRuntime.version||hash(process.execPath)!==upgradeRuntime.node_exe_sha256||
+  !fs.statSync(upgradeLicense).isFile()||hash(upgradeLicense)!==upgradeRuntime.notice_sha256)
   throw Error('Expected the pinned official Windows x64 Node build tool and its redistribution notice')
 fs.writeFileSync(seaConfig,JSON.stringify({
   main:path.join(root,'scripts/maintain-windows-runtime.cjs'),
@@ -113,5 +116,5 @@ const name=`${release.prefix}-windows-amd64-setup${installerSuffix}.exe`
 const executable=path.join(output,name)
 const sha256=hash(executable)
 fs.writeFileSync(path.join(output,'SHA256SUMS.txt'),`${sha256}  ${name}\n`)
-fs.writeFileSync(path.join(output,'installer-manifest.json'),JSON.stringify({schema_version:1,commit,installer_source_commit:installerCommit,reused_payload:reusePayload,release_channel:release.channel,release_version:release.version,platform:'windows',architecture:'amd64',payload_profile:'runtime',publisher_signed:false,audio_driver:driver?{...driver,stage:undefined}:null,payload_manifest_sha256:payloadSha256,upgrade_engine:{version:1,embedded:true,sha256:engineSha256,node_version:process.version,notice_sha256:hash(upgradeLicense)},compiler:{version:'7.1.1',sha256:hash(compiler)},file:{name,bytes:fs.statSync(executable).size,sha256}},null,2)+'\n')
+fs.writeFileSync(path.join(output,'installer-manifest.json'),JSON.stringify({schema_version:1,commit,installer_source_commit:installerCommit,reused_payload:reusePayload,release_channel:release.channel,release_version:release.version,platform:'windows',architecture:'amd64',payload_profile:'runtime',publisher_signed:false,audio_driver:driver?{...driver,stage:undefined}:null,payload_manifest_sha256:payloadSha256,upgrade_engine:{version:1,embedded:true,sha256:engineSha256,node_version:process.version,node_exe_sha256:upgradeRuntime.node_exe_sha256,notice_sha256:hash(upgradeLicense)},compiler:{version:'7.1.1',sha256:hash(compiler)},file:{name,bytes:fs.statSync(executable).size,sha256}},null,2)+'\n')
 console.log(JSON.stringify({output,commit,executable,sha256}))

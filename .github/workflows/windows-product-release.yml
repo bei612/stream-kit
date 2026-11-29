@@ -235,6 +235,16 @@ jobs:
           path: artifacts/windows-product/platform/
           if-no-files-found: error
           retention-days: 7
+      - name: Read the pinned Windows upgrade runtime
+        id: upgrade-runtime
+        run: |
+          $runtime = Get-Content -LiteralPath 'third_party-manifests/windows-upgrade-runtime.json' -Raw | ConvertFrom-Json
+          if ($runtime.schema_version -ne 1 -or $runtime.version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Windows upgrade runtime lock' }
+          "version=$($runtime.version)" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.upgrade-runtime.outputs.version }}
+          architecture: x64
       - name: Compile unified installer
         run: |
           if (-not $env:WindowsSdkVerBinPath) { throw 'Official Windows SDK tool directory is unavailable' }
@@ -268,6 +278,21 @@ jobs:
           path: .
           artifact-name: windows-product-source-sbom
           output-file: stream-kit-sbom.spdx.json
+      - name: Record the externally distributed Windows upgrade runtime in SPDX
+        run: |
+          jq --slurpfile runtime third_party-manifests/windows-upgrade-runtime.json '
+            $runtime[0] as $r |
+            "SPDXRef-NodeJS-Windows-Upgrade" as $id |
+            .packages += [{
+              SPDXID: $id, name: $r.name, versionInfo: $r.version,
+              downloadLocation: $r.archive_url, filesAnalyzed: false,
+              checksums: [{algorithm: "SHA256", checksumValue: $r.archive_sha256}],
+              licenseConcluded: "NOASSERTION", licenseDeclared: "NOASSERTION", copyrightText: "NOASSERTION",
+              comment: ($r.scope + " Vendor redistribution notice SHA-256: " + $r.notice_sha256)
+            }] |
+            .relationships += [{spdxElementId: .SPDXID, relationshipType: "DESCRIBES", relatedSpdxElement: $id}]
+          ' stream-kit-sbom.spdx.json > stream-kit-sbom.spdx.json.next
+          mv stream-kit-sbom.spdx.json.next stream-kit-sbom.spdx.json
       - uses: actions/upload-artifact@v4
         with:
           name: windows-product-sbom-${{ github.sha }}

@@ -71,6 +71,22 @@ download_windows11_evidence() {
 }
 
 upgrade_enabled=$(jq -r '.upgrade_engine.embedded == true' "$windows/installer-manifest.json")
+if [[ $upgrade_enabled == true ]]; then
+  jq -e --slurpfile runtime third_party-manifests/windows-upgrade-runtime.json '
+    $runtime[0].schema_version == 1 and
+    .upgrade_engine.node_version == ("v" + $runtime[0].version) and
+    .upgrade_engine.node_exe_sha256 == $runtime[0].node_exe_sha256 and
+    .upgrade_engine.notice_sha256 == $runtime[0].notice_sha256
+  ' "$windows/installer-manifest.json" > /dev/null ||
+    { echo 'Installer upgrade runtime differs from the approved publication dependency' >&2; exit 1; }
+  jq -e --slurpfile runtime third_party-manifests/windows-upgrade-runtime.json '
+    $runtime[0] as $r |
+    [.packages[] | select(.SPDXID == "SPDXRef-NodeJS-Windows-Upgrade" and
+      .versionInfo == $r.version and .downloadLocation == $r.archive_url and
+      any(.checksums[]; .algorithm == "SHA256" and .checksumValue == $r.archive_sha256))] | length == 1
+  ' "$sbom" > /dev/null ||
+    { echo 'Release SBOM is missing the verified Windows upgrade runtime' >&2; exit 1; }
+fi
 if [[ $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] &&
    [[ -n ${ANDROID_RUN_ID:-} || $upgrade_enabled == true ]]; then
   [[ ${WINDOWS11_REBOOT_RUN_ID:-} =~ ^[1-9][0-9]*$ ]] ||

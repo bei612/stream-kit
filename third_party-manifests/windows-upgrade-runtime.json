@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "Node.js",
+  "version": "26.13.1",
+  "platform": "win32",
+  "architecture": "x64",
+  "archive_url": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-win-x64.zip",
+  "archive_sha256": "e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7",
+  "node_exe_sha256": "f5109dc868ec38703ad8f305e0aceece717cb60d4889873f434017af4e96cccb",
+  "notice_sha256": "cbc91dba25c546898544155e1c0fce897f00e3f1df0afc795b8da891d38f92d9",
+  "release": "https://nodejs.org/en/blog/release/v26.13.1",
+  "security_advisory": "https://nodejs.org/en/blog/vulnerability/november-2026-security-releases/",
+  "scope": "Runtime embedded in the Windows installer upgrade engine. The installed service and media components do not include this execution engine. Windows Setup installs the release's redistribution notice."
+}
