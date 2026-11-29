@@ -19,11 +19,17 @@ if ($HostedRunner) {
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 
-function Invoke-SetupButton([Diagnostics.Process]$Setup, [string]$Caption, [int]$TimeoutSeconds) {
+function Invoke-SetupButton([Diagnostics.Process]$Setup, [string]$Caption, [int]$TimeoutSeconds, [string]$PreparationLog = '') {
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $buttonType = [Windows.Automation.PropertyCondition]::new(
         [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
     while ($timer.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
+        # A rejected preparation can leave the installer open on an error page.
+        if ($PreparationLog -and (Get-Content -LiteralPath $PreparationLog -Encoding UTF8 -Tail 40 -ErrorAction SilentlyContinue |
+            Select-String -SimpleMatch 'PrepareToInstall failed:' -Quiet)) {
+            Write-Output '{"preparation_rejected":true}'
+            throw 'The wizard rejected the upgrade during preparation. The installer message is preserved in the setup log.'
+        }
         if ($Setup.HasExited) { throw "Setup closed before showing the expected button, exit $($Setup.ExitCode)" }
 
         # The Inno loader can own a child process for the dialog itself.
@@ -66,10 +72,11 @@ try {
     $upgrade = -join [char[]]@(0x5347, 0x7EA7)
     $finish = -join [char[]]@(0x5B8C, 0x6210)
     Invoke-SetupButton $setup $upgrade 45
-    Invoke-SetupButton $setup $finish 180
+    Write-Output '{"upgrade_button_invoked":true}'
+    Invoke-SetupButton $setup $finish 180 $SetupLog
+    Write-Output '{"finish_button_invoked":true}'
     if (!$setup.WaitForExit(15000)) { throw 'Setup remained open after Finish' }
-    @{install_exit = $setup.ExitCode; upgrade_button_invoked = $true; finish_button_invoked = $true} |
-        ConvertTo-Json -Compress
+    @{install_exit = $setup.ExitCode} | ConvertTo-Json -Compress
 } finally {
     $setup.Dispose()
 }

@@ -355,11 +355,14 @@ async function upgradeInstalledProduct(baselineFile) {
   const gui=cp.spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File',wizardScript,
    '-Installer',installer,'-SetupLog',setupLog,...(hostedWizard?['-HostedRunner']:[])],
    {encoding:'utf8',windowsHide:true,timeout:280000,maxBuffer:32*1024});
+  const steps=gui.stdout?.trim().split(/\r?\n/).filter(Boolean).map(line=>JSON.parse(line))??[];
+  const observation=Object.assign({},...steps);
+  evidence.wizard={upgrade_button_invoked:observation.upgrade_button_invoked===true,
+   finish_button_invoked:observation.finish_button_invoked===true,preparation_rejected:observation.preparation_rejected===true};
   if(gui.error)throw gui.error;
   assert.equal(gui.status,0,`Upgrade wizard automation failed: ${gui.stderr.trim().slice(0,1600)}`);
-  const observation=JSON.parse(gui.stdout);
-  assert.ok(observation.upgrade_button_invoked&&observation.finish_button_invoked,'Upgrade wizard did not expose both actions');
-  evidence.wizard={upgrade_button_invoked:true,finish_button_invoked:true};
+  assert.ok(evidence.wizard.upgrade_button_invoked&&evidence.wizard.finish_button_invoked&&!evidence.wizard.preparation_rejected,
+   'Upgrade wizard did not complete both actions');
   installation={status:observation.install_exit};
  } else {
   installation=execute(installer,[...silentSetup,'/LOG='+setupLog]);
