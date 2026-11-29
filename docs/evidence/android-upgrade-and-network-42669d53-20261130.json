@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "42669d53eacfd860357b6928fe5b340bb53b6c16",
+  "acceptance_commit": "eecdbb7b06dae57faafa68791d453174de98cfeb",
+  "ubuntu_installer_sha256": "1fb530f0741a125d38f65af9b710265f48eb8e4245fff1f5943712f84e23525f",
+  "android_apk_sha256": "89468d5685a1721429c215a6a4d2fbeb53e63b7c6012ca8b6d3150613e04ff6a",
+  "android_version_code": 1000041,
+  "android_signature_verified": true,
+  "android_signature_schemes": [1, 2, 3],
+  "input_run": {
+    "run_id": 46299205567,
+    "artifact_id": 15324809693,
+    "artifact_sha256": "74555d5df5871f1b4b091d680472d2497aaaa856f5ca2e26ab038b16f7f59c13",
+    "provenance_sha256": "9adb0baddbce92b38945a2707391e8c68457a3efe7b452cd697447bca8e09361",
+    "browser_result_sha256": "8744eb07dbdf5550386d65291d3acc75eb9255a91047e81c0e34a18e20f1423b"
+  },
+  "address_run": {
+    "run_id": 46299208605,
+    "artifact_id": 15325072356,
+    "artifact_sha256": "cc70dd9d29171d9c9f0aed172477c9d777aaadf3a33a9d14a2dc39ec6b784fa6",
+    "provenance_sha256": "9adb0baddbce92b38945a2707391e8c68457a3efe7b452cd697447bca8e09361",
+    "network_result_sha256": "c8962b1638b06ab657fcdc66f46f6a267ceabf238276a3c3ad0abb0f6d42d926"
+  },
+  "upgrade": {
+    "baseline_tag": "v0.1.4",
+    "baseline_version_code": 1000040,
+    "candidate_version_code": 1000041,
+    "installed_in_place": true,
+    "stored_bookmark_reopened_without_reimport": true,
+    "viewer_authority_restored_without_microphone": true
+  },
+  "shared_upstream_subscribers": 2,
+  "native_target_input_deltas_keys_clicks": {
+    "android_controller": [1, 1],
+    "old_android_denied": [0, 0],
+    "web_controller": [1, 1],
+    "web_revoked": [0, 0],
+    "android_regranted": [1, 1],
+    "android_revoked": [0, 0]
+  },
+  "lifecycle": {
+    "background_released_connection": true,
+    "returned_as_viewer_without_microphone": true,
+    "native_audio_packets_after_return": 291,
+    "native_video_frames_after_return": 106,
+    "existing_upstream_preserved": true,
+    "microphone_permission_denied_without_losing_control": true,
+    "offline_connection_resumed_as_viewer": true,
+    "offline_recovery_native_audio_packets": 231,
+    "offline_recovery_native_video_frames": 89
+  },
+  "server_address_change": {
+    "old_ipv4": "10.253.16.1",
+    "new_ipv4": "10.253.16.2",
+    "https_refreshed_after_ms": 13543,
+    "same_browser_page_recovered": true,
+    "browser_frames_after": 56,
+    "browser_audio_packets_after": 81,
+    "android_frames_after": 359,
+    "android_audio_packets_after": 1331,
+    "android_recovered_without_relaunch": true,
+    "android_connection_and_native_instance_preserved": true,
+    "existing_ca_configuration_and_renderer_preserved": true,
+    "test_application_stopped": true
+  },
+  "scope": "Exact signed candidate APK and Ubuntu installer tested with the official emulator and a native target. Browser recovery used mDNS and Android used ordinary DNS. The field Windows host and physical tablet were not modified in these runs. These checks do not measure microphone content reaching a target device."
+}
