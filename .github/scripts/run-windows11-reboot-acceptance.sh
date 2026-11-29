@@ -19,6 +19,12 @@ if [[ ${OS_REBOOT_CONTROL:-false} == true ]] &&
   echo 'Pristine reboot control cannot initialize a product runtime or run LAN acceptance' >&2
   exit 1
 fi
+guest_cpu_profile=${GUEST_CPU_PROFILE:-host}
+case $guest_cpu_profile in
+  host) guest_cpu=host ;;
+  windows-hyperv) guest_cpu=host,hv-time=on,hv-vapic=on,hv-spinlocks=0xfff ;;
+  *) echo 'Unknown Windows guest CPU profile' >&2; exit 1 ;;
+esac
 
 output="$PWD/artifacts/windows11-reboot"
 mkdir -p "$output"
@@ -203,14 +209,14 @@ available_cpus=$(nproc)
 guest_cpus=$((available_cpus > 4 ? 4 : available_cpus))
 (( guest_cpus >= 2 )) || { echo 'The guest requires at least two available virtual CPUs' >&2; exit 1; }
 qemu_version=$(qemu-system-x86_64 --version)
-# The guest uses host CPU passthrough. Keep a bounded host fingerprint with
-# failures so a stop in a stock guest can be compared across runner hardware.
-lscpu --json | jq --arg kernel "$(uname -r)" --arg qemu "${qemu_version%%$'\n'*}" --argjson vcpus "$guest_cpus" '
-  {kernel:$kernel, qemu:$qemu, machine:"q35", accelerator:"kvm", cpu_model:"host", guest_vcpus:$vcpus,
+# Retain the actual guest CPU option and a bounded host fingerprint for comparison across runs.
+lscpu --json | jq --arg kernel "$(uname -r)" --arg qemu "${qemu_version%%$'\n'*}" \
+  --arg profile "$guest_cpu_profile" --arg model "$guest_cpu" --argjson vcpus "$guest_cpus" '
+  {kernel:$kernel, qemu:$qemu, machine:"q35", accelerator:"kvm", cpu_profile:$profile, cpu_model:$model, guest_vcpus:$vcpus,
    processor:[.. | objects | select((.field? // "") | test("^(Architecture:|Vendor ID:|Model name:|CPU family:|Model:|Stepping:|Virtualization:|Hypervisor vendor:)$")) | {field,data}]}
 ' > "$output/host-virtualization.json"
 # Windows reads the RTC as local time. Match the unattended fixture's UTC zone.
-TZ=UTC qemu-system-x86_64 -machine q35,accel=kvm,smm=on -cpu host -smp "$guest_cpus" -m 6144 \
+TZ=UTC qemu-system-x86_64 -machine q35,accel=kvm,smm=on -cpu "$guest_cpu" -smp "$guest_cpus" -m 6144 \
   -rtc base=localtime,clock=host \
   -smbios 'type=1,manufacturer=QEMU,product=StreamKit-Win11-Acceptance' \
   -global driver=cfi.pflash01,property=secure,value=on \

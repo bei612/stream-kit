@@ -26,6 +26,13 @@ on:
         description: Reboot a pristine Windows guest for crash attribution, with the candidate installer excluded from the guest
         type: boolean
         default: false
+      guest_cpu_profile:
+        description: Virtual processor interface exposed to the isolated Windows 11 guest
+        type: choice
+        default: host
+        options:
+          - host
+          - windows-hyperv
 permissions:
   contents: read
   actions: read
@@ -40,6 +47,7 @@ jobs:
       INITIALIZATION_ONLY: ${{ inputs.initialization_only }}
       LAN_ADDRESS_CHANGE: ${{ inputs.lan_address_change }}
       OS_REBOOT_CONTROL: ${{ inputs.os_reboot_control }}
+      GUEST_CPU_PROFILE: ${{ inputs.guest_cpu_profile }}
     steps:
       - uses: actions/checkout@v4
         with:
