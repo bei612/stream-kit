@@ -23,6 +23,8 @@
 
 `0.1.3` 的 Windows 候选载荷与签名 APK 使用隔离 Example 验证了 Android 和 Web 的双向麦克风转发。两次授权录音各有 96,000 帧，目标零丢帧。撤权后麦克风回到背景水平，程序声继续播放。录音使用合成测试输入，现场服务和平板均未改动。[双向音频证据](evidence/windows-android-packaged-audio-a3abb733-20261129.json)
 
+`0.1.3` 候选的第二次 Win11 验收使用相同安装器和 Azure 嵌套 KVM 配置。静默首装返回 `0`，自动服务已运行。原始重启未取得服务就绪结果，诊断性重置后记录到同一停机码 `0x3B` 及异常状态 `0xc0000096`。无产品对照也曾记录相同停机码和异常状态，故障模块仍待定位。候选发布仍缺独立 Win11 重启验收，后续应使用不同的 Win11 执行环境或先取得可定位故障模块的证据。[复验及宿主环境](evidence/windows11-kernel-stop-repeat-a3abb733-20261129.json) · [无产品对照](evidence/windows11-os-reboot-control-20261128.json)
+
 ## 本机 Windows
 
 `v0.1.2` 发布后，本机已用正式发布页的安装清单认证 Windows 三组件维护载荷，并用已安装的控制程序核验载荷。平板待升级 APK 已核对正式发布摘要。当前管理服务仍以 `53c7385a` 自动运行。Windows 更新需要管理员维护会话，实体平板的 USB 调试最近一次显示 `unauthorized`。现场同版本升级及换址后的实体联验仍待执行。[Windows 维护](../deploy/windows/README.md#维护命令与检查)
