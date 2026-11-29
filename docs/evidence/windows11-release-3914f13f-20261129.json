@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "passed": true,
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "acceptance_commit": "fe217147a229663cabad14b2aea1664434f44583",
+  "installer_sha256": "3eda70d4c16acd2bc4fee5c805aa937d8641f481bc3ab6b537da3bcb7c93cb42",
+  "product_run_id": 46198734788,
+  "run_id": 46207179391,
+  "artifact_id": 15288883400,
+  "artifact_sha256": "ce66fa7f86f7a0bf704e8f74352c4a2ee70f0445b64470b86e83332d2a92aa22",
+  "guest_ready_sha256": "498ec1b4de7253cb1ba4de8dfc2e29f275f079652e85a864cd5d395b56383275",
+  "result_sha256": "7c04821e5bed910b56515dc8c203012abeb6d0613f4c0920dfdbba623355d7a0",
+  "verified_reboot_checkpoint_sha256": "9403cd2e00beb7832e66ee93477571d70800ad242b1cec03506816079efc553c",
+  "windows": {
+    "build": 26300,
+    "secure_boot": true,
+    "tpm_present": true,
+    "install_exit": 3010,
+    "boot_utc_before": "2026-11-29T00:55:06.5000000Z",
+    "boot_utc_after": "2026-11-29T01:01:18.5000000Z",
+    "automatic_components": [
+      {"role": "orchestrator", "session": 0, "created_utc": "2026-11-29T01:01:35.3689240Z"},
+      {"role": "sunshine", "session": 1, "created_utc": "2026-11-29T01:01:47.7349120Z"},
+      {"role": "web_server", "session": 1, "created_utc": "2026-11-29T01:01:52.6230460Z"}
+    ],
+    "admin_login": true,
+    "scm_restarted": true,
+    "gateway_restarted": true,
+    "native_pcm_passed": true,
+    "native_recording_frames": 144000,
+    "target_dropped_blocks": 0,
+    "default_audio_roles_retained": true,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "scope": "Completed clean Windows 11 lifecycle with the exact RC2 installer. Exit 3010 required the verified reboot before readiness. A separate artifact covers LAN address migration. This guest did not exercise the field installation or physical tablet."
+}
