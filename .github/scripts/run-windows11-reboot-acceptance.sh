@@ -202,6 +202,13 @@ swtpm socket --tpm2 --tpmstate "dir=$work/tpm" --ctrl "type=unixio,path=$control
 available_cpus=$(nproc)
 guest_cpus=$((available_cpus > 4 ? 4 : available_cpus))
 (( guest_cpus >= 2 )) || { echo 'The guest requires at least two available virtual CPUs' >&2; exit 1; }
+qemu_version=$(qemu-system-x86_64 --version)
+# The guest uses host CPU passthrough. Keep a bounded host fingerprint with
+# failures so a stop in a stock guest can be compared across runner hardware.
+lscpu --json | jq --arg kernel "$(uname -r)" --arg qemu "${qemu_version%%$'\n'*}" --argjson vcpus "$guest_cpus" '
+  {kernel:$kernel, qemu:$qemu, machine:"q35", accelerator:"kvm", cpu_model:"host", guest_vcpus:$vcpus,
+   processor:[.. | objects | select((.field? // "") | test("^(Architecture:|Vendor ID:|Model name:|CPU family:|Model:|Stepping:|Virtualization:|Hypervisor vendor:)$")) | {field,data}]}
+' > "$output/host-virtualization.json"
 # Windows reads the RTC as local time. Match the unattended fixture's UTC zone.
 TZ=UTC qemu-system-x86_64 -machine q35,accel=kvm,smm=on -cpu host -smp "$guest_cpus" -m 6144 \
   -rtc base=localtime,clock=host \

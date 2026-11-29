@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+  "acceptance_commit": "068ffcf64cfe9b47381282bc707fbdb6665e7384",
+  "installer_sha256": "8b1824e7e074a1400a1bda7725fb86ce49c36799b1aa30bfa4ab9563617a5e0c",
+  "product_run_id": 46212225080,
+  "run_id": 46216013259,
+  "artifact_id": 15293171375,
+  "artifact_sha256": "b3e65414c6febc76f5b20f06f98eb4b12af6103007d87e04511969e8cc24a6b7",
+  "guest_ready_sha256": "d0c9c0df7f8ce20fbc60ccccacc374c44d92c58917b6492b6b4451986eeadced",
+  "result_sha256": "6f8480afb799276800df917af78865c24012755d038117e0c7742b73518120a2",
+  "reboot_checkpoint_sha256": "452ad08c464bf0319cea9fec660180440510d6966027f6b00e6733e324fe62f7",
+  "windows_build": 26300,
+  "secure_boot": true,
+  "tpm_present": true,
+  "install_exit": 0,
+  "automatic_service_running_before_reboot": true,
+  "bugcheck": {
+    "code": "0x3B",
+    "exception_status": "0xc0000096",
+    "event_record_id": 365,
+    "recorded_utc": "2026-11-29T03:00:57.3540601Z"
+  },
+  "faulting_module_identified": false,
+  "post_reboot_lan_result_available": false,
+  "uninstaller_executed": false,
+  "scope": "The exact candidate installed and started the automatic Windows service. The isolated guest recorded a kernel fault before post-reboot validation. The same stop and exception status were observed in the prior pristine control without the product or its audio drivers. The cause remains unconfirmed. This result does not qualify the Win11 reboot, LAN migration, or uninstall path."
+}
