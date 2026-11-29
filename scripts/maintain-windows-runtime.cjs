@@ -1,13 +1,14 @@
-// Operator maintenance tool. Not an installer, background updater or runtime
-// dependency. Run with the development Node runtime in an elevated terminal.
-// Replaces complete, verified components; keeps the installed service and data.
+// Shared by setup's embedded upgrade executable and the operator diagnostic CLI.
+// Replaces complete, verified components while preserving the service and data.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
+const http = require('node:http');
 const https = require('node:https');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
+const sea = require('node:sea');
 const {setTimeout: delay} = require('node:timers/promises');
 
 const components = ['orchestrator', 'media-gateway', 'sunshine'];
@@ -17,6 +18,41 @@ const runtimeBudget = 2 * 1024 ** 3;
 const databaseSuffixes = ['', '-wal', '-shm'];
 const windowsRebootRequired = 3010;
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+
+function maintenanceLockModule() {
+  if (!sea.isSea()) return require('./lib/windows-maintenance-lock.cjs');
+  const embedded = {exports: {}};
+  const initialize = require('node:vm').compileFunction(
+    sea.getAsset('windows-maintenance-lock.cjs', 'utf8'), ['require', 'module']);
+  initialize(require, embedded);
+  return embedded.exports;
+}
+
+function installedOrigin(server) {
+  const match = /^(\[[^\]]+\]|[^:]*):([0-9]{1,5})$/.exec(server.bind_address);
+  assert.ok(match, 'Invalid installed control listener');
+  const [, bind, port] = match;
+  assert.ok(Number(port) > 0 && Number(port) <= 65535, 'Invalid installed control port');
+  const host = ({'':'127.0.0.1', '0.0.0.0':'127.0.0.1', '[::]':'[::1]'})[bind] ?? bind;
+  assert.ok(['127.0.0.1', '[::1]', 'localhost'].includes(host.toLowerCase()),
+    'The installed management listener must be reachable on loopback');
+  return new URL((server.tls_cert ? 'https' : 'http') + '://' + host + ':' + port + '/');
+}
+
+function compareInstallerVersions(installed, incoming) {
+  const parse = version => {
+    const match = /^(\d+)\.(\d+)\.(\d+)(-[a-zA-Z0-9.-]+)?$/.exec(version);
+    assert.ok(match, 'Invalid installed or target product version');
+    return [...match.slice(1, 4).map(Number), match[4] ? 0 : 1];
+  };
+  const previous = parse(installed);
+  const target = parse(incoming);
+  for (let index = 0; index < target.length; index++) {
+    if (target[index] !== previous[index]) return target[index] - previous[index];
+  }
+  return 0;
+}
+
 function hash(file) {
   const digest=crypto.createHash('sha256'),buffer=Buffer.alloc(65536),fd=fs.openSync(file,'r');
   try{assert.ok(fs.fstatSync(fd).isFile(),'Expected a regular maintenance file');let count;while((count=fs.readSync(fd,buffer,0,buffer.length,null))>0)digest.update(buffer.subarray(0,count));}
@@ -233,9 +269,12 @@ class RuntimeMaintenance {
       const external=value=>value==='..'||value.startsWith('..'+path.sep)||path.isAbsolute(value);
       assert.ok(relative && reverse && external(relative) && external(reverse),'Maintenance roots overlap');
     }
-    this.origin = new URL(options['--origin']);
-    assert.ok(this.origin.protocol==='https:' && ['127.0.0.1','localhost','[::1]'].includes(this.origin.hostname)
-      && this.origin.pathname==='/' && !this.origin.username && !this.origin.password && !this.origin.search && !this.origin.hash,'Expected local HTTPS origin');
+    this.fromInstaller = options['--origin'] === 'auto';
+    if (!this.fromInstaller) {
+      this.origin = new URL(options['--origin']);
+      assert.ok(this.origin.protocol==='https:' && ['127.0.0.1','localhost','[::1]'].includes(this.origin.hostname)
+        && this.origin.pathname==='/' && !this.origin.username && !this.origin.password && !this.origin.search && !this.origin.hash,'Expected local HTTPS origin');
+    }
     assert.match(options['--expected-commit'],/^[a-f0-9]{40}$/);
     assert.match(options['--expected-platform-sha256'],/^[a-f0-9]{64}$/, 'Expected the platform SHA-256 from the trusted installer manifest');
     this.resultFile = path.resolve(options['--result']);
@@ -257,22 +296,24 @@ class RuntimeMaintenance {
     assert.ok(!fs.existsSync(to),'Move destination already exists');
     fs.renameSync(from,to);
   }
-  service() {
+  service(requireAutomatic = !this.fromInstaller) {
     const value=JSON.parse(shell('Get-CimInstance Win32_Service -Filter "Name=\'StreamKitOrchestrator\'" | Select-Object PathName,StartMode,StartName,State,ProcessId | ConvertTo-Json -Compress'));
     assert.equal(value.PathName.toLowerCase(),(commandPath(this.binary)+' --config '+commandPath(this.configFile)).toLowerCase(),'Service does not belong to selected deployment');
-    assert.equal(value.StartMode,'Auto'); assert.equal(value.StartName,'LocalSystem');
+    if (requireAutomatic) assert.equal(value.StartMode,'Auto');
+    assert.equal(value.StartName,'LocalSystem');
     return value;
   }
   api(route, method='GET', body, authenticate=true) {
     return new Promise((resolve,reject)=>{
-      const request=https.request(new URL('/api/v1'+route,this.origin),{ca:this.ca,method,timeout:10000,
+      const transport = this.origin.protocol === 'https:' ? https : http;
+      const request=transport.request(new URL('/api/v1'+route,this.origin),{ca:this.ca,method,timeout:10000,
         headers:{'Content-Type':'application/json',...(authenticate?{Authorization:'Bearer '+this.token}:{})}},response=>{
         let text='';
         response.on('error',reject);
         response.on('data',part=>{text+=part;if(text.length>4<<20)request.destroy(Error('Management response exceeded budget'));});
         response.on('end',()=>{try{assert.equal(response.statusCode,200,'Management request failed');const value=JSON.parse(text);assert.equal(value.status,'ok');resolve(value.data);}catch{reject(Error('Management request failed: '+route));}});
       });
-      request.on('error',()=>reject(Error('Local HTTPS request failed')));
+      request.on('error',()=>reject(Error('Local management request failed')));
       request.on('timeout',()=>request.destroy(Error('Management timeout')));
       if(body)request.write(JSON.stringify(body));request.end();
     });
@@ -300,11 +341,20 @@ class RuntimeMaintenance {
     this.save('validating');
     this.verifyNativeCandidate(this.source);
     this.report.source_payload_verified = true;
+    if (this.fromInstaller) {
+      const installed = read(path.join(this.root, manifestName));
+      const incoming = read(path.join(this.source, manifestName));
+      assert.ok(compareInstallerVersions(installed.release_version, incoming.release_version) >= 0,
+        'The installer cannot downgrade an installed release');
+      this.report.previous_version = installed.release_version;
+      this.report.target_version = incoming.release_version;
+    }
     this.previousAudioPolicy=endpointPolicyVersion(this.root);
     assert.ok(endpointPolicyVersion(this.source)>=this.previousAudioPolicy,'Windows endpoint policy cannot be downgraded by runtime maintenance');
     rendererBootstrap(this.root);
     rendererBootstrap(this.source);
     this.configBytes=fs.readFileSync(this.configFile);this.config=JSON.parse(this.configBytes.toString('utf8').replace(/^\uFEFF/,''));
+    if (this.fromInstaller) this.origin = installedOrigin(this.config.server);
     for(const [key,folder,file] of [['sunshine','sunshine','sunshine.exe'],['web_server','media-gateway','web-server.exe']]){
       assert.equal(path.resolve(this.config.components[key].exe_path).toLowerCase(),path.join(this.root,folder,file).toLowerCase(),'External component paths require separate deployment maintenance');
     }
@@ -314,10 +364,17 @@ class RuntimeMaintenance {
       ordinary(inside(this.data,file));this.trust.set(file,hash(file));
     }
     if(this.config.server.lan_tls?.ca_cert)this.ca=fs.readFileSync(this.config.server.lan_tls.ca_cert);
+    else if (this.fromInstaller && this.config.server.tls_cert)
+      this.ca=fs.readFileSync(this.config.server.tls_cert);
     const login=await this.api('/login','POST',{username:this.config.server.username,password:this.config.server.password},false);
     assert.ok(login.token);this.token=login.token;
     this.apps=await this.requireIdle();
     const health=await this.api('/health');this.report.previous_source=health.commit;
+    if (this.fromInstaller) {
+      assert.equal(health.commit, read(path.join(this.root, manifestName)).commit,
+        'Running service and installed platform identities differ');
+      this.report.management_origin = this.origin.href;
+    }
     this.report.previous_components=Object.fromEntries(components.map(component=>[component,read(path.join(this.root,component,'bundle-manifest.json')).commit]));
     execute(this.binary,['verify-bundle',path.dirname(this.binary)],path.dirname(this.binary));
     this.health=health;
@@ -326,7 +383,7 @@ class RuntimeMaintenance {
   async waitReady(commit) {
     const until=Date.now()+90000;
     while(Date.now()<until){
-      try{const health=await this.api('/health');if(health.commit===commit&&['sunshine','web_server'].every(key=>health.components?.[key]?.status==='running')){assert.equal(this.service().State,'Running');return health;}}catch{}
+      try{const health=await this.api('/health');if(health.commit===commit&&['sunshine','web_server'].every(key=>health.components?.[key]?.status==='running')){assert.equal(this.service(true).State,'Running');return health;}}catch{}
       await delay(1000);
     }
     throw Error('Control, desktop worker and native components did not recover');
@@ -362,6 +419,8 @@ class RuntimeMaintenance {
       "(Get-Service StreamKitOrchestrator).WaitForStatus('Stopped',[TimeSpan]::FromSeconds(45));if($owned.Count){$owned|Wait-Process -Timeout 45}");
   }
   async startService() {
+    if (this.fromInstaller)
+      execute(this.binary,['service','install','--config',this.configFile],path.dirname(this.binary),serviceStartTimeout);
     execute(this.binary,['service','start','--config',this.configFile],path.dirname(this.binary),serviceStartTimeout);
   }
   async apply() {
@@ -428,6 +487,8 @@ class RuntimeMaintenance {
     await this.startService();
     await this.waitReady(this.report.source);
     await this.verifyDeploymentState();
+    this.service(true);
+    this.report.automatic_service_verified = true;
     this.report.scope='Complete runtime maintenance; original installer/uninstaller and signed drivers retained. Not a fresh installer acceptance.';
     const oldRecord=path.join(this.root,'control-maintenance.json');
     if(fs.existsSync(oldRecord))this.move(oldRecord,path.join(this.backup,'control-maintenance.json'),this.root);
@@ -484,10 +545,17 @@ class RuntimeMaintenance {
     try{
       assert.equal(shell('[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)').trim(),'True','Use an elevated maintenance terminal');
       this.save('acquiring_lock');
-      const {lockWindowsMaintenance} = require('./lib/windows-maintenance-lock.cjs');
+      const {lockWindowsMaintenance} = maintenanceLockModule();
       release=await lockWindowsMaintenance();
       await this.validate();
-      if(this.options['--apply'])await this.apply();
+      if (this.fromInstaller && this.report.previous_source === this.report.source) {
+        await this.startService();
+        await this.waitReady(this.report.source);
+        this.report.automatic_service_verified = true;
+        this.report.success = true;
+        this.save('already_current');
+      }
+      else if(this.options['--apply'])await this.apply();
       else{this.report.success=true;this.save('preflight_complete');}
     }catch(error){
       this.report.success=false;
@@ -528,7 +596,9 @@ async function main() {
     assert.ok(options[key],'Missing maintenance option value');
   }
   for(const key of required)assert.ok(options[key],'Missing '+key);
-  await new RuntimeMaintenance(options).run();
+  const maintenance = new RuntimeMaintenance(options);
+  await maintenance.run();
+  if (maintenance.fromInstaller) console.log('Management URL: ' + maintenance.origin.href);
 }
-if(require.main===module)main().catch(error=>{console.error(error.message);process.exitCode=1;});
-module.exports={RuntimeMaintenance,inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion,verifyReleasePayload};
+if(require.main===module || sea.isSea())main().catch(error=>{console.error(error.message);process.exitCode=1;});
+module.exports={RuntimeMaintenance,inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion,verifyReleasePayload,installedOrigin,compareInstallerVersions};

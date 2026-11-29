@@ -35,6 +35,7 @@ const report = {
   installer_source_commit: result.installer_source_commit,
   installer_sha256: result.installer_sha256,
   install_exit: result.install_exit,
+  installer_upgrade: result.installer_upgrade,
   pre_reboot: result.pre_reboot,
   post_reboot: result.post_reboot,
   admin_login: result.admin_login,

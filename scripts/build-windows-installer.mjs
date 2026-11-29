@@ -60,8 +60,47 @@ if(!info.includes('7.1.1'))throw Error('Expected pinned official Inno Setup 7.1.
 fs.mkdirSync(output,{recursive:true})
 const driver=usbAudio?prepareUSBAudioDriver(path.resolve(args[4]),path.resolve(args[6]),output,path.join(payload,'orchestrator','orchestrator.exe')):null
 if(usbAudio)driver.identity=usbIdentity
+const upgradeStage=fs.mkdtempSync(path.join(output,'upgrade-build-'))
+const upgradeEngine=path.join(upgradeStage,'stream-kit-upgrade.exe')
+const seaConfig=path.join(upgradeStage,'sea.json')
+const uninstallInventory=path.join(upgradeStage,'uninstall-runtime.iss')
+const upgradeLicense=path.join(path.dirname(process.execPath),'LICENSE')
+if(process.arch!=='x64'||process.version!=='v26.4.0'||!fs.statSync(upgradeLicense).isFile())
+  throw Error('Expected the pinned official Windows x64 Node build tool and its redistribution notice')
+fs.writeFileSync(seaConfig,JSON.stringify({
+  main:path.join(root,'scripts/maintain-windows-runtime.cjs'),
+  output:upgradeEngine,
+  disableExperimentalSEAWarning:true,
+  execArgvExtension:'none',
+  assets:{'windows-maintenance-lock.cjs':path.join(root,'scripts/lib/windows-maintenance-lock.cjs')},
+}))
+execFileSync(process.execPath,['--build-sea',seaConfig],{stdio:'inherit',windowsHide:true})
+const engineSha256=hash(upgradeEngine)
+const payloadSha256=hash(path.join(payload,'platform-manifest.json'))
+const ownedFiles=['platform-manifest.json',...manifest.files.map(file=>file.path)]
+const ownedFolders=new Set(['sunshine/config'])
+for(const name of ownedFiles){
+  if(/["*?{}|\r\n]/.test(name))throw Error('Unsupported installer inventory filename')
+  for(let dir=path.posix.dirname(name);dir!=='.';dir=path.posix.dirname(dir))ownedFolders.add(dir)
+}
+const uninstallEntry=(type,name)=>`Type: ${type}; Name: "{app}\\${name.replaceAll('/','\\')}"`
+fs.writeFileSync(uninstallInventory,[
+  ...ownedFiles.map(name=>uninstallEntry('files',name)),
+  ...[...ownedFolders].sort((a,b)=>b.split('/').length-a.split('/').length||a.localeCompare(b)).map(name=>uninstallEntry('dirifempty',name)),
+].join('\r\n')+'\r\n')
+const audioInventory=path.join(upgradeStage,'upgrade-audio.iss')
+for(const file of driver?.files??[]){
+  if(!/^[a-z0-9._-]+$/i.test(file.path)||!(/^[a-f0-9]{64}$/).test(file.sha256))throw Error('Invalid embedded driver inventory')
+}
+fs.writeFileSync(audioInventory,(driver?.files??[]).map(({path:name,sha256})=>
+  `  if not InstalledDriverMatches('${name}', '${sha256}') then Exit;\r\n`).join(''))
 const installerSuffix=installerCommit===commit?'':`-r${installerCommit.slice(0,8)}`
-execFileSync(compiler,['/Qp',`/DPayloadRoot=${payload}`,`/DArtifactDir=${output}`,`/DSourceCommit=${commit}`,`/DInstallerSuffix=${installerSuffix}`,`/DProductVersion=${release.version}`,`/DWindowsProductVersion=${release.windowsVersion}`,`/DProductArtifactPrefix=${release.prefix}`,...(driver?[`/DUsbAudioDriverRoot=${driver.stage}`,`/DUsbAudioVendorId=${usbIdentity.vendor_id}`,`/DUsbAudioProductId=${usbIdentity.product_id}`,...(usbIdentity.serial_prefix?[`/DUsbAudioSerialPrefix=${usbIdentity.serial_prefix}`]:[])]:[]),path.join(root,'deploy/windows/stream-kit.iss')],{stdio:'inherit',windowsHide:true})
+execFileSync(compiler,['/Qp',`/DPayloadRoot=${payload}`,`/DArtifactDir=${output}`,`/DSourceCommit=${commit}`,`/DInstallerSuffix=${installerSuffix}`,`/DProductVersion=${release.version}`,`/DWindowsProductVersion=${release.windowsVersion}`,`/DProductArtifactPrefix=${release.prefix}`,
+  `/DUpgradeEngine=${upgradeEngine}`,`/DUpgradeEngineSHA256=${engineSha256}`,`/DUpgradeLicense=${upgradeLicense}`,
+  `/DPayloadManifestSHA256=${payloadSha256}`,`/DUninstallInventory=${uninstallInventory}`,`/DUpgradeAudioInventory=${audioInventory}`,
+  ...(driver?[`/DUsbAudioDriverRoot=${driver.stage}`,`/DUsbAudioVendorId=${usbIdentity.vendor_id}`,`/DUsbAudioProductId=${usbIdentity.product_id}`,...(usbIdentity.serial_prefix?[`/DUsbAudioSerialPrefix=${usbIdentity.serial_prefix}`]:[])]:[]),path.join(root,'deploy/windows/stream-kit.iss')],{stdio:'inherit',windowsHide:true})
+for(const file of [upgradeEngine,seaConfig,uninstallInventory,audioInventory])fs.unlinkSync(file)
+fs.rmdirSync(upgradeStage)
 if(driver){
   if(path.dirname(path.resolve(driver.stage))!==output)throw Error('Audio staging directory escaped installer output')
   // Remove only the exact vendor files this build staged, never recursively
@@ -74,5 +113,5 @@ const name=`${release.prefix}-windows-amd64-setup${installerSuffix}.exe`
 const executable=path.join(output,name)
 const sha256=hash(executable)
 fs.writeFileSync(path.join(output,'SHA256SUMS.txt'),`${sha256}  ${name}\n`)
-fs.writeFileSync(path.join(output,'installer-manifest.json'),JSON.stringify({schema_version:1,commit,installer_source_commit:installerCommit,reused_payload:reusePayload,release_channel:release.channel,release_version:release.version,platform:'windows',architecture:'amd64',payload_profile:'runtime',publisher_signed:false,audio_driver:driver?{...driver,stage:undefined}:null,payload_manifest_sha256:hash(path.join(payload,'platform-manifest.json')),compiler:{version:'7.1.1',sha256:hash(compiler)},file:{name,bytes:fs.statSync(executable).size,sha256}},null,2)+'\n')
+fs.writeFileSync(path.join(output,'installer-manifest.json'),JSON.stringify({schema_version:1,commit,installer_source_commit:installerCommit,reused_payload:reusePayload,release_channel:release.channel,release_version:release.version,platform:'windows',architecture:'amd64',payload_profile:'runtime',publisher_signed:false,audio_driver:driver?{...driver,stage:undefined}:null,payload_manifest_sha256:payloadSha256,upgrade_engine:{version:1,embedded:true,sha256:engineSha256,node_version:process.version,notice_sha256:hash(upgradeLicense)},compiler:{version:'7.1.1',sha256:hash(compiler)},file:{name,bytes:fs.statSync(executable).size,sha256}},null,2)+'\n')
 console.log(JSON.stringify({output,commit,executable,sha256}))

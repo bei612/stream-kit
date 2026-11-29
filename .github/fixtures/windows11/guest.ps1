@@ -219,6 +219,9 @@ try {
             Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $work -Recurse
         }
         if ($osControl) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'os-reboot-control') -Destination $work }
+        if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'upgrade-baseline') -PathType Container) {
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'upgrade-baseline') -Destination $work -Recurse
+        }
         if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'lan-fixture') -PathType Container) {
             Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'lan-fixture') -Destination $work -Recurse
         }

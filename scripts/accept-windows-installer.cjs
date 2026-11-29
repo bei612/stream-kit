@@ -216,6 +216,57 @@ async function request(route,method='GET',body){
  return (await response.json()).data;
 }
 const componentKeys=['sunshine','web_server'];
+const silentSetup = ['/VERYSILENT','/SUPPRESSMSGBOXES','/SP-','/NORESTART'];
+const installLocation = ['/DIR='+program,'/DATADIR='+data,'/CONTROLPORT=19000','/GATEWAYPORT=18080','/RENDERERPORT=48989'];
+const digestText = text => crypto.createHash('sha256').update(text).digest('hex');
+
+async function upgradeInstalledProduct(baselineFile) {
+ const baseline=JSON.parse(fs.readFileSync(baselineFile,'utf8'));
+ assert.match(baseline.commit,/^[a-f0-9]{40}$/);
+ assert.notEqual(baseline.commit,manifest.commit);
+ assert.equal(path.basename(baseline.file.name),baseline.file.name);
+ assert.equal(baseline.installer_source_commit,baseline.commit);
+ const setup=path.join(path.dirname(baselineFile),baseline.file.name);
+ assert.equal(hash(setup),baseline.file.sha256);
+ const evidence=result.installer_upgrade={baseline_commit:baseline.commit,
+  baseline_installer_sha256:baseline.file.sha256,target_installer_sha256:manifest.file.sha256};
+ const initial=execute(setup,[...silentSetup,...installLocation,'/LOG='+path.join(output,'install-baseline.log')]);
+ installed=fs.existsSync(path.join(program,'unins000.exe'));
+ evidence.baseline_exit=initial.status;
+ assert.equal(initial.status,0,'Original installer must finish before testing an in-place upgrade');
+ assert.equal((await request('/health')).commit,baseline.commit);
+ const oldConfig=hash(config);
+ const installedConfig=JSON.parse(fs.readFileSync(config,'utf8'));
+ token=(await request('/login','POST',{username:installedConfig.server.username,password:installedConfig.server.password})).token;
+ assert.ok(token);
+ const example=ordinary(path.join(path.dirname(baselineFile),'checkerboard.exe'));
+ const application=await request('/apps/local','POST',{name:'Installer upgrade Example',exe_path:example,working_dir:path.dirname(example),capture_mode:'application'});
+ evidence.app_id=application.id;
+ const route='/apps/'+application.id+'/watch-link';
+ const previousWatch=await request(route,'POST');
+ assert.ok(previousWatch.enabled && /^\/watch#key=[A-Za-z0-9_-]+$/.test(previousWatch.path));
+ evidence.watch_sha256=digestText(previousWatch.path);
+ // Prove the installer actively repairs the automatic startup policy.
+ ps("$ErrorActionPreference='Stop';Set-Service -Name StreamKitOrchestrator -StartupType Manual");
+ assert.equal(service().StartMode,'Manual');
+ evidence.baseline_start_mode='Manual';
+ save();
+ const installation=execute(installer,[...silentSetup,'/LOG='+path.join(output,'upgrade.log')]);
+ evidence.upgrade_exit=installation.status;
+ assert.equal(installation.status,0,'The target setup executable failed to upgrade the existing installation');
+ const health=await waitForInstalledHealth();
+ assert.equal(health.commit,manifest.commit);
+ assert.equal(hash(config),oldConfig,'The upgraded installer altered the existing deployment configuration');
+ const currentWatch=await request(route);
+ assert.ok(currentWatch.enabled && digestText(currentWatch.path)===evidence.watch_sha256,'The upgraded installer changed the original viewing link');
+ assert.equal((await request('/apps/'+application.id)).id,application.id);
+ evidence.configuration_preserved=true;
+ evidence.application_and_watch_preserved=true;
+ evidence.startup_policy_repaired=installedService().StartMode==='Auto';
+ assert.ok(evidence.startup_policy_repaired);
+ return installation;
+}
+
 async function waitForInstalledHealth(){
  const deadline=Date.now()+90000;
  let lastHealth,lastError;
@@ -279,7 +330,10 @@ async function endpoints(){
   if(!resume){
    result.defaults_before=defaults();result.controllers_before=controllerInventory();save();
    captureDeviceState('before-install');beginSetupApiEvidence();
-   const installation=execute(installer,['/VERYSILENT','/SUPPRESSMSGBOXES','/SP-','/NORESTART','/DIR='+program,'/DATADIR='+data,'/CONTROLPORT=19000','/GATEWAYPORT=18080','/RENDERERPORT=48989','/LOG='+path.join(output,'install.log')]);
+   const baselineFile=path.resolve('upgrade-baseline/installer-manifest.json');
+   const installation=stage&&fs.existsSync(baselineFile)
+    ? await upgradeInstalledProduct(baselineFile)
+    : execute(installer,[...silentSetup,...installLocation,'/LOG='+path.join(output,'install.log')]);
    result.install_exit=installation.status;
    installed=fs.existsSync(path.join(program,'unins000.exe'));
    if (installed) observeAudioDefaults('defaults_after_install');
@@ -317,6 +371,12 @@ async function endpoints(){
   const login=await request('/login','POST',{username:cfg.server.username,password:cfg.server.password});token=login.token;
   assert.ok(token);result.admin_login=true;result.service=resume?installedService():service();assert.equal(result.service.StartName,'LocalSystem');
   assert.equal(result.service.StartMode,'Auto','Installer must persist automatic SCM startup');
+  if (resume && result.installer_upgrade) {
+   const upgrade=result.installer_upgrade;
+   const original=await request('/apps/'+upgrade.app_id+'/watch-link');
+   assert.ok(original.enabled && digestText(original.path)===upgrade.watch_sha256,'The original watch link was not preserved after reboot');
+   upgrade.watch_preserved_after_reboot=true;
+  }
   result.endpoints=await endpoints();
   result.pair=await request('/audio-devices/check-pair','POST',result.endpoints);
   if(!resume)assert.equal(result.pair.passed,true,'Installed native pair failed PCM verification');
@@ -384,6 +444,10 @@ async function endpoints(){
      result.cleanup_stage='verify_uninstall';
      result.service_removed=queryService('query')===null;
      result.data_preserved=fs.existsSync(config);
+     if (result.installer_upgrade && result.installer_upgrade.upgrade_exit===0) {
+      result.installer_upgrade.runtime_removed=Object.values(executablePaths).every(file=>!fs.existsSync(path.join(program,file)));
+      assert.ok(result.installer_upgrade.runtime_removed,'Upgraded files remained after uninstall');
+     }
      result.defaults_after=defaults();
      if(removal.status!==0||!result.service_removed||!result.data_preserved||!isDeepStrictEqual(result.defaults_after,result.defaults_before))result.passed=false;
      else result.cleanup_stage='completed';

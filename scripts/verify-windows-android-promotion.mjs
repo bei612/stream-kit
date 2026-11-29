@@ -151,10 +151,25 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } else if (args[0] === '--linux-run') {
     assert.equal(args.length, 7, 'Expected --linux-run RUN_JSON JOBS_JSON REPOSITORY RUN_ID SOURCE_COMMIT RELEASE_TAG')
     verifyLinuxRun(read(args[1]), read(args[2]), ...args.slice(3))
-  } else if (args[0] === '--windows11-reboot') {
-    assert.ok([4, 5].includes(args.length), 'Expected --windows11-reboot INSTALLER_MANIFEST GUEST_JSON RESULT_JSON [LAN_CLIENT_JSON]')
+  } else if (args[0] === '--windows11-reboot' || args[0] === '--windows11-upgrade') {
+    assert.ok([4, 5].includes(args.length), 'Expected Win11 action, installer manifest, guest evidence and result')
     const result = read(args[3])
     verifyWindows11RebootAcceptance(read(args[1]), read(args[2]), result)
+    if (args[0] === '--windows11-upgrade') {
+      const upgrade = result.installer_upgrade
+      assert.ok(upgrade, 'Missing actual setup-to-setup upgrade')
+      assert.match(upgrade.baseline_commit, /^[a-f0-9]{40}$/)
+      assert.notEqual(upgrade.baseline_commit, result.commit)
+      assert.match(upgrade.baseline_installer_sha256, /^[a-f0-9]{64}$/)
+      assert.equal(upgrade.target_installer_sha256, result.installer_sha256)
+      assert.equal(upgrade.baseline_exit, 0)
+      assert.equal(upgrade.upgrade_exit, 0)
+      assert.equal(upgrade.baseline_start_mode, 'Manual')
+      for (const key of ['startup_policy_repaired', 'configuration_preserved', 'application_and_watch_preserved',
+        'watch_preserved_after_reboot', 'runtime_removed']) assert.equal(upgrade[key], true, key)
+    } else {
+      assert.equal(result.installer_upgrade, undefined, 'Clean Win11 acceptance cannot be replaced by an upgrade run')
+    }
     if (args[4]) verifyWindows11LanAcceptance(result, read(args[4]))
   } else if (args[0] === '--windows11-lan') {
     assert.equal(args.length, 4, 'Expected --windows11-lan INSTALLER_MANIFEST RESULT_JSON LAN_CLIENT_JSON')

@@ -19,6 +19,11 @@ if [[ ${OS_REBOOT_CONTROL:-false} == true ]] &&
   echo 'Pristine reboot control cannot initialize a product runtime or run LAN acceptance' >&2
   exit 1
 fi
+if [[ -n ${UPGRADE_BASELINE_RUN_ID:-} ]] &&
+   [[ ${OS_REBOOT_CONTROL:-false} == true || ${INITIALIZATION_ONLY:-false} == true ]]; then
+  echo 'Installer upgrade requires full product lifecycle acceptance' >&2
+  exit 1
+fi
 guest_cpu_profile=${GUEST_CPU_PROFILE:-host}
 case $guest_cpu_profile in
   host) guest_cpu=host ;;
@@ -94,6 +99,19 @@ installer=$(jq -er --arg commit "$source_commit" '
   | .file.name | select(test("^[A-Za-z0-9.-]+-windows-amd64-setup\\.exe$"))' "$manifest")
 installer_hash=$(jq -er '.file.sha256 | select(test("^[a-f0-9]{64}$"))' "$manifest")
 printf '%s  %s\n' "$installer_hash" "$work/input/installer/$installer" | sha256sum --check
+if [[ -n ${UPGRADE_BASELINE_RUN_ID:-} ]]; then
+  baseline_commit=$(windows_build_commit "$UPGRADE_BASELINE_RUN_ID")
+  [[ $baseline_commit != "$source_commit" ]]
+  gh run download "$UPGRADE_BASELINE_RUN_ID" --name "windows-product-installer-$baseline_commit" --dir "$work/input/upgrade-baseline"
+  baseline_manifest="$work/input/upgrade-baseline/installer-manifest.json"
+  baseline_installer=$(jq -er --arg source "$baseline_commit" '
+    select(.commit == $source and .installer_source_commit == $source and .platform == "windows" and
+      .architecture == "amd64" and .payload_profile == "runtime" and .reused_payload == false and .audio_driver.kernel_signature_verified)
+    | .file.name | select(test("^[A-Za-z0-9.-]+-windows-amd64-setup\\.exe$"))' "$baseline_manifest")
+  baseline_hash=$(jq -er '.file.sha256 | select(test("^[a-f0-9]{64}$"))' "$baseline_manifest")
+  printf '%s  %s\n' "$baseline_hash" "$work/input/upgrade-baseline/$baseline_installer" | sha256sum --check
+  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go -C example build -trimpath -ldflags '-H=windowsgui' -o "$work/input/upgrade-baseline/checkerboard.exe" .
+fi
 diagnostic_run=${DIAGNOSTIC_PRODUCT_RUN_ID:-${PRODUCT_RUN_ID:-}}
 if [[ ${OS_REBOOT_CONTROL:-false} == true ]]; then
   diagnostic_run=
@@ -117,9 +135,11 @@ fi
 jq -n --arg source "$source_commit" --arg acceptance "$GITHUB_SHA" --arg installer "$installer" --arg sha256 "$installer_hash" \
   --argjson os_control "${OS_REBOOT_CONTROL:-false}" \
   --arg tag "${RELEASE_TAG:-}" --arg run "${PRODUCT_RUN_ID:-}" --arg diagnostic "$diagnostic_run" \
+  --arg baseline "${UPGRADE_BASELINE_RUN_ID:-}" \
   '{source_commit:$source, acceptance_commit:$acceptance, installer_file:$installer, installer_sha256:$sha256,
     release_tag:($tag | select(length>0) // null), product_run_id:($run | tonumber? // null),
-    diagnostic_product_run_id:($diagnostic | tonumber? // null), os_reboot_control:$os_control}' > "$output/provenance.json"
+    diagnostic_product_run_id:($diagnostic | tonumber? // null), upgrade_baseline_run_id:($baseline | tonumber? // null),
+    os_reboot_control:$os_control}' > "$output/provenance.json"
 unset GH_TOKEN
 
 fetch=(curl --fail --show-error --silent --location --proto '=https' --proto-redir '=https' --retry 2)
@@ -254,5 +274,7 @@ if [[ ${LAN_ADDRESS_CHANGE:-false} == true ]]; then
   lan_pid=
   lan_evidence=("$output/windows-lan-client.json")
 fi
-node scripts/verify-windows-android-promotion.mjs --windows11-reboot "$manifest" "$output/guest.json" "$output/result.json" "${lan_evidence[@]}"
+verification=--windows11-reboot
+if [[ -n ${UPGRADE_BASELINE_RUN_ID:-} ]]; then verification=--windows11-upgrade; fi
+node scripts/verify-windows-android-promotion.mjs "$verification" "$manifest" "$output/guest.json" "$output/result.json" "${lan_evidence[@]}"
 echo 'Clean Win11 install, full VM reboot, original process ownership, PCM and uninstall passed.'

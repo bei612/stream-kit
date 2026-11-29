@@ -4,7 +4,7 @@ Windows x64 使用一个 EXE 安装 Orchestrator、Sunshine 和媒体网关。�
 
 ## 安装前提与默认值
 
-需要管理员权限，以及实际运行图形/音频程序的 Windows 用户会话。程序默认 `C:\Program Files\StreamKit`，数据默认 `C:\ProgramData\StreamKit`；程序和数据分开。首次安装拒绝覆盖已有程序目录、数据目录或服务注册，目前没有通用原位升级模式。
+需要管理员权限，以及实际运行图形/音频程序的 Windows 用户会话。程序默认 `C:\Program Files\StreamKit`，数据默认 `C:\ProgramData\StreamKit`，程序和数据分开。首次安装拒绝覆盖不属于该产品的现有目录与服务。具备内置升级引擎的发行版会识别完整注册的既有部署，安装和升级使用同一个 EXE。已正式发布的版本及验收范围见[发布与部署基线](../../docs/release-status.md)。
 
 新安装默认监听本机 HTTP：管理 9000、网关 8080，Sunshine 基础端口 47989、内部管理 47990。LAN 和 HTTPS 需按部署环境配置，不能把本机初始地址发给其他设备。
 
@@ -106,9 +106,11 @@ Restart-Service StreamKitOrchestrator
 
 卸载停止并移除匹配的服务和程序，保留配置、数据库和应用数据。卸载不等于删除用户数据，也不应移除外部本机应用。
 
-当前安装器不提供通用原位升级或数据库自动降级。维护前停止串流，备份受保护数据及旧完整组件，核对前后端/协议兼容后整体替换对应组件。不要把新文件覆盖到运行中的目录，也不要只换一个 EXE 而遗漏同源静态资源或依赖。
+使用内置升级引擎的版本时，双击新安装包，在 Windows 授权后点击「升级」。已有应用、账号、监听地址、部署证书、观看链接及卸载入口保留。安装器先校验旧部署和新文件，检测当前串流与上传，备份配置及必要状态后整体替换三个组件。升级过程重新设置并核对系统服务的自动启动与故障恢复。静默升级使用和首装相同的参数，升级时沿用已有目录及监听配置。用户无需打开终端或安装 Node.js。
 
-对于已经验收过的同构部署，可用仓库的 `scripts/maintain-windows-runtime.cjs` 整体维护三个组件。载荷 `windows-product-payload-<完整源码提交>` 从对应 GitHub Actions 构建下载。另从可信 GitHub Release 下载该版本的 `installer-manifest.json`，使用其中的源码提交和 `payload_manifest_sha256` 作为信任依据。使用开发环境的 Node 在管理员终端运行此工具，部署服务运行期间无需 Node。
+当替换后服务无法恢复，升级工具恢复旧组件与所需状态，并在安装日志区分已恢复和待重启。降级及驱动包更换需要该发行版明确支持。已有渲染应用或上传运行时，安装器在停服务前退出，避免打断正在进行的工作。
+
+交付版本早于内置升级引擎，或现场需要诊断性维护时，可由运维使用仓库的 `scripts/maintain-windows-runtime.cjs`。载荷 `windows-product-payload-<完整源码提交>` 从对应 GitHub Actions 构建下载。凭正式 Release 的 `installer-manifest.json` 核对源码提交和 `payload_manifest_sha256`，再按下面的维护命令执行。
 
 ```powershell
 $candidate = 'D:\Maintenance\windows-product-payload'

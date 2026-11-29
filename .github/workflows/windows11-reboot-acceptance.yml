@@ -33,6 +33,10 @@ on:
         options:
           - host
           - windows-hyperv
+      upgrade_baseline_run_id:
+        description: Optional original Windows installer run to install before upgrading with the selected package
+        type: string
+        required: false
 permissions:
   contents: read
   actions: read
@@ -48,6 +52,7 @@ jobs:
       LAN_ADDRESS_CHANGE: ${{ inputs.lan_address_change }}
       OS_REBOOT_CONTROL: ${{ inputs.os_reboot_control }}
       GUEST_CPU_PROFILE: ${{ inputs.guest_cpu_profile }}
+      UPGRADE_BASELINE_RUN_ID: ${{ inputs.upgrade_baseline_run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,7 +62,7 @@ jobs:
         with:
           node-version: '26.4.0'
       - uses: actions/setup-go@v5
-        if: inputs.lan_address_change
+        if: inputs.lan_address_change || inputs.upgrade_baseline_run_id != ''
         with:
           go-version-file: '.go-version'
           cache: false

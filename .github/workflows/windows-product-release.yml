@@ -31,6 +31,10 @@ on:
         description: 'Exact-installer Windows 11 LAN run, if performed independently of the clean install lifecycle'
         type: string
         required: false
+      windows11_upgrade_run_id:
+        description: Exact-installer Win11 in-place upgrade and full reboot acceptance
+        type: string
+        required: false
       android_run_id:
         description: 'Successful signed Android run for Windows 11 + Android promotion; blank keeps the Windows + Linux profile'
         type: string
@@ -288,6 +292,7 @@ jobs:
           INSTALLER_ACCEPTANCE_RUN_ID: ${{ inputs.installer_acceptance_run_id }}
           WINDOWS11_REBOOT_RUN_ID: ${{ inputs.windows11_reboot_run_id }}
           WINDOWS11_LAN_RUN_ID: ${{ inputs.windows11_lan_run_id }}
+          WINDOWS11_UPGRADE_RUN_ID: ${{ inputs.windows11_upgrade_run_id }}
           ANDROID_RUN_ID: ${{ inputs.android_run_id }}
           LINUX_RUN_ID: ${{ inputs.linux_run_id }}
           RELEASE_TAG: ${{ inputs.release_tag }}
