@@ -70,34 +70,37 @@ download_windows11_evidence() {
     .acceptance_commit == $commit and .source_commit == $source' "$output/provenance.json" > /dev/null
 }
 
+upgrade_enabled=$(jq -r '.upgrade_engine.embedded == true' "$windows/installer-manifest.json")
+if [[ $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] &&
+   [[ -n ${ANDROID_RUN_ID:-} || $upgrade_enabled == true ]]; then
+  [[ ${WINDOWS11_REBOOT_RUN_ID:-} =~ ^[1-9][0-9]*$ ]] ||
+    { echo 'Stable publication requires a complete Windows 11 installer lifecycle run ID' >&2; exit 1; }
+  reboot=artifacts/promotion/windows11-reboot
+  download_windows11_evidence "$WINDOWS11_REBOOT_RUN_ID" "$reboot" false
+  node scripts/verify-windows-android-promotion.mjs --windows11-reboot \
+    "$windows/installer-manifest.json" "$reboot/guest.json" "$reboot/result.json"
+  if [[ $upgrade_enabled == true ]]; then
+    [[ ${WINDOWS11_UPGRADE_RUN_ID:-} =~ ^[1-9][0-9]*$ && $WINDOWS11_UPGRADE_RUN_ID != "$WINDOWS11_REBOOT_RUN_ID" ]] ||
+      { echo 'Stable publication requires distinct clean and in-place Win11 reboot acceptance' >&2; exit 1; }
+    upgrade=artifacts/promotion/windows11-upgrade
+    download_windows11_evidence "$WINDOWS11_UPGRADE_RUN_ID" "$upgrade" false
+    jq -e '.upgrade_baseline_run_id | type == "number"' "$upgrade/provenance.json" > /dev/null
+    node scripts/verify-windows-android-promotion.mjs --windows11-upgrade \
+      "$windows/installer-manifest.json" "$upgrade/guest.json" "$upgrade/result.json"
+  fi
+  lan_run=${WINDOWS11_LAN_RUN_ID:-$WINDOWS11_REBOOT_RUN_ID}
+  [[ $lan_run =~ ^[1-9][0-9]*$ ]] || { echo 'Expected the exact-installer Windows 11 LAN run ID' >&2; exit 1; }
+  lan="$reboot"
+  if [[ $lan_run != "$WINDOWS11_REBOOT_RUN_ID" ]]; then
+    lan=artifacts/promotion/windows11-lan
+    download_windows11_evidence "$lan_run" "$lan" true
+  fi
+  node scripts/verify-windows-android-promotion.mjs --windows11-lan \
+    "$windows/installer-manifest.json" "$lan/result.json" "$lan/windows-lan-client.json"
+fi
+
 if [[ -n ${ANDROID_RUN_ID:-} ]]; then
   [[ $ANDROID_RUN_ID =~ ^[0-9]+$ ]] || { echo 'Expected a signed Android run ID' >&2; exit 1; }
-  if [[ $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    [[ ${WINDOWS11_REBOOT_RUN_ID:-} =~ ^[1-9][0-9]*$ ]] ||
-      { echo 'Stable Windows + Android promotion requires a complete Windows 11 installer lifecycle run ID' >&2; exit 1; }
-    reboot=artifacts/promotion/windows11-reboot
-    download_windows11_evidence "$WINDOWS11_REBOOT_RUN_ID" "$reboot" false
-    node scripts/verify-windows-android-promotion.mjs --windows11-reboot \
-      "$windows/installer-manifest.json" "$reboot/guest.json" "$reboot/result.json"
-    if jq -e '.upgrade_engine.embedded == true' "$windows/installer-manifest.json" > /dev/null; then
-      [[ ${WINDOWS11_UPGRADE_RUN_ID:-} =~ ^[1-9][0-9]*$ && $WINDOWS11_UPGRADE_RUN_ID != "$WINDOWS11_REBOOT_RUN_ID" ]] ||
-        { echo 'Stable publication requires distinct clean and in-place Win11 reboot acceptance' >&2; exit 1; }
-      upgrade=artifacts/promotion/windows11-upgrade
-      download_windows11_evidence "$WINDOWS11_UPGRADE_RUN_ID" "$upgrade" false
-      jq -e '.upgrade_baseline_run_id | type == "number"' "$upgrade/provenance.json" > /dev/null
-      node scripts/verify-windows-android-promotion.mjs --windows11-upgrade \
-        "$windows/installer-manifest.json" "$upgrade/guest.json" "$upgrade/result.json"
-    fi
-    lan_run=${WINDOWS11_LAN_RUN_ID:-$WINDOWS11_REBOOT_RUN_ID}
-    [[ $lan_run =~ ^[1-9][0-9]*$ ]] || { echo 'Expected the exact-installer Windows 11 LAN run ID' >&2; exit 1; }
-    lan="$reboot"
-    if [[ $lan_run != "$WINDOWS11_REBOOT_RUN_ID" ]]; then
-      lan=artifacts/promotion/windows11-lan
-      download_windows11_evidence "$lan_run" "$lan" true
-    fi
-    node scripts/verify-windows-android-promotion.mjs --windows11-lan \
-      "$windows/installer-manifest.json" "$lan/result.json" "$lan/windows-lan-client.json"
-  fi
   gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ANDROID_RUN_ID" > artifacts/promotion/android-run.json
   jq -e --arg repo "$GITHUB_REPOSITORY" --arg commit "$source_commit" '
     .status == "completed" and .conclusion == "success" and
