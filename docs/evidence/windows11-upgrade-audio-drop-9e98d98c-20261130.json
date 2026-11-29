@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "acceptance_commit": "5bbac74ea535e2704e2c13176ace0d143a9abbe9",
+  "product_run_id": 46278092023,
+  "run_id": 46283097577,
+  "artifact_id": 15319377794,
+  "artifact_sha256": "8bc56db8f9c8b2d39bdfd11d7c57c87d350c1f0fea99699a5d1218b9aed5ce78",
+  "guest_sha256": "ea61b341819ffbf83f448364340ff91d94f6b922985b93fa1dc4a64a95f3efbe",
+  "result_sha256": "3b485e79297790454e13ccc18e35c609a0c7f4f0f0c2952a650b74be8a6c7b07",
+  "installer_sha256": "e3f2f977cc671df3fdc500b926b805a518a33ae40d297ab3a8efba57c438b5e0",
+  "upgrade": {
+    "baseline_product_run_id": 46212225080,
+    "baseline_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+    "baseline_install_exit": 0,
+    "baseline_start_mode": "Manual",
+    "intentional_port_conflict_upgrade_exit": 7,
+    "rollback_restored_original_runtime_and_state": true,
+    "upgrade_exit": 0,
+    "automatic_startup_policy_repaired": true,
+    "configuration_application_and_watch_preserved": true,
+    "watch_preserved_after_reboot": true
+  },
+  "boot": {
+    "windows_build": 26300,
+    "before_utc": "2026-11-29T16:31:10.5000000Z",
+    "after_utc": "2026-11-29T16:38:44.5000000Z",
+    "start_mode": "Auto",
+    "account": "LocalSystem",
+    "processes": [
+      {"role": "orchestrator", "session": 0, "pid": 3356, "created_utc": "2026-11-29T16:38:50.2728130Z"},
+      {"role": "sunshine", "session": 1, "pid": 6004, "created_utc": "2026-11-29T16:38:58.2108700Z"},
+      {"role": "web_server", "session": 1, "pid": 5860, "created_utc": "2026-11-29T16:38:58.4733450Z"}
+    ]
+  },
+  "native_pcm": {
+    "captured_sample_frames": 139200,
+    "submitted_20ms_pcm_packets": 150,
+    "discarded_20ms_pcm_packets": 3,
+    "native_endpoint_signal_check_passed": true,
+    "device_xruns": 0,
+    "device_error_reported": false,
+    "default_devices_preserved": true,
+    "required_discarded_packets": 0
+  },
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "revalidation_run_id": 46285595029,
+  "scope": "Actual installer upgrade, rollback and automatic startup evidence. The run failed the unchanged zero-discard native PCM publication gate. The cause of the discarded packets was not established by this run."
+}

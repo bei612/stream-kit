@@ -21,6 +21,8 @@
 
 从 `v0.1.3` 升级时，候选 `d6061898` 将安装引擎许可证说明提取到了待校验的运行目录，因此在替换前被拒绝。`9e98d98c` 从发布清单生成运行文件提取范围，实测 195 个文件通过原生校验。修正后的同源安装包进入首装和升级整机验收。[升级载荷范围](evidence/windows-upgrade-payload-scope-9e98d98c-20261129.json)
 
+`9e98d98c` 已在独立 Windows 11 上从 `v0.1.3` 原位升级。真实端口冲突触发回滚并保留原状态，移除冲突后升级成功。升级恢复了自动启动策略，整机重启后主控、Sunshine 和网关自动恢复，原观看链接仍有效。重启后的原生录音队列丢弃了 3 个音频包，未通过发布要求的零丢包检查。同一安装包正在复验。[原位升级实测](evidence/windows11-upgrade-audio-drop-9e98d98c-20261130.json) · [复验任务](https://github.com/bei612/stream-kit/actions/runs/46285595029)
+
 后续 Android 源码 `a3abb733` 保留 TCP 选路，在集中 HTTP 入口禁止带请求体的会话操作被自动重放。实际套接字回归在首选地址不可达、第二个地址返回 `503` 与 `Retry-After: 0` 的组合下，确认修复前服务端收到两次 POST，修复后只收到一次。Android release 变体 22 项测试通过，`0.1.3` 候选 APK `1000037` 已核验项目签名和 SHA-256。当前公开与现场版本见上表。[传输与签名证据](evidence/android-request-replay-a3abb733-20261129.json) · [Android 会话传输契约](../contracts/client-connections/README.md#media-http-ownership-and-logs) · [同源服务端构建](https://github.com/bei612/stream-kit/actions/runs/46212225080)
 
 同一候选 APK 已从公开 `v0.1.2` 覆盖升级并打开原书签。在同源 Ubuntu 运行时完成 Android 和 Web 的控制权交接、系统拒绝录音及断网恢复。隔离服务器实际换 IPv4 后，原 CA 保持，两路 HTTPS 在约 3.7 秒时通过检查，两个客户端的原入口均恢复媒体。Android 使用普通 DNS，Web 使用 mDNS。[覆盖升级与实际输入](evidence/android-input-a3abb733-20261129.json) · [实际换址](evidence/android-server-address-change-a3abb733-20261129.json)
