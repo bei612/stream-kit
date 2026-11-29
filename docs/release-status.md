@@ -31,6 +31,8 @@
 
 当前管理服务仍以 `53c7385a` 自动运行，更新需要管理员维护会话。已在隔离 Windows 用该现场基线和 `v0.1.3` 的正式载荷实测维护、回滚及保留配置。实体平板已走授权 USB 原地更新至 `v0.1.3`，设备上读取的 APK 摘要与正式发布一致。现场 Windows 同版本升级、平板媒体和换址后的联合恢复待验收。[Windows 维护](../deploy/windows/README.md#维护命令与检查) · [定向维护验收](evidence/windows-hosted-maintenance-a3abb733-20261129.json) · [平板升级](evidence/windows11-tablet-upgrade-a3abb733-20261129.json)
 
+现场已从正式发布页取得安装清单，使用已安装的原生校验器验明旧版三组件和 `v0.1.3` 的 194 个维护载荷文件。核对时没有活动应用、上游串流或上传。Windows 在当前 WLAN 地址的管理、媒体端口均通过固定主机名和本机证书信任检查，实体平板到该地址的路由走 WLAN。管理员预检、实际替换及换址后的媒体结果仍待取得。[现场维护准备](evidence/windows11-field-maintenance-readiness-a3abb733-20261129.json)
+
 | 项目 | 核对值 |
 | --- | --- |
 | 进程所有权 | `StreamKitOrchestrator`，Automatic / LocalSystem，控制服务运行于 Session 0。Sunshine 和媒体网关由它在指定桌面会话启动 |

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-11-29T04:37:03.1211714Z",
+  "target_release": "v0.1.3",
+  "target_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+  "installed_windows_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "published_installer_manifest_sha256": "fb8c292ed8a736f8e2489a8e0ed5f6d9f1ea3c47ab01a876dd53c61518cd8a87",
+  "published_platform_manifest_sha256": "fadd22bc92fa4797e53906cd5503ef012b7d994b3382df551eccecf2c1e1ec88",
+  "preparation": {
+    "installer_manifest_downloaded_from_public_release": true,
+    "maintenance_payload_matches_published_hash_and_inventory": true,
+    "maintenance_payload_files": 194,
+    "candidate_verified_by_installed_native_verifier": true,
+    "baseline_verified_by_installed_native_verifier": true,
+    "candidate_components": ["orchestrator", "sunshine", "media-gateway"],
+    "baseline_components_match_reported_commit": true
+  },
+  "field_observation": {
+    "service_running_automatically_as_local_system": true,
+    "registered_applications": 2,
+    "active_applications": 0,
+    "media_reachable_and_observations_valid": true,
+    "active_upstreams": 0,
+    "archive_uploading": false,
+    "wlan_ipv4": "192.168.2.131",
+    "fixed_hostname": "volcengine.local",
+    "windows_native_tls_validated_at_current_wlan_address": [9000, 8080],
+    "same_leaf_on_both_listeners": true,
+    "authorized_tablet_route_to_windows_uses_wlan": true
+  },
+  "maintenance": {
+    "administrator_token_available": false,
+    "privileged_preflight_executed": false,
+    "upgrade_executed": false,
+    "host_address_changed": false,
+    "tablet_media_verified": false
+  },
+  "scope": "Field read-only preparation with the published installer manifest, the authenticated replacement payload, and the actual live installation. Application, media and upload figures are a point-in-time observation. The tablet route check does not establish end-to-end media. This is neither the elevated maintenance preflight nor an applied upgrade or migration result."
+}
