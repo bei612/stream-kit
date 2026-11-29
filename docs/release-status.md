@@ -19,7 +19,9 @@
 
 `v0.1.5` 候选 `31c1b50f` 的签名 APK（`1000043`）已在官方模拟器从 `v0.1.4` 覆盖升级，原书签、键鼠交接、撤权及前后台和断线恢复均已通过。隔离 Ubuntu 实际换 IPv4 后，原 CA 在两个 HTTPS 入口继续有效，Android 和 Web 使用原入口恢复视频与音频。[候选覆盖升级与换址](evidence/android-upgrade-and-network-31c1b50f-20261130.json)
 
-同源 Windows 运行载荷与签名 APK 已在独立 Example 上通过双向麦克风回传。Android 和 Web 分别取得控制权后，合成麦克风到达 Windows 目标录音和另一观看端。撤权后麦克风回到背景水平，程序声继续。两次目标录音的丢帧数均为零，临时模拟器和证书已清理。[候选 Windows 与 Android 音频联验](evidence/windows-android-packaged-audio-42669d53-20261130.json)
+候选 `31c1b50f` 的同源 Windows 载荷和签名 APK 已在独立 Example 通过双向麦克风回传。Android 和 Web 分别取得控制权后，合成麦克风到达 Windows 目标录音和另一观看端。撤权后麦克风回到背景水平，程序声继续。两次目标录音均零丢帧。[Windows 与 Android 音频联验](evidence/windows-android-packaged-audio-31c1b50f-20261130.json)
+
+同一候选的正式 Windows EXE 已在托管 Windows 通过首装及从现场同版 `v0.1.1` 的图形升级。两条路径均核对了 SCM 自动启动及非延迟设置，服务恢复后录音零丢包。升级时真实端口冲突触发回滚，解除冲突后原配置及固定观看链接得到保留。[托管安装与图形升级](evidence/windows-hosted-31c1b50f-20261130.json) · [三端产物与依赖核对](evidence/release-0.1.5-dependencies-31c1b50f-20261130.json)
 
 `0.1.4` 原候选 `d6061898` 已在干净的 Windows 11 中完成安装和整机重启。主控在本次开机约 7 秒后由 SCM 启动，Sunshine 与媒体网关在渲染桌面会话中约 16 秒后启动。独立浏览器在 Windows 实际换址后使用原观看页恢复媒体，卸载保留数据。联合验收的录音有 4 个音频帧未按时送达，同一安装包的独立首装生命周期复测录到 144,000 个采样帧，丢帧计数为零。同源 Windows 和 Android 的双向音频联验通过，两路 Windows 目标录音均零丢帧。[开机与换址](evidence/windows11-startup-and-lan-d6061898-20261129.json) · [跨端音频](evidence/windows-android-packaged-audio-d6061898-20261129.json)
 

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+  "acceptance_commit": "efe1bee63b01c9bcd0996609de4b6aa180a7278b",
+  "product_run_id": 46305188730,
+  "installer_sha256": "2ddd08a6a5b6c97c614cdbc72fd77ae82bc06f386f8a564afdda3c0c5c192c3c",
+  "environment": "Windows Server 2022 hosted acceptance",
+  "clean_install": {
+    "run_id": 46309007305,
+    "artifact_id": 15328678539,
+    "artifact_sha256": "9798da7603a07bacee38e4d22316f76144ca1204033e1bb446ad5c7565efd867",
+    "result_sha256": "59f5ca1bfcf4ad9123e403b7ee3672424431dcfb38f3cb8aeffdf6e6d283a524",
+    "install_exit": 0,
+    "service_start_mode": "Auto", "delayed_start": false,
+    "scm_and_gateway_restart_verified": true,
+    "pcm_frames": 144000, "pcm_dropped": 0, "pacing_overruns": 0,
+    "uninstall_exit": 0, "data_preserved": true
+  },
+  "field_baseline_graphical_upgrade": {
+    "run_id": 46309048785,
+    "artifact_id": 15329281838,
+    "artifact_sha256": "8222545e821abda80fed71bd43f979cbe473969d0a63b7db9b2125d8a004fb74",
+    "result_sha256": "e9bf3d7ee42c63268b7e7afabea709a5f25ab835d89d1caf0961b6f92ff6f66c",
+    "baseline_tag": "v0.1.1", "baseline_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+    "port_conflict_rollback_exit": 7, "rollback_restored_original_runtime": true,
+    "upgrade_invoked": true, "finish_invoked": true, "upgrade_exit": 0,
+    "startup_repaired_from_manual": true, "service_start_mode": "Auto", "delayed_start": false,
+    "deployment_configuration_and_original_watch_preserved": true,
+    "scm_restart_verified": true,
+    "pcm_frames": 144000, "pcm_dropped": 0, "pacing_overruns": 0,
+    "uninstall_exit": 0, "data_preserved": true
+  },
+  "scope": "Hosted Windows executed the exact unified installer, including a visible upgrade from the installer matching the field runtime. Full Windows 11 reboot and the field deployment are checked separately."
+}
