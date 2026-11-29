@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+  "acceptance_commit": "efe1bee63b01c9bcd0996609de4b6aa180a7278b",
+  "installer_sha256": "2ddd08a6a5b6c97c614cdbc72fd77ae82bc06f386f8a564afdda3c0c5c192c3c",
+  "run": {
+    "id": 46309045667,
+    "artifact_id": 15329891612,
+    "artifact_sha256": "b325da24890be8e8aafa5209914042c68e05a0a6557af96011056da3398d614f",
+    "guest_sha256": "7762b3f966704582f5d17ba06ca2305862f6404b2734e5372bc3e4d3654da3bb",
+    "result_sha256": "08d0edf98d887c01f30a56a5548878b65fb8548830fd245a29a29b29ffe35c1f",
+    "guest_cpu_profile": "windows-hyperv",
+    "host_processor": "AMD EPYC 9V74"
+  },
+  "upgrade": {
+    "baseline_tag": "v0.1.4",
+    "baseline_start_mode": "Manual",
+    "rollback_preserved_original_state": true,
+    "upgrade_exit": 0,
+    "startup_policy_repaired": true,
+    "original_watch_preserved_after_reboot": true
+  },
+  "boot": {
+    "before_utc": "2026-11-29T21:04:48.5000000Z",
+    "after_utc": "2026-11-29T21:12:08.5000000Z",
+    "automatic_mode_verified": true,
+    "delayed_auto_start": false,
+    "orchestrator_ms_after_boot": 7839,
+    "sunshine_ms_after_boot": 23320,
+    "gateway_ms_after_boot": 24605
+  },
+  "pcm_verification": {
+    "submitted_packets": 150,
+    "captured_frames": 141120,
+    "playback_queue_dropped_packets": 0,
+    "playback_target_xruns": 0,
+    "playback_pacing_overruns": 2,
+    "playback_maximum_lateness_us": 27856,
+    "capture_error_kind": "xrun",
+    "first_capture_error_after_frames": 53280
+  },
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "scope": "Full Win11 restart after graphical upgrade with automatic recovery of all three components. Playback did not evict any packets. A native recording callback reported a discontinuity, which fails the release gate. This run does not identify the cause of that discontinuity."
+}
