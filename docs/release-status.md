@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.4](https://github.com/bei612/stream-kit/releases/tag/v0.1.4)，`9e98d98c` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000040`。14 个公开附件通过发布校验，三个安装文件均已匿名下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.4-20261130.json) |
 | 上一正式版 | [v0.1.3](https://github.com/bei612/stream-kit/releases/tag/v0.1.3)，`a3abb733` | Android 签名 APK 的 versionCode 为 `1000037`。[发布证据](evidence/release-0.1.3-20261129.json) · [Win11 验收](evidence/windows11-release-a3abb733-20261129.json) |
-| 本机 Windows | `v0.1.1`，`53c7385a` | 主控按 Automatic 运行，Sunshine 与媒体网关正常。运行清单和健康接口标识 `53c7385a`。Windows 应用列表显示更早的安装登记版本。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
+| 本机 Windows | `v0.1.1`，`53c7385a` | 主控在上次开机约 11 秒后运行，比首个交互登录早约 14 秒。媒体网关在该用户进入桌面约 2.5 秒后启动，两路 HTTPS 当前正常。运行清单和健康接口标识 `53c7385a`。Windows 应用列表显示更早的安装登记版本。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [现场联验](evidence/windows11-android-joint-53c7385a.json) |
 | 本机 Android 平板 | `9e98d98c`，versionCode `1000040` | 已从 `v0.1.3` 覆盖安装到 `v0.1.4`。设备 APK 与正式发布字节一致，应用启动并显示原书签入口。平板经现场 WLAN 连接两个 HTTPS 端口，媒体与换址恢复仍待现场联验。[覆盖升级及直连](evidence/windows11-tablet-upgrade-0.1.4-20261130.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。

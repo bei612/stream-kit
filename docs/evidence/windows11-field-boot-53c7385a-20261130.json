@@ -1,0 +1,48 @@
+{
+  "observed_date_local": "2026-11-30",
+  "installed_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "scope": "Read-only verification of the already completed boot on the installed field host",
+  "windows_boot_utc": "2026-11-27T02:50:04.0080750Z",
+  "first_interactive_session": {
+    "event_log": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+    "logon_event_id": 21,
+    "logon_event_record_id": 457,
+    "logon_utc": "2026-11-27T02:50:28.8616061Z",
+    "session_id": 1
+  },
+  "controller": {
+    "name": "StreamKitOrchestrator",
+    "start_mode": "Auto",
+    "delayed_auto_start": false,
+    "start_name": "LocalSystem",
+    "state": "Running",
+    "pid": 6148,
+    "session_id": 0,
+    "process_start_utc": "2026-11-27T02:50:14.9196110Z",
+    "configured_recovery_delays_ms": [5000, 15000, 60000],
+    "configured_recovery_on_non_crash_failure": true
+  },
+  "gateway": {
+    "state": "running",
+    "pid": 17608,
+    "session_id": 1,
+    "process_start_utc": "2026-11-27T02:50:31.4083190Z"
+  },
+  "sunshine": {
+    "state": "running",
+    "pid": 3816,
+    "session_id": 1,
+    "current_process_start_utc": "2026-11-28T14:01:33.0371780Z"
+  },
+  "current_https": {
+    "loopback_with_configured_server_name": true,
+    "platform_trust_verified": true,
+    "protocol": "TLS 1.3",
+    "control_port": 9000,
+    "control_health_status": 200,
+    "gateway_port": 8080,
+    "gateway_status": 200,
+    "same_leaf": true
+  },
+  "boundary": "The controller started before the first interactive logon. The current gateway started shortly after that logon. The current Sunshine PID dates to a later start. This is evidence of the existing installation and does not verify a new installer application on this host. No service, network, trust or system configuration was changed."
+}
