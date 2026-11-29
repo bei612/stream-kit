@@ -275,7 +275,7 @@ try {
     }
     $fixtureStage = 'run_acceptance'
     $node = Join-Path $work 'node.exe'
-    if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'upgrade-with-wizard') -PathType Leaf) {
+    if (Test-Path -LiteralPath (Join-Path $work 'scripts\setup-wizard.ps1') -PathType Leaf) {
         $env:STREAM_KIT_TEST_UPGRADE_WIZARD = '1'
     }
     & $node (Join-Path $work 'scripts\accept-windows-installer.cjs') $manifest $output $mode

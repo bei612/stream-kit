@@ -168,7 +168,6 @@ cp .github/fixtures/windows11/result-report.cjs "$work/input/scripts/"
 cp .github/fixtures/windows11/renderer-probe.cjs "$work/input/"
 if [[ ${UPGRADE_WITH_WIZARD:-false} == true ]]; then
   cp .github/fixtures/windows11/setup-wizard.ps1 "$work/input/scripts/"
-  touch "$work/input/upgrade-with-wizard"
 fi
 if [[ ${INITIALIZATION_ONLY:-false} == true ]]; then
   touch "$work/input/initialization-only"
@@ -292,4 +291,13 @@ fi
 verification=--windows11-reboot
 if [[ -n ${UPGRADE_BASELINE_RUN_ID:-} ]]; then verification=--windows11-upgrade; fi
 node scripts/verify-windows-android-promotion.mjs "$verification" "$manifest" "$output/guest.json" "$output/result.json" "${lan_evidence[@]}"
-echo 'Clean Win11 install, full VM reboot, original process ownership, PCM and uninstall passed.'
+if [[ ${UPGRADE_WITH_WIZARD:-false} == true ]]; then
+  jq -e '.installer_upgrade.wizard | .upgrade_button_invoked == true and .finish_button_invoked == true' "$output/result.json" > /dev/null || {
+    echo 'The requested installer wizard was not observed' >&2; exit 1;
+  }
+  echo 'Win11 installer wizard, upgrade rollback, full VM reboot, PCM and uninstall passed.'
+elif [[ $verification == --windows11-upgrade ]]; then
+  echo 'Win11 installer upgrade rollback, full VM reboot, PCM and uninstall passed.'
+else
+  echo 'Clean Win11 install, full VM reboot, original process ownership, PCM and uninstall passed.'
+fi
