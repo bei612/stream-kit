@@ -35,11 +35,16 @@ on:
         type: choice
         default: emulator-rpc
         options: [emulator-rpc, pulse-monitor]
+      browser_only:
+        description: 'Verify the exact Linux runtime with Web microphone, broadcast and native target recording'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
 jobs:
   native-android-web-audio:
+    name: ${{ inputs.browser_only && 'Linux native Web audio' || 'Native Android and Web audio' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -57,18 +62,20 @@ jobs:
         with:
           node-version: '26.4.0'
       - uses: actions/setup-java@v4
+        if: ${{ !inputs.browser_only }}
         with:
           distribution: temurin
           java-version: '21'
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: android-actions/setup-android@v3
+        if: ${{ !inputs.browser_only }}
         with:
           cmdline-tools-version: '16111833'
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
       - name: Download and verify explicitly selected runtime and signed APK
         run: bash scripts/download-input-acceptance.sh
-      - name: Prepare isolated capture, TLS and official Android dependencies
+      - name: Prepare isolated native capture and browser dependencies
         run: |
           set -euo pipefail
           node --test scripts/android/emulator-playout-observation.test.cjs
@@ -79,25 +86,34 @@ jobs:
           sudo apt-get install -y --no-install-recommends "${dependencies[@]}" libx11-dev x11-utils xvfb xauth xdotool openbox pulseaudio libnss3-tools libasound2-dev libpulse-dev pulseaudio-utils
           artifacts/input-runtime/opt/stream-kit/orchestrator/orchestrator verify-platform artifacts/input-runtime/opt/stream-kit
           npm ci --prefix third_party/moonlight-web-stream --ignore-scripts --no-audit --no-fund
-          npm ci --prefix scripts/android/emulator-audio --ignore-scripts --no-audit --no-fund
-          [[ "$ANDROID_TEST_API" == 35 || "$ANDROID_TEST_API" == 36 ]]
-          android --sdk="$ANDROID_HOME" sdk install "system-images;android-$ANDROID_TEST_API;google_apis;x86_64" 'platforms;android-36' 'build-tools;36.0.0'
-          bash scripts/android/install-audio-ci-emulator.sh
-          node scripts/verify-input-acceptance-sources.mjs apk
           mkdir -p artifacts/input-example
           cc -std=c11 -O2 -Wall -Wextra -Werror tools/audio-acceptance/x11-program.c -lX11 -lm -o artifacts/input-example/x11-audio-program
           cargo build --locked --release --manifest-path components/audio-target/Cargo.toml --bin audio-probe
           cargo test --locked --release --manifest-path components/audio-target/Cargo.toml --bin audio-probe
           probe_dir=$(cargo metadata --locked --no-deps --format-version 1 --manifest-path components/audio-target/Cargo.toml | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
           cp "$probe_dir/release/audio-probe" artifacts/input-example/audio-probe
+      - name: Prepare official Android emulator and observer
+        if: ${{ !inputs.browser_only }}
+        run: |
+          set -euo pipefail
+          npm ci --prefix scripts/android/emulator-audio --ignore-scripts --no-audit --no-fund
+          [[ "$ANDROID_TEST_API" == 35 || "$ANDROID_TEST_API" == 36 ]]
+          android --sdk="$ANDROID_HOME" sdk install "system-images;android-$ANDROID_TEST_API;google_apis;x86_64" 'platforms;android-36' 'build-tools;36.0.0'
+          bash scripts/android/install-audio-ci-emulator.sh
+          node scripts/verify-input-acceptance-sources.mjs apk
           bash tools/input-acceptance/android/build.sh
       - name: Verify real Android program audio, microphone routing and revocation
+        if: ${{ !inputs.browser_only }}
         timeout-minutes: 12
         run: bash scripts/ci-android-stream-audio.sh
+      - name: Verify real Linux program audio and Web microphone delivery and revocation
+        if: inputs.browser_only
+        timeout-minutes: 8
+        run: xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' bash scripts/test-audio-target-linux.sh --command bash scripts/ci-linux-web-audio.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-stream-audio-evidence
+          name: ${{ inputs.browser_only && 'linux-web-audio-evidence' || 'android-stream-audio-evidence' }}
           path: |
             artifacts/android-audio-evidence/
             artifacts/android-input-evidence/
@@ -109,6 +125,7 @@ jobs:
             artifacts/input-download/provenance.json
             artifacts/input-download/sbom.cdx.json
             artifacts/input-download/installer-manifest.json
+            artifacts/audio-target/linux-pulse.log
             artifacts/source-stream/**/result.json
             artifacts/source-stream/**/example.log
             artifacts/source-stream/**/browser/application-frame.png
