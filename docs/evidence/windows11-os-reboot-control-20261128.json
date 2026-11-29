@@ -18,8 +18,9 @@
   "observed_bugcheck": {
     "code": "0x3B",
     "exception_status": "0xc0000096",
+    "instruction_address": "0xfffff800adec7f61",
     "event_record_id": 356,
     "recorded_utc": "2026-11-28T16:39:44.5278621Z"
   },
-  "scope": "The same stock Windows build and VM profile emitted SYSTEM_SERVICE_EXCEPTION during a reboot with the product and its audio drivers absent. Product presence is not necessary for this stop code to occur in the fixture. The original installed run's failing instruction and exact cause remain unknown. This run is not product qualification."
+  "scope": "The same stock Windows build and VM profile emitted SYSTEM_SERVICE_EXCEPTION during a reboot with the product and its audio drivers absent. Product presence is not necessary for this stop code to occur in the fixture. The instruction address was recovered from the archived event evidence. The faulting module and exact cause remain unknown. This run is not product qualification."
 }

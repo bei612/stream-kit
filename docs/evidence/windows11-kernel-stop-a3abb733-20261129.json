@@ -19,6 +19,7 @@
   "bugcheck": {
     "code": "0x3B",
     "exception_status": "0xc0000096",
+    "instruction_address": "0xfffff804e66c7f61",
     "event_record_id": 365,
     "recorded_utc": "2026-11-29T03:00:57.3540601Z"
   },

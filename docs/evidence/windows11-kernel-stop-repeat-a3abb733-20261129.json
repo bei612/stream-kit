@@ -39,6 +39,12 @@
   },
   "prior_candidate_run_id": 46216013259,
   "pristine_control_evidence": "docs/evidence/windows11-os-reboot-control-20261128.json",
+  "instruction_address_comparison": {
+    "mask": "0x1fffff",
+    "common_low_bits": "0xc7f61",
+    "runs": [46164375061, 46216013259, 46218870816],
+    "limitation": "The three absolute addresses differ. Matching low bits do not identify a crash module or prove an identical instruction without an image base and execution context."
+  },
   "faulting_module_identified": false,
   "post_reboot_product_readiness_verified": false,
   "post_reboot_lan_result_available": false,

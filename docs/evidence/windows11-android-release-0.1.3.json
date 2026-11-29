@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "tag": "v0.1.3",
+  "source_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+  "installer_sha256": "8b1824e7e074a1400a1bda7725fb86ce49c36799b1aa30bfa4ab9563617a5e0c",
+  "linux_installer_sha256": "67eba257ffe180badf9d7146235710d0700e3134cea96506051480379ef5659e",
+  "apk_sha256": "12ae02ca8d1d68fb950094e3583f0b924e5dbb0723d658e1aa9eeb12d8ff2faf",
+  "android_version_code": 1000037,
+  "checks": {
+    "windows11_install": {"passed": true, "evidence": "docs/evidence/windows11-release-a3abb733-20261129.json"},
+    "service_recovery": {"passed": true, "evidence": "docs/evidence/windows11-release-a3abb733-20261129.json"},
+    "maintenance_rollback": {"passed": true, "evidence": "docs/evidence/windows-hosted-maintenance-a3abb733-20261129.json"},
+    "lan_migration": {"passed": true, "evidence": "docs/evidence/windows11-release-a3abb733-20261129.json"},
+    "android_upgrade": {"passed": true, "evidence": "docs/evidence/android-input-a3abb733-20261129.json"},
+    "android_input_lifecycle": {"passed": true, "evidence": "docs/evidence/android-input-a3abb733-20261129.json"},
+    "android_media_input_audio": {"passed": true, "evidence": "docs/evidence/windows-android-packaged-audio-a3abb733-20261129.json"},
+    "dependency_review": {"passed": true, "evidence": "docs/evidence/release-0.1.3-control-and-dependency-scan-a3abb733-20261129.json"},
+    "cleanup_verified": {"passed": true, "evidence": "docs/evidence/windows11-release-a3abb733-20261129.json"}
+  }
+}
