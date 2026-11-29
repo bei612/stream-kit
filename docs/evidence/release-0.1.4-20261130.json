@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "tag": "v0.1.4",
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "github_release_id": 462537634,
+  "publication_run_id": 46290868788,
+  "published_utc": "2026-11-29T17:40:41Z",
+  "release_url": "https://github.com/bei612/stream-kit/releases/tag/v0.1.4",
+  "draft": false,
+  "prerelease": false,
+  "verified_published_assets": 14,
+  "build_run_ids": {"windows_and_ubuntu": 46278092023, "android": 46278092351},
+  "acceptance_run_ids": {"hosted_windows": 46283021958, "windows11_clean": 46286250044, "windows11_lan": 46283087169, "windows11_upgrade": 46288449997},
+  "publication_gate": "docs/evidence/windows11-android-release-0.1.4.json",
+  "public_downloads": [
+    {"name": "stream-kit-0.1.4-9e98d98c994e-windows-amd64-setup.exe", "bytes": 70585503, "sha256": "e3f2f977cc671df3fdc500b926b805a518a33ae40d297ab3a8efba57c438b5e0"},
+    {"name": "stream-kit-0.1.4-9e98d98c994e-ubuntu24.04-amd64-setup.run", "bytes": 62916353, "sha256": "bf57753d02b5c6add435d7bae21e5ba58c362b56d481b168c90607abe98be0e0"},
+    {"name": "stream-kit-android-0.1.4.apk", "bytes": 33219268, "sha256": "121a5c5e4fd6b84bc9c03ae6c6ef80f2e04fb36c4944130216f31247e7abba40", "version_code": 1000040}
+  ],
+  "scope": "All three installer downloads were retrieved without authentication from the public release, then matched the original promotion checksums. The field computer and tablet were not upgraded in this publication."
+}

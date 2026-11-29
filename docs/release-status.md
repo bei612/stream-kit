@@ -1,21 +1,21 @@
 # 发布与部署基线
 
-核对日期 2026-11-29。这里记录可下载版本、现场安装及验收范围。安装、配网和维护操作分别见 [Windows 安装](../deploy/windows/README.md)、[地址与证书](lan-address-configuration.md)和[部署运维](../deploy/README.md)。
+核对日期 2026-11-30。这里记录可下载版本、现场安装及验收范围。安装、配网和维护操作分别见 [Windows 安装](../deploy/windows/README.md)、[地址与证书](lan-address-configuration.md)和[部署运维](../deploy/README.md)。
 
-`v0.1.3` 已正式发布。原始 Windows 安装包通过 Win11 静默首装、整机重启、三组件自动恢复、原生录音、实际 IPv4 迁移及卸载保留数据。Windows 与 Android 的跨端媒体由同源构建隔离验收。现场平板已升级，现场 Windows 及其与平板的联合换址仍待验收。[正式发布](evidence/release-0.1.3-20261129.json) · [Win11 生命周期与换址](evidence/windows11-release-a3abb733-20261129.json)
+`v0.1.4` 已正式发布。Windows 同一个 EXE 支持首装和原位升级，两种路径均完成独立 Win11 的整机重启及三组件自动恢复。升级覆盖实际失败回滚，并保留原观看链接。现场 Windows 和平板的版本见下表，本次发布未重启现场机器。[正式发布](https://github.com/bei612/stream-kit/releases/tag/v0.1.4) · [发布验收](evidence/windows11-android-release-0.1.4.json)
 
 ## 当前版本
 
 | 对象 | 版本 | 对应交付 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.3](https://github.com/bei612/stream-kit/releases/tag/v0.1.3)，`a3abb733` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000037`。14 个公开附件通过发布校验，三个安装文件已匿名完整下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.3-20261129.json) |
-| 上一正式版 | [v0.1.2](https://github.com/bei612/stream-kit/releases/tag/v0.1.2)，`3914f13f` | Android 签名 APK 的 versionCode 为 `1000036`。[发布证据](evidence/release-0.1.2-20261129.json) · [Win11 验收](evidence/windows11-release-3914f13f-20261129.json) |
+| 公开正式版 | [v0.1.4](https://github.com/bei612/stream-kit/releases/tag/v0.1.4)，`9e98d98c` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000040`。14 个公开附件通过发布校验，三个安装文件均已匿名下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.4-20261130.json) |
+| 上一正式版 | [v0.1.3](https://github.com/bei612/stream-kit/releases/tag/v0.1.3)，`a3abb733` | Android 签名 APK 的 versionCode 为 `1000037`。[发布证据](evidence/release-0.1.3-20261129.json) · [Win11 验收](evidence/windows11-release-a3abb733-20261129.json) |
 | 本机 Windows | `53c7385a` | 已整体维护三组件及管理前端，使用已有安装关系、驱动和运行数据。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
 | 本机 Android 平板 | `a3abb733`，versionCode `1000037` | 已从 `v0.1.2` 覆盖安装到 `v0.1.3`，设备实际 APK 与正式发布字节一致，系统报告启动成功。新版原书签回读及媒体待现场验证。[覆盖升级](evidence/windows11-tablet-upgrade-a3abb733-20261129.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
 
-待发布的 `0.1.4` 将 Windows 首装和原位升级合并到同一个安装器。正式发布要求分别核验首装与升级后的整机重启，并实际触发一次升级失败来确认回滚。候选 `9e98d98c` 的签名 Android APK（`1000040`）已在官方模拟器通过覆盖升级、原书签、实际输入、权限移交、录音权限拒绝和断线恢复。同源 Ubuntu 更换 IPv4 后，Android 和 Web 使用原入口恢复媒体。Windows 升级引擎使用锁定的官方 LTS，发布流程校验运行时、许可证与 SBOM。[同源 Android 与换址验收](evidence/android-upgrade-and-network-9e98d98c-20261129.json) · [升级引擎依赖锁](../third_party-manifests/windows-upgrade-runtime.json)
+`0.1.4` 的签名 Android APK（`1000040`）已在官方模拟器通过覆盖升级、原书签、实际输入、权限移交、录音权限拒绝和断线恢复。同源 Ubuntu 更换 IPv4 后，Android 和 Web 使用原入口恢复媒体。Windows 升级引擎使用锁定的官方 LTS，发布流程校验运行时、许可证与 SBOM。[同源 Android 与换址验收](evidence/android-upgrade-and-network-9e98d98c-20261129.json) · [升级引擎依赖锁](../third_party-manifests/windows-upgrade-runtime.json)
 
 `0.1.4` 原候选 `d6061898` 已在干净的 Windows 11 中完成安装和整机重启。主控在本次开机约 7 秒后由 SCM 启动，Sunshine 与媒体网关在渲染桌面会话中约 16 秒后启动。独立浏览器在 Windows 实际换址后使用原观看页恢复媒体，卸载保留数据。联合验收的录音有 4 个音频帧未按时送达，同一安装包的独立首装生命周期复测录到 144,000 个采样帧，丢帧计数为零。同源 Windows 和 Android 的双向音频联验通过，两路 Windows 目标录音均零丢帧。[开机与换址](evidence/windows11-startup-and-lan-d6061898-20261129.json) · [跨端音频](evidence/windows-android-packaged-audio-d6061898-20261129.json)
 
