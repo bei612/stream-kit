@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "observed_at_utc": "2026-11-29T17:55:55.0397633Z",
+  "release_tag": "v0.1.4",
+  "release_id": 462537634,
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "windows_source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "android_build_run_id": 46278092351,
+  "field_tablet": {
+    "model": "ERAZER M10 4G",
+    "android_release": "13",
+    "application_id": "io.github.bei612.streamkit",
+    "usb_debugging_authorized": true,
+    "adb_usb_backend": "NATIVE",
+    "recovered_with_official_legacy_backend_on_a_separate_local_port": true,
+    "previous_version_code": 1000037,
+    "installed_version_code": 1000040,
+    "upgrade_install_succeeded": true,
+    "installed_apk_sha256": "121a5c5e4fd6b84bc9c03ae6c6ef80f2e04fb36c4944130216f31247e7abba40",
+    "installed_apk_matches_public_release": true,
+    "managed_activity_launch_status": "ok",
+    "saved_bookmark_origin_preserved": true,
+    "application_data_cleared": false
+  },
+  "lan_check": {
+    "observed_at_utc": "2026-11-29T18:00:01.8136669Z",
+    "direct_tablet_wlan": true,
+    "trust": "Original deployment CA",
+    "tls_version": "TLS 1.3",
+    "https_status_by_port": {"9000": 200, "8080": 200},
+    "both_listeners_served_the_same_leaf": true,
+    "temporary_tablet_probe_removed": true
+  },
+  "scope": "The public signed APK was upgraded in place and launched on the field tablet. The existing saved origin was rendered again with the original app data. A separate read-only process on the tablet validated both installed Windows HTTPS listeners over the physical WLAN using the original CA. The Windows runtime, network address and device trust were kept in place. This receipt does not establish native media playback from the new field APK or joint recovery after a host address change."
+}
