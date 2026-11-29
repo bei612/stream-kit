@@ -10,9 +10,11 @@ Windows x64 使用一个 EXE 安装 Orchestrator、Sunshine 和媒体网关。�
 
 普通运行不安装 Node.js/npm、SDK 或编译器。必要 MSVC release CRT 以应用本地文件分发，摘要与 `WINDOWS-RUNTIME.json` 纳入组件清单；不会每次启动安装系统级运行库。
 
-## 静默与向导
+## 向导与静默部署
 
-向导和静默走同一组原生初始化、驱动及服务命令。静默优先，在管理员终端执行实际下载文件：
+日常安装直接双击下载的 EXE，按 Windows 授权提示和向导完成。支持原位升级的发行版识别现有部署后会显示「升级」，并沿用应用、管理员和观看链接。
+
+批量部署可在已有管理员权限的部署工具中传入静默参数。向导和静默部署使用相同的初始化、驱动和服务配置流程。
 
 ```powershell
 .\INSTALLER.exe /VERYSILENT /SUPPRESSMSGBOXES /SP- /NORESTART

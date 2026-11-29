@@ -24,13 +24,9 @@ Stream Kit 是一体化云端应用串流平台。管理员在浏览器中发布
 
 从 [GitHub Releases](https://github.com/bei612/stream-kit/releases) 下载对应平台的安装器并核对 SHA-256。每个平台一个服务端安装包，包含管理服务、Sunshine 和媒体网关。运行不要求宿主机安装 Node.js/npm、Go、Rust 或 CMake，也不依赖 VB-CABLE。
 
-Windows 在管理员终端执行实际下载的安装文件：
+Windows 双击下载的 EXE，在系统授权提示后完成向导。支持原位升级的发行版会识别现有部署并显示「升级」。适用版本见[发布与部署基线](docs/release-status.md)，批量部署参数见[Windows 安装说明](deploy/windows/README.md#向导与静默部署)。
 
-```powershell
-.\INSTALLER.exe /VERYSILENT /SUPPRESSMSGBOXES /SP- /NORESTART
-```
-
-安装器建立一个自动启动的 Windows 服务 `StreamKitOrchestrator`，由它管理两个媒体组件；无需安装后手工添加启动项。控制服务可在登录前启动，画面和音频采集仍需要配置用户的交互桌面。驱动要求重启时安装器返回 `3010`，不会自动重启。
+安装器将 `StreamKitOrchestrator` 注册为 Windows 自动启动服务。主控开机启动，配置的渲染用户登录 Windows 后，主控自动启动 Sunshine 和媒体网关。驱动需要重启时，安装器会提示；静默部署返回 `3010`。
 
 Ubuntu 24.04 amd64 选择实际拥有图形和音频会话的非 root 用户：
 
