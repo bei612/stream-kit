@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+  "acceptance_commit": "b9077154cb3af7db6a2e604bbb1691170aca6302",
+  "product_run_id": 46305188730,
+  "installer_sha256": "2ddd08a6a5b6c97c614cdbc72fd77ae82bc06f386f8a564afdda3c0c5c192c3c",
+  "run_id": 46311308846,
+  "artifact_id": 15331940082,
+  "artifact_sha256": "160a9dae6997a1624e0f16de6d18de8ce1dd2f2eb17f895b52145671a34b1324",
+  "guest_cpu_profile": "host",
+  "guest_sha256": "04f658a1f82a833391f449188beea3af520d85fb902703a281e41d3bf3542212",
+  "result_sha256": "19fbc8c337f2001b8b91104bbc6daa48cc3e132001b03c2a1a1ec9697c578093",
+  "provenance_sha256": "6c44e4de6c8a1bba1399f8ecb0e0386eebdef4c59bac2684407839ef64c06eb5",
+  "upgrade": {
+    "baseline_tag": "v0.1.4",
+    "baseline_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+    "baseline_installer_sha256": "e3f2f977cc671df3fdc500b926b805a518a33ae40d297ab3a8efba57c438b5e0",
+    "upgrade_button_and_finish_invoked": true,
+    "rollback_preserved_configuration_and_original_watch": true,
+    "rollback_exit": 7, "upgrade_exit": 0,
+    "startup_policy_repaired_from_manual": true,
+    "original_watch_preserved_after_reboot": true
+  },
+  "windows11_boot": {
+    "before_utc": "2026-11-29T21:35:27.5000000Z",
+    "after_utc": "2026-11-29T21:47:31.5000000Z",
+    "service_start_mode": "Auto", "delayed_start": false, "service_account": "LocalSystem",
+    "automatic_processes": [
+      {"role": "orchestrator", "session": 0, "ms_after_boot": 20058},
+      {"role": "sunshine", "session": 1, "ms_after_boot": 33830},
+      {"role": "web_server", "session": 1, "ms_after_boot": 34559}
+    ]
+  },
+  "native_pcm": {"frames": 144000, "dropped_packets": 0, "capture_callback_error": false, "pacing_overruns": 0, "maximum_lateness_us": 5932},
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "scope": "The original v0.1.4 installer and the exact v0.1.5 EXE were used on an independent Windows 11 x64 guest. Graphical upgrade, rollback, full OS reboot, automatic component recovery, the original watch link and strict native audio passed. The separately recorded prior guest did report a capture discontinuity."
+}

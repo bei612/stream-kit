@@ -25,6 +25,8 @@
 
 候选 `31c1b50f` 的独立 Win11 首装已通过完整重启与真实换址。主控进程约 7.7 秒启动，Sunshine 和网关在约 17 秒启动，录音 144,000 帧且零丢包。独立浏览器在服务器换 IPv4 后通过原页面恢复媒体。另一台 Win11 从 `v0.1.4` 图形升级后同样通过整机重启、三组件自动恢复和原观看链接检查，但录音回调报告一次缓冲中断，该轮升级尚未通过完整发布门槛。[首装、开机与换址](evidence/windows11-startup-and-lan-31c1b50f-20261130.json) · [升级开机与录音结果](evidence/windows11-upgrade-capture-xrun-31c1b50f-20261130.json)
 
+同一个 EXE 在另一台独立 Win11 通过从 `v0.1.4` 图形升级、真端口冲突回滚、整机重启、三组件自动恢复及原链接检查。录音 144,000 帧，播放队列零丢包且采集回调无错。[升级与开机验收](evidence/windows11-upgrade-31c1b50f-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.5.json)
+
 `0.1.4` 原候选 `d6061898` 已在干净的 Windows 11 中完成安装和整机重启。主控在本次开机约 7 秒后由 SCM 启动，Sunshine 与媒体网关在渲染桌面会话中约 16 秒后启动。独立浏览器在 Windows 实际换址后使用原观看页恢复媒体，卸载保留数据。联合验收的录音有 4 个音频帧未按时送达，同一安装包的独立首装生命周期复测录到 144,000 个采样帧，丢帧计数为零。同源 Windows 和 Android 的双向音频联验通过，两路 Windows 目标录音均零丢帧。[开机与换址](evidence/windows11-startup-and-lan-d6061898-20261129.json) · [跨端音频](evidence/windows-android-packaged-audio-d6061898-20261129.json)
 
 从 `v0.1.3` 升级时，候选 `d6061898` 将安装引擎许可证说明提取到了待校验的运行目录，因此在替换前被拒绝。`9e98d98c` 从发布清单生成运行文件提取范围，实测 195 个文件通过原生校验。修正后的同源安装包进入首装和升级整机验收。[升级载荷范围](evidence/windows-upgrade-payload-scope-9e98d98c-20261129.json)
