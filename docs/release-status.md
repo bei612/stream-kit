@@ -17,7 +17,7 @@
 
 待发布的 `0.1.4` 将 Windows 首装和原位升级合并到同一个安装器。正式发布要求分别核验首装与升级后的整机重启，并实际触发一次升级失败来确认回滚。候选 `d6061898` 的签名 Android APK（`1000039`）已在官方模拟器通过覆盖升级、原书签、实际输入、权限移交、录音权限拒绝和断线恢复。同源 Ubuntu 更换 IPv4 后，Android 和 Web 使用原入口恢复媒体。Windows 升级引擎使用锁定的官方 LTS，发布流程校验运行时、许可证与 SBOM。[同源 Android 与换址验收](evidence/android-upgrade-and-network-d6061898-20261129.json) · [升级引擎依赖锁](../third_party-manifests/windows-upgrade-runtime.json)
 
-`0.1.4` 候选安装器已在干净的 Windows 11 中完成安装和整机重启。主控在本次开机约 7 秒后由 SCM 启动，Sunshine 与媒体网关在渲染桌面会话中约 16 秒后启动。独立浏览器在 Windows 实际换址后使用原观看页恢复媒体，卸载保留数据。同次录音检查掉帧 4 帧，未达到完整发布门槛。同源 Windows 和 Android 的独立双向音频联验通过，两路 Windows 目标录音均零丢帧。[开机与换址](evidence/windows11-startup-and-lan-d6061898-20261129.json) · [跨端音频](evidence/windows-android-packaged-audio-d6061898-20261129.json)
+`0.1.4` 原候选 `d6061898` 已在干净的 Windows 11 中完成安装和整机重启。主控在本次开机约 7 秒后由 SCM 启动，Sunshine 与媒体网关在渲染桌面会话中约 16 秒后启动。独立浏览器在 Windows 实际换址后使用原观看页恢复媒体，卸载保留数据。联合验收的录音有 4 个音频帧未按时送达，同一安装包的独立首装生命周期复测录到 144,000 个采样帧，丢帧计数为零。同源 Windows 和 Android 的双向音频联验通过，两路 Windows 目标录音均零丢帧。[开机与换址](evidence/windows11-startup-and-lan-d6061898-20261129.json) · [跨端音频](evidence/windows-android-packaged-audio-d6061898-20261129.json)
 
 从 `v0.1.3` 升级时，候选 `d6061898` 将安装引擎许可证说明提取到了待校验的运行目录，因此在替换前被拒绝。`9e98d98c` 从发布清单生成运行文件提取范围，实测 195 个文件通过原生校验。修正后的同源安装包进入首装和升级整机验收。[升级载荷范围](evidence/windows-upgrade-payload-scope-9e98d98c-20261129.json)
 
