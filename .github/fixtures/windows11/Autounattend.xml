@@ -54,7 +54,7 @@
         <Password><Value>__GUEST_PASSWORD__</Value><PlainText>true</PlainText></Password>
       </LocalAccount></LocalAccounts></UserAccounts>
       <AutoLogon>
-        <Enabled>true</Enabled><LogonCount>2</LogonCount><Username>StreamKitTest</Username>
+        <Enabled>true</Enabled><LogonCount>3</LogonCount><Username>StreamKitTest</Username>
         <Password><Value>__GUEST_PASSWORD__</Value><PlainText>true</PlainText></Password>
       </AutoLogon>
       <FirstLogonCommands><SynchronousCommand wcm:action="add">

@@ -5,7 +5,7 @@ import {mkdtempSync, readFileSync, rmdirSync, rmSync, writeFileSync} from 'node:
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {productRelease,manifestRelease,promotionProfile,verifyInstallerAcceptance,verifyWindows11RebootAcceptance,verifyWindows11LanAcceptance,verifyWindows11LanForPublication} from './lib/product-release.mjs'
+import {productRelease,manifestRelease,promotionProfile,verifyInstallerAcceptance,verifyWindows11RebootAcceptance,verifyWindows11UpgradeAcceptance,verifyWindows11LanAcceptance,verifyWindows11LanForPublication} from './lib/product-release.mjs'
 import {verifyCombinedEvidence,verifyLinuxInstaller,verifyLinuxRun} from './verify-windows-android-promotion.mjs'
 import serviceObservation from './lib/windows-installer-service-observation.cjs'
 const commit='a'.repeat(40)
@@ -80,6 +80,39 @@ test('stable Windows evidence requires a full clean reboot of the exact installe
     assert.throws(() => verifyWindows11RebootAcceptance(manifest, guest, { ...result, ...patch }))
   }
   assert.throws(() => verifyWindows11RebootAcceptance(manifest, { ...guest, secure_boot: false }, result))
+
+  const hosted = {
+    commit, installer_source_commit: commit, installer_sha256: manifest.file.sha256,
+    passed: false, reboot_required: true, install_exit: 3010, uninstall_exit: 0,
+    cleanup_stage: 'completed', service_removed: true, data_preserved: true,
+  }
+  const clean = {...result, pcm_verification: {passed: true}, service_after_restart: service}
+  verifyInstallerAcceptance(manifest, hosted, {guest, clean})
+  assert.throws(() => verifyInstallerAcceptance(manifest, hosted))
+  for (const patch of [{reboot_required: false}, {installer_sha256: 'c'.repeat(64)}, {service_removed: false}]) {
+    assert.throws(() => verifyInstallerAcceptance(manifest, {...hosted, ...patch}, {guest, clean}))
+  }
+  for (const patch of [{installer_upgrade: {}}, {pcm_verification: {passed: false}}, {service_after_restart: undefined}]) {
+    assert.throws(() => verifyInstallerAcceptance(manifest, hosted, {guest, clean: {...clean, ...patch}}))
+  }
+
+  const baseline = {
+    checkpoint_sha256: 'c'.repeat(64),
+    pre_reboot: {...windows, boot_utc: '2026-11-27T16:30:00Z'},
+    awaiting_reboot_at: '2026-11-27T16:59:00Z',
+    post_reboot: {...before, processes: after.processes.map(p => ({...p, created_utc: '2026-11-27T17:00:10Z'}))},
+  }
+  const upgrade = {
+    baseline_commit: 'd'.repeat(40), baseline_installer_sha256: 'e'.repeat(64),
+    target_installer_sha256: result.installer_sha256, baseline_exit: 3010, baseline_reboot: baseline,
+    upgrade_exit: 0, baseline_start_mode: 'Manual', startup_policy_repaired: true, configuration_preserved: true,
+    application_and_watch_preserved: true, watch_preserved_after_reboot: true, runtime_removed: true,
+    rollback: {install_exit: 1, real_listener_conflict: true, rollback_restored_runtime: true, original_state_preserved: true},
+  }
+  verifyWindows11UpgradeAcceptance(manifest, guest, {...result, install_exit: 0, installer_upgrade: upgrade})
+  for (const patch of [undefined, {...baseline, post_reboot: after}, {...baseline, checkpoint_sha256: ''}]) {
+    assert.throws(() => verifyWindows11UpgradeAcceptance(manifest, guest, {...result, installer_upgrade: {...upgrade, baseline_reboot: patch}}))
+  }
 })
 
 test('Win11 guest report retains native PCM failure measurements without exposing backend details', () => {

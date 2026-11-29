@@ -20,7 +20,10 @@ const exitCode = Number(rawExit);
 assert.equal(result.commit, manifest.commit, 'Guest result source mismatch');
 assert.equal(result.installer_sha256, manifest.file.sha256, 'Guest result installer mismatch');
 assert.ok(
-  (result.phase === 'awaiting_reboot' && mode === 'stage' && exitCode === 0 && result.passed === false) ||
+  (result.phase === 'awaiting_baseline_reboot' && mode === 'stage' && exitCode === 0 && result.passed === false) ||
+  (result.phase === 'awaiting_reboot' && (mode === 'stage' ||
+    (mode === 'resume' && result.installer_upgrade?.baseline_reboot?.checkpoint_sha256)) &&
+    exitCode === 0 && result.passed === false) ||
   (result.phase === 'completed' && exitCode === 0 && result.passed === true) ||
   (result.phase === 'failed' && exitCode !== 0 && result.passed === false),
   'Acceptance exited without a valid result for its phase',
@@ -60,6 +63,7 @@ const report = {
     closed_after_drop: pair.closed_after_drop,
   },
   scm_restarted: result.scm_restarted,
+  service_after_restart: result.service_after_restart,
   gateway_restarted: result.gateway_restarted,
   uninstall_exit: result.uninstall_exit,
   service_removed: result.service_removed,
@@ -67,6 +71,9 @@ const report = {
   reboot_checkpoint_sha256: result.phase === 'awaiting_reboot'
     ? createHash('sha256').update(resultBytes).digest('hex')
     : result.checkpoint_sha256,
+  baseline_checkpoint_sha256: result.phase === 'awaiting_baseline_reboot'
+    ? createHash('sha256').update(resultBytes).digest('hex')
+    : result.installer_upgrade?.baseline_reboot?.checkpoint_sha256,
   cleanup_stage: result.cleanup_stage,
   cleanup_error: result.cleanup_error,
   lan_address_change: result.lan_address_change,

@@ -255,8 +255,12 @@ try {
             }
             exit 1
         }
+        $resumePhase = 'resume_started'
+        if (-not $osControl -and (Read-FixtureJson $resultFile).phase -eq 'awaiting_baseline_reboot') {
+            $resumePhase = 'baseline_resume_started'
+        }
         Write-GuestEvidence @{
-            phase = 'resume_started'; boot_utc = $windows.LastBootUpTime.ToUniversalTime().ToString('o')
+            phase = $resumePhase; boot_utc = $windows.LastBootUpTime.ToUniversalTime().ToString('o')
             observed_at = [DateTime]::UtcNow.ToString('o')
             commit = $package.commit; installer_sha256 = $package.file.sha256
         }
@@ -274,7 +278,7 @@ try {
     $reporter = Join-Path $work 'scripts\result-report.cjs'
     $reportMode = if ($Resume) { 'resume' } else { 'stage' }
     $line = & $node $reporter $manifest $resultFile $testExit $reportMode
-    if ($LASTEXITCODE -ne 0 -or $line -notmatch '^(awaiting_reboot|completed|failed) ([01]) ([A-Za-z0-9+/=]+)$') {
+    if ($LASTEXITCODE -ne 0 -or $line -notmatch '^(awaiting_(?:baseline_)?reboot|completed|failed) ([01]) ([A-Za-z0-9+/=]+)$') {
         throw 'Acceptance result could not be validated'
     }
     $phase = $Matches[1]
@@ -299,7 +303,7 @@ try {
     }
     $fixtureStage = 'emit_acceptance_result'
     Send-GuestEvidence $payload
-    if ($phase -eq 'awaiting_reboot') {
+    if ($phase -in 'awaiting_baseline_reboot', 'awaiting_reboot') {
         $fixtureStage = 'request_reboot'
         Restart-Computer -Force
     }
@@ -315,5 +319,7 @@ try {
     }
     exit 1
 } finally {
-    if ($Resume) { Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue }
+    if ($Resume -and $phase -ne 'awaiting_reboot') {
+        Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
+    }
 }

@@ -36,7 +36,21 @@ export function publicationProfile(release,tag){
 
 // Publication accepts evidence for the exact installer bytes, not a green build
 // or a service configuration check performed on another deployment.
-export function verifyInstallerAcceptance(manifest,result){
+export function verifyInstallerAcceptance(manifest,result,reboot){
+  if (reboot && result?.install_exit === 3010) {
+    verifyWindows11InstallerIdentity(manifest, result)
+    assert.ok(result.passed === false && result.reboot_required === true &&
+      result.cleanup_stage === 'completed' && result.uninstall_exit === 0 &&
+      result.service_removed === true && result.data_preserved === true,
+    'Hosted Windows installation did not reach a verified driver restart boundary')
+    const {guest, clean} = reboot
+    assert.equal(clean?.installer_upgrade, undefined, 'Expected a fresh Win11 install after hosted restart deferral')
+    verifyWindows11RebootAcceptance(manifest, guest, clean)
+    assert.equal(clean.pcm_verification?.passed, true, 'Native PCM pair must pass after the actual reboot')
+    assert.ok(clean.service_after_restart?.StartMode === 'Auto' && clean.service_after_restart.StartName === 'LocalSystem' &&
+      clean.service_after_restart.State === 'Running', 'The automatic service did not recover after an SCM restart')
+    return
+  }
   if(!result || result.passed!==true || result.error)throw Error('Windows installer acceptance did not pass')
   if(!/^[a-f0-9]{64}$/.test(manifest.file?.sha256) ||
     result.commit!==manifest.commit || result.installer_source_commit!==manifest.commit ||
@@ -59,17 +73,7 @@ function verifyWindows11InstallerIdentity(manifest, result) {
   'Windows 11 evidence does not match the installer source and bytes')
 }
 
-export function verifyWindows11RebootAcceptance(manifest, guest, result) {
-  assert.ok(guest?.phase === 'guest_ready' && guest.secure_boot === true && guest.tpm_present === true,
-    'Clean Windows 11 guest did not verify Secure Boot and TPM')
-  assert.ok(result?.phase === 'completed' && result.passed === true && result.exit_code === 0 && !result.error,
-    'Clean Windows 11 install and reboot acceptance did not pass')
-  verifyWindows11InstallerIdentity(manifest, result)
-  assert.ok([0, 3010].includes(result.install_exit) && result.uninstall_exit === 0,
-    'Windows 11 installer lifecycle did not finish successfully')
-
-  const before = result.pre_reboot
-  const after = result.post_reboot
+function verifyWindowsBootTransition(guest, before, after) {
   for (const boot of [before, after]) {
     assert.ok(boot?.product_type === 1 && boot.architecture === 'X64' &&
       Number.isSafeInteger(boot.build) && boot.build >= 22000 && Number.isFinite(Date.parse(boot.boot_utc)),
@@ -77,7 +81,8 @@ export function verifyWindows11RebootAcceptance(manifest, guest, result) {
     assert.ok(boot.service?.StartMode === 'Auto' && boot.service.StartName === 'LocalSystem',
       'Windows 11 automatic service registration was not verified')
   }
-  assert.equal(guest.build, before.build, 'The install evidence does not match the observed Windows 11 guest')
+  assert.ok(guest.build === before.build && guest.build === after.build,
+    'The install evidence does not match the observed Windows 11 guest')
   assert.ok(Date.parse(after.boot_utc) > Date.parse(before.boot_utc), 'Windows 11 did not reboot after installation')
 
   const processes = after.processes
@@ -92,12 +97,50 @@ export function verifyWindows11RebootAcceptance(manifest, guest, result) {
     renderer.role === 'sunshine' && renderer.session > 0 &&
     gateway.role === 'web_server' && gateway.session === renderer.session,
     'Windows 11 components did not start in the expected service and desktop sessions')
+}
+
+export function verifyWindows11RebootAcceptance(manifest, guest, result) {
+  assert.ok(guest?.phase === 'guest_ready' && guest.secure_boot === true && guest.tpm_present === true,
+    'Clean Windows 11 guest did not verify Secure Boot and TPM')
+  assert.ok(result?.phase === 'completed' && result.passed === true && result.exit_code === 0 && !result.error,
+    'Clean Windows 11 install and reboot acceptance did not pass')
+  verifyWindows11InstallerIdentity(manifest, result)
+  assert.ok([0, 3010].includes(result.install_exit) && result.uninstall_exit === 0,
+    'Windows 11 installer lifecycle did not finish successfully')
+  verifyWindowsBootTransition(guest, result.pre_reboot, result.post_reboot)
 
   assert.ok(Number.isSafeInteger(result.pcm_frames) && result.pcm_frames > 0 && result.pcm_dropped === 0,
     'Windows 11 native recording verification did not pass')
   for (const key of ['admin_login', 'gateway_restarted', 'scm_restarted', 'defaults_preserved', 'service_removed', 'data_preserved']) {
     assert.equal(result[key], true, `Missing Windows 11 reboot acceptance: ${key}`)
   }
+}
+
+export function verifyWindows11UpgradeAcceptance(manifest, guest, result) {
+  verifyWindows11RebootAcceptance(manifest, guest, result)
+  const upgrade = result.installer_upgrade
+  assert.ok(upgrade, 'Missing actual setup-to-setup upgrade')
+  assert.match(upgrade.baseline_commit, /^[a-f0-9]{40}$/)
+  assert.notEqual(upgrade.baseline_commit, result.commit)
+  assert.match(upgrade.baseline_installer_sha256, /^[a-f0-9]{64}$/)
+  assert.equal(upgrade.target_installer_sha256, result.installer_sha256)
+  assert.ok([0, 3010].includes(upgrade.baseline_exit), 'The original installer did not finish')
+  if (upgrade.baseline_exit === 3010) {
+    const baseline = upgrade.baseline_reboot
+    assert.match(baseline?.checkpoint_sha256 ?? '', /^[a-f0-9]{64}$/)
+    verifyWindowsBootTransition(guest, baseline.pre_reboot, baseline.post_reboot)
+    assert.ok(Date.parse(baseline.pre_reboot.boot_utc) < Date.parse(baseline.awaiting_reboot_at) &&
+      Date.parse(baseline.awaiting_reboot_at) < Date.parse(baseline.post_reboot.boot_utc))
+    assert.equal(baseline.post_reboot.boot_utc, result.pre_reboot.boot_utc,
+      'The target installer was not staged during the original installer recovery boot')
+  }
+  assert.equal(upgrade.upgrade_exit, 0)
+  assert.equal(upgrade.baseline_start_mode, 'Manual')
+  assert.ok(Number.isInteger(upgrade.rollback?.install_exit) && upgrade.rollback.install_exit !== 0)
+  for (const key of ['real_listener_conflict', 'rollback_restored_runtime', 'original_state_preserved'])
+    assert.equal(upgrade.rollback[key], true, key)
+  for (const key of ['startup_policy_repaired', 'configuration_preserved', 'application_and_watch_preserved',
+    'watch_preserved_after_reboot', 'runtime_removed']) assert.equal(upgrade[key], true, key)
 }
 
 export function verifyWindows11LanAcceptance(result, client) {

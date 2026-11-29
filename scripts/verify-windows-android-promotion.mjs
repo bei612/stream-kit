@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  manifestRelease, promotionProfile, publicationProfile, verifyInstallerAcceptance, verifyWindows11RebootAcceptance, verifyWindows11LanAcceptance,
+  manifestRelease, promotionProfile, publicationProfile, verifyInstallerAcceptance, verifyWindows11RebootAcceptance, verifyWindows11UpgradeAcceptance, verifyWindows11LanAcceptance,
   verifyWindows11LanForPublication,
 } from './lib/product-release.mjs'
 import { linuxRuntimeSource } from './verify-input-acceptance-sources.mjs'
@@ -78,12 +78,12 @@ export function verifyCombinedEvidence(win, android, tag, linux, load = read) {
   return release
 }
 
-function prepareAssets(windowsDirectory, androidDirectory, sourceSbom, acceptance, tag, output, linuxDirectory) {
+function prepareAssets(windowsDirectory, androidDirectory, sourceSbom, acceptance, tag, output, linuxDirectory, guest, clean) {
   const win = read(path.join(windowsDirectory, 'installer-manifest.json'))
   const version = manifestRelease(win)
   assert.equal(version.channel, 'stable', 'Windows + Android promotion requires a stable build')
   assert.equal(win.file.name, `${version.prefix}-windows-amd64-setup.exe`)
-  verifyInstallerAcceptance(win, read(acceptance))
+  verifyInstallerAcceptance(win, read(acceptance), guest && {guest: read(guest), clean: read(clean)})
   assert.equal(sha256(path.join(windowsDirectory, win.file.name)), win.file.sha256)
   assert.match(read(sourceSbom).spdxVersion, /^SPDX-[0-9]+\.[0-9]+$/, 'Invalid source SBOM')
 
@@ -153,24 +153,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     verifyLinuxRun(read(args[1]), read(args[2]), ...args.slice(3))
   } else if (args[0] === '--windows11-reboot' || args[0] === '--windows11-upgrade') {
     assert.ok([4, 5].includes(args.length), 'Expected Win11 action, installer manifest, guest evidence and result')
-    const result = read(args[3])
-    verifyWindows11RebootAcceptance(read(args[1]), read(args[2]), result)
+    const [manifest, guest, result] = args.slice(1, 4).map(read)
     if (args[0] === '--windows11-upgrade') {
-      const upgrade = result.installer_upgrade
-      assert.ok(upgrade, 'Missing actual setup-to-setup upgrade')
-      assert.match(upgrade.baseline_commit, /^[a-f0-9]{40}$/)
-      assert.notEqual(upgrade.baseline_commit, result.commit)
-      assert.match(upgrade.baseline_installer_sha256, /^[a-f0-9]{64}$/)
-      assert.equal(upgrade.target_installer_sha256, result.installer_sha256)
-      assert.equal(upgrade.baseline_exit, 0)
-      assert.equal(upgrade.upgrade_exit, 0)
-      assert.equal(upgrade.baseline_start_mode, 'Manual')
-      assert.ok(Number.isInteger(upgrade.rollback?.install_exit) && upgrade.rollback.install_exit !== 0)
-      for (const key of ['real_listener_conflict', 'rollback_restored_runtime', 'original_state_preserved'])
-        assert.equal(upgrade.rollback[key], true, key)
-      for (const key of ['startup_policy_repaired', 'configuration_preserved', 'application_and_watch_preserved',
-        'watch_preserved_after_reboot', 'runtime_removed']) assert.equal(upgrade[key], true, key)
+      verifyWindows11UpgradeAcceptance(manifest, guest, result)
     } else {
+      verifyWindows11RebootAcceptance(manifest, guest, result)
       assert.equal(result.installer_upgrade, undefined, 'Clean Win11 acceptance cannot be replaced by an upgrade run')
     }
     if (args[4]) verifyWindows11LanAcceptance(result, read(args[4]))
@@ -178,7 +165,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     assert.equal(args.length, 4, 'Expected --windows11-lan INSTALLER_MANIFEST RESULT_JSON LAN_CLIENT_JSON')
     verifyWindows11LanForPublication(read(args[1]), read(args[2]), read(args[3]))
   } else {
-    assert.equal(args.length, 7, 'Expected WINDOWS_DIR ANDROID_DIR SOURCE_SBOM INSTALLER_ACCEPTANCE TAG OUTPUT_DIR LINUX_DIR')
+    assert.ok([7, 9].includes(args.length), 'Expected WINDOWS_DIR ANDROID_DIR SOURCE_SBOM INSTALLER_ACCEPTANCE TAG OUTPUT_DIR LINUX_DIR [WIN11_GUEST WIN11_CLEAN_RESULT]')
     prepareAssets(...args)
   }
 }

@@ -53,6 +53,7 @@ const controllerInventory=()=>JSON.parse(ps(String.raw`ConvertTo-Json -InputObje
 const resultFile=path.join(output,'result.json');
 const checkpointBytes=resume?fs.readFileSync(ordinary(resultFile)):null;
 const checkpoint=checkpointBytes?JSON.parse(checkpointBytes.toString('utf8')):null;
+const baselineResume=checkpoint?.phase==='awaiting_baseline_reboot';
 const prefix='StreamKit-Audio-Acceptance-'+manifest.commit.slice(0,8)+'-';
 const name=resume?path.basename(checkpoint.program):prefix+crypto.randomBytes(3).toString('hex');
 const program=path.join(process.env.ProgramFiles,name),data=path.join(process.env.ProgramData,name);
@@ -70,12 +71,12 @@ function verifyUninstallerServiceOwnership(){
  const registration=queryService('qc');
  if(registration!==null)verifyServiceConfiguration(registration,expectedServicePath);
 }
-function verifyInstalledManifest(){
+function verifyInstalledManifest(expected=manifest){
  ordinary(program);ordinary(data);ordinary(orchestrator);ordinary(config);
  const bytes=fs.readFileSync(ordinary(path.join(program,'platform-manifest.json')));
- assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),manifest.payload_manifest_sha256);
+ assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),expected.payload_manifest_sha256);
  const payload=JSON.parse(bytes);
- assert.equal(payload.commit,manifest.commit);
+ assert.equal(payload.commit,expected.commit);
  for(const relative of Object.values(executablePaths)){
   const entry=payload.files.find(item=>item.path===relative);
   assert.ok(entry,`Missing installed executable inventory for ${relative}`);
@@ -86,13 +87,15 @@ function verifyInstalledManifest(){
 if(resume){
  assert.match(name,new RegExp(`^${prefix}[a-f0-9]{6}$`));
  assert.equal(checkpoint.program,program);assert.equal(checkpoint.data,data);
- assert.equal(checkpoint.phase,'awaiting_reboot');assert.equal(checkpoint.passed,false);
+ assert.ok(baselineResume||checkpoint.phase==='awaiting_reboot');assert.equal(checkpoint.passed,false);
  assert.equal(checkpoint.commit,manifest.commit);assert.equal(checkpoint.installer_source_commit,manifest.installer_source_commit);
  assert.equal(checkpoint.installer_sha256,manifest.file.sha256);
- assert.ok([0,3010].includes(checkpoint.install_exit),'The installer did not reach its staged state');
- assert.ok(Date.parse(windowsBoot.boot_utc)>Date.parse(checkpoint.pre_reboot.boot_utc) &&
-  Date.parse(windowsBoot.boot_utc)>Date.parse(checkpoint.awaiting_reboot_at),'The OS has not rebooted since staging');
- verifyInstalledManifest();
+ const pending=baselineResume?checkpoint.installer_upgrade.baseline_reboot:checkpoint;
+ if(baselineResume)assert.equal(checkpoint.installer_upgrade.baseline_exit,3010);
+ else assert.ok([0,3010].includes(checkpoint.install_exit),'The installer did not reach its staged state');
+ assert.ok(Date.parse(windowsBoot.boot_utc)>Date.parse(pending.pre_reboot.boot_utc) &&
+  Date.parse(windowsBoot.boot_utc)>Date.parse(pending.awaiting_reboot_at),'The OS has not rebooted since staging');
+ if(!baselineResume)verifyInstalledManifest();
  installedService();
 }else{
  assert.equal(service(),null,'An existing SCM deployment must not be changed');
@@ -100,7 +103,11 @@ if(resume){
  fs.mkdirSync(output,{recursive:true});
 }
 const result=checkpoint||{passed:false,scope:'One private unified installer with its configured virtual audio device; native PCM, service lifecycle and reuse checks. No browser, human speech or public release claim.',commit:manifest.commit,installer_source_commit:manifest.installer_source_commit,installer_sha256:manifest.file.sha256,identity:manifest.audio_driver.identity,program,data,started_at:new Date().toISOString()};
-if(checkpointBytes)result.checkpoint_sha256=crypto.createHash('sha256').update(checkpointBytes).digest('hex');
+if(checkpointBytes){
+ const digest=crypto.createHash('sha256').update(checkpointBytes).digest('hex');
+ if(baselineResume)result.installer_upgrade.baseline_reboot.checkpoint_sha256=digest;
+ else result.checkpoint_sha256=digest;
+}
 function save(){
  const next=resultFile+'.next';
  // The guest can reboot as soon as staging is reported. Persist the bytes
@@ -283,13 +290,28 @@ async function upgradeInstalledProduct(baselineFile) {
  assert.equal(baseline.installer_source_commit,baseline.commit);
  const setup=path.join(path.dirname(baselineFile),baseline.file.name);
  assert.equal(hash(setup),baseline.file.sha256);
- const evidence=result.installer_upgrade={baseline_commit:baseline.commit,
-  baseline_installer_sha256:baseline.file.sha256,target_installer_sha256:manifest.file.sha256};
- const initial=execute(setup,[...silentSetup,...installLocation,'/LOG='+path.join(output,'install-baseline.log')]);
- installed=fs.existsSync(path.join(program,'unins000.exe'));
- evidence.baseline_exit=initial.status;
- assert.equal(initial.status,0,'Original installer must finish before testing an in-place upgrade');
- assert.equal((await request('/health')).commit,baseline.commit);
+ if(!baselineResume){
+  result.installer_upgrade={baseline_commit:baseline.commit,
+   baseline_installer_sha256:baseline.file.sha256,target_installer_sha256:manifest.file.sha256};
+  const initial=execute(setup,[...silentSetup,...installLocation,'/LOG='+path.join(output,'install-baseline.log')]);
+  installed=fs.existsSync(path.join(program,'unins000.exe'));
+  result.installer_upgrade.baseline_exit=initial.status;
+  assert.ok([0,3010].includes(initial.status),'Original installer must finish before testing an in-place upgrade');
+ }
+ const evidence=result.installer_upgrade;
+ assert.equal(evidence.baseline_commit,baseline.commit);
+ assert.equal(evidence.baseline_installer_sha256,baseline.file.sha256);
+ verifyInstalledManifest(baseline);
+ if(evidence.baseline_exit===3010&&!baselineResume){
+  assert.ok(installed,'Original installer did not register its uninstaller');
+  capturePostInstallDiagnostics();
+  evidence.baseline_reboot={pre_reboot:{...windowsBoot,service:installedService()},awaiting_reboot_at:new Date().toISOString()};
+  result.phase='awaiting_baseline_reboot';
+  save();keepForBoot=true;
+  return null;
+ }
+ const baselineHealth=await waitForInstalledHealth(baseline.commit);
+ if(baselineResume)evidence.baseline_reboot.post_reboot={...windowsBoot,...bootProcesses(baselineHealth)};
  const oldConfig=hash(config);
  const installedConfig=JSON.parse(fs.readFileSync(config,'utf8'));
  token=(await request('/login','POST',{username:installedConfig.server.username,password:installedConfig.server.password})).token;
@@ -328,13 +350,13 @@ async function upgradeInstalledProduct(baselineFile) {
  return installation;
 }
 
-async function waitForInstalledHealth(){
+async function waitForInstalledHealth(commit=manifest.commit){
  const deadline=Date.now()+90000;
  let lastHealth,lastError;
  while(Date.now()<deadline){
   const health=await request('/health').catch(error=>{lastError=error.status??error.cause?.code??error.name;return null});
   if(health)lastHealth=health;
-  if(health?.commit===manifest.commit&&componentKeys.every(key=>health.components?.[key]?.status==='running'))return health;
+  if(health?.commit===commit&&componentKeys.every(key=>health.components?.[key]?.status==='running'))return health;
   await delay(200);
  }
  const scm=service();
@@ -388,18 +410,22 @@ async function endpoints(){
 }
 (async()=>{
  try{
-  if(!resume){
-   result.defaults_before=defaults();result.controllers_before=controllerInventory();save();
-   captureDeviceState('before-install');beginSetupApiEvidence();
+  if(!resume||baselineResume){
+   if(!resume){
+    result.defaults_before=defaults();result.controllers_before=controllerInventory();save();
+    captureDeviceState('before-install');
+   }
+   beginSetupApiEvidence();
    const baselineFile=path.resolve('upgrade-baseline/installer-manifest.json');
-   const installation=stage&&fs.existsSync(baselineFile)
+   const installation=baselineResume||(stage&&fs.existsSync(baselineFile))
     ? await upgradeInstalledProduct(baselineFile)
     : execute(installer,[...silentSetup,...installLocation,'/LOG='+path.join(output,'install.log')]);
+   if(installation===null)return;
    result.install_exit=installation.status;
    installed=fs.existsSync(path.join(program,'unins000.exe'));
    if (installed) observeAudioDefaults('defaults_after_install');
    capturePostInstallDiagnostics();
-   if(stage){
+   if(stage||baselineResume){
     assert.ok([0,3010].includes(installation.status),'Installer did not return success or a reboot requirement');
     ordinary(path.join(program,'unins000.exe'));
     verifyInstalledManifest();
@@ -409,6 +435,14 @@ async function endpoints(){
     save();keepForBoot=true;
     console.log('Windows 11 installer staged. Reboot the acceptance machine, sign in to the render desktop and run --win11-resume.');
     return;
+   }
+   if(installation.status===3010){
+    // Hosted runners cannot reboot and resume. Preserve an auditable restart boundary.
+    ordinary(path.join(program,'unins000.exe'));
+    verifyInstalledManifest();
+    installedService();
+    result.reboot_required=true;
+    throw Error('The signed audio device requires a Windows restart');
    }
    assert.equal(installation.status,0,'Installer did not complete without reboot');
   }

@@ -65,12 +65,13 @@ def main():
         offset = 0
         partial = b''
         phases = set()
+        baseline_checkpoint = None
         checkpoint = None
         diagnostic_reset = False
         try:
             while True:
                 if time.monotonic() >= deadline:
-                    if 'awaiting_reboot' not in phases or diagnostic_reset:
+                    if not (baseline_checkpoint or checkpoint) or diagnostic_reset:
                         raise TimeoutError(f'Windows guest timed out during {waiting_for}')
                     # The existing acceptance already failed at its deadline. Give the
                     # owned guest one recovery boot to collect a recorded bug check.
@@ -98,11 +99,12 @@ def main():
                             continue
                         result = json.loads(base64.b64decode(line[len(prefix):].strip(), validate=True))
                         phase = result.get('phase')
-                        if phase not in {'guest_ready', 'awaiting_reboot', 'resume_started', 'lan_ready',
+                        if phase not in {'guest_ready', 'awaiting_baseline_reboot', 'baseline_resume_started',
+                                         'awaiting_reboot', 'resume_started', 'lan_ready',
                                          'completed', 'diagnostic_completed', 'os_control_completed',
                                          'failed', 'fixture_failed', 'kernel_fault'}:
                             raise RuntimeError('Unexpected Win11 acceptance phase')
-                        if diagnostic_reset and phase == 'resume_started':
+                        if diagnostic_reset and phase in {'resume_started', 'baseline_resume_started'}:
                             (output / 'diagnostic-resume.json').write_text(json.dumps(result, indent=2) + '\n')
                             continue
                         if diagnostic_reset and phase not in {'completed', 'os_control_completed',
@@ -116,6 +118,17 @@ def main():
                             verify_guest_clock(result, output / 'guest.json')
                             waiting_for = 'product installation'
                             deadline = time.monotonic() + 12 * 60
+                        if phase == 'awaiting_baseline_reboot':
+                            if not re.fullmatch(r'[0-9a-f]{64}', result.get('baseline_checkpoint_sha256', '')):
+                                raise RuntimeError('Missing digest for the original installer reboot checkpoint')
+                            baseline_checkpoint = result
+                            (output / 'baseline-checkpoint.json').write_text(json.dumps(result, indent=2) + '\n')
+                            waiting_for = 'original installer reboot and in-place upgrade'
+                            deadline = time.monotonic() + 12 * 60
+                        if phase == 'baseline_resume_started':
+                            if not baseline_checkpoint:
+                                raise RuntimeError('Windows resumed without the original installer checkpoint')
+                            (output / 'baseline-resume-started.json').write_text(json.dumps(result, indent=2) + '\n')
                         if phase == 'awaiting_reboot':
                             if not re.fullmatch(r'[0-9a-f]{64}', result.get('reboot_checkpoint_sha256', '')):
                                 raise RuntimeError('Missing digest for the Windows reboot checkpoint')
@@ -153,6 +166,9 @@ def main():
                                 raise RuntimeError('The resumed result does not match the observed pre-reboot checkpoint')
                             if result.get('reboot_checkpoint_sha256') != checkpoint['reboot_checkpoint_sha256']:
                                 raise RuntimeError('Windows resumed from different checkpoint bytes')
+                            if baseline_checkpoint and ('baseline_resume_started' not in phases or
+                                    result.get('baseline_checkpoint_sha256') != baseline_checkpoint['baseline_checkpoint_sha256']):
+                                raise RuntimeError('Windows upgraded from different original installer checkpoint bytes')
                             return
                 time.sleep(1)
         except Exception:

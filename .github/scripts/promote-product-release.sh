@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ ${SOURCE_RUN_ID:-} =~ ^[1-9][0-9]*$ ]] || { echo 'Expected a successful product run ID' >&2; exit 1; }
-[[ ${INSTALLER_ACCEPTANCE_RUN_ID:-} =~ ^[1-9][0-9]*$ ]] || { echo 'Expected the successful Windows installer acceptance run ID' >&2; exit 1; }
+[[ ${INSTALLER_ACCEPTANCE_RUN_ID:-} =~ ^[1-9][0-9]*$ ]] || { echo 'Expected the Windows installer acceptance run ID' >&2; exit 1; }
 [[ ${RELEASE_TAG:-} =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+(\.[0-9]+)*|-rc\.[1-9][0-9]*)?$ ]] || { echo 'Expected a new stable, candidate or preview version tag' >&2; exit 1; }
 if [[ -n ${LINUX_RUN_ID:-} ]]; then
   [[ $LINUX_RUN_ID =~ ^[1-9][0-9]*$ && -n ${ANDROID_RUN_ID:-} ]] || {
@@ -38,7 +38,7 @@ else
 fi
 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$INSTALLER_ACCEPTANCE_RUN_ID" > artifacts/promotion/acceptance-run.json
 jq -e --arg repo "$GITHUB_REPOSITORY" '
-  .status == "completed" and .conclusion == "success" and
+  .status == "completed" and (.conclusion == "success" or .conclusion == "failure") and
   .path == ".github/workflows/windows-installer-acceptance.yml" and
   .head_repository.full_name == $repo and .head_branch == "main" and
   (.event == "workflow_run" or .event == "workflow_dispatch")
@@ -56,6 +56,7 @@ jq -e --arg commit "$source_commit" '
 ' "$windows/installer-manifest.json" > /dev/null
 jq -e '.spdxVersion | startswith("SPDX-")' "$sbom" > /dev/null
 acceptance=artifacts/promotion/acceptance/installer-acceptance/result.json
+reboot_acceptance=()
 
 download_windows11_evidence() {
   local run="$1" output="$2" allow_cleanup_observer_failure="$3" acceptance_commit
@@ -95,6 +96,10 @@ if [[ $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] &&
   download_windows11_evidence "$WINDOWS11_REBOOT_RUN_ID" "$reboot" false
   node scripts/verify-windows-android-promotion.mjs --windows11-reboot \
     "$windows/installer-manifest.json" "$reboot/guest.json" "$reboot/result.json"
+  if jq -e '.conclusion == "failure"' artifacts/promotion/acceptance-run.json > /dev/null; then
+    jq -e '.install_exit == 3010 and .reboot_required == true and .passed == false' "$acceptance" > /dev/null
+    reboot_acceptance=("$reboot/guest.json" "$reboot/result.json")
+  fi
   if [[ $upgrade_enabled == true ]]; then
     [[ ${WINDOWS11_UPGRADE_RUN_ID:-} =~ ^[1-9][0-9]*$ && $WINDOWS11_UPGRADE_RUN_ID != "$WINDOWS11_REBOOT_RUN_ID" ]] ||
       { echo 'Stable publication requires distinct clean and in-place Win11 reboot acceptance' >&2; exit 1; }
@@ -114,6 +119,9 @@ if [[ $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] &&
   node scripts/verify-windows-android-promotion.mjs --windows11-lan \
     "$windows/installer-manifest.json" "$lan/result.json" "$lan/windows-lan-client.json"
 fi
+if [[ ${#reboot_acceptance[@]} == 0 ]]; then
+  jq -e '.conclusion == "success"' artifacts/promotion/acceptance-run.json > /dev/null
+fi
 
 if [[ -n ${ANDROID_RUN_ID:-} ]]; then
   [[ $ANDROID_RUN_ID =~ ^[0-9]+$ ]] || { echo 'Expected a signed Android run ID' >&2; exit 1; }
@@ -132,7 +140,7 @@ if [[ -n ${ANDROID_RUN_ID:-} ]]; then
   node scripts/verify-windows-android-promotion.mjs --linux-run artifacts/promotion/linux-run.json \
     artifacts/promotion/linux-jobs.json "$GITHUB_REPOSITORY" "$LINUX_RUN_ID" "$source_commit" "$RELEASE_TAG"
   gh run download "$LINUX_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "linux-product-installer-$source_commit" --dir "$linux_artifact"
-  publication=$(node scripts/verify-windows-android-promotion.mjs "$windows" "$android" "$sbom" "$acceptance" "$RELEASE_TAG" "$release_assets" "$linux_artifact/installer")
+  publication=$(node scripts/verify-windows-android-promotion.mjs "$windows" "$android" "$sbom" "$acceptance" "$RELEASE_TAG" "$release_assets" "$linux_artifact/installer" "${reboot_acceptance[@]}")
   draft_args=()
   final_args=(--latest)
   if jq -e '.prerelease == true' <<< "$publication" > /dev/null; then
@@ -162,7 +170,7 @@ jq -e --arg commit "$source_commit" '
   .commit == $commit and .platform == "linux" and .architecture == "amd64" and
   .distribution == "ubuntu-24.04" and .payload_profile == "runtime"
 ' "$linux/installer-manifest.json" > /dev/null
-node scripts/verify-product-promotion.mjs "$windows/installer-manifest.json" "$linux/installer-manifest.json" "$RELEASE_TAG" "$acceptance" > artifacts/promotion/product-release.json
+node scripts/verify-product-promotion.mjs "$windows/installer-manifest.json" "$linux/installer-manifest.json" "$RELEASE_TAG" "$acceptance" "${reboot_acceptance[@]}" > artifacts/promotion/product-release.json
 (cd "$windows" && sha256sum -c SHA256SUMS.txt)
 (cd "$linux" && sha256sum -c SHA256SUMS)
 # Match the binary bytes against the source-bound manifests as well as the
