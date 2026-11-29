@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "recorded_at_utc": "2026-11-29T04:21:06Z",
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "release_tag": "v0.1.2",
+  "windows_source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "android_build_run_id": 46198735085,
+  "field_tablet": {
+    "device": "ERAZER M10 4G",
+    "usb_backend": "NATIVE",
+    "usb_debugging_authorized": true,
+    "application_id": "io.github.bei612.streamkit",
+    "previous_version_code": 1000034,
+    "installed_version_code": 1000036,
+    "upgrade_install_succeeded": true,
+    "installed_base_apk_sha256": "bdd6d7affde653c9f9d5c268dab3c79a330526d97a18246583f9a280ad63d796",
+    "installed_apk_matches_public_release": true,
+    "project_signer_sha256": "2dcccab9fddfb420a47cb1ef870e8bae96b4a8025a4e42156528cc3e07d28d4f",
+    "managed_activity_launch_status": "ok",
+    "application_data_cleared": false,
+    "deployment_trust_changed": false,
+    "saved_bookmark_readback_verified": false,
+    "post_upgrade_media_verified": false
+  },
+  "scope": "The released APK was installed in place on the authorized physical tablet and the on-device base APK was hashed. Android reported a successful activity launch. The field Windows service was not upgraded. The tool policy rejected the post-upgrade tablet interaction and media test before execution. No bookmark was overwritten, no test helper was installed, and this record does not qualify the original bookmark, playback, microphone, or recovery after a Windows LAN address change on this installed pair."
+}

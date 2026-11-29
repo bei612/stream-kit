@@ -11,7 +11,7 @@
 | 公开正式版 | [v0.1.2](https://github.com/bei612/stream-kit/releases/tag/v0.1.2)，`3914f13f` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000036`。全部 14 个附件与 RC2 字节一致，三个安装文件已匿名完整下载并校验 SHA-256。[正式发布证据](evidence/release-0.1.2-20261129.json) |
 | 上一正式版 | [v0.1.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.1)，`8bb57538` | Android 签名 APK 的 versionCode 为 `1000034`。[发布证据](evidence/release-0.1.1-20261128.json) |
 | 本机 Windows | `53c7385a` | 已整体维护三组件及管理前端，使用已有安装关系、驱动和运行数据。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
-| 本机 Android 平板 | `8bb57538`，versionCode `1000034` | 已覆盖安装与正式发布字节一致的签名 APK，现有 Windows 地址下通过固定主机名进入 Example，实收视频和音频包。[覆盖升级](evidence/windows11-tablet-upgrade-8bb57538-20261128.json) · [固定链接实测与截图](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json) |
+| 本机 Android 平板 | `3914f13f`，versionCode `1000036` | 已从 `v0.1.1` 覆盖安装与 `v0.1.2` 正式版字节一致的签名 APK，系统报告启动成功。新版原书签回读及媒体待现场验证。[覆盖升级](evidence/windows11-tablet-upgrade-3914f13f-20261129.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
 
@@ -27,7 +27,7 @@
 
 ## 本机 Windows
 
-`v0.1.2` 发布后，本机已用正式发布页的安装清单认证 Windows 三组件维护载荷，并用已安装的控制程序核验载荷。平板待升级 APK 已核对正式发布摘要。当前管理服务仍以 `53c7385a` 自动运行。Windows 更新需要管理员维护会话，实体平板的 USB 调试最近一次显示 `unauthorized`。现场同版本升级及换址后的实体联验仍待执行。[Windows 维护](../deploy/windows/README.md#维护命令与检查)
+`v0.1.2` 发布后，本机已用正式发布页的安装清单认证 Windows 三组件维护载荷，并用已安装的控制程序核验载荷。当前管理服务仍以 `53c7385a` 自动运行，更新需要管理员维护会话。实体平板已走授权 USB 原地更新至 `v0.1.2`，设备上读取的 APK 摘要与正式发布一致。现场 Windows 同版本升级、平板媒体和换址后的联合恢复待验收。[Windows 维护](../deploy/windows/README.md#维护命令与检查) · [平板升级](evidence/windows11-tablet-upgrade-3914f13f-20261129.json)
 
 | 项目 | 核对值 |
 | --- | --- |
@@ -49,7 +49,7 @@ RC3 签名 APK 在实体平板使用当前 IPv4 观看链接启动 Example，实
 
 独立 Win11 使用 RC5 原始安装器完成首装、整机重启和三组件自动恢复，录得 144,000 个采样帧且目标队列零丢块。服务端实际换 IPv4 后，独立浏览器通过原固定主机名恢复同一观看页，直接连接新地址并解码 42 帧、收到 82 个音频包。两路 HTTPS 使用原 CA，在 16.191 秒内更新证书，组件、配置和永久链接保持。测试最后阶段的 Windows 服务查询超时，未取得卸载结果，整条验收仍未通过。[Win11 重启、录音与换址证据](evidence/windows11-lan-8bb57538-20261128.json)
 
-正式 APK 在当前 Wi-Fi 可用数字 IP 和固定主机名进入 Example。数字 IP 检查解码 211 帧并收到 328 个音频包，先前以临时端口探测 mDNS 未收到 Windows 应答。随后实体平板通过标准 mDNS 收到来自物理 WLAN 的响应，通过 `volcengine.local` 启动 Example 并解码 247 帧，接收 397 个 Opus 包。两次测试均使用原部署信任，结束后原书签恢复，Example 停止。现场换址后的自动恢复待验收。[数字 IP 记录](evidence/windows11-tablet-field-lan-8bb57538-20261128.json) · [固定主机名记录](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json) · [固定入口画面](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.png)
+`v0.1.1` 签名 APK 在现场 Wi-Fi 使用数字 IP 和固定主机名进入 Example。数字 IP 检查解码 211 帧并收到 328 个音频包，先前以临时端口探测 mDNS 未收到 Windows 应答。随后实体平板通过标准 mDNS 收到来自物理 WLAN 的响应，通过 `volcengine.local` 启动 Example 并解码 247 帧，接收 397 个 Opus 包。两次测试均使用原部署信任，结束后原书签恢复，Example 停止。现场换址后的自动恢复待验收。[数字 IP 记录](evidence/windows11-tablet-field-lan-8bb57538-20261128.json) · [固定主机名记录](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json) · [固定入口画面](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.png)
 
 最新独立 Win11 已跨重启读取同一检查点，整机重启、三组件自动启动和原生录音均达到验收条件。实际换 IPv4 后，原观看页恢复直连并解码 48 帧、接收 97 个音频包，双端 HTTPS 在 12.591 秒内更新。Example 已停止。卸载前的 PowerShell 所有权查询超时，该次卸载未执行。独立首装、重启及卸载验收专门核对剩余生命周期，换址沿用本次完整证据。[Windows 换址验收](evidence/windows11-lan-scope-8bb57538-20261128.json) · [检查点故障及修复](evidence/windows11-rc5-reporter-20261128.json)
 
