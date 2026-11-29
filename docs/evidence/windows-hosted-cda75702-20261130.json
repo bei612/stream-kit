@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+  "acceptance_commit": "d5072b51a9f4dcdcca9e12b46ffe105d7a068051",
+  "product_run_id": 46318545628,
+  "run_id": 46322061113,
+  "artifact_id": 15333934374,
+  "artifact_sha256": "617867afbf7b42132db5edb22d6f41f4afeceb682be23ed2c0c17c0cfeda7c51",
+  "installer_sha256": "6d3dc9d452e20eb198e9102cbda96d571b6fbc7f8674efef7ec3d45b287c6ba9",
+  "result_sha256": "708618b72e02a61f6fd49fffd89d310a8931d722d124a39dabe11e9b0313edf1",
+  "install_exit": 0,
+  "admin_login": true,
+  "service_start_mode": "Auto",
+  "delayed_auto_start": false,
+  "service_account": "LocalSystem",
+  "gateway_restarted": true,
+  "service_restarted": true,
+  "native_pcm": {
+    "passed": true,
+    "frames": 144000,
+    "dropped_frames": 0
+  },
+  "cleanup": {
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "scope": "Hosted Windows silent setup, native recording, orderly service and gateway restart, and uninstall. Separate Windows 11 guest checks cover full OS reboot, crash recovery, upgrade and LAN migration."
+}
