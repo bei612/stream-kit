@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+  "acceptance_commit": "c18b496464369d5b7f1e0c3bd5175da1ceda60ab",
+  "provenance_sha256": "e01c72c35ed64a77d110068d5f2552a1bf7e5bc2fc2d66b6dda6f41a6bd0387c",
+  "ubuntu_installer_sha256": "67eba257ffe180badf9d7146235710d0700e3134cea96506051480379ef5659e",
+  "android_apk_sha256": "12ae02ca8d1d68fb950094e3583f0b924e5dbb0723d658e1aa9eeb12d8ff2faf",
+  "android_signature_verified": true,
+  "acceptance_run_id": 46213251288,
+  "artifact_id": 15290691674,
+  "artifact_sha256": "736ba16746261b0d01840d202599574708376a2568f9ceafc434c6b040814d9f",
+  "result_sha256": "1dd62f7856d884f4bc9ca4c0915f0882f41693e357427c0bea3b4d598903ad5a",
+  "android_version_code": 1000037,
+  "server_ipv4_before": "10.253.16.1",
+  "server_ipv4_after": "10.253.16.2",
+  "android": {
+    "hostname": "stream-kit-server.test",
+    "connection_interruption_observed": true,
+    "resolver_confirmed_new_ipv4": "10.253.16.2",
+    "recovered_without_relaunch": true,
+    "original_connection_and_renderer_preserved": true,
+    "media_before": {
+      "decoded_frames": 46,
+      "audio_packets": 118
+    },
+    "media_after": {
+      "decoded_frames": 951,
+      "audio_packets": 1812
+    }
+  },
+  "browser": {
+    "origin": "https://stream-kit-server.local:19000",
+    "same_page_recovered": true,
+    "new_direct_media_ipv4": "10.253.16.2",
+    "media_after": {
+      "decoded_frames": 82,
+      "audio_packets": 72
+    }
+  },
+  "server": {
+    "both_https_listeners_refreshed_after_ms": 3688,
+    "old_ipv4_unreachable_and_removed_from_certificate": true,
+    "ca_private_keys_configuration_and_processes_preserved": true,
+    "test_application_stopped": true
+  },
+  "scope": "The exact Ubuntu runtime moved IPv4 on the isolated LAN. Android used ordinary DNS and Web used mDNS. Both recovered media on the original entry. Android on-link multicast selection and the physical Windows/tablet installation are outside this evidence."
+}

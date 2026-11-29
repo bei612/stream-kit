@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+  "acceptance_commit": "c18b496464369d5b7f1e0c3bd5175da1ceda60ab",
+  "provenance_sha256": "e01c72c35ed64a77d110068d5f2552a1bf7e5bc2fc2d66b6dda6f41a6bd0387c",
+  "ubuntu_installer_sha256": "67eba257ffe180badf9d7146235710d0700e3134cea96506051480379ef5659e",
+  "android_apk_sha256": "12ae02ca8d1d68fb950094e3583f0b924e5dbb0723d658e1aa9eeb12d8ff2faf",
+  "android_signature_verified": true,
+  "acceptance_run_id": 46213182901,
+  "artifact_id": 15291280326,
+  "artifact_sha256": "094c93c1132b2d0fff22f6fad92b8cc6429ae26095558f15400dce4431ee1427",
+  "browser_result_sha256": "81d5f502be6bb1aeff59b9f79abec4091d6e7fd6657f5f63c4d208c957af486c",
+  "upgrade": {
+    "baseline_tag": "v0.1.2",
+    "version_code_before": 1000036,
+    "version_code_after": 1000037,
+    "installed_in_place": true,
+    "original_bookmark_reopened_without_import": true,
+    "viewer_restored_without_microphone": true
+  },
+  "shared_upstream_subscribers": 2,
+  "native_target_input": {
+    "android_controller": [
+      1,
+      1
+    ],
+    "old_android_denied": [
+      0,
+      0
+    ],
+    "web_controller": [
+      1,
+      1
+    ],
+    "web_revoked": [
+      0,
+      0
+    ],
+    "android_regranted": [
+      1,
+      1
+    ],
+    "android_revoked": [
+      0,
+      0
+    ]
+  },
+  "lifecycle": {
+    "background_released_connection": true,
+    "existing_upstream_preserved": true,
+    "foreground_video_frames": 186,
+    "foreground_audio_packets": 445,
+    "microphone_permission_denied": true,
+    "microphone_off": true,
+    "offline_expiry_ms": 13851,
+    "original_connection_resumed_as_viewer": true,
+    "reconnected_video_frames": 95,
+    "reconnected_audio_packets": 300
+  },
+  "cleanup": {
+    "application_stop_acknowledged": true,
+    "sunshine_restored_idle": true
+  },
+  "scope": "Same-source Ubuntu installer and Android 0.1.3 candidate on an official API 36 emulator. Actual Web and Android video, input, authority, device permission denial, lifecycle, reconnect and installed upgrade from the public v0.1.2. This isolated run did not update the field Windows or physical tablet."
+}

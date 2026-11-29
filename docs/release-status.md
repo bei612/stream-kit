@@ -17,6 +17,8 @@
 
 后续 Android 源码 `a3abb733` 保留 TCP 选路，在集中 HTTP 入口禁止带请求体的会话操作被自动重放。实际套接字回归在首选地址不可达、第二个地址返回 `503` 与 `Retry-After: 0` 的组合下，确认修复前服务端收到两次 POST，修复后只收到一次。Android release 变体 22 项测试通过，`0.1.3` 候选 APK `1000037` 已核验项目签名和 SHA-256。当前公开与现场版本见上表。[传输与签名证据](evidence/android-request-replay-a3abb733-20261129.json) · [Android 会话传输契约](../contracts/client-connections/README.md#media-http-ownership-and-logs) · [同源服务端构建](https://github.com/bei612/stream-kit/actions/runs/46212225080)
 
+同一候选 APK 已从公开 `v0.1.2` 覆盖升级并打开原书签。在同源 Ubuntu 运行时完成 Android 和 Web 的控制权交接、系统拒绝录音及断网恢复。隔离服务器实际换 IPv4 后，原 CA 保持，两路 HTTPS 在约 3.7 秒时通过检查，两个客户端的原入口均恢复媒体。Android 使用普通 DNS，Web 使用 mDNS。[覆盖升级与实际输入](evidence/android-input-a3abb733-20261129.json) · [实际换址](evidence/android-server-address-change-a3abb733-20261129.json)
+
 ## 本机 Windows
 
 `v0.1.2` 发布后，本机已用正式发布页的安装清单认证 Windows 三组件维护载荷，并用已安装的控制程序核验载荷。平板待升级 APK 已核对正式发布摘要。当前管理服务仍以 `53c7385a` 自动运行。Windows 更新需要管理员维护会话，实体平板的 USB 调试最近一次显示 `unauthorized`。现场同版本升级及换址后的实体联验仍待执行。[Windows 维护](../deploy/windows/README.md#维护命令与检查)
