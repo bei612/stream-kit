@@ -8,14 +8,16 @@
 
 | 对象 | 版本 | 对应交付 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.1)，`8bb57538` | Windows 和 Ubuntu 24.04 amd64 各一个安装器。Android 签名 APK 的 versionCode 为 `1000034`。三个包已匿名完整下载并校验 SHA-256，全部 14 个附件的字节长度和摘要与 RC5 对应文件相同。[正式发布证据](evidence/release-0.1.1-20261128.json) |
-| 最新公开预发布 | [v0.1.2-rc.2](https://github.com/bei612/stream-kit/releases/tag/v0.1.2-rc.2)，`3914f13f` | Windows、Ubuntu 和 Android 产物同源。Android versionCode 为 `1000036`。14 个附件已与构建文件核对，三个主要安装包均已匿名完整下载并核验 SHA-256。[发布证据](evidence/release-0.1.2-rc.2-20261129.json) |
+| 公开正式版 | [v0.1.2](https://github.com/bei612/stream-kit/releases/tag/v0.1.2)，`3914f13f` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000036`。全部 14 个附件与 RC2 字节一致，三个安装文件已匿名完整下载并校验 SHA-256。[正式发布证据](evidence/release-0.1.2-20261129.json) |
+| 上一正式版 | [v0.1.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.1)，`8bb57538` | Android 签名 APK 的 versionCode 为 `1000034`。[发布证据](evidence/release-0.1.1-20261128.json) |
 | 本机 Windows | `53c7385a` | 已整体维护三组件及管理前端，使用已有安装关系、驱动和运行数据。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
 | 本机 Android 平板 | `8bb57538`，versionCode `1000034` | 已覆盖安装与正式发布字节一致的签名 APK，现有 Windows 地址下通过固定主机名进入 Example，实收视频和音频包。[覆盖升级](evidence/windows11-tablet-upgrade-8bb57538-20261128.json) · [固定链接实测与截图](evidence/windows11-tablet-fixed-origin-8bb57538-20261129.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
 
 ## 本机 Windows
+
+`v0.1.2` 发布后核对，本机管理服务仍以旧部署 `53c7385a` 自动运行，Windows 和实体平板尚未更新到 `3914f13f`。Windows 更新需要管理员维护会话，当前 ADB 未发现可用的实体设备连接。现场换址后的实体平板联验仍待执行。
 
 | 项目 | 核对值 |
 | --- | --- |
@@ -74,7 +76,7 @@ RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试�
 
 ## 交付结果
 
-每个服务端平台提供一个安装器，Android 提供原生签名 APK。下载附带源码版本、SHA-256、分发说明、许可证材料和 SBOM。[GitHub Releases](https://github.com/bei612/stream-kit/releases) · [0.1.1 安装与下载说明](../deploy/releases/0.1.1.md)
+每个服务端平台提供一个安装器，Android 提供原生签名 APK。下载附带源码版本、SHA-256、分发说明、许可证材料和 SBOM。[GitHub Releases](https://github.com/bei612/stream-kit/releases) · [0.1.2 安装与下载说明](../deploy/releases/0.1.2.md) · [RC2 发布记录](evidence/release-0.1.2-rc.2-20261129.json)
 
 此前版本的发布、失败及回归记录按原运行环境保留。[RC4 发布证据](evidence/release-0.1.1-rc.4-20261128.json) · [RC3 发布证据](evidence/release-0.1.1-rc.3-20261128.json) · [RC2 发布证据](evidence/release-0.1.1-rc.2-20261127.json) · [RC1 发布证据](evidence/release-0.1.1-rc.1-20261127.json) · [历史验收索引](https://github.com/bei612/stream-kit/blob/8c4ffb5bdc05fbfda73c305fcc0af9b8fb066af9/docs/release-status.md)
 
@@ -91,7 +93,7 @@ RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试�
 - `3914f13f` 签名 Android 已从 `v0.1.1` 覆盖升级，原书签直接进入原生串流。真实应用收到当前控制者的键鼠输入，撤权后计数不再增长。前后台、系统拒绝录音和客户端断网恢复均通过。隔离 Ubuntu 实际换 IPv4 后，两路 HTTPS 在 5.779 秒时已沿用原 CA 恢复，Android 和 Web 使用原入口串流。[输入、权限与升级](evidence/android-input-3914f13f-20261129.json) · [实际换址](evidence/android-server-address-change-3914f13f-20261129.json)
 - `3914f13f` 原始 Windows 安装器在托管环境通过静默安装、服务重启、录音自检和卸载保留数据。以现场同版 `53c7385a` 演练了真实端口冲突后的回滚及后续升级，原有配置、CA、固定观看链接和卸载记录均保留。[静默安装与录音](evidence/windows-hosted-install-3914f13f-20261129.json) · [定向升级与回滚](evidence/windows-hosted-maintenance-3914f13f-20261129.json)
 - `3914f13f` 的 Win11 与签名 Android 联验从安卓播放混音器测得实际程序音，并验证授权麦克风到达 Windows 目标录音和 Web。撤权后录音端与 Web 停止收到麦克风，Web 程序声继续。[同源音频联验](evidence/windows-android-packaged-audio-3914f13f-20261129.json)
-- `0.1.2-rc.2` 原始安装器在干净 Win11 完成首装、整机重启、三组件自动恢复和原生录音。服务端实际换 IP 后，两个 HTTPS 入口在 12.237 秒时已通过原 CA 校验，同一观看页在新地址解码 44 帧、接收 100 个音频包。卸载前的服务归属读取超时，换址结果已独立校验，卸载仍须独立完成生命周期验收。[Win11 实际换址证据](evidence/windows11-lan-scope-3914f13f-20261129.json)
+- `0.1.2` 的 Win11 换址测试中，两个 HTTPS 入口在 12.237 秒时已通过原 CA 校验，同一观看页在新地址解码 44 帧、接收 100 个音频包。该次卸载前服务归属读取超时，卸载已由同一安装包的独立生命周期验收补齐。该独立首装返回 `3010`，重启并登录渲染桌面后自动启动三个组件，原生录音获取 144,000 帧且目标队列零丢块，卸载保留数据。[Win11 实际换址](evidence/windows11-lan-scope-3914f13f-20261129.json) · [完整安装生命周期](evidence/windows11-release-3914f13f-20261129.json)
 - `0.1.2` 签名候选包已通过隔离服务器真实 IPv4 切换。Android 使用普通 DNS，Web 使用 mDNS。原观看入口恢复到新地址，Android 保持同一连接和渲染实例，实收 691 帧视频和 1,878 个音频包。两个 HTTPS 入口沿用原 CA，现场 Windows 与实体平板的换址联验仍待执行。[候选换址证据](evidence/android-server-address-change-f4fee0ed-20261129.json)
 - `0.1.2` 签名候选包已通过从 `v0.1.1` 覆盖安装、原书签恢复、Android 与 Web 向实际应用输入、控制权交接与撤销、前后台恢复、系统拒绝麦克风和断网恢复。Windows 与官方 Android 模拟器的同源联验同时验证了程序声、麦克风到目标应用录音及 Web，撤权后麦克风停止转发，程序声持续。[Android 联验](evidence/android-input-f4fee0ed-20261129.json) · [音频专项](evidence/windows-android-packaged-audio-f4fee0ed-20261129.json)
 - `0.1.2` 用现场基线 `53c7385a` 在隔离 Windows 实测端口冲突回滚和解除冲突后的升级，保留原配置、CA、永久观看链接及卸载程序。现场本机尚未应用该版本。[定向维护验收](evidence/windows-hosted-maintenance-f4fee0ed-20261129.json)
