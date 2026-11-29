@@ -39,7 +39,7 @@
 
 ## 本机 Windows
 
-当前管理服务仍以 `53c7385a` 自动运行，更新需要管理员维护会话。已在隔离 Windows 用该现场基线和 `v0.1.3` 的正式载荷实测维护、回滚及保留配置。实体平板已走授权 USB 原地更新至 `v0.1.3`，设备上读取的 APK 摘要与正式发布一致。现场 Windows 同版本升级、平板媒体和换址后的联合恢复待验收。[Windows 维护](../deploy/windows/README.md#维护命令与检查) · [定向维护验收](evidence/windows-hosted-maintenance-a3abb733-20261129.json) · [平板升级](evidence/windows11-tablet-upgrade-a3abb733-20261129.json)
+当前管理服务仍以 `53c7385a` 自动运行。已用本机原生工具核对现场三组件和 `v0.1.4` 原始载荷，两版的七个驱动文件摘要一致。当前 WLAN 上的管理与媒体端口使用同一证书，均以原固定主机名完成 TLS 1.3 校验。实体平板上次通过授权 USB 更新至 `v0.1.3`，设备 APK 摘要与正式发布一致。现场 Windows 和安卓平板升级至 `v0.1.4`、整机重启和实际换址后的联合恢复待验收。[Windows 维护](../deploy/windows/README.md#维护命令与检查) · [新版现场只读核对](evidence/windows11-field-readiness-0.1.4-20261130.json) · [上一版平板升级](evidence/windows11-tablet-upgrade-a3abb733-20261129.json)
 
 现场已从正式发布页取得安装清单，使用已安装的原生校验器验明旧版三组件和 `v0.1.3` 的 194 个维护载荷文件。核对时没有活动应用、上游串流或上传。Windows 在当前 WLAN 地址的管理、媒体端口均通过固定主机名和本机证书信任检查，实体平板到该地址的路由走 WLAN。管理员预检、实际替换及换址后的媒体结果仍待取得。[现场维护准备](evidence/windows11-field-maintenance-readiness-a3abb733-20261129.json)
 
@@ -100,7 +100,7 @@ RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试�
 
 ## 交付结果
 
-每个服务端平台提供一个安装器，Android 提供原生签名 APK。下载附带源码版本、SHA-256、分发说明、许可证材料和 SBOM。[GitHub Releases](https://github.com/bei612/stream-kit/releases) · [0.1.3 安装与下载说明](../deploy/releases/0.1.3.md) · [正式发布记录](evidence/release-0.1.3-20261129.json)
+每个服务端平台提供一个安装器，Android 提供原生签名 APK。下载附带源码版本、SHA-256、分发说明、许可证材料和 SBOM。[GitHub Releases](https://github.com/bei612/stream-kit/releases) · [0.1.4 安装与下载说明](../deploy/releases/0.1.4.md) · [正式发布记录](evidence/release-0.1.4-20261130.json)
 
 此前版本的发布、失败及回归记录按原运行环境保留。[RC4 发布证据](evidence/release-0.1.1-rc.4-20261128.json) · [RC3 发布证据](evidence/release-0.1.1-rc.3-20261128.json) · [RC2 发布证据](evidence/release-0.1.1-rc.2-20261127.json) · [RC1 发布证据](evidence/release-0.1.1-rc.1-20261127.json) · [历史验收索引](https://github.com/bei612/stream-kit/blob/8c4ffb5bdc05fbfda73c305fcc0af9b8fb066af9/docs/release-status.md)
 
@@ -128,4 +128,4 @@ RC3 和 RC4 的历史结果分别保留首装与重启、结果采集、测试�
 - 正式 0.1.1 已具备同一安装包的独立 Win11 生命周期及换址证据。现场仍需完成 Windows 原位更新和实体平板在该主机换址后的媒体恢复。安装返回 `3010` 时需核对重启后的服务和音频准备。[Win11 安装生命周期](evidence/windows11-release-8bb57538-20261128.json) · [独立换址结果](evidence/windows11-lan-scope-8bb57538-20261128.json) · [旧版 3010 证据](evidence/windows-installer-restart-954a1e6e-20261120.json)
 - Win11 主机换 IP 后，远端还需通过可达的固定主机名或新 IP 访问。固定主机名取决于现场 DNS/mDNS 和实际路由。独立 Linux 与本机 Web 的换址证据分别覆盖上述范围。实体设备跨网络恢复还需现场核对。
 - 用户已接受原版本 20 客户端四小时稳定性与既有真人语音证据。本轮范围为 Win11 和 Android，Android 模拟器联验和实体平板的证据分别归档。[真人语音证据](evidence/human-voice-installed-20261105.json)
-- 7×24 是资源设计目标。当前新版本尚无服务端、Web、Android 的完整 168 小时联合观测。通用 Windows 原位升级、多应用并行隔离及独立安全评估仍在当前已验证交付范围之外。[运行资源与释放](runtime-resources.md)
+- 7×24 是资源设计目标。当前新版本尚无服务端、Web、Android 的完整 168 小时联合观测。Windows 原位升级的完整整机验收覆盖 `v0.1.3 → v0.1.4`。多应用并行隔离与独立安全评估仍待专项验证。[升级验收](evidence/windows11-upgrade-9e98d98c-20261130.json) · [运行资源与释放](runtime-resources.md)

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-11-29T17:48:58.4652913Z",
+  "target_release": "v0.1.4",
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "installed_windows_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "target_installer_sha256": "e3f2f977cc671df3fdc500b926b805a518a33ae40d297ab3a8efba57c438b5e0",
+  "target_platform_manifest_sha256": "c18f5964eb92c12d1a5686c407361fe8020661772bc6bd977c28ece5c03fa6f5",
+  "verification": {
+    "installed_inventory_verified_by_native_tool": true,
+    "candidate_inventory_verified_by_native_tool": true,
+    "candidate_inventory_matches_published_installer_manifest": true,
+    "installed_driver_files_matching_candidate": 7,
+    "driver_mismatches": 0,
+    "service_state": "Running",
+    "service_start_mode": "Auto",
+    "installed_sunshine_running": true,
+    "installed_gateway_running": true,
+    "management_and_media_https_on_wlan": [9000, 8080],
+    "management_and_media_tls_protocol": "TLS 1.3",
+    "fixed_hostname_verified_directly_on_both_wlan_ports": true,
+    "same_certificate_on_both_ports": true
+  },
+  "field_actions": {
+    "administrator_token_available": false,
+    "authorized_usb_tablet_visible": false,
+    "windows_upgrade_executed": false,
+    "windows_reboot_executed": false,
+    "host_address_changed": false
+  },
+  "scope": "Read-only field checks against the exact published EXE and its original runtime inventory. Trusted HTTPS probes used the current WLAN address with the original deployment hostname as the TLS name. This does not establish an applied field upgrade, an Android route, or address-migration recovery."
+}
