@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+  "acceptance_commit": "fc8ace7201a355c72b6f0f6f065fbef69138b591",
+  "product_run_id": 46318545628,
+  "run_id": 46325491101,
+  "artifact_id": 15335616777,
+  "artifact_sha256": "209ff6ed4447d28604e55f2c0bc2cff9105eaa5fdb6e6f48ec5aae72d6850b1a",
+  "installer_sha256": "27f11a3699b9ed08591afce9bb28c30001f9688994c7d3a9898c2486e697c411",
+  "runtime_provenance_sha256": "6c1bb596a6f4fafad6cc38d07c4cd03c33fad22b8f92ab27bf3debb8d49844e8",
+  "native_run_sha256": "112ca54e03b8378a47a363ffebe987bb9fc19808c2a96e4b2fc94c9e92fa365c",
+  "browser_run_sha256": "2024bc5111780ab4718a68735260665a1af494d028c0a3a188c8976c6e51bece",
+  "native_control_sha256": "e2e8624dfcccd455495c36d693a49f9b3e668756bd5622ba54530de0baf70324",
+  "native_encoder_sha256": "3afa9a6913b33c475f2a9412fc770934961354e52593fdbfb0bbb81bb20c039f",
+  "native_gateway_sha256": "8146c3e966a99cd961d57e75f5fd3570f810c534db27829f715ea65da182c951",
+  "web_clients": 2,
+  "shared_upstream": true,
+  "program_tone_levels_db": [
+    -29.284868240356445,
+    -29.331626892089844
+  ],
+  "microphone_broadcast_db": {
+    "frequency_hz": 1499,
+    "viewer_denied_db": -107.55744934082031,
+    "controller_broadcast_db": -45.06889343261719,
+    "simultaneous_program_db": [
+      -29.018526077270508,
+      -29.018009185791016
+    ],
+    "previous_controller_denied_db": -90.47428894042969,
+    "new_controller_broadcast_db": -45.70355987548828,
+    "released_db": -110.02323913574219
+  },
+  "control_transferred": {
+    "unique_controller": true,
+    "epoch_before": 12,
+    "epoch_after": 13
+  },
+  "web_capture_released_on_revocation": true,
+  "target_recordings": {
+    "viewer_denied": {
+      "frames": 105919,
+      "recorder_reported_dropped_frames": 0,
+      "microphone_median_amplitude": 0,
+      "program_peak_amplitude": 0
+    },
+    "controller": {
+      "frames": 105898,
+      "recorder_reported_dropped_frames": 0,
+      "microphone_median_amplitude": 0.01330156219272652,
+      "program_peak_amplitude": 0.00009935453473402892
+    },
+    "previous_controller_denied": {
+      "frames": 105816,
+      "recorder_reported_dropped_frames": 0,
+      "microphone_median_amplitude": 0,
+      "program_peak_amplitude": 0
+    },
+    "new_controller": {
+      "frames": 105768,
+      "recorder_reported_dropped_frames": 0,
+      "microphone_median_amplitude": 0.021017456698075393,
+      "program_peak_amplitude": 0.000002223598959200525
+    },
+    "released": {
+      "frames": 105889,
+      "recorder_reported_dropped_frames": 0,
+      "microphone_median_amplitude": 0,
+      "program_peak_amplitude": 0
+    }
+  },
+  "owned_example_stopped": true,
+  "initial_gateway_target_status": {
+    "native_device_open": true,
+    "device_sample_frames": 175680,
+    "queue_reported_drop_events": 56,
+    "callback_xruns": 0
+  },
+  "scope": "Exact Ubuntu candidate runtime on isolated native X11 and PulseAudio. Chromium streamed a synthetic microphone through production browser transport. Delivery, mixing, recording, transfer and revocation were observed. The gateway queue reported drop events and the test does not establish lossless audio, Android microphone delivery on Linux, or long-duration stability."
+}
