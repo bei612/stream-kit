@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "acceptance_commit": "5bbac74ea535e2704e2c13176ace0d143a9abbe9",
+  "product_run_id": 46278092023,
+  "run_id": 46283087169,
+  "artifact_id": 15320261895,
+  "artifact_sha256": "d82e4da0a51906e3079aa928f4b7fc3226f9b041dbf17735832d2737f48dabf1",
+  "guest_ready_sha256": "0c1cfc933a68956469dd0e3d7f3b277ec12ebd466a5c71830019846e6cfbbabb",
+  "guest_result_sha256": "51d3349f570a187f352f583fdc02f83db325852ccff9843ecb7da1949e71727d",
+  "lan_client_result_sha256": "98563bbefa2a97bf29be027a68369e342814b9b924df6faa5b0c10dea6e29bcf",
+  "installer_sha256": "e3f2f977cc671df3fdc500b926b805a518a33ae40d297ab3a8efba57c438b5e0",
+  "windows_build": 26300,
+  "install_exit": 0,
+  "boot_before": "2026-11-29T16:39:49.5000000Z",
+  "boot_after": "2026-11-29T16:43:48.5000000Z",
+  "scm_start_mode": "Auto",
+  "scm_account": "LocalSystem",
+  "after_restart": [
+    {"component": "orchestrator", "session": 0, "pid": 3312, "created_utc": "2026-11-29T16:43:55.7932170Z"},
+    {"component": "sunshine", "session": 1, "pid": 5592, "created_utc": "2026-11-29T16:44:04.1463590Z"},
+    {"component": "web_server", "session": 1, "pid": 6088, "created_utc": "2026-11-29T16:44:04.7678980Z"}
+  ],
+  "lan_migration": {
+    "verified_by_promotion_lan_check": true,
+    "old_ipv4": "10.253.241.10",
+    "new_ipv4": "10.253.241.20",
+    "trusted_management_and_media_at_new_ipv4": true,
+    "same_watch_page_recovered": true,
+    "decoded_frames_after": 44,
+    "audio_packets_after": 121,
+    "services_and_configuration_preserved": true
+  },
+  "uninstall_exit": 0,
+  "service_removed": true,
+  "data_preserved": true,
+  "full_release_lifecycle_gate_passed": false,
+  "recording_quality_gate": {"captured_sample_frames": 137280, "submitted_20ms_pcm_packets": 150, "discarded_20ms_pcm_packets": 2, "required_discarded_packets": 0},
+  "clean_revalidation_run_id": 46286250044,
+  "scope": "Verified automatic startup, independent LAN media migration and cleanup for this installer. The combined run failed the unchanged zero-discard native PCM publication requirement. The isolated Windows guest is separate from the field host."
+}
