@@ -19,6 +19,10 @@
 
 同一候选 APK 已从公开 `v0.1.2` 覆盖升级并打开原书签。在同源 Ubuntu 运行时完成 Android 和 Web 的控制权交接、系统拒绝录音及断网恢复。隔离服务器实际换 IPv4 后，原 CA 保持，两路 HTTPS 在约 3.7 秒时通过检查，两个客户端的原入口均恢复媒体。Android 使用普通 DNS，Web 使用 mDNS。[覆盖升级与实际输入](evidence/android-input-a3abb733-20261129.json) · [实际换址](evidence/android-server-address-change-a3abb733-20261129.json)
 
+同源 Windows 候选安装包和三组件载荷已核验。托管 Windows 使用该安装包通过了静默首装、后台登录、服务恢复、原生录音及卸载保留数据。用当前现场版本作为基线的隔离维护也已通过，实际端口冲突时回滚，解除冲突后升级保留原配置、部署 CA 和观看链接。Windows 与 Ubuntu 的控制程序二进制扫描均未报告已知 Go 漏洞。独立 Win11 整机与换址验收仍在运行。[安装包与依赖](evidence/release-0.1.3-control-and-dependency-scan-a3abb733-20261129.json) · [托管安装](evidence/windows-hosted-install-a3abb733-20261129.json) · [定向维护](evidence/windows-hosted-maintenance-a3abb733-20261129.json) · [独立 Win11](https://github.com/bei612/stream-kit/actions/runs/46216013259)
+
+`0.1.3` 的 Windows 候选载荷与签名 APK 使用隔离 Example 验证了 Android 和 Web 的双向麦克风转发。两次授权录音各有 96,000 帧，目标零丢帧。撤权后麦克风回到背景水平，程序声继续播放。录音使用合成测试输入，现场服务和平板均未改动。[双向音频证据](evidence/windows-android-packaged-audio-a3abb733-20261129.json)
+
 ## 本机 Windows
 
 `v0.1.2` 发布后，本机已用正式发布页的安装清单认证 Windows 三组件维护载荷，并用已安装的控制程序核验载荷。平板待升级 APK 已核对正式发布摘要。当前管理服务仍以 `53c7385a` 自动运行。Windows 更新需要管理员维护会话，实体平板的 USB 调试最近一次显示 `unauthorized`。现场同版本升级及换址后的实体联验仍待执行。[Windows 维护](../deploy/windows/README.md#维护命令与检查)

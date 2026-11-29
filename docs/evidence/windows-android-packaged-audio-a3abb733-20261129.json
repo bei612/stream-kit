@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+  "acceptance_tool_commit": "068ffcf64cfe9b47381282bc707fbdb6665e7384",
+  "product_run_id": 46212225080,
+  "android_build_run_id": 46212195226,
+  "windows_payload_artifact_id": 15290724529,
+  "windows_payload_manifest_sha256": "fadd22bc92fa4797e53906cd5503ef012b7d994b3382df551eccecf2c1e1ec88",
+  "android_apk_sha256": "12ae02ca8d1d68fb950094e3583f0b924e5dbb0723d658e1aa9eeb12d8ff2faf",
+  "android_version_code": 1000037,
+  "release_signature_verified": true,
+  "environment": {
+    "host": "Windows 11 x64",
+    "android_emulator": "37.3.10.0",
+    "android_api": 36,
+    "playout": "Android guest mixer via scrcpy 5.0.1"
+  },
+  "shared_upstream": {
+    "upstream_count": 1,
+    "subscribers": 2,
+    "original_native_watch_link_opened": true
+  },
+  "android_controller_to_windows_and_web": {
+    "result_sha256": "86a346b6d975b6d2dfd2d455881af05080041de77549f0d0033ec01cd3ad258f",
+    "browser_result_sha256": "0e78568f91213fa0b0605c87a751ff128ea9d47dc843461b223a0bd058e54394",
+    "independent_guest_recording_frames": 240000,
+    "android_program_playout_frames": 226304,
+    "android_program_tone_amplitude": 0.07995507592125799,
+    "authorized_control_epoch": 16,
+    "revoked_control_epoch": 20,
+    "windows_target_recording_frames": 96000,
+    "windows_target_dropped_frames": 0,
+    "windows_target_authorized_mean_amplitude": 0.027061098719283288,
+    "windows_target_revoked_peak_amplitude": 0.000001319718023579403,
+    "web_authorized_microphone_db": -46.51478576660156,
+    "web_revoked_microphone_db": -125.3006591796875,
+    "web_program_after_revocation_db": -35.5233039855957
+  },
+  "web_controller_to_windows_and_android": {
+    "result_sha256": "cdc98e6eda4d565e3d5de813735ee862d1d07086e0cf7cf80704f03fb4b74a00",
+    "browser_result_sha256": "92e1512cd90f08a80783317500ad03b365431a8e9c56d5aece110da5030b8eea",
+    "observations": {
+      "passed": true,
+      "frequency_hz": 1499,
+      "viewer": {
+        "target": {
+          "frames": 96000,
+          "dropped_frames": 0,
+          "amplitude": 5.61696789589606e-7
+        },
+        "android": {
+          "frames": 229376,
+          "pcm_saved": false,
+          "microphone_amplitude": 0.00030459871913780866,
+          "program_amplitude": 0.07995062570258478
+        }
+      },
+      "authorized_control_epoch": 16,
+      "web_controller": {
+        "target": {
+          "frames": 96000,
+          "dropped_frames": 0,
+          "amplitude": 0.05522743661186781
+        },
+        "android": {
+          "frames": 234496,
+          "pcm_saved": false,
+          "microphone_amplitude": 0.02139096586632192,
+          "program_amplitude": 0.0796818783845219
+        }
+      },
+      "revoked_control_epoch": 22,
+      "web_revoked": {
+        "target": {
+          "frames": 96000,
+          "dropped_frames": 0,
+          "amplitude": 9.919512004875907e-7
+        },
+        "android": {
+          "frames": 233472,
+          "pcm_saved": false,
+          "microphone_amplitude": 0.00031014002105345996,
+          "program_amplitude": 0.08001267877329322
+        }
+      }
+    }
+  },
+  "cleanup": {
+    "pcm_retained": false,
+    "emulator_stopped": true,
+    "temporary_ca_removed": true,
+    "temporary_avd_removed": true,
+    "isolated_renderer_idle": true
+  },
+  "scope": "Windows packaged runtime and same-source signed Android 0.1.3. This isolation verified real Windows target capture, browser and Android playback mixers, program audio and authority in both routing directions with synthetic test tones. The field service, tablet and configured applications were unchanged."
+}

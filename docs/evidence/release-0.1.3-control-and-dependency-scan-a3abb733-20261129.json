@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+  "product_run_id": 46212225080,
+  "windows_package": {
+    "installer_artifact_id": 15291906545,
+    "installer_artifact_sha256": "6941cfafae2bca7a2774ce7cb4fb13ba4a197a8a86427edd9c6e9a12984a278f",
+    "installer_sha256": "8b1824e7e074a1400a1bda7725fb86ce49c36799b1aa30bfa4ab9563617a5e0c",
+    "installer_manifest_sha256": "fb8c292ed8a736f8e2489a8e0ed5f6d9f1ea3c47ab01a876dd53c61518cd8a87",
+    "installer_bytes": 45067264,
+    "payload_artifact_id": 15290724529,
+    "payload_artifact_sha256": "3a74e52f34cd6eae893cfc53c611f411bae091b0819df1c17d8f8cc566b13113",
+    "payload_manifest_sha256": "fadd22bc92fa4797e53906cd5503ef012b7d994b3382df551eccecf2c1e1ec88",
+    "verified_components": 3,
+    "content_files_with_verified_hashes": 194,
+    "verified_by_installed_native_verifier": true,
+    "gateway_sha256": "e29748f66981992dcbcb4fbdb3ef3345bc8218f38faf545192256cc4fb83ea6c",
+    "renderer_sha256": "54336e955f571b4f4012ffb1371220fb714513f8bda7ede68c498b7b46bf0ae7",
+    "renderer_bytes": 71861760,
+    "renderer_debug_sections": 0,
+    "runtime_node_and_test_binaries_absent": true
+  },
+  "control_scans": {
+    "scanner": "govulncheck v1.10.0",
+    "mode": "binary",
+    "database": "https://vuln.go.dev/",
+    "database_updated_at": "2026-11-24T15:56:00Z",
+    "windows": {
+      "control_and_gateway_artifact_id": 15290716988,
+      "control_and_gateway_artifact_sha256": "0e96095be4e9f4aa986ffc3ca7040a6d3bf9fbe1da4150b31c1dc001f92483f1",
+      "control_bundle_manifest_sha256": "05d86ac7c9acb757f2b95d65b847ae0d67e114631bc59c74a74287a02cfae38c",
+      "binary_sha256": "d783726542bfea5c61e239e01050b2cb0857437be4838fe1f7a6150ee55b73e0",
+      "matches_verified_installer_payload": true,
+      "result": "No vulnerabilities found."
+    },
+    "ubuntu": {
+      "installer_artifact_id": 15290926263,
+      "installer_sha256": "67eba257ffe180badf9d7146235710d0700e3134cea96506051480379ef5659e",
+      "embedded_deb_sha256": "508bb13b4e3d46bfd98bee049d53d961c890ef095e3c277b7c62517075e6928b",
+      "platform_manifest_sha256": "3ee2ea31d57ba80b708f5f719aa186ee5320664610c3500c70561dc58ca9adff",
+      "binary_sha256": "58d6cb36e70d305267fee8fb4f8bca9112933e2cc4cf516623505e7816491094",
+      "matches_embedded_platform_manifest": true,
+      "result": "No vulnerabilities found."
+    }
+  },
+  "android": {
+    "build_run_id": 46212195226,
+    "apk_sha256": "12ae02ca8d1d68fb950094e3583f0b924e5dbb0723d658e1aa9eeb12d8ff2faf",
+    "apksigner_signing_schemes_verified": [
+      1,
+      2,
+      3
+    ],
+    "certificate_sha256": "2dcccab9fddfb420a47cb1ef870e8bae96b4a8025a4e42156528cc3e07d28d4f",
+    "runtime_inventory_sha256": "22a584a4428aa2ec47ab878e76e9c3c4167d59da03140c78c01bfbee63810533",
+    "notices_sha256": "65896f681d26f3927e0a114fba30192e14282e8fc34a2230d6b0e5f06245f755",
+    "inventory_and_notices_match_0_1_2": true
+  },
+  "source_sbom": {
+    "artifact_id": 15289419316,
+    "artifact_sha256": "7773a383fbde0eb1483bb030eba6ab564deb7f6c00c85a4e8a0b57109153ddc5",
+    "format": "SPDX-2.3",
+    "package_entries": 3499,
+    "sha256": "8c9ccc4089c1d85c0ecdc0d5fc24318af8604bafe96ffd6ef342b223884a1145"
+  },
+  "scope": "Exact Windows installer payload and Ubuntu installer bytes with Go binary scans limited to known Go vulnerabilities. Included Android dependency inventories and project signing identity were verified separately. This is an artifact review, not the isolated install, reboot, audio or field maintenance result."
+}
