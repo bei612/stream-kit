@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+  "acceptance_commit": "d5072b51a9f4dcdcca9e12b46ffe105d7a068051",
+  "product_run_id": 46318545628,
+  "run_id": 46322068500,
+  "artifact_id": 15335184188,
+  "artifact_sha256": "12734ed778bc333427dc2a615205891e647b44b919e553ef0b336e72b68e6361",
+  "installer_sha256": "6d3dc9d452e20eb198e9102cbda96d571b6fbc7f8674efef7ec3d45b287c6ba9",
+  "guest_sha256": "788b5c02a7e0ec77d7ec7119e3783f1f671e28a9b0bf17f46555780cb2c24d28",
+  "result_sha256": "9808ce72a97769bfdd9f13829f0317aa87ff4c3d1a8a9bc9e562b0ce78a8a499",
+  "lan_client_sha256": "c802aae895a962390cc6a01830ac5ed93762ccf0988a2bead4483d828e0525f9",
+  "install_exit": 0,
+  "windows11_boot": {
+    "before_utc": "2026-11-29T23:33:48.5000000Z",
+    "after_utc": "2026-11-29T23:38:31.5000000Z",
+    "service_start_mode": "Auto",
+    "delayed_start": false,
+    "service_account": "LocalSystem",
+    "automatic_processes": [
+      {
+        "role": "orchestrator",
+        "pid": 3368,
+        "session": 0,
+        "ms_after_boot": 11195
+      },
+      {
+        "role": "sunshine",
+        "pid": 6316,
+        "session": 1,
+        "ms_after_boot": 20039
+      },
+      {
+        "role": "web_server",
+        "pid": 6600,
+        "session": 1,
+        "ms_after_boot": 20361
+      }
+    ]
+  },
+  "scm_crash_recovery": {
+    "terminated_pid": 3368,
+    "automatically_recovered_processes": [
+      {
+        "pid": 5108,
+        "created_utc": "2026-11-29T23:40:49.9740940Z",
+        "session": 0,
+        "role": "orchestrator"
+      },
+      {
+        "pid": 7648,
+        "created_utc": "2026-11-29T23:40:50.9850600Z",
+        "session": 1,
+        "role": "sunshine"
+      },
+      {
+        "pid": 8660,
+        "created_utc": "2026-11-29T23:41:17.8007860Z",
+        "session": 1,
+        "role": "web_server"
+      }
+    ],
+    "installed_build_and_audio_endpoint_identities_preserved": true
+  },
+  "native_pcm": {
+    "passed": true,
+    "frames": 144000,
+    "dropped_frames": 0
+  },
+  "lan": {
+    "old_ipv4": "10.253.241.10",
+    "new_ipv4": "10.253.241.20",
+    "same_page_recovered": true,
+    "trusted_https_ports": [
+      19000,
+      18080
+    ],
+    "same_ca_and_configuration": true,
+    "component_processes_preserved": true,
+    "old_address_media": {
+      "video_frames": 46,
+      "audio_packets": 106
+    },
+    "new_address_media": {
+      "video_frames": 42,
+      "audio_packets": 113
+    }
+  },
+  "cleanup": {
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "scope": "Exact Windows candidate EXE in an independent Windows 11 x64 guest. Secure Boot and TPM, clean setup and full reboot, owned SCM crash recovery, native audio and actual LAN IPv4 change with the original browser viewing page."
+}
