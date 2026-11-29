@@ -56,7 +56,10 @@ async function ports() {
         held.push(() => new Promise(resolve => socket.close(resolve)));
       }
       return candidate;
-    } catch (error) { if (error.code !== 'EADDRINUSE') throw error; }
+    } catch (error) {
+      // Windows also reports an unavailable reserved port as access denied.
+      if (error.code !== 'EADDRINUSE' && !(process.platform === 'win32' && error.code === 'EACCES')) throw error;
+    }
     finally { for (const release of held) await release(); }
   }
   throw new Error('No free loopback native port group');
