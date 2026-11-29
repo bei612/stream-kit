@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "623cbb2ea23ef30052fccb3552027bda3bd6d692",
+  "acceptance_commit": "37df7bbf473caaa71b9df2953bd9cdb28100bc39",
+  "ubuntu_installer_sha256": "e0cb4f09b5abe16b78c8d2f5c51c0fdbf39e528d7fab9d3532f08631574ae0cd",
+  "android_apk_sha256": "692f1e64607c6dff262c732a41314c7ea82c92df52b81d3f4dd5d6b532dc5349",
+  "android_version_code": 1000038,
+  "android_signature_verified": true,
+  "input_run": {
+    "run_id": 46270116987,
+    "artifact_id": 15313469893,
+    "artifact_sha256": "7b385e4b002fcb764862453394804bed3d854197d91da3c90e4e469be798c05b",
+    "provenance_sha256": "d797f603210857f340a0660fb59511dc285c7d8a7c5e135f4e03683c62121b63",
+    "browser_result_sha256": "0945cccbdd0a5612738df63bd461b908a3068a46211a99613963c474823735b5"
+  },
+  "address_run": {
+    "run_id": 46270120746,
+    "artifact_id": 15313552915,
+    "artifact_sha256": "a5efe203beedffc3bea7f1f5fe9c3b6df21d15d739579161d8b67daced3bc0a3",
+    "provenance_sha256": "d797f603210857f340a0660fb59511dc285c7d8a7c5e135f4e03683c62121b63",
+    "network_result_sha256": "8a75f5ea892215e520639e92977f7a05b4c5752f39ddaac5e93b3e925a6d7090"
+  },
+  "upgrade": {
+    "passed": true,
+    "baseline_tag": "v0.1.3",
+    "baseline_version_code": 1000037,
+    "candidate_version_code": 1000038,
+    "installed_in_place": true,
+    "stored_bookmark_reopened_without_reimport": true,
+    "viewer_authority_restored_without_microphone": true
+  },
+  "shared_upstream_subscribers": 2,
+  "native_target_input": {
+    "android_controller": [
+      1,
+      1
+    ],
+    "old_android_denied": [
+      0,
+      0
+    ],
+    "web_controller": [
+      1,
+      1
+    ],
+    "web_revoked": [
+      0,
+      0
+    ],
+    "android_regranted": [
+      1,
+      1
+    ],
+    "android_revoked": [
+      0,
+      0
+    ]
+  },
+  "lifecycle": {
+    "passed": true,
+    "controller_before_background": true,
+    "background_released_connection": true,
+    "native_audio_packets": 281,
+    "native_video_frames": 95,
+    "media_observation_elapsed_ms": 4703,
+    "new_viewer_without_control_or_microphone": true,
+    "existing_upstream_preserved": true
+  },
+  "microphone_permission": {
+    "passed": true,
+    "os_before": {
+      "granted": false,
+      "user_set": false
+    },
+    "ui": "denied",
+    "client_root": "client",
+    "toolbar_handle": true,
+    "toolbar_panel": false,
+    "os_after": {
+      "granted": false,
+      "user_set": true
+    },
+    "controller_retained": true,
+    "server_microphone_off": true
+  },
+  "client_offline_recovery": {
+    "passed": true,
+    "disconnected_until_expiry_ms": 15979,
+    "guest_radios_restored": true,
+    "native_audio_packets": 475,
+    "native_video_frames": 167,
+    "media_observation_elapsed_ms": 9225,
+    "original_connection_resumed_as_viewer": true,
+    "microphone_disabled": true
+  },
+  "server_address_change": {
+    "old_ipv4": "10.253.16.1",
+    "new_ipv4": "10.253.16.2",
+    "https_refreshed_after_ms": 6963,
+    "same_browser_page_recovered": true,
+    "browser_frames_after": 79,
+    "browser_audio_packets_after": 83,
+    "android": {
+      "passed": true,
+      "apk_sha256": "692f1e64607c6dff262c732a41314c7ea82c92df52b81d3f4dd5d6b532dc5349",
+      "hostname": "stream-kit-server.test",
+      "connection_interruption_observed": true,
+      "resolver_last_ip": "10.253.16.2",
+      "before": {
+        "ipv4": "10.253.16.1",
+        "version_code": 1000038,
+        "frames": 84,
+        "audio_packets": 220
+      },
+      "after": {
+        "ipv4": "10.253.16.2",
+        "frames": 631,
+        "audio_packets": 1827
+      },
+      "recovered_without_relaunch": true,
+      "connection_and_native_instance_preserved": true
+    },
+    "existing_ca_configuration_and_renderer_preserved": true,
+    "test_application_stopped": true
+  },
+  "scope": "Same-source Ubuntu runtime and signed Android APK on an official Android emulator, with real renderer, Web input and trusted media. Android server migration uses ordinary DNS; the browser uses mDNS. No field Windows or physical tablet acceptance."
+}
