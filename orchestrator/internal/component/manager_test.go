@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -182,6 +183,45 @@ func TestHealthCloseCancelsOutstandingRequest(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("health request did not cancel")
+	}
+}
+
+func TestComponentBecomesReadyAfterStartupDeadline(t *testing.T) {
+	var ready atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if !ready.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	events := make(chan Status, 8)
+	components := map[string]config.ComponentConfig{"test": {HealthCheck: config.HealthCheckConfig{
+		URL: server.URL, StartupTimeoutSeconds: 1, IntervalSeconds: 1, HealthyThreshold: 2,
+	}}}
+	m := NewManager(components, 1, t.TempDir(), func(_ string, status Status) { events <- status }, zap.NewNop())
+	defer m.Shutdown()
+	if err := m.Start("test"); err != nil {
+		t.Fatal(err)
+	}
+	await := func(expected Status) {
+		t.Helper()
+		select {
+		case status := <-events:
+			if status != expected {
+				t.Fatalf("got %s, want %s", status, expected)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("component health did not reach %s", expected)
+		}
+	}
+	await(StatusStarting)
+	await(StatusUnhealthy)
+	ready.Store(true)
+	await(StatusRunning)
+	if info, _ := m.Get("test"); info.LastError != "" {
+		t.Fatalf("startup error survived recovery: %q", info.LastError)
 	}
 }
 

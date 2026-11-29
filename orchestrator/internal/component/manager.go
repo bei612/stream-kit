@@ -375,7 +375,7 @@ func (m *Manager) waitUntilRunning(name string, timeout time.Duration) {
 			cs.mu.Lock()
 			s := cs.Status
 			cs.mu.Unlock()
-			if s == StatusRunning || s == StatusError || s == StatusStopped {
+			if s == StatusRunning || s == StatusUnhealthy || s == StatusError || s == StatusStopped {
 				return
 			}
 		}
@@ -511,6 +511,13 @@ func (m *Manager) healthTransition(name string, cs *ComponentState, hc *HealthCh
 }
 
 func (m *Manager) waitForStartup(name string, cs *ComponentState, hc *HealthChecker) {
+	state, current := m.awaitInitialHealth(name, cs, hc)
+	if current {
+		m.runHealthCheck(name, cs, hc, state == StatusRunning)
+	}
+}
+
+func (m *Manager) awaitInitialHealth(name string, cs *ComponentState, hc *HealthChecker) (Status, bool) {
 	deadline := time.NewTimer(hc.StartupTimeout())
 	defer deadline.Stop()
 	ticker := time.NewTicker(time.Second)
@@ -518,34 +525,21 @@ func (m *Manager) waitForStartup(name string, cs *ComponentState, hc *HealthChec
 	for {
 		select {
 		case <-hc.ctx.Done():
-			return
+			return "", false
 		case <-deadline.C:
-			m.healthTransition(name, cs, hc, StatusStarting, StatusError, "启动超时，健康检查未通过")
-			return
+			return StatusUnhealthy, m.healthTransition(name, cs, hc, StatusStarting, StatusUnhealthy, "启动超时，仍在检查组件状态")
 		case <-ticker.C:
-			if hc.Check() && m.healthTransition(name, cs, hc, StatusStarting, StatusRunning, "") {
-				util.SafeGo(m.logger, "crashReset-"+name, func() {
-					timer := time.NewTimer(60 * time.Second)
-					defer timer.Stop()
-					select {
-					case <-hc.ctx.Done():
-						return
-					case <-timer.C:
-						cs.mu.Lock()
-						if cs.healthChecker == hc && cs.Status == StatusRunning {
-							cs.CrashCount = 0
-						}
-						cs.mu.Unlock()
-					}
-				})
-				m.runHealthCheck(name, cs, hc)
-				return
+			if hc.Check() {
+				return StatusRunning, m.healthTransition(name, cs, hc, StatusStarting, StatusRunning, "")
 			}
 		}
 	}
 }
 
-func (m *Manager) runHealthCheck(name string, cs *ComponentState, hc *HealthChecker) {
+func (m *Manager) runHealthCheck(name string, cs *ComponentState, hc *HealthChecker, reachedReady bool) {
+	if reachedReady {
+		m.resetCrashBudgetAfterStartup(name, cs, hc)
+	}
 	ticker := time.NewTicker(hc.IntervalDuration())
 	defer ticker.Stop()
 	for {
@@ -557,10 +551,31 @@ func (m *Manager) runHealthCheck(name string, cs *ComponentState, hc *HealthChec
 			if hc.IsUnhealthy() {
 				m.healthTransition(name, cs, hc, StatusRunning, StatusUnhealthy, "")
 			} else if hc.IsHealthy() {
-				m.healthTransition(name, cs, hc, StatusUnhealthy, StatusRunning, "")
+				recovered := m.healthTransition(name, cs, hc, StatusUnhealthy, StatusRunning, "")
+				if recovered && !reachedReady {
+					reachedReady = true
+					m.resetCrashBudgetAfterStartup(name, cs, hc)
+				}
 			}
 		}
 	}
+}
+
+func (m *Manager) resetCrashBudgetAfterStartup(name string, cs *ComponentState, hc *HealthChecker) {
+	util.SafeGo(m.logger, "crashReset-"+name, func() {
+		timer := time.NewTimer(60 * time.Second)
+		defer timer.Stop()
+		select {
+		case <-hc.ctx.Done():
+			return
+		case <-timer.C:
+			cs.mu.Lock()
+			if cs.healthChecker == hc && cs.Status == StatusRunning {
+				cs.CrashCount = 0
+			}
+			cs.mu.Unlock()
+		}
+	})
 }
 func (m *Manager) emitEvent(name string, status Status) {
 	if m.onEvent != nil {
