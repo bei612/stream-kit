@@ -4,6 +4,7 @@ const crypto=require('node:crypto'),assert=require('node:assert/strict');
 const {isDeepStrictEqual}=require('node:util');
 const {setTimeout:delay}=require('node:timers/promises');
 const {commandPath,ordinary}=require('./maintain-windows-runtime.cjs');
+const {queryService,verifyServiceConfiguration}=require('./lib/windows-installer-service-observation.cjs');
 const manifestFile=path.resolve(process.argv[2]||'');
 const output=path.resolve(process.argv[3]||'');
 const mode=process.argv[4];
@@ -65,26 +66,8 @@ function installedService(){
  return current;
 }
 function verifyUninstallerServiceOwnership(){
- const registration=JSON.parse(ps(String.raw`
-$ErrorActionPreference='Stop'
-$key='HKLM:\SYSTEM\CurrentControlSet\Services\StreamKitOrchestrator'
-if (!(Test-Path -LiteralPath $key)) { 'null'; return }
-Get-ItemProperty -LiteralPath $key | Select-Object ImagePath,Start,ObjectName | ConvertTo-Json -Compress`,undefined,60000));
- if(!registration)return;
- assert.equal(registration.ImagePath?.toLowerCase(),expectedServicePath.toLowerCase(),'Uninstaller does not own the registered SCM executable');
- assert.equal(registration.Start,2,'Expected automatic SCM configuration before uninstall');
- assert.equal(registration.ObjectName,'LocalSystem','Expected LocalSystem ownership before uninstall');
-}
-function serviceStillExists(){
- return ps(String.raw`
-try {
- $service=Get-Service -Name StreamKitOrchestrator -ErrorAction Stop
- $service.Dispose()
- 'present'
-} catch {
- if($_.FullyQualifiedErrorId -notlike 'NoServiceFoundForGivenName,*'){throw}
- 'absent'
-}`,undefined,60000).trim()!=='absent';
+ const registration=queryService('qc');
+ if(registration!==null)verifyServiceConfiguration(registration,expectedServicePath);
 }
 function verifyInstalledManifest(){
  ordinary(program);ordinary(data);ordinary(orchestrator);ordinary(config);
@@ -399,7 +382,7 @@ async function endpoints(){
      const removal=execute(uninstaller,['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG='+path.join(output,'uninstall.log')]);
      result.uninstall_exit=removal.status;
      result.cleanup_stage='verify_uninstall';
-     result.service_removed=!serviceStillExists();
+     result.service_removed=queryService('query')===null;
      result.data_preserved=fs.existsSync(config);
      result.defaults_after=defaults();
      if(removal.status!==0||!result.service_removed||!result.data_preserved||!isDeepStrictEqual(result.defaults_after,result.defaults_before))result.passed=false;

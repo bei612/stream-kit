@@ -118,6 +118,8 @@ Win11 的完整串流音频联验向同一脚本传入已校验的 Windows 载�
 
 不把 fixture、替代请求、MockWebServer 或历史 VM 检查当成部署验收；已有测试目录中的隔离工具不进入生产。保留失败及版本边界，不通过降低阈值或隐藏错误达成通过。已经通过且变更未影响的长测不重复执行。
 
+干净 Win11 夹具调用 `sc.exe qc` 核对卸载器对应的服务命令、自动启动方式及 LocalSystem 账户，卸载后用 `sc.exe query` 确认服务已移除。服务不存在须由 SCM 返回错误码 `1060`。换址结果与卸载结果分别归档，正式发布要求同一安装器的完整安装生命周期。[Windows SCM 命令](https://learn.microsoft.com/en-us/windows/win32/services/configuring-a-service-using-sc) · [发布门槛](../deploy/windows/CI-RELEASE.md)
+
 运行资源变更的定向回归见[资源所有权](runtime-resources.md)。网关原生测试使用 `cargo test --locked --release --bin web-server`，WebRTC 库使用 `cargo test --locked --release --lib`；实际浏览器解码运行 `node scripts/accept-browser-decoder.cjs`。后者是原生编解码及缓冲验证，不替代已安装播放器的 playwright-cli 验收。正式网关构建复用 release profile 导出绑定，避免额外生成整套 debug 原生依赖。
 
 ## 发布与来源

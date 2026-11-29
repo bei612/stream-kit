@@ -124,6 +124,8 @@ awk '$2 == "win-x64/node.exe" { print $1 "  node.exe" }' "$work/node-sums" > "$w
 (cd "$work/input" && sha256sum --check .node-checksum)
 rm -- "$work/input/.node-checksum"
 cp scripts/accept-windows-installer.cjs scripts/maintain-windows-runtime.cjs "$work/input/scripts/"
+mkdir -p "$work/input/scripts/lib"
+cp scripts/lib/windows-installer-service-observation.cjs "$work/input/scripts/lib/"
 cp .github/fixtures/windows11/guest.ps1 "$work/input/"
 cp .github/fixtures/windows11/result-report.cjs "$work/input/scripts/"
 cp .github/fixtures/windows11/renderer-probe.cjs "$work/input/"

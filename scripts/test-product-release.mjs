@@ -7,7 +7,25 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {productRelease,manifestRelease,promotionProfile,verifyInstallerAcceptance,verifyWindows11RebootAcceptance,verifyWindows11LanAcceptance,verifyWindows11LanForPublication} from './lib/product-release.mjs'
 import {verifyCombinedEvidence,verifyLinuxInstaller,verifyLinuxRun} from './verify-windows-android-promotion.mjs'
+import serviceObservation from './lib/windows-installer-service-observation.cjs'
 const commit='a'.repeat(40)
+
+test('Win11 uninstaller ownership requires the exact SCM command, start mode and account', () => {
+  const expected = String.raw`"C:\Program Files\Fixture\orchestrator.exe" --config C:\ProgramData\Fixture\orchestrator.json`
+  const config = [
+    'SERVICE_NAME: StreamKitOrchestrator',
+    '        START_TYPE         : 2   AUTO_START',
+    `        BINARY_PATH_NAME   : ${expected}`,
+    '        SERVICE_START_NAME : LocalSystem',
+  ].join('\r\n')
+  const verify = text => serviceObservation.verifyServiceConfiguration(text, expected)
+  verify(config)
+  assert.throws(() => verify(config.replace('orchestrator.exe','other.exe')), /does not own/)
+  assert.throws(() => verify(config.replace('2   AUTO_START','3   DEMAND_START')), /automatic SCM/)
+  assert.throws(() => verify(config.replace('LocalSystem','OtherAccount')), /LocalSystem ownership/)
+  assert.throws(() => verify(config.replace('SERVICE_NAME: StreamKitOrchestrator','SERVICE_NAME: DifferentService')))
+  assert.throws(() => verify(config+'\r\n BINARY_PATH_NAME : other'), /exactly one/)
+})
 
 test('publication requires successful installation of the exact source and bytes with automatic services',()=>{
   const manifest={commit,file:{sha256:'b'.repeat(64)}}
