@@ -586,6 +586,13 @@ class RuntimeMaintenance {
   }
 }
 
+function installerRestartRecovery(report) {
+  if (report.success || report.rollback_files_restored !== true) return null;
+  if (report.rollback_restart_required === true) return 'restore-pending-restart';
+  if (report.upgrade_audio_restart_required === true && report.rollback === true) return 'retry-after-restart';
+  return null;
+}
+
 async function main() {
   const options={};
   const required=['--platform','--program-dir','--data-dir','--origin','--expected-commit','--expected-platform-sha256','--result'];
@@ -597,8 +604,14 @@ async function main() {
   }
   for(const key of required)assert.ok(options[key],'Missing '+key);
   const maintenance = new RuntimeMaintenance(options);
-  await maintenance.run();
+  try {
+    await maintenance.run();
+  } catch (error) {
+    const recovery = maintenance.fromInstaller ? installerRestartRecovery(maintenance.report) : null;
+    if (recovery) console.log('Upgrade recovery: ' + recovery);
+    throw error;
+  }
   if (maintenance.fromInstaller) console.log('Management URL: ' + maintenance.origin.href);
 }
 if(require.main===module || sea.isSea())main().catch(error=>{console.error(error.message);process.exitCode=1;});
-module.exports={RuntimeMaintenance,inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion,verifyReleasePayload,installedOrigin,compareInstallerVersions};
+module.exports={RuntimeMaintenance,inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion,verifyReleasePayload,installedOrigin,compareInstallerVersions,installerRestartRecovery};

@@ -7,7 +7,16 @@ const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 const {setTimeout:delay}=require('node:timers/promises');
 const {lockWindowsMaintenance}=require('./lib/windows-maintenance-lock.cjs');
-const {inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion,verifyReleasePayload}=require('./maintain-windows-runtime.cjs');
+const {inside,ordinary,inventory,copyTree,commandPath,execute,serviceStartTimeout,rendererBootstrap,snapshotDatabase,restoreDatabase,endpointPolicyVersion,verifyReleasePayload,installerRestartRecovery}=require('./maintain-windows-runtime.cjs');
+
+test('installer restart guidance is tied to the verified rollback outcome',()=>{
+  const audioRestart={success:false,upgrade_audio_restart_required:true};
+  assert.equal(installerRestartRecovery(audioRestart),null);
+  assert.equal(installerRestartRecovery({...audioRestart,rollback_files_restored:true,rollback:false}),null);
+  assert.equal(installerRestartRecovery({...audioRestart,rollback_files_restored:true,rollback:true}),'retry-after-restart');
+  assert.equal(installerRestartRecovery({...audioRestart,rollback_files_restored:true,rollback:false,rollback_restart_required:true}),'restore-pending-restart');
+  assert.equal(installerRestartRecovery({...audioRestart,success:true,rollback_files_restored:true,rollback:true}),null);
+});
 
 test('the Windows kernel lock rejects a second process and releases for the next operator', {skip:process.platform!=='win32'}, async()=>{
   const name='Global\\StreamKit.RuntimeMaintenance.'+randomBytes(8).toString('hex');

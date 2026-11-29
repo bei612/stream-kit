@@ -43,6 +43,8 @@
 
 从现场同版 `53c7385a` 演练图形升级时，隔离 Win11 的旧安装器在平台初始化阶段返回 `1`。当次未运行 `v0.1.4` 升级程序，旧安装器日志未记录具体组件和错误。此前通过的 `v0.1.3 → v0.1.4` 整机升级证据仍适用其原范围。[旧版首装日志摘要](evidence/windows11-field-baseline-initialization-20261130.json) · [已通过的正式包升级](evidence/windows11-upgrade-9e98d98c-20261130.json)
 
+托管 Windows 能从现场同版启动。模拟端口冲突后恢复了原应用和观看链接。在随后的图形升级中，Windows 音频准备返回 `3010`，升级程序恢复了旧文件、音频策略和服务。`v0.1.4` 向导在此情形下显示通用失败，尚未进入完成页。源码已根据实际恢复结果给出手动重启指引，正式下载仍为 `v0.1.4`。[图形升级及重启要求](evidence/windows-hosted-field-baseline-restart-20261130.json)
+
 | 项目 | 核对值 |
 | --- | --- |
 | 进程所有权 | `StreamKitOrchestrator`，Automatic / LocalSystem，控制服务运行于 Session 0。Sunshine 和媒体网关由它在指定桌面会话启动 |

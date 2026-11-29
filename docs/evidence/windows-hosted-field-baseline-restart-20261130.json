@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "installer_sha256": "e3f2f977cc671df3fdc500b926b805a518a33ae40d297ab3a8efba57c438b5e0",
+  "acceptance_commit": "67e66c533dc40349c361543f8410de98e201713c",
+  "run_id": 46296671479,
+  "artifact_id": 15324254102,
+  "artifact_sha256": "20dcde3e0f1220ea1cfc0712dbc40d0d1ea5f8319f0288d715d8cd1a864622a3",
+  "result_sha256": "0eef77342f7aeac9d9bde9c1eabaf21b1e616cac9e2002982b1debc7c1774ab7",
+  "environment": "Disposable GitHub-hosted Windows Server 2022",
+  "baseline": {
+    "release_version": "0.1.1",
+    "source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+    "product_run_id": 45798220979,
+    "installer_sha256": "e494411f8063057e4db5cb4767770f1852472a9886439043462f113ef1bd7676",
+    "install_exit": 0
+  },
+  "checks": {
+    "deliberate_port_conflict_exit": 7,
+    "original_app_and_watch_preserved_after_deliberate_conflict": true,
+    "wizard_started_upgrade": true,
+    "second_attempt_failed_step": "preparing_audio_policy",
+    "second_attempt_native_exit_code": 3010,
+    "second_attempt_previous_files_restored": true,
+    "second_attempt_old_audio_policy_restored": true,
+    "second_attempt_previous_service_restored": true,
+    "second_attempt_installer_reported_restart_needed": false,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "scope": "The original field baseline bootstrapped on the hosted runner. After a deliberate port-conflict rollback, the real v0.1.4 wizard started a second upgrade. During audio preparation Windows requested a restart and the engine restored the previous deployment. The dialog supplied generic failure guidance and did not reach Finish. This does not identify the underlying Windows device reason for requesting a restart. No host reboot, live field update or field media test took place."
+}

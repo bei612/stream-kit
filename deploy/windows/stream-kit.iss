@@ -255,7 +255,16 @@ begin
   if not ExecAndCaptureOutput(Engine, Arguments, ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, ExitCode, Output) then Exit;
   if LoadStringFromFile(ReportFile, Report) and (Length(Report) <= 131072) then
     Log('Runtime upgrade report: ' + String(Report));
-  if ExitCode <> 0 then Exit;
+  if ExitCode <> 0 then begin
+    for I := 0 to GetArrayLength(Output.StdOut) - 1 do begin
+      Line := Output.StdOut[I];
+      if Line = 'Upgrade recovery: retry-after-restart' then
+        Result := '旧版本和服务已恢复。Windows 要求重启以完成音频设备准备。请在维护时间手动重启，登录渲染用户后重新打开此安装程序。'
+      else if Line = 'Upgrade recovery: restore-pending-restart' then
+        Result := '旧版本的文件已恢复，服务仍待确认。请在维护时间手动重启，登录渲染用户后检查旧版服务和录音设备，再重新升级。';
+    end;
+    Exit;
+  end;
   for I := 0 to GetArrayLength(Output.StdOut) - 1 do begin
     Line := Output.StdOut[I];
     if Pos('Management URL: ', Line) = 1 then
