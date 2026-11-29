@@ -1,0 +1,14 @@
+{
+    "schema_version":  1,
+    "passed":  true,
+    "model":  "ERAZER M10 4G",
+    "from_version_code":  1000040,
+    "to_version_code":  1000043,
+    "source_commit":  "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+    "release_tag":  "v0.1.5",
+    "installed_apk_sha256":  "51ff4e5461f3dbec1af1d0aa775facb8ed2bf6c8a9f134c4db5fdbe8148ed890",
+    "installed_in_place":  true,
+    "application_data_preserved_by_android_upgrade":  true,
+    "observed_at_utc":  "2026-11-29T21:58:59.4909403Z",
+    "scope":  "Physical USB tablet package upgrade and byte identity. The live Windows server and tablet network and trust settings were not changed."
+}

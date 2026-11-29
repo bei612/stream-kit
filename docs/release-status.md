@@ -2,26 +2,26 @@
 
 核对日期 2026-11-30。这里记录可下载版本、现场安装及验收范围。安装、配网和维护操作分别见 [Windows 安装](../deploy/windows/README.md)、[地址与证书](lan-address-configuration.md)和[部署运维](../deploy/README.md)。
 
-`v0.1.4` 已正式发布。Windows 同一个 EXE 支持首装和原位升级，两种路径均完成独立 Win11 的整机重启及三组件自动恢复。从 `v0.1.3` 升级覆盖图形向导和实际失败回滚，并保留原观看链接。现场 Windows 和平板的版本见下表。[正式发布](https://github.com/bei612/stream-kit/releases/tag/v0.1.4) · [发布验收](evidence/windows11-android-release-0.1.4.json) · [Win11 图形升级](evidence/windows11-graphic-upgrade-0.1.4-20261130.json)
+`v0.1.5` 已正式发布。Windows 首装和原位升级使用同一个 EXE，两种路径均通过独立 Win11 整机重启及三组件自动恢复。升级覆盖图形向导、真实端口冲突回滚和原观看链接保留。现场版本见下表。[正式发布](https://github.com/bei612/stream-kit/releases/tag/v0.1.5) · [发布验收](evidence/windows11-android-release-0.1.5.json) · [Win11 图形升级](evidence/windows11-upgrade-31c1b50f-20261130.json)
 
 ## 当前版本
 
 | 对象 | 版本 | 对应交付 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.4](https://github.com/bei612/stream-kit/releases/tag/v0.1.4)，`9e98d98c` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000040`。14 个公开附件通过发布校验，三个安装文件均已匿名下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.4-20261130.json) |
-| 上一正式版 | [v0.1.3](https://github.com/bei612/stream-kit/releases/tag/v0.1.3)，`a3abb733` | Android 签名 APK 的 versionCode 为 `1000037`。[发布证据](evidence/release-0.1.3-20261129.json) · [Win11 验收](evidence/windows11-release-a3abb733-20261129.json) |
+| 公开正式版 | [v0.1.5](https://github.com/bei612/stream-kit/releases/tag/v0.1.5)，`31c1b50f` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000043`。14 个公开附件均已匿名下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.5-20261130.json) |
+| 上一正式版 | [v0.1.4](https://github.com/bei612/stream-kit/releases/tag/v0.1.4)，`9e98d98c` | Android 签名 APK 的 versionCode 为 `1000040`。[发布证据](evidence/release-0.1.4-20261130.json) · [Win11 验收](evidence/windows11-android-release-0.1.4.json) |
 | 本机 Windows | `v0.1.1`，`53c7385a` | 主控在上次开机约 11 秒后运行，比首个交互登录早约 14 秒。媒体网关在该用户进入桌面约 2.5 秒后启动，两路 HTTPS 当前正常。运行清单和健康接口标识 `53c7385a`。Windows 应用列表显示更早的安装登记版本。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [现场联验](evidence/windows11-android-joint-53c7385a.json) |
-| 本机 Android 平板 | `9e98d98c`，versionCode `1000040` | 已从 `v0.1.3` 覆盖安装到 `v0.1.4`。设备 APK 与正式发布字节一致，应用启动并显示原书签入口。平板经现场 WLAN 连接两个 HTTPS 端口，媒体与换址恢复仍待现场联验。[覆盖升级及直连](evidence/windows11-tablet-upgrade-0.1.4-20261130.json) |
+| 本机 Android 平板 | `31c1b50f`，versionCode `1000043` | 已从 `v0.1.4` 原位升级至 `v0.1.5`，设备 APK 的 SHA-256 与公开发布一致。现场原入口和 WLAN 访问的历史证据对应上一版本，最新现场跨设备联验仍待完成。[覆盖升级](evidence/android-field-upgrade-0.1.5-20261130.json) · [上一版直连](evidence/windows11-tablet-upgrade-0.1.4-20261130.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
 
 `0.1.4` 的签名 Android APK（`1000040`）已在官方模拟器通过覆盖升级、原书签、实际输入、权限移交、录音权限拒绝和断线恢复。同源 Ubuntu 更换 IPv4 后，Android 和 Web 使用原入口恢复媒体。Windows 升级引擎使用锁定的官方 LTS，发布流程校验运行时、许可证与 SBOM。[同源 Android 与换址验收](evidence/android-upgrade-and-network-9e98d98c-20261129.json) · [升级引擎依赖锁](../third_party-manifests/windows-upgrade-runtime.json)
 
-`v0.1.5` 候选 `31c1b50f` 的签名 APK（`1000043`）已在官方模拟器从 `v0.1.4` 覆盖升级，原书签、键鼠交接、撤权及前后台和断线恢复均已通过。隔离 Ubuntu 实际换 IPv4 后，原 CA 在两个 HTTPS 入口继续有效，Android 和 Web 使用原入口恢复视频与音频。[候选覆盖升级与换址](evidence/android-upgrade-and-network-31c1b50f-20261130.json)
+`v0.1.5` 的签名 APK（`1000043`）已在官方模拟器从 `v0.1.4` 覆盖升级，原书签、键鼠交接、撤权及前后台和断线恢复均已通过。隔离 Ubuntu 实际换 IPv4 后，原 CA 在两个 HTTPS 入口继续有效，Android 和 Web 使用原入口恢复视频与音频。[覆盖升级与换址](evidence/android-upgrade-and-network-31c1b50f-20261130.json)
 
 候选 `31c1b50f` 的同源 Windows 载荷和签名 APK 已在独立 Example 通过双向麦克风回传。Android 和 Web 分别取得控制权后，合成麦克风到达 Windows 目标录音和另一观看端。撤权后麦克风回到背景水平，程序声继续。两次目标录音均零丢帧。[Windows 与 Android 音频联验](evidence/windows-android-packaged-audio-31c1b50f-20261130.json)
 
-同一候选的正式 Windows EXE 已在托管 Windows 通过首装及从现场同版 `v0.1.1` 的图形升级。两条路径均核对了 SCM 自动启动及非延迟设置，服务恢复后录音零丢包。升级时真实端口冲突触发回滚，解除冲突后原配置及固定观看链接得到保留。[托管安装与图形升级](evidence/windows-hosted-31c1b50f-20261130.json) · [三端产物与依赖核对](evidence/release-0.1.5-dependencies-31c1b50f-20261130.json)
+正式 Windows EXE 已在托管 Windows 通过首装及从现场同版 `v0.1.1` 的图形升级。两条路径均核对了 SCM 自动启动及非延迟设置，服务恢复后录音零丢包。升级时真实端口冲突触发回滚，解除冲突后原配置及固定观看链接得到保留。[托管安装与图形升级](evidence/windows-hosted-31c1b50f-20261130.json) · [三端产物与依赖核对](evidence/release-0.1.5-dependencies-31c1b50f-20261130.json)
 
 候选 `31c1b50f` 的独立 Win11 首装已通过完整重启与真实换址。主控进程约 7.7 秒启动，Sunshine 和网关在约 17 秒启动，录音 144,000 帧且零丢包。独立浏览器在服务器换 IPv4 后通过原页面恢复媒体。另一台 Win11 从 `v0.1.4` 图形升级后同样通过整机重启、三组件自动恢复和原观看链接检查，但录音回调报告一次缓冲中断，该轮升级尚未通过完整发布门槛。[首装、开机与换址](evidence/windows11-startup-and-lan-31c1b50f-20261130.json) · [升级开机与录音结果](evidence/windows11-upgrade-capture-xrun-31c1b50f-20261130.json)
 
@@ -53,9 +53,9 @@
 
 从现场同版 `53c7385a` 演练图形升级时，隔离 Win11 的旧安装器在平台初始化阶段返回 `1`。当次未运行 `v0.1.4` 升级程序，旧安装器日志未记录具体组件和错误。此前通过的 `v0.1.3 → v0.1.4` 整机升级证据仍适用其原范围。[旧版首装日志摘要](evidence/windows11-field-baseline-initialization-20261130.json) · [已通过的正式包升级](evidence/windows11-upgrade-9e98d98c-20261130.json)
 
-托管 Windows 能从现场同版启动。模拟端口冲突后恢复了原应用和观看链接。在随后的图形升级中，Windows 音频准备返回 `3010`，升级程序恢复了旧文件、音频策略和服务。`v0.1.4` 向导在此情形下显示通用失败，尚未进入完成页。源码已根据实际恢复结果给出手动重启指引，正式下载仍为 `v0.1.4`。[图形升级及重启要求](evidence/windows-hosted-field-baseline-restart-20261130.json)
+托管 Windows 能从现场同版启动。模拟端口冲突后恢复了原应用和观看链接。在随后的图形升级中，Windows 音频准备返回 `3010`，升级程序恢复了旧文件、音频策略和服务。`v0.1.4` 向导在此情形下显示通用失败。`v0.1.5` 的向导根据实际恢复结果提示重启后的恢复确认和升级重试方式。[图形升级及重启要求](evidence/windows-hosted-field-baseline-restart-20261130.json)
 
-`v0.1.5` 候选 `42669d53` 在托管 Windows 从现场同版 `v0.1.1` 完成图形升级，验证了端口冲突回滚、原链接保留及自动启动策略恢复。两台独立 Win11 分别首装和从 `v0.1.4` 图形升级，整机重启后均自动恢复三组件，首装环境实际换址后使用原观看页恢复了媒体。两次录音各发生一次播放队列丢包，未通过零丢包发布门槛。后续源码已修正自检音频的发包节奏，安装器也明确清除并回读延迟启动标记。正式下载仍为 `v0.1.4`。[候选从现场同版升级](evidence/windows-hosted-field-upgrade-0.1.5-20261130.json) · [整机重启与丢包证据](evidence/windows11-0.1.5-candidate-pcm-queue-20261130.json)
+`v0.1.5` 原候选 `42669d53` 在托管 Windows 从现场同版 `v0.1.1` 完成图形升级，验证了端口冲突回滚、原链接保留及自动启动策略恢复。两台独立 Win11 分别首装和从 `v0.1.4` 图形升级，整机重启后均自动恢复三组件，首装环境实际换址后使用原观看页恢复了媒体。两次录音各发生一次播放队列丢包，因此该候选未发布。正式版修正了自检音频的发包节奏，安装器也明确清除并回读延迟启动标记。[候选从现场同版升级](evidence/windows-hosted-field-upgrade-0.1.5-20261130.json) · [整机重启与丢包证据](evidence/windows11-0.1.5-candidate-pcm-queue-20261130.json)
 
 | 项目 | 核对值 |
 | --- | --- |
