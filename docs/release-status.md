@@ -2,6 +2,8 @@
 
 核对日期 2026-11-29。这里记录可下载版本、现场安装及验收范围。安装、配网和维护操作分别见 [Windows 安装](../deploy/windows/README.md)、[地址与证书](lan-address-configuration.md)和[部署运维](../deploy/README.md)。
 
+`v0.1.2` 的正式发布仍缺同一 Windows 安装包的完整 Win11 首装、重启和卸载记录。独立换址和跨端媒体验收已通过。一次 Win11 生命周期复验在虚拟机重启期间记录到 `0x3B`，未取得卸载结果。同配置的无产品对照此前出现相同停机码，故障模块尚未确认。[生命周期故障记录](evidence/windows11-rc2-kernel-stop-3914f13f-20261129.json) · [换址验收](evidence/windows11-lan-scope-3914f13f-20261129.json) · [生命周期复验](https://github.com/bei612/stream-kit/actions/runs/46207179391)
+
 ## 当前版本
 
 | 对象 | 版本 | 对应交付 |

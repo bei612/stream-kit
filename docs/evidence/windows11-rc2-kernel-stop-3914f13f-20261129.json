@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "scope": "Clean Windows 11 lifecycle-only run with the exact RC2 installer. Installation returned zero and the automatic LocalSystem service was running before reboot. The next recorded guest phase was a kernel fault. This run produced no post-reboot service or uninstall result.",
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "acceptance_commit": "ba51bd4581fd773107b8e65d8a1657862f361b47",
+  "installer_sha256": "3eda70d4c16acd2bc4fee5c805aa937d8641f481bc3ab6b537da3bcb7c93cb42",
+  "product_run_id": 46198734788,
+  "run_id": 46204234225,
+  "artifact_id": 15288191163,
+  "artifact_sha256": "839a2833bc7d1a6aa77217cde593f4b7f43c9b1c6220b0195e612c312d4580c9",
+  "guest_ready_sha256": "03a6e5176270ff0edcd0a0d07cea197334a6d2b2fcccbbbd67efd33b3b3cdc1f",
+  "result_sha256": "45d7777da3e4b987cfbca3396dba1164eb3fdacb2e57d07c851e78e6bb990cb",
+  "windows_build": 26300,
+  "secure_boot": true,
+  "tpm_present": true,
+  "install_exit": 0,
+  "pre_reboot_boot_utc": "2026-11-29T00:26:21.5000000Z",
+  "reboot_checkpoint_sha256": "6c753d3acea27513459e3fe2af9953e658d83ed0ac90693b17857f9b0d0b8c62",
+  "bugcheck": {
+    "code": "0x3B",
+    "exception_status": "0xc0000096",
+    "event_record_id": 362,
+    "recorded_utc": "2026-11-29T00:32:26.2691587Z"
+  },
+  "faulting_module_identified": false,
+  "uninstaller_executed": false,
+  "comparison": "The same code and exception status were independently observed on the same VM profile with the product and its audio drivers absent in windows11-os-reboot-control-20261128.json. The cause of this run is unconfirmed. LAN recovery from the earlier RC2 run remains independently verified.",
+  "followup_run_id": 46207179391
+}
