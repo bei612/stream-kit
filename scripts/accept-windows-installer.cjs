@@ -253,7 +253,8 @@ async function verifySetupRollback() {
    });
    if(!listener)await delay(40);
   }
-  assert.ok(listener,'Could not induce a real listener conflict during installation');
+  assert.ok(listener,exit===undefined?'The original management listener did not release its port before the deadline':
+   `Upgrade setup exited with code ${exit} before the original management listener released its port`);
   while (exit===undefined && Date.now()<deadline && !rollbackObserved) {
    for (const dir of fs.readdirSync(temporary,{withFileTypes:true}).filter(entry=>entry.isDirectory()).slice(0,32)) {
     try {
