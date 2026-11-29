@@ -17,6 +17,8 @@
 
 待发布的 `0.1.4` 将 Windows 首装和原位升级合并到同一个安装器。正式发布要求分别核验首装与升级后的整机重启，并实际触发一次升级失败来确认回滚。候选 `d6061898` 的签名 Android APK（`1000039`）已在官方模拟器通过覆盖升级、原书签、实际输入、权限移交、录音权限拒绝和断线恢复。同源 Ubuntu 更换 IPv4 后，Android 和 Web 使用原入口恢复媒体。Windows 升级引擎使用锁定的官方 LTS，发布流程校验运行时、许可证与 SBOM。[同源 Android 与换址验收](evidence/android-upgrade-and-network-d6061898-20261129.json) · [升级引擎依赖锁](../third_party-manifests/windows-upgrade-runtime.json)
 
+`0.1.4` 候选安装器已在干净的 Windows 11 中完成安装和整机重启。主控在本次开机约 7 秒后由 SCM 启动，Sunshine 与媒体网关在渲染桌面会话中约 16 秒后启动。独立浏览器在 Windows 实际换址后使用原观看页恢复媒体，卸载保留数据。同次录音检查掉帧 4 帧，未达到完整发布门槛。同源 Windows 和 Android 的独立双向音频联验通过，两路 Windows 目标录音均零丢帧。[开机与换址](evidence/windows11-startup-and-lan-d6061898-20261129.json) · [跨端音频](evidence/windows-android-packaged-audio-d6061898-20261129.json)
+
 后续 Android 源码 `a3abb733` 保留 TCP 选路，在集中 HTTP 入口禁止带请求体的会话操作被自动重放。实际套接字回归在首选地址不可达、第二个地址返回 `503` 与 `Retry-After: 0` 的组合下，确认修复前服务端收到两次 POST，修复后只收到一次。Android release 变体 22 项测试通过，`0.1.3` 候选 APK `1000037` 已核验项目签名和 SHA-256。当前公开与现场版本见上表。[传输与签名证据](evidence/android-request-replay-a3abb733-20261129.json) · [Android 会话传输契约](../contracts/client-connections/README.md#media-http-ownership-and-logs) · [同源服务端构建](https://github.com/bei612/stream-kit/actions/runs/46212225080)
 
 同一候选 APK 已从公开 `v0.1.2` 覆盖升级并打开原书签。在同源 Ubuntu 运行时完成 Android 和 Web 的控制权交接、系统拒绝录音及断网恢复。隔离服务器实际换 IPv4 后，原 CA 保持，两路 HTTPS 在约 3.7 秒时通过检查，两个客户端的原入口均恢复媒体。Android 使用普通 DNS，Web 使用 mDNS。[覆盖升级与实际输入](evidence/android-input-a3abb733-20261129.json) · [实际换址](evidence/android-server-address-change-a3abb733-20261129.json)

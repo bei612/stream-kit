@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "d60618984cf7ad73a77ceb92dae3f091ff535cf3",
+  "acceptance_commit": "502d32b02b1e9b894485cefd242b10a33926be4a",
+  "installer_sha256": "7e21fabe4ed2cc1ca6aa1c5e911b82020e7f1accc3a56ec341b0cdb20799455b",
+  "run_id": 46274856878,
+  "artifact_id": 15316152820,
+  "artifact_sha256": "1a5064cd55c3e4394c87951f6b7bff343ecf354d4e68ad432e9d72593451205d",
+  "guest_ready_sha256": "a836a2c9c1aefb8989ff2da7c6683e1cb5d765e3d1a7c882e9360bdbba54f145",
+  "guest_result_sha256": "4634f48a8f9f610b2b517cf1c6c3444bb544e96bc0a273557bbc1f0b383772aa",
+  "lan_client_result_sha256": "a5db98c2ca779443e2a3ffa721a78c17afa86e4a6d5a7209a80f7ca8e60bb5ae",
+  "windows_build": 26300,
+  "install_exit": 0,
+  "boot_before": "2026-11-29T15:00:33.5000000Z",
+  "boot_after": "2026-11-29T15:04:31.5000000Z",
+  "scm_start_mode": "Auto",
+  "scm_account": "LocalSystem",
+  "after_restart": [
+    {"component": "orchestrator", "session": 0, "pid": 3296, "created_utc": "2026-11-29T15:04:38.9090420Z"},
+    {"component": "sunshine", "session": 1, "pid": 5920, "created_utc": "2026-11-29T15:04:47.3882400Z"},
+    {"component": "web_server", "session": 1, "pid": 5908, "created_utc": "2026-11-29T15:04:47.9144620Z"}
+  ],
+  "lan_migration": {
+    "verified_by_promotion_lan_check": true,
+    "old_ipv4": "10.253.241.10",
+    "new_ipv4": "10.253.241.20",
+    "trusted_management_and_media_at_new_ipv4": true,
+    "same_watch_page_recovered": true,
+    "decoded_frames_after": 43,
+    "audio_packets_after": 117,
+    "services_and_configuration_preserved": true
+  },
+  "uninstall_exit": 0,
+  "service_removed": true,
+  "data_preserved": true,
+  "full_release_lifecycle_gate_passed": false,
+  "recording_quality_gate": {"captured_frames": 137280, "dropped_frames": 4, "required_dropped_frames": 0},
+  "scope": "Verified automatic startup after genuine Windows 11 restart, independent LAN media migration and cleanup for this installer. The full job failed its stricter recording quality requirement. This evidence covers the observed startup and LAN behavior only."
+}

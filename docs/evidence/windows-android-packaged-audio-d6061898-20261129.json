@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "d60618984cf7ad73a77ceb92dae3f091ff535cf3",
+  "acceptance_tool_commit": "2dda51ca",
+  "product_run_id": 46272505698,
+  "android_build_run_id": 46272503272,
+  "windows_payload_manifest_sha256": "8ead45b351a2acd894760b370413fc1ffe72f1b0b45c8a64f95309d0cdcf3092",
+  "android_apk_sha256": "d095948617b12d31c0a12c852c5e36b3ea9e30ed351fb9756840ac76ccea01b5",
+  "android_version_code": 1000039,
+  "release_signature_verified": true,
+  "environment": {"host": "Windows 11 x64", "android_emulator": "37.3.10.0", "android_api": 36, "playout": "Android guest mixer via scrcpy 5.0.1"},
+  "android_controller_to_windows_and_web": {
+    "result_sha256": "db49aac6a7430e50158f2696dfd84a620f3b70025b9feb98a34c44415eb8202f",
+    "browser_result_sha256": "82ffb1e70d7ffed925b3a7c69a95b27ed3cb50722f5596307b9e12f3c5af2948",
+    "independent_guest_recording_frames": 240000,
+    "android_program_playout_frames": 231424,
+    "authorized_control_epoch": 18,
+    "revoked_control_epoch": 22,
+    "windows_target_authorized_recording_frames": 97920,
+    "windows_target_dropped_frames": 0,
+    "web_authorized_microphone_db": -37.46332550048828,
+    "web_revoked_microphone_db": -126.33757019042969,
+    "web_program_after_revocation_db": -35.53071975708008
+  },
+  "web_controller_to_windows_and_android": {
+    "result_sha256": "a65ef6a0099a2a82e47bd28c526ce8b46f6bc13e4e5e5ac10f3f828bee08b950",
+    "browser_result_sha256": "cef29d4acfb0ac9b0b9815c63b8a95a2f52f7c131691a4ee7a116d912d70466b",
+    "authorized_control_epoch": 17,
+    "revoked_control_epoch": 22,
+    "windows_target_authorized_recording_frames": 96000,
+    "windows_target_dropped_frames": 0,
+    "android_microphone_authorized_amplitude": 0.021377690733831126,
+    "android_microphone_revoked_amplitude": 0.0003145655419874227,
+    "android_program_after_revocation_amplitude": 0.07981705358945115
+  },
+  "cleanup": {"pcm_retained": false, "emulator_stopped": true, "temporary_ca_removed": true, "temporary_avd_removed": true, "isolated_renderer_idle": true},
+  "scope": "Same-source Windows payload and signed Android APK verified with a real Example, Windows device capture, and Android and Web playout. The emitted audio was a synthetic test signal. No physical microphone or shared field installation was used."
+}
