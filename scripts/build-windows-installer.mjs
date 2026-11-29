@@ -64,6 +64,7 @@ const upgradeStage=fs.mkdtempSync(path.join(output,'upgrade-build-'))
 const upgradeEngine=path.join(upgradeStage,'stream-kit-upgrade.exe')
 const seaConfig=path.join(upgradeStage,'sea.json')
 const uninstallInventory=path.join(upgradeStage,'uninstall-runtime.iss')
+const upgradePayloadInventory=path.join(upgradeStage,'upgrade-runtime.iss')
 const upgradeLicense=path.join(path.dirname(process.execPath),'LICENSE')
 const upgradeRuntime=JSON.parse(fs.readFileSync(path.join(root,'third_party-manifests/windows-upgrade-runtime.json'),'utf8'))
 if(upgradeRuntime.schema_version!==1||process.arch!==upgradeRuntime.architecture||process.platform!==upgradeRuntime.platform||
@@ -86,6 +87,20 @@ for(const name of ownedFiles){
   if(/["*?{}|\r\n]/.test(name))throw Error('Unsupported installer inventory filename')
   for(let dir=path.posix.dirname(name);dir!=='.';dir=path.posix.dirname(dir))ownedFolders.add(dir)
 }
+// Generate extraction groups from the authenticated inventory. The setup's
+// license and other installer-owned files can share the installed directory
+// without becoming part of the native runtime presented to the updater.
+const extractionGroups=new Set()
+for(const file of ownedFiles){
+  const [first,...children]=file.split('/')
+  extractionGroups.add(children.length?`${first}\\*`:first)
+}
+const pascal=value=>`'${value.replaceAll("'","''")}'`
+const extractionOrder=[...extractionGroups].sort((a,b)=>Number(a.endsWith('\\*'))-Number(b.endsWith('\\*'))||a.localeCompare(b))
+fs.writeFileSync(upgradePayloadInventory,[
+  ...extractionOrder.map(group=>`  Extracted := Extracted + ExtractTemporaryFiles(${pascal('{app}\\'+group)});`),
+  `  if Extracted <> ${ownedFiles.length} then RaiseException('升级载荷的文件数量不匹配。');`,
+].join('\r\n')+'\r\n')
 const uninstallEntry=(type,name)=>`Type: ${type}; Name: "{app}\\${name.replaceAll('/','\\')}"`
 fs.writeFileSync(uninstallInventory,[
   ...ownedFiles.map(name=>uninstallEntry('files',name)),
@@ -100,9 +115,9 @@ fs.writeFileSync(audioInventory,(driver?.files??[]).map(({path:name,sha256})=>
 const installerSuffix=installerCommit===commit?'':`-r${installerCommit.slice(0,8)}`
 execFileSync(compiler,['/Qp',`/DPayloadRoot=${payload}`,`/DArtifactDir=${output}`,`/DSourceCommit=${commit}`,`/DInstallerSuffix=${installerSuffix}`,`/DProductVersion=${release.version}`,`/DWindowsProductVersion=${release.windowsVersion}`,`/DProductArtifactPrefix=${release.prefix}`,
   `/DUpgradeEngine=${upgradeEngine}`,`/DUpgradeEngineSHA256=${engineSha256}`,`/DUpgradeLicense=${upgradeLicense}`,
-  `/DPayloadManifestSHA256=${payloadSha256}`,`/DUninstallInventory=${uninstallInventory}`,`/DUpgradeAudioInventory=${audioInventory}`,
+  `/DPayloadManifestSHA256=${payloadSha256}`,`/DUninstallInventory=${uninstallInventory}`,`/DUpgradePayloadInventory=${upgradePayloadInventory}`,`/DUpgradeAudioInventory=${audioInventory}`,
   ...(driver?[`/DUsbAudioDriverRoot=${driver.stage}`,`/DUsbAudioVendorId=${usbIdentity.vendor_id}`,`/DUsbAudioProductId=${usbIdentity.product_id}`,...(usbIdentity.serial_prefix?[`/DUsbAudioSerialPrefix=${usbIdentity.serial_prefix}`]:[])]:[]),path.join(root,'deploy/windows/stream-kit.iss')],{stdio:'inherit',windowsHide:true})
-for(const file of [upgradeEngine,seaConfig,uninstallInventory,audioInventory])fs.unlinkSync(file)
+for(const file of [upgradeEngine,seaConfig,uninstallInventory,upgradePayloadInventory,audioInventory])fs.unlinkSync(file)
 fs.rmdirSync(upgradeStage)
 if(driver){
   if(path.dirname(path.resolve(driver.stage))!==output)throw Error('Audio staging directory escaped installer output')

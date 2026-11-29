@@ -220,6 +220,13 @@ begin
   Result := True;
 end;
 
+procedure ExtractRuntimePayload;
+var Extracted: Integer;
+begin
+  Extracted := 0;
+#include UpgradePayloadInventory
+end;
+
 function RunUpgrade: String;
 var Engine, Payload, Arguments, ReportFile, Line: String; ExitCode, I: Integer; Output: TExecOutput; Report: AnsiString;
 begin
@@ -233,7 +240,7 @@ begin
     Exit;
   end;
   ExtractTemporaryFile('stream-kit-upgrade.exe');
-  ExtractTemporaryFiles('{app}\*');
+  ExtractRuntimePayload;
   Engine := ExpandConstant('{tmp}\stream-kit-upgrade.exe');
   Payload := ExpandConstant('{tmp}\') + '{app}';
   ReportFile := ExpandConstant('{tmp}\upgrade-result.json');
