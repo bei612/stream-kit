@@ -38,6 +38,8 @@ This narrow Web transport repair differs from lease recovery: an expired control
 
 ## Media HTTP ownership and logs
 
+Android can try another resolved address while establishing the connection. Once the server has replied to a request with a body, the HTTP library must not resubmit it, including on `503` with `Retry-After: 0`. Join, ticket issuance and media creation belong to the session lifecycle. Any subsequent attempt requires the lifecycle's own decision and currently valid authority.
+
 The Web client fully reads a successful WHEP OPTIONS response before returning headers. Metadata keeps the existing API timeout; the longer stream-offer startup does not inherit that timeout. The error factory alone reads rejected offer bodies and the offer owner alone reads a successful SDP answer. Body failures retain status for authorization/conflict handling.
 
 Gateway/Web logs use fixed stages rather than SDP, ICE candidates or parser payloads. Parser failures retain the proper static HTTP error category without raw negotiation text. ICE-script failure logs retain status or parser category/location, not command paths, output or credentials. This is logging discipline, not a change to transport authentication.

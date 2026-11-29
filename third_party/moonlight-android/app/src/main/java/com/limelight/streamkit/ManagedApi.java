@@ -17,6 +17,7 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import okio.BufferedSink;
 
 /** Blocking protocol adapter. Its owner runs calls off the UI/authority executor. */
 public final class ManagedApi {
@@ -245,9 +246,29 @@ public final class ManagedApi {
     }
 
     private Response execute(OkHttpClient client, Request request) throws IOException {
+        RequestBody body = request.body();
+        if (body != null) {
+            // TCP route selection may precede transmission. A server response
+            // such as 503 with Retry-After: 0 must not replay a managed write.
+            request = request.newBuilder().method(request.method(), new SingleSubmissionBody(body)).build();
+        }
         // Do not propagate an exception containing request URLs or header values to UI/logging.
         try { return client.newCall(request).execute(); }
         catch (IOException exception) { throw new Failure(0, "TRANSPORT_UNAVAILABLE"); }
+    }
+
+    private static final class SingleSubmissionBody extends RequestBody {
+        private final RequestBody body;
+
+        private SingleSubmissionBody(RequestBody body) { this.body = body; }
+
+        @Override public MediaType contentType() { return body.contentType(); }
+
+        @Override public long contentLength() throws IOException { return body.contentLength(); }
+
+        @Override public boolean isOneShot() { return true; }
+
+        @Override public void writeTo(BufferedSink sink) throws IOException { body.writeTo(sink); }
     }
 
     private static JSONObject data(Response response) throws IOException {
