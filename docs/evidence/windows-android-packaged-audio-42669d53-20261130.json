@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "42669d53eacfd860357b6928fe5b340bb53b6c16",
+  "acceptance_tool_commit": "dd791ce5c053bfa34e3f14aadf831b757e6df13e",
+  "product_run_id": 46297832047,
+  "android_build_run_id": 46297832040,
+  "windows_payload_manifest_sha256": "f6e7a2e0317b5811ce56720b498fef25e483ece9f5ca75153803968ebf6f1eb7",
+  "android_apk_sha256": "89468d5685a1721429c215a6a4d2fbeb53e63b7c6012ca8b6d3150613e04ff6a",
+  "android_version_code": 1000041,
+  "release_signature_verified": true,
+  "environment": {"host": "Windows 11 x64", "android_emulator": "37.3.10.0", "android_api": 36, "playout": "Android guest mixer via scrcpy 5.0.1"},
+  "android_controller_to_windows_and_web": {
+    "result_sha256": "3842f9cdb33d9e83958eb94afd554d6ccde7046500e3f21ef11034b064ce4133",
+    "browser_result_sha256": "a28e310df4db6d3429da4dab5f4520a19c047a1a9620484508266b220c03922e",
+    "independent_guest_recording_frames": 240000,
+    "android_program_playout_frames": 230400,
+    "authorized_control_epoch": 16,
+    "revoked_control_epoch": 20,
+    "windows_target_authorized_recording_frames": 96960,
+    "windows_target_analyzed_frames": 96000,
+    "windows_target_dropped_frames": 0,
+    "web_authorized_microphone_db": -41.55875778198242,
+    "web_revoked_microphone_db": -127.22037506103516,
+    "web_program_after_revocation_db": -35.51364517211914
+  },
+  "web_controller_to_windows_and_android": {
+    "result_sha256": "ea8301b63255aed3d8f6dc03f45e626dc33316fbf18932555d69e773fbfb5908",
+    "browser_result_sha256": "75ee1faec65a7c9faa532dc4db659ac1208ab3b26753120ba477e2e4178502a3",
+    "authorized_control_epoch": 16,
+    "revoked_control_epoch": 21,
+    "windows_target_authorized_recording_frames": 96000,
+    "windows_target_dropped_frames": 0,
+    "android_microphone_authorized_amplitude": 0.021415632787054977,
+    "android_microphone_revoked_amplitude": 0.0003005084864470129,
+    "android_program_after_revocation_amplitude": 0.07990322871716535
+  },
+  "cleanup": {"pcm_retained": false, "emulator_stopped": true, "temporary_ca_removed": true, "temporary_avd_removed": true, "isolated_renderer_idle": true, "installed_windows_service_unchanged": true},
+  "scope": "The exact candidate Windows payload and signed Android APK were tested in two directions using an isolated Example, Windows native recording, and Android and Web playout. Synthetic input was used in disposable fixtures. The existing field Windows deployment, physical tablet and network were not changed."
+}
