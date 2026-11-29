@@ -10,9 +10,10 @@ const manifestFile=path.resolve(process.argv[2]||'');
 const output=path.resolve(process.argv[3]||'');
 const mode=process.argv[4];
 const stage=mode==='--win11-stage',resume=mode==='--win11-resume';
+const hostedWizard=mode==='--hosted-wizard';
 assert.equal(process.platform,'win32');
-assert.ok(process.argv.length===4||((stage||resume)&&process.argv.length===5),
- 'Expected installer manifest, result directory and optional --win11-stage or --win11-resume');
+assert.ok(process.argv.length===4||((stage||resume)&&process.argv.length===5)||(hostedWizard&&process.argv.length===6),
+ 'Expected installer manifest, result directory, and optional --win11-stage, --win11-resume or --hosted-wizard BASELINE_MANIFEST');
 if(!stage&&!resume){
  assert.equal(process.env.GITHUB_ACTIONS,'true');
  assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
@@ -314,6 +315,7 @@ async function upgradeInstalledProduct(baselineFile) {
  assert.equal(evidence.baseline_installer_sha256,baseline.file.sha256);
  verifyInstalledManifest(baseline);
  if(evidence.baseline_exit===3010&&!baselineResume){
+  if(hostedWizard)throw Error('The original installer requires a reboot outside the hosted runner lifecycle');
   assert.ok(installed,'Original installer did not register its uninstaller');
   capturePostInstallDiagnostics();
   evidence.baseline_reboot={pre_reboot:{...windowsBoot,service:installedService()},awaiting_reboot_at:new Date().toISOString()};
@@ -347,10 +349,11 @@ async function upgradeInstalledProduct(baselineFile) {
  save();
  const setupLog=path.join(output,'upgrade.log');
  let installation;
- if (process.env.STREAM_KIT_TEST_UPGRADE_WIZARD==='1') {
-  assert.ok(stage||baselineResume,'The GUI upgrade is only supported by the isolated Win11 fixture');
-  const gui=cp.spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-File',
-   path.join(__dirname,'setup-wizard.ps1'),'-Installer',installer,'-SetupLog',setupLog],
+ if (hostedWizard||process.env.STREAM_KIT_TEST_UPGRADE_WIZARD==='1') {
+  assert.ok(hostedWizard||stage||baselineResume,'The GUI upgrade requires an isolated acceptance machine');
+  const wizardScript=hostedWizard?path.resolve('.github/fixtures/windows11/setup-wizard.ps1'):path.join(__dirname,'setup-wizard.ps1');
+  const gui=cp.spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File',wizardScript,
+   '-Installer',installer,'-SetupLog',setupLog,...(hostedWizard?['-HostedRunner']:[])],
    {encoding:'utf8',windowsHide:true,timeout:280000,maxBuffer:32*1024});
   if(gui.error)throw gui.error;
   assert.equal(gui.status,0,`Upgrade wizard automation failed: ${gui.stderr.trim().slice(0,1600)}`);
@@ -363,6 +366,7 @@ async function upgradeInstalledProduct(baselineFile) {
  }
  evidence.upgrade_exit=installation.status;
  assert.equal(installation.status,0,'The target setup executable failed to upgrade the existing installation');
+ if(hostedWizard)verifyInstalledManifest();
  const health=await waitForInstalledHealth();
  assert.equal(health.commit,manifest.commit);
  assert.equal(hash(config),oldConfig,'The upgraded installer altered the existing deployment configuration');
@@ -442,8 +446,8 @@ async function endpoints(){
     captureDeviceState('before-install');
    }
    beginSetupApiEvidence();
-   const baselineFile=path.resolve('upgrade-baseline/installer-manifest.json');
-   const installation=baselineResume||(stage&&fs.existsSync(baselineFile))
+   const baselineFile=path.resolve(hostedWizard?process.argv[5]:'upgrade-baseline/installer-manifest.json');
+   const installation=hostedWizard||baselineResume||(stage&&fs.existsSync(baselineFile))
     ? await upgradeInstalledProduct(baselineFile)
     : execute(installer,[...silentSetup,...installLocation,'/LOG='+path.join(output,'install.log')]);
    if(installation===null)return;
@@ -556,7 +560,7 @@ async function endpoints(){
     try {
      const uninstaller=path.join(program,'unins000.exe');
      result.cleanup_stage='verify_uninstaller_ownership';
-     if(stage||resume){
+     if(stage||resume||hostedWizard){
       verifyUninstallerServiceOwnership();
       ordinary(uninstaller);
      }

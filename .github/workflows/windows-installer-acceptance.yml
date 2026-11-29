@@ -26,6 +26,10 @@ on:
         description: 'Model a legacy installed baseline that trusts its generated deployment CA through Windows LocalMachine Root'
         type: boolean
         default: false
+      verify_installer_wizard:
+        description: 'Use the candidate installer EXE to upgrade the original release through its visible wizard'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -43,6 +47,7 @@ jobs:
       PRODUCT_COMMIT: ${{ github.event.workflow_run.head_sha }}
       VERIFY_MAINTENANCE_APPLY: ${{ inputs.verify_maintenance_apply }}
       BASELINE_MACHINE_CA_TRUST: ${{ inputs.baseline_machine_ca_trust }}
+      VERIFY_INSTALLER_WIZARD: ${{ inputs.verify_installer_wizard }}
       MAINTENANCE_CANDIDATE_RUN_ID: ${{ inputs.maintenance_candidate_run_id }}
     steps:
       - name: Select an installer build, excluding publication-only runs
@@ -58,6 +63,9 @@ jobs:
           fi
           if [[ -z "$MAINTENANCE_CANDIDATE_RUN_ID" ]] && [[ "$VERIFY_MAINTENANCE_APPLY" == true || "$BASELINE_MACHINE_CA_TRUST" == true ]]; then
             echo 'Maintenance options require a distinct candidate run' >&2; exit 1
+          fi
+          if [[ "$VERIFY_INSTALLER_WIZARD" == true ]] && [[ -z "$MAINTENANCE_CANDIDATE_RUN_ID" || "$VERIFY_MAINTENANCE_APPLY" == true || "$BASELINE_MACHINE_CA_TRUST" == true ]]; then
+            echo 'Wizard acceptance requires a distinct candidate installer and its own rollback path' >&2; exit 1
           fi
           if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
             gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$PRODUCT_RUN_ID/artifacts" > source-artifacts.json
@@ -80,6 +88,7 @@ jobs:
       MAINTENANCE_CANDIDATE_RUN_ID: ${{ inputs.maintenance_candidate_run_id }}
       VERIFY_MAINTENANCE_APPLY: ${{ inputs.verify_maintenance_apply }}
       BASELINE_MACHINE_CA_TRUST: ${{ inputs.baseline_machine_ca_trust }}
+      VERIFY_INSTALLER_WIZARD: ${{ inputs.verify_installer_wizard }}
     defaults:
       run:
         shell: pwsh
@@ -148,6 +157,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $release = Get-Content -Raw -LiteralPath 'artifacts/maintenance-installer/installer-manifest.json' | ConvertFrom-Json
           if ($release.commit -ne $run.head_sha -or $release.installer_source_commit -ne $run.head_sha -or $release.payload_profile -ne 'runtime' -or $release.reused_payload -ne $false -or $release.payload_manifest_sha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Expected the candidate installer release manifest' }
+          if ($env:VERIFY_INSTALLER_WIZARD -eq 'true') {
+            go -C example build -trimpath -ldflags '-H=windowsgui' -o ../artifacts/installer-download/checkerboard.exe .
+            exit $LASTEXITCODE
+          }
           gh run download $env:MAINTENANCE_CANDIDATE_RUN_ID --name "windows-product-payload-$($run.head_sha)" --dir artifacts/maintenance-platform
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path 'artifacts/maintenance-example' | Out-Null
@@ -160,7 +173,11 @@ jobs:
           "STREAM_KIT_ROLLBACK_CANDIDATE=$($run.head_sha)" >> $env:GITHUB_ENV
           "STREAM_KIT_ROLLBACK_CANDIDATE_MANIFEST_SHA256=$($release.payload_manifest_sha256)" >> $env:GITHUB_ENV
       - name: Install, verify native PCM and service lifecycle, then uninstall
+        if: env.VERIFY_INSTALLER_WIZARD != 'true'
         run: node scripts/accept-windows-installer.cjs artifacts/installer-download/installer-manifest.json artifacts/installer-acceptance
+      - name: Upgrade through the visible wizard and verify service recovery
+        if: env.VERIFY_INSTALLER_WIZARD == 'true'
+        run: node scripts/accept-windows-installer.cjs artifacts/maintenance-installer/installer-manifest.json artifacts/installer-acceptance --hosted-wizard artifacts/installer-download/installer-manifest.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,13 +1,20 @@
 param(
     [Parameter(Mandatory = $true)][string]$Installer,
-    [Parameter(Mandatory = $true)][string]$SetupLog
+    [Parameter(Mandatory = $true)][string]$SetupLog,
+    [switch]$HostedRunner
 )
 
 $ErrorActionPreference = 'Stop'
-$computer = Get-CimInstance Win32_ComputerSystem
-if ($computer.Manufacturer -ne 'QEMU' -or $computer.Model -ne 'StreamKit-Win11-Acceptance' -or
-    (Get-Process -Id $PID).SessionId -eq 0) {
-    throw 'The setup wizard observer requires the isolated desktop guest'
+if ((Get-Process -Id $PID).SessionId -eq 0) { throw 'Expected an interactive setup desktop' }
+if ($HostedRunner) {
+    if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
+        throw 'The wizard observer requires the isolated Windows runner'
+    }
+} else {
+    $computer = Get-CimInstance Win32_ComputerSystem
+    if ($computer.Manufacturer -ne 'QEMU' -or $computer.Model -ne 'StreamKit-Win11-Acceptance') {
+        throw 'The wizard observer requires the isolated Win11 guest'
+    }
 }
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
