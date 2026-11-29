@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "scope": "Exact RC2 installer on a clean Windows 11 guest. The Windows 11 LAN publication verifier accepted the independent client and guest artifacts. This evidence covers LAN, TLS and media. The aggregate run failed before executing the uninstaller.",
+  "source_commit": "3914f13fdd93436f8bc5d42e89bcd4cef7cd68ce",
+  "acceptance_commit": "75a08669f969a12011e4289628d53d96b0cced8d",
+  "installer_sha256": "3eda70d4c16acd2bc4fee5c805aa937d8641f481bc3ab6b537da3bcb7c93cb42",
+  "run_id": 46200839654,
+  "run_conclusion": "failure",
+  "artifact_id": 15287215632,
+  "artifact_sha256": "3b0e0e22bb65ae40744a4229f4aed28473a06bfaf0b914e3b82cdad3d72c94be",
+  "guest_result_sha256": "dfbd48adfbca40b75c4c61013a6c07ce3814d2c58009a796d42e6807b2756d4f",
+  "lan_client_result_sha256": "1025b7f980d554e3ef83e0da0d86a8ddd32f66b40b80098740ce1b831aa6a4e7",
+  "verified_reboot_checkpoint_sha256": "5827c281fc9e3344861e3c06000d0ccffadb5ea9292158e05ed67e4883c8e375",
+  "windows": {
+    "build": 26300,
+    "install_exit": 0,
+    "boot_utc_before": "2026-11-28T23:41:28.5000000Z",
+    "boot_utc_after": "2026-11-28T23:49:26.5000000Z",
+    "service_session": 0,
+    "sunshine_session": 1,
+    "gateway_session": 1,
+    "gateway_and_scm_restart_observed": true,
+    "native_recording_frames": 144000,
+    "target_dropped_blocks": 0,
+    "native_pcm_passed": true,
+    "default_devices_preserved_until_cleanup": true
+  },
+  "independent_lan": {
+    "old_server_ipv4": "10.253.241.10",
+    "new_server_ipv4": "10.253.241.20",
+    "browser_ipv4": "10.253.241.100",
+    "both_https_listeners_observed_after_ms": 12237,
+    "same_page_and_original_watch_recovered": true,
+    "direct_media_ipv4_recovered": true,
+    "decoded_video_frames_after_change": 44,
+    "audio_packets_after_change": 100,
+    "ca_and_configuration_preserved": true,
+    "component_pids_preserved": true,
+    "owned_example_stopped": true
+  },
+  "cleanup": {
+    "uninstaller_executed": false,
+    "failure_stage": "verify_uninstaller_ownership",
+    "observer_error": "spawnSync powershell.exe ETIMEDOUT"
+  }
+}
