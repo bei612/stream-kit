@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+  "acceptance_commit": "efe1bee63b01c9bcd0996609de4b6aa180a7278b",
+  "product_run_id": 46305188730,
+  "installer_sha256": "2ddd08a6a5b6c97c614cdbc72fd77ae82bc06f386f8a564afdda3c0c5c192c3c",
+  "run_id": 46309035622,
+  "artifact_id": 15329928310,
+  "artifact_sha256": "314457398503a7f4aac6dfbc098a607ceb6aec126438fa095b13c45197ab8a82",
+  "guest_sha256": "84f0a8c181f3ea721cde259dbcbaed8316639a181094a9ab39d9d8716dae9819",
+  "result_sha256": "7b419b94aee3515496cea359cd03f28edc06a42478c9c50fc4a0408c77e6e5bf",
+  "lan_client_sha256": "7fe7ef15a019585795dbb3fa662ed5f206fb5ff18bc17b5494d1ae7f95b53def",
+  "install_exit": 0,
+  "windows11_boot": {
+    "before_utc": "2026-11-29T21:08:52.5000000Z",
+    "after_utc": "2026-11-29T21:13:10.5000000Z",
+    "service_start_mode": "Auto", "delayed_start": false, "service_account": "LocalSystem",
+    "automatic_processes": [
+      {"role": "orchestrator", "session": 0, "ms_after_boot": 7700},
+      {"role": "sunshine", "session": 1, "ms_after_boot": 16991},
+      {"role": "web_server", "session": 1, "ms_after_boot": 17358}
+    ]
+  },
+  "native_pcm": {
+    "frames": 144000, "dropped_packets": 0, "capture_callback_error": false,
+    "pacing_overruns": 0, "maximum_lateness_us": 3037
+  },
+  "lan": {
+    "old_ipv4": "10.253.241.10", "new_ipv4": "10.253.241.20",
+    "same_page_recovered": true, "trusted_https_ports": [19000, 18080],
+    "same_ca_and_configuration": true, "component_processes_preserved": true,
+    "old_address_media": {"video_frames": 46, "audio_packets": 110},
+    "new_address_media": {"video_frames": 45, "audio_packets": 120}
+  },
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "scope": "Exact installer on an independent Windows 11 x64 guest with Secure Boot and TPM. Clean installation, full OS reboot, automatic recovery, native audio and actual LAN migration passed. The independent LAN browser kept its original viewing page."
+}

@@ -23,7 +23,7 @@
 
 同一候选的正式 Windows EXE 已在托管 Windows 通过首装及从现场同版 `v0.1.1` 的图形升级。两条路径均核对了 SCM 自动启动及非延迟设置，服务恢复后录音零丢包。升级时真实端口冲突触发回滚，解除冲突后原配置及固定观看链接得到保留。[托管安装与图形升级](evidence/windows-hosted-31c1b50f-20261130.json) · [三端产物与依赖核对](evidence/release-0.1.5-dependencies-31c1b50f-20261130.json)
 
-候选 `31c1b50f` 在独立 Win11 从 `v0.1.4` 图形升级，整机重启后三个组件均自动恢复。原观看链接及启动策略保持有效，录音自检的播放队列零丢包。Windows 录音回调报告一次缓冲中断，本次运行未通过发布门槛。[Win11 升级开机与录音结果](evidence/windows11-upgrade-capture-xrun-31c1b50f-20261130.json)
+候选 `31c1b50f` 的独立 Win11 首装已通过完整重启与真实换址。主控进程约 7.7 秒启动，Sunshine 和网关在约 17 秒启动，录音 144,000 帧且零丢包。独立浏览器在服务器换 IPv4 后通过原页面恢复媒体。另一台 Win11 从 `v0.1.4` 图形升级后同样通过整机重启、三组件自动恢复和原观看链接检查，但录音回调报告一次缓冲中断，该轮升级尚未通过完整发布门槛。[首装、开机与换址](evidence/windows11-startup-and-lan-31c1b50f-20261130.json) · [升级开机与录音结果](evidence/windows11-upgrade-capture-xrun-31c1b50f-20261130.json)
 
 `0.1.4` 原候选 `d6061898` 已在干净的 Windows 11 中完成安装和整机重启。主控在本次开机约 7 秒后由 SCM 启动，Sunshine 与媒体网关在渲染桌面会话中约 16 秒后启动。独立浏览器在 Windows 实际换址后使用原观看页恢复媒体，卸载保留数据。联合验收的录音有 4 个音频帧未按时送达，同一安装包的独立首装生命周期复测录到 144,000 个采样帧，丢帧计数为零。同源 Windows 和 Android 的双向音频联验通过，两路 Windows 目标录音均零丢帧。[开机与换址](evidence/windows11-startup-and-lan-d6061898-20261129.json) · [跨端音频](evidence/windows-android-packaged-audio-d6061898-20261129.json)
 
