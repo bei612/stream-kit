@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "installer_sha256": "e3f2f977cc671df3fdc500b926b805a518a33ae40d297ab3a8efba57c438b5e0",
+  "acceptance_commit": "612f1448eb75005069d73d20cd7f5b7caf063f3f",
+  "run_id": 46291940552,
+  "artifact_id": 15323657448,
+  "artifact_sha256": "b8e4dd9b707490a81417c4cb2482afe8b598931bda8818c93104fe700e3e1695",
+  "guest_sha256": "efbf8c41327ca1da52dfa1b00dd3fe559401cb54c9720d92ca5f35568df9bdf4",
+  "result_sha256": "ade51eccecf5ab10256eedfde7e3df515af3a328d48024715717e7b1ab6b444e",
+  "baseline": {
+    "release_version": "0.1.1",
+    "source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+    "product_run_id": 45798220979,
+    "installer_sha256": "e494411f8063057e4db5cb4767770f1852472a9886439043462f113ef1bd7676",
+    "installer_exit": 1,
+    "observed_failure": "Native platform initialization returned 1 after the old installer wrote its files and registration. The original native failure detail was absent from the installer log."
+  },
+  "windows_build": 26300,
+  "secure_boot": true,
+  "tpm_present": true,
+  "target_installer_started": false,
+  "scope": "The exact field baseline could not be installed from scratch on this disposable Win11 guest. The already installed field service and v0.1.4 upgrade wizard were outside this run's observed behavior."
+}

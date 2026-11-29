@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.4](https://github.com/bei612/stream-kit/releases/tag/v0.1.4)，`9e98d98c` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000040`。14 个公开附件通过发布校验，三个安装文件均已匿名下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.4-20261130.json) |
 | 上一正式版 | [v0.1.3](https://github.com/bei612/stream-kit/releases/tag/v0.1.3)，`a3abb733` | Android 签名 APK 的 versionCode 为 `1000037`。[发布证据](evidence/release-0.1.3-20261129.json) · [Win11 验收](evidence/windows11-release-a3abb733-20261129.json) |
-| 本机 Windows | `53c7385a` | 已整体维护三组件及管理前端，使用已有安装关系、驱动和运行数据。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
+| 本机 Windows | `v0.1.1`，`53c7385a` | 主控按 Automatic 运行，Sunshine 与媒体网关正常。运行清单和健康接口标识 `53c7385a`。Windows 应用列表显示更早的安装登记版本。[现场联验](evidence/windows11-android-joint-53c7385a.json) |
 | 本机 Android 平板 | `9e98d98c`，versionCode `1000040` | 已从 `v0.1.3` 覆盖安装到 `v0.1.4`。设备 APK 与正式发布字节一致，应用启动并显示原书签入口。平板经现场 WLAN 连接两个 HTTPS 端口，媒体与换址恢复仍待现场联验。[覆盖升级及直连](evidence/windows11-tablet-upgrade-0.1.4-20261130.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
@@ -41,7 +41,7 @@
 
 当前管理服务仍以 `53c7385a` 自动运行。已用本机原生工具核对现场三组件和 `v0.1.4` 原始载荷，两版的七个驱动文件摘要一致。当前 WLAN 上的管理与媒体端口使用同一证书，均以原固定主机名完成 TLS 1.3 校验。实体平板已通过授权 USB 更新至 `v0.1.4`，保留原书签入口，并通过独立程序验证当前 WLAN 的两路 HTTPS。现场 Windows 升级、整机重启和实际换址后的媒体联合恢复待验收。[Windows 维护](../deploy/windows/README.md#维护命令与检查) · [新版现场只读核对](evidence/windows11-field-readiness-0.1.4-20261130.json) · [平板正式版覆盖升级](evidence/windows11-tablet-upgrade-0.1.4-20261130.json)
 
-现场已从正式发布页取得安装清单，使用已安装的原生校验器验明旧版三组件和 `v0.1.3` 的 194 个维护载荷文件。核对时没有活动应用、上游串流或上传。Windows 在当前 WLAN 地址的管理、媒体端口均通过固定主机名和本机证书信任检查，实体平板到该地址的路由走 WLAN。管理员预检、实际替换及换址后的媒体结果仍待取得。[现场维护准备](evidence/windows11-field-maintenance-readiness-a3abb733-20261129.json)
+从现场同版 `53c7385a` 演练图形升级时，隔离 Win11 的旧安装器在平台初始化阶段返回 `1`。当次未运行 `v0.1.4` 升级程序，旧安装器日志未记录具体组件和错误。此前通过的 `v0.1.3 → v0.1.4` 整机升级证据仍适用其原范围。[旧版首装日志摘要](evidence/windows11-field-baseline-initialization-20261130.json) · [已通过的正式包升级](evidence/windows11-upgrade-9e98d98c-20261130.json)
 
 | 项目 | 核对值 |
 | --- | --- |
