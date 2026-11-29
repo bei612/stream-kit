@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "9e98d98c994ecd7d6335de3a315dfccba1eea073",
+  "acceptance_commit": "143da5eb9d84ad4895106fa7161dee401406fae0",
+  "product_run_id": 46278092023,
+  "run_id": 46288449997,
+  "artifact_id": 15322120469,
+  "artifact_sha256": "6cd973ce9ed06ba9af0fc8d2d2c0af8b895b6bdf0a7b3e2bdc2a6fd1fcd33cf9",
+  "guest_sha256": "74fc06fed6a9557f13eed642ce0eb3f0b92d7e33fd046e4a3ede2b13cae36f80",
+  "result_sha256": "7c3eb31fd9fe245c503a135d69801c56d0c80470b8ac6a799535746581117da1",
+  "installer_sha256": "e3f2f977cc671df3fdc500b926b805a518a33ae40d297ab3a8efba57c438b5e0",
+  "upgrade": {
+    "baseline_product_run_id": 46212225080,
+    "baseline_commit": "a3abb7330a7c9e1f7b3cf3ef9554d6bc2018a941",
+    "baseline_install_exit": 0,
+    "baseline_start_mode": "Manual",
+    "intentional_port_conflict_upgrade_exit": 7,
+    "rollback_restored_original_runtime_and_state": true,
+    "upgrade_exit": 0,
+    "automatic_startup_policy_repaired": true,
+    "configuration_application_and_watch_preserved": true,
+    "watch_preserved_after_reboot": true
+  },
+  "boot": {
+    "windows_build": 26300,
+    "before_utc": "2026-11-29T17:26:45.5000000Z",
+    "after_utc": "2026-11-29T17:35:03.5000000Z",
+    "start_mode": "Auto",
+    "account": "LocalSystem",
+    "processes": [
+      {"role": "orchestrator", "session": 0, "pid": 3412, "created_utc": "2026-11-29T17:35:14.0259180Z"},
+      {"role": "sunshine", "session": 1, "pid": 5940, "created_utc": "2026-11-29T17:35:22.3284340Z"},
+      {"role": "web_server", "session": 1, "pid": 6380, "created_utc": "2026-11-29T17:35:22.6227680Z"}
+    ]
+  },
+  "native_pcm": {
+    "captured_sample_frames": 144000,
+    "submitted_20ms_pcm_packets": 150,
+    "discarded_20ms_pcm_packets": 0,
+    "capture_callback_error": false,
+    "device_xruns": 0,
+    "device_error_reported": false,
+    "default_devices_preserved": true
+  },
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "scope": "The unchanged promotion verifier passed actual installer rollback, in-place upgrade, full Windows reboot, native PCM recording and cleanup. Earlier intermittent audio failures are recorded in windows11-upgrade-audio-drop-9e98d98c-20261130.json. This guest is separate from the field deployment."
+}
