@@ -445,20 +445,28 @@ console.log('Android system playout control failed. Collecting product measureme
 NODE
 fi
 microphone_control_status=0
-node scripts/android/emulator-microphone-control.cjs --serial "$serial" \
-  --adb "$ANDROID_HOME/platform-tools/adb" --output "$evidence/system-microphone-control.json" \
-  --grpc-config "$scratch/grpc.json" || microphone_control_status=$?
-if (( microphone_control_status != 0 )); then
-  jq -e '.failure_class == "CONTROL_GUEST_MICROPHONE_SIGNAL_MISSING" and .capture_released and .source_completed and .microphone_input_restored' \
-    "$evidence/system-microphone-control.json" >/dev/null
-  echo 'Android guest microphone control missed the tone. Collecting product measurements with the failed control retained.'
+direction=()
+if [[ ${STREAM_KIT_WEB_MICROPHONE_TO_ANDROID:-false} == true ]]; then
+  test -x "$STREAM_KIT_GUEST_PLAYOUT_TOOL"
+  direction=(--web-microphone-to-android)
+else
+  node scripts/android/emulator-microphone-control.cjs --serial "$serial" \
+    --adb "$ANDROID_HOME/platform-tools/adb" --output "$evidence/system-microphone-control.json" \
+    --grpc-config "$scratch/grpc.json" || microphone_control_status=$?
+  if (( microphone_control_status != 0 )); then
+    jq -e '.failure_class == "CONTROL_GUEST_MICROPHONE_SIGNAL_MISSING" and .capture_released and .source_completed and .microphone_input_restored' \
+      "$evidence/system-microphone-control.json" >/dev/null
+    echo 'Android guest microphone control missed the tone. Collecting product measurements with the failed control retained.'
+  fi
 fi
 runtime=artifacts/input-runtime/opt/stream-kit
+runtime_commit=$(jq -er '.runtime_commit | select(test("^[0-9a-f]{40}$"))' artifacts/android-input-evidence/provenance.json)
 product_status=0
 node scripts/accept-source-stream.cjs --sunshine "$runtime/sunshine/bin/sunshine" --gateway "$runtime/media-gateway/web-server" \
-  --orchestrator "$runtime/orchestrator/orchestrator" --web-assets "$runtime/media-gateway/dist" \
+  --orchestrator "$runtime/orchestrator/orchestrator" --web-assets "$runtime/media-gateway/dist" --expected-control-commit "$runtime_commit" \
   --example artifacts/input-example/x11-audio-program --example-output streamkit_program --android-audio --clients 2 --hold-seconds 0 \
   --android-serial "$serial" --android-adb "$ANDROID_HOME/platform-tools/adb" --tls-dir "$tls" \
   --android-grpc-config "$scratch/grpc.json" --audio-probe artifacts/input-example/audio-probe \
-  --target-render-device pulseaudio:streamkit_microphone --target-capture-device pulseaudio:streamkit_microphone_capture || product_status=$?
+  --target-render-device pulseaudio:streamkit_microphone --target-capture-device pulseaudio:streamkit_microphone_capture \
+  "${direction[@]}" || product_status=$?
 (( control_status == 0 && microphone_control_status == 0 && product_status == 0 ))

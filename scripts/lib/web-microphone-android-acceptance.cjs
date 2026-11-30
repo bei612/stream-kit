@@ -46,7 +46,7 @@ async function verifyWebMicrophoneToAndroid({android, adb, serial, page, api, se
 
   async function observe(phase) {
     const measures = await Promise.allSettled([captureTarget(), measureGuestPlayout({
-      tool: process.env.STREAM_KIT_WINDOWS_GUEST_PLAYOUT_TOOL, adb, serial,
+      tool: process.env.STREAM_KIT_GUEST_PLAYOUT_TOOL, adb, serial,
       output: path.dirname(grpcConfig), frequency, referenceFrequency: 997,
     })]);
     for (const result of measures) if (result.status === 'rejected') throw result.reason;

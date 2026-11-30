@@ -39,6 +39,10 @@ on:
         description: 'Verify the exact Linux runtime with Web microphone, broadcast and native target recording'
         type: boolean
         default: false
+      web_microphone_to_android:
+        description: 'Verify program and Web controller audio in the signed Android viewer and native Linux recorder'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -56,8 +60,14 @@ jobs:
       ANDROID_TEST_API: ${{ inputs.android_api_level }}
       ANDROID_AUDIO_EMULATOR_VERSION: ${{ inputs.android_emulator_version }}
       STREAM_KIT_AUDIO_MICROPHONE_SOURCE: ${{ inputs.android_microphone_source }}
+      STREAM_KIT_WEB_MICROPHONE_TO_ANDROID: ${{ inputs.web_microphone_to_android }}
     steps:
       - uses: actions/checkout@v4
+      - name: Validate audio direction
+        if: inputs.browser_only && inputs.web_microphone_to_android
+        run: |
+          echo 'Choose either the Web-only fixture or the Android viewer fixture.' >&2
+          exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: '26.4.0'
@@ -102,6 +112,20 @@ jobs:
           bash scripts/android/install-audio-ci-emulator.sh
           node scripts/verify-input-acceptance-sources.mjs apk
           bash tools/input-acceptance/android/build.sh
+      - name: Prepare the official Android playback capture tool
+        if: inputs.web_microphone_to_android
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d "$RUNNER_TEMP/streamkit-guest-playout.XXXXXXXX")
+          archive="$scratch/scrcpy.tar.gz"
+          curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error --retry 3 \
+            https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-linux-x86_64-v5.0.1.tar.gz --output "$archive"
+          printf '%s  %s\n' 9f969d30cc574816077edecda65719c1c70b0aee1df1ba5fa00779ac07b8fd6e "$archive" | sha256sum --check --status
+          tar -xzf "$archive" -C "$scratch" --strip-components=1
+          test -x "$scratch/scrcpy" && test -r "$scratch/scrcpy-server"
+          version=$("$scratch/scrcpy" --version)
+          [[ "$version" == 'scrcpy 5.0.1 '* ]]
+          printf 'STREAM_KIT_GUEST_PLAYOUT_TOOL=%s\n' "$scratch/scrcpy" >> "$GITHUB_ENV"
       - name: Verify real Android program audio, microphone routing and revocation
         if: ${{ !inputs.browser_only }}
         timeout-minutes: 12

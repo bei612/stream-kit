@@ -77,12 +77,16 @@ function measurePlaybackWav(bytes, frequency = 997) {
 }
 
 async function measureGuestPlayout({tool, adb, serial, output, frequency = 997, referenceFrequency}) {
-  assert.equal(process.platform, 'win32');
-  assert.equal(serial, 'emulator-5582');
+  const hostedLinux = process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true'
+    && process.env.RUNNER_ENVIRONMENT === 'github-hosted';
+  assert.ok(process.platform === 'win32' || hostedLinux, 'Playback capture requires an owned test guest');
+  const guest = hostedLinux ? {serial: 'emulator-5580', name: 'StreamKit_Audio_CI'}
+    : {serial: 'emulator-5582', name: 'StreamKit_AudioFixture'};
+  assert.equal(serial, guest.serial);
   const adbArgs = ['-s', serial, 'emu', 'avd', 'name'];
   const exec = promisify(execFile);
   const {stdout} = await exec(adb, adbArgs, {timeout: 5000, windowsHide: true});
-  assert.equal(stdout.split(/\r?\n/)[0].trim(), 'StreamKit_AudioFixture');
+  assert.equal(stdout.split(/\r?\n/)[0].trim(), guest.name);
   const directory = fs.mkdtempSync(path.join(output, 'guest-playout-'));
   const wav = path.join(directory, 'playout.wav');
   try {

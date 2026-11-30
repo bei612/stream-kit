@@ -298,7 +298,7 @@ async function verifyAndroidAudio({ android, adb, serial, page, api, sessionId, 
   };
   async function windowsPlayout() {
     let measurement;
-    const tool = process.env.STREAM_KIT_WINDOWS_GUEST_PLAYOUT_TOOL;
+    const tool = process.env.STREAM_KIT_GUEST_PLAYOUT_TOOL;
     if (tool) {
       measurement = await measureGuestPlayout({tool, adb, serial, output: path.dirname(grpcConfig)});
     } else {

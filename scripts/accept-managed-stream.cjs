@@ -45,7 +45,10 @@ const verifyNativeExit = process.argv.includes('--verify-native-exit');
 const androidAudio = process.argv.includes('--android-audio');
 const windowsAndroidAudio = androidAudio && process.platform === 'win32';
 const webMicrophoneToAndroid = process.argv.includes('--web-microphone-to-android');
-assert.ok(!webMicrophoneToAndroid || (windowsAndroidAudio && engine === 'chromium' && process.env.STREAM_KIT_WINDOWS_GUEST_PLAYOUT_TOOL), 'Reverse microphone acceptance requires the owned Windows guest playback fixture');
+const hostedLinuxAndroidAudio = androidAudio && process.platform === 'linux'
+  && process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted';
+assert.ok(!webMicrophoneToAndroid || ((windowsAndroidAudio || hostedLinuxAndroidAudio)
+  && engine === 'chromium' && process.env.STREAM_KIT_GUEST_PLAYOUT_TOOL), 'Reverse microphone acceptance requires an owned Android playback fixture');
 const androidSerial = process.argv.includes('--android-serial') ? process.argv[process.argv.indexOf('--android-serial')+1] : null;
 const tlsDirectory = process.argv.includes('--tls-dir') ? argument('--tls-dir') : null;
 const androidAdb = process.argv.includes('--android-adb') ? argument('--android-adb') : 'adb';

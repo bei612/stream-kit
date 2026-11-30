@@ -340,7 +340,7 @@ async function qualifyStream(configFile, tlsDirectory, config) {
     '--expected-control-commit',summary.candidate.source_commit];
   const environment = {...process.env, NODE_EXTRA_CA_CERTS:path.join(tlsDirectory,'ca.crt'),
     STREAM_KIT_AUDIO_EMULATOR_DIR:emulatorDir, STREAM_KIT_AUDIO_MICROPHONE_SOURCE:'emulator-rpc',
-    STREAM_KIT_WINDOWS_GUEST_PLAYOUT_TOOL:args['guest-playout-tool'] ? fs.realpathSync(args['guest-playout-tool']) : ''};
+    STREAM_KIT_GUEST_PLAYOUT_TOOL:args['guest-playout-tool'] ? fs.realpathSync(args['guest-playout-tool']) : ''};
   const log = fs.openSync(path.join(output,'stream-runner.log'),'wx');
   let child;
   try { child = spawn(process.execPath,argv,{stdio:['ignore',log,log],windowsHide:true,env:environment}); }
