@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "product_run_id": 46338117968,
+  "android_build_run_id": 46338117887,
+  "windows_payload_manifest_sha256": "d3a630b435a856354534e8f53a566e6a731ff5af4465ee6bddf57a363b8600f8",
+  "windows_gateway_sha256": "902720b17d59b4eff60a91245668d493c2197b57dc62fb3211e88849822f0ebd",
+  "android_apk_sha256": "35b7e51d84a704649408f2b6b49622dd5a7891c0b2dab4264160bb9b6c1d22b7",
+  "android_version_code": 1000045,
+  "release_signature_verified": true,
+  "environment": {
+    "host": "Windows 11 x64",
+    "android_emulator": "37.3.10",
+    "android_api": 36,
+    "playout": "Android guest mixer via scrcpy 5.0.1"
+  },
+  "android_controller_to_windows_and_web": {
+    "result_sha256": "63bdeea3fe8fec8e2eca73494556be76b9b1bfd4f260d6781ec4210532f0ebbe",
+    "browser_result_sha256": "4d47a09e86fbb86379549fd9e2180178bf75c6178d08a07b7b206f75c7d28b37",
+    "independent_guest_recording_frames": 240000,
+    "authorized_control_epoch": 18,
+    "revoked_control_epoch": 22,
+    "target_recording_frames": 97440,
+    "target_dropped_frames": 0,
+    "target_microphone_authorized_mean_amplitude": 0.2472593765988235,
+    "target_microphone_revoked_mean_amplitude": 0.000001211186781280076,
+    "web_microphone_authorized_db": -21.02729606628418,
+    "web_microphone_revoked_db": -130.25994873046875,
+    "web_program_after_revocation_db": -35.516685485839844
+  },
+  "web_controller_to_windows_and_android": {
+    "result_sha256": "c8366e7ade1bf3638b9e288436659aee4233773b7c2ee86723804b1dc59e8910",
+    "browser_result_sha256": "68a9faf705128c552aff1cc95530e0da9525fd3fdb7e1d6bb7c1a518fb3d3bb0",
+    "authorized_control_epoch": 16,
+    "revoked_control_epoch": 21,
+    "target_recording_frames": 96000,
+    "target_dropped_frames": 0,
+    "target_microphone_authorized_median_amplitude": 0.047720457900603135,
+    "target_microphone_revoked_median_amplitude": 0.0000009194416004385825,
+    "android_microphone_authorized_median_amplitude": 0.021242451814682286,
+    "android_microphone_revoked_median_amplitude": 0.00030131206400007144,
+    "android_program_after_revocation_median_amplitude": 0.07989023654319663
+  },
+  "cleanup": {
+    "pcm_retained": false,
+    "emulator_stopped": true,
+    "temporary_ca_removed": true,
+    "temporary_avd_removed": true,
+    "isolated_renderer_idle": true
+  },
+  "scope": "Actual audio through the frozen Windows runtime, the exact signed APK in an official isolated emulator, real browser and native recording endpoint. Both microphone directions and post-revocation program continuity passed. The independent Example had its required sibling audio probe, and the reverse test used the analyzer exposing median amplitude. No physical tablet, production installer or host network changes were involved."
+}
