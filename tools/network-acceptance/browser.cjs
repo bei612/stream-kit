@@ -11,6 +11,8 @@ assert.equal(process.platform,'linux');assert.notEqual(process.getuid(),0);
 let browser,page,watchURL,initialPeerCount,gatewayOrigin,managementOrigin;
 const transportEvents=[];
 let trackingStartedAt,initialPlaybackAt;
+const NETWORK_RECOVERY_LIMIT_MS=180000;
+const OFFER_AFTER_AUTHORITY_LIMIT_MS=15000;
 
 function recordRequest(request){
   const url=new URL(request.url());
@@ -56,16 +58,20 @@ async function browserReachability(){
   });
 }
 
-function recoveryTimings(){
+function recoveredAuthority(){
   const transportFailure=transportEvents.findIndex(event=>event.elapsed_ms>=initialPlaybackAt&&event.error);
-  if(transportFailure<0)return null;
+  if(transportFailure<0)return {};
   const recovery=transportEvents.slice(transportFailure+1);
   const ticket=recovery.findIndex(event=>event.operation==='ticket'&&event.status===200);
-  if(ticket<0)return null;
-  const offer=recovery.slice(ticket+1).find(event=>event.operation==='webrtc'&&event.method==='POST'&&event.status===201);
+  if(ticket<0)return {};
+  return {ticket:recovery[ticket],
+    offer:recovery.slice(ticket+1).find(event=>event.operation==='webrtc'&&event.method==='POST'&&event.status===201)};
+}
+function recoveryTimings(){
+  const {ticket,offer}=recoveredAuthority();
   if(!offer)return null;
-  return {ticket_elapsed_ms:recovery[ticket].elapsed_ms,offer_elapsed_ms:offer.elapsed_ms,
-    offer_after_ticket_ms:offer.elapsed_ms-recovery[ticket].elapsed_ms};
+  return {ticket_elapsed_ms:ticket.elapsed_ms,offer_elapsed_ms:offer.elapsed_ms,
+    offer_after_ticket_ms:offer.elapsed_ms-ticket.elapsed_ms};
 }
 function viewer(){
   return page?.frames().find(frame=>{
@@ -95,9 +101,16 @@ async function snapshot(){
       remote_protocol:remote?.protocol,remote_host_addresses:[...hostAddresses].sort()};
   });
 }
-async function waitMedia(address,minPeers,timeout=120000){
+async function waitMedia(address,minPeers,timeout=120000,checkRecoveryOffer=false){
   const end=Date.now()+timeout;
   while(Date.now()<end){
+    if(checkRecoveryOffer){
+      // The numeric HTTPS probe can succeed before the browser's resolver
+      // recovers. Measure renegotiation from its first renewed media ticket.
+      const {ticket,offer}=recoveredAuthority();
+      if(ticket&&(offer?.elapsed_ms??Date.now()-trackingStartedAt)-ticket.elapsed_ms>OFFER_AFTER_AUTHORITY_LIMIT_MS)
+        throw Error('Media offer exceeded the deadline after browser admission recovered');
+    }
     // The permanent entry owns a cross-origin viewer iframe. Observe that
     // renderer's real peers, not the top-level management document.
     const state=await snapshot().catch(()=>({}));
@@ -148,7 +161,7 @@ async function command(message){
     return {...result,browser_engine:engine};
   }
   if(message.action==='recover'){
-    const result=await waitMedia(message.address,initialPeerCount+1);
+    const result=await waitMedia(message.address,initialPeerCount+1,NETWORK_RECOVERY_LIMIT_MS,true);
     return {...result,recovery_timing:recoveryTimings()};
   }
   if(message.action==='close'){await browser?.close();browser=null;return {closed:true};}
@@ -163,7 +176,9 @@ async function command(message){
       // public media counters, never raw errors, URL, cookies or page text.
       const state=page?await snapshot().catch(()=>null):null;
       const reachability=page?await browserReachability().catch(()=>null):null;
-      const reason=String(error.message).match(/net::ERR_[A-Z_]+/)?.[0]||(error.name==='TimeoutError'?'TimeoutError':'Media readiness failed');
+      const reason=error.message==='Media offer exceeded the deadline after browser admission recovered'
+        ? 'Media offer timed out after admission'
+        : String(error.message).match(/net::ERR_[A-Z_]+/)?.[0]||(error.name==='TimeoutError'?'TimeoutError':'Media readiness failed');
       let reopened=null;
       if(message.action==='recover'&&(reachability?.status===200||engine==='webkit')){
         const previousPage=page;

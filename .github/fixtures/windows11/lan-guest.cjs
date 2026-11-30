@@ -147,7 +147,7 @@ New-NetFirewallRule @opts -DisplayName 'Stream Kit test mDNS' -Protocol UDP -Pro
     const client = phase === 'before' ? net.client_address : net.new_client_address;
     const response = await fetch(`http://${client}:18410/${phase}`, {
       method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
-      signal:AbortSignal.timeout(260000),
+      signal:AbortSignal.timeout(330000),
     });
     assert.equal(response.status, 204, 'Independent LAN client did not pass phase '+phase);
   }

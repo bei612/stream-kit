@@ -79,7 +79,7 @@ module.exports=async function startMedia({config,api,clientPID,network,report,sa
     const registered=await hosts();assert.equal(registered.length,1);assert.equal(registered[0].paired,'Paired');
     report.renderer_enrollment={automatic:true,host_count:registered.length,host_id:registered[0].host_id,paired:true,fixture_pairing_mutations:0};save();
     return {watchPath:watch.path,recover:async()=>{
-      const after=await send({action:'recover',address:network.new_address},185000);
+      const after=await send({action:'recover',address:network.new_address},235000);
       report.media_after=verifySelectedMediaPath(after,clientPID,network.new_address,network.new_client_address||network.client_address);
       report.media_reconnected_without_reload=true;
       save();
