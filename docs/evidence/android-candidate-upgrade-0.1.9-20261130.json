@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "release": "0.1.9",
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "build_run_id": 46407252489,
+  "artifact_id": 15373611710,
+  "artifact_sha256": "6dc96c4bf041a4ccec0f1a5841ccd623693e62ed0b09e87c2f2265afb8860319",
+  "build_provenance_sha256": "f07e1d37aab24629d9868c42d025f650239733996fee2fe083be84f9ee6c3900",
+  "apk_sha256": "b64245bbc07edd0f56f91ecaeebdf95cffd8bb57e62f5b7558625be125b1455b",
+  "package_name": "io.github.bei612.streamkit",
+  "signer_sha256": "2dcccab9fddfb420a47cb1ef870e8bae96b4a8025a4e42156528cc3e07d28d4f",
+  "signature_verified_in_sdk_build_tools": "37.0.0",
+  "baseline": {
+    "release": "0.1.8",
+    "version_code": 1000047,
+    "apk_sha256": "a26b014636f34f3db8cf9e0381166a43f54532a092594adf2cbfc636409eb43e"
+  },
+  "in_place_upgrade": {
+    "host": "Windows 11",
+    "hypervisor": "WHPX",
+    "avd": "StreamKit_API_36",
+    "android_api": 36,
+    "abi": "x86_64",
+    "version_code": 1000048,
+    "same_signing_certificate": true,
+    "first_install_time_preserved": true,
+    "both_installed_apk_digests_match": true,
+    "native_launcher_foreground": true,
+    "native_viewer_title_visible": true
+  },
+  "scope": "Signed candidate packaging, package-manager installation over the exact signed v0.1.8 APK in the owned Windows emulator, and native launcher verification. The scope excludes saved-link playback and the physical tablet."
+}
