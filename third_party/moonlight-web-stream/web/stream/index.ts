@@ -117,6 +117,8 @@ export class Stream implements Component {
     private transportOverride: TransportType | null = null
     private stopped = false
     private stopPromise: Promise<boolean> | null = null
+    private authorityRecoveryRevision = 0
+    private finishReconnectDelay: (() => void) | null = null
     private pipelineGeneration = 0
 
     private videoRenderer: VideoRenderer | null = null
@@ -183,6 +185,7 @@ export class Stream implements Component {
         this.debugLog(`Permissions: ${JSON.stringify(this.permissions)}`)
         let retryDelay = 1000
         while (!this.stopped) {
+            const recoveryBeforeAttempt = this.authorityRecoveryRevision
             const desiredTransport = this.transportOverride ?? this.settings.dataTransport
             this.debugLog(`Using transport: ${desiredTransport}`)
 
@@ -215,9 +218,25 @@ export class Stream implements Component {
                 return
             }
             this.debugLog("Stream disconnected; reconnecting", { type: "ifErrorDescription" })
-            await wait(retryDelay)
-            retryDelay = Math.min(retryDelay * 2, 30000)
+            if (!this.stopped && this.authorityRecoveryRevision === recoveryBeforeAttempt) {
+                await this.waitForReconnect(retryDelay)
+            }
+            retryDelay = this.authorityRecoveryRevision === recoveryBeforeAttempt
+                ? Math.min(retryDelay * 2, 30000)
+                : 1000
         }
+    }
+
+    private waitForReconnect(delay: number): Promise<void> {
+        return new Promise(resolve => {
+            const finish = () => {
+                window.clearTimeout(timer)
+                this.finishReconnectDelay = null
+                resolve()
+            }
+            const timer = window.setTimeout(finish, delay)
+            this.finishReconnectDelay = finish
+        })
     }
 
     private transport: Transport | null = null
@@ -449,7 +468,14 @@ export class Stream implements Component {
                     await apiRefreshMediaTicket(access)
                 }
                 if (this.mediaAccess !== access || this.stopped) return
+                const authorityRecovered = !this.authorityVerified
                 this.authorityVerified = true
+                if (authorityRecovered) {
+                    // A verified control request can recover after the browser
+                    // refreshes its LAN route. A prior failure's backoff is stale.
+                    this.authorityRecoveryRevision++
+                    this.finishReconnectDelay?.()
+                }
                 this.publishAuthority()
                 this.updateMicrophoneAuthority(this.microphoneAllowed())
             } catch (error) {
@@ -879,6 +905,7 @@ export class Stream implements Component {
             return true
         })
         this.stopped = true
+        this.finishReconnectDelay?.()
         this.authorityVerified = false
         this.clearMediaHeartbeat()
         this.publishAuthority()

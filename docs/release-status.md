@@ -59,7 +59,7 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 ## 持续边界
 
 - 现场 Windows 和 Android 平板均已安装 `v0.1.8`，原可信入口和两路 HTTPS 已用实体平板验证。现场还需验收升级后的首次整机重启，以及主机和平板一起接入展厅网络后的跨设备串流。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) · [平板正式安装](evidence/android-field-install-0.1.8-20261130.json) · [展厅搬迁](lan-address-configuration.md#主机和平板一起搬到展厅)
-- 隔离 Windows 与独立浏览器同时换到新网段后，固定主机名和原 CA 下的两路 HTTPS 均恢复。原浏览器页停在已关闭的旧媒体连接，跨网段自动恢复验收未通过。[双端跨网段证据](evidence/windows11-site-relocation-0.1.8-20261130.json)
+- 隔离 Windows 与独立浏览器同时换到新网段后，固定主机名和原 CA 下的两路 HTTPS 均恢复。同一永久链接在新打开的浏览器页恢复音视频。原页续租成功后仍等待媒体重试，未通过自动恢复时限。修订后的自动恢复待验收。[双端跨网段证据](evidence/windows11-site-relocation-0.1.8-20261130.json)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)
 - 本轮实体设备范围为 Windows 11 与 Android。Ubuntu `v0.1.8` 的托管验收已实测 Web 控制者声音到达原生录音和签名 Android App。撤权后原生录音的麦克风测试频率回到 0，Android 同一频率下降 44.47 dB，程序音持续播放。Android 旁观和撤权阶段的该频率读数仍高于独立静音门槛，完整验收未通过。该环境的 Android 独立录音校准仍缺有效注入信号。[Android 播放观察](evidence/android-ubuntu-web-audio-66915e4b-20261130.json) · [Android 录音校准](evidence/android-ubuntu-audio-66915e4b-20261130.json) · [Ubuntu Web 音频](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json)
 - 已接受 20 客户端四小时和已有真人语音的原版本证据。完整 168 小时服务端、Web、Android 联合观测和独立安全评估仍是后续验证项。[四小时稳定性](evidence/goal-delivery-audit-20261101.json) · [真人语音](evidence/human-voice-installed-20261105.json) · [资源与释放](runtime-resources.md)

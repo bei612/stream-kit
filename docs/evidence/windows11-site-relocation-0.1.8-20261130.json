@@ -32,5 +32,24 @@
     "last_peer_state": "closed",
     "last_peer_advertised_host": "10.253.241.10"
   },
-  "scope": "Isolated Windows 11 and an independent Chromium client were moved between private IPv4 subnets. Name discovery and TLS at the new site passed, but the existing browser page did not establish media at the new address. A real Android tablet and the exhibition access point were outside this fixture."
+  "traced_reproduction": {
+    "passed": false,
+    "acceptance_commit": "fc443582d3b1eafda96eb86d2e53ff9a17a7284f",
+    "run_id": 46403174176,
+    "artifact_id": 15372325682,
+    "artifact_sha256": "7d8683365b6a3e1b7385d2f0bf805ee5772fbd56e6e21abfeb4db41ce616f2d1",
+    "lan_client_sha256": "3a3706fc4555bdcb33d113b7f88a8c8ae80cd8031efb9c7e6254c856e43fda9c",
+    "mdns_and_https_observed_after_ms": 30524,
+    "browser_resume_ms_since_page_tracking_started": 151041,
+    "browser_resume_status": 200,
+    "browser_ticket_refresh_status": 200,
+    "new_webrtc_offer_seen_in_original_page": false,
+    "same_link_reopened_in_a_new_browser_page": {
+      "passed": true,
+      "address": "10.253.242.20",
+      "frames": 45,
+      "audio_packets": 121
+    }
+  },
+  "scope": "Isolated Windows 11 and an independent Chromium client were moved between private IPv4 subnets. Name discovery and TLS at the new site passed, but the existing browser page did not establish media before the recovery deadline. A traced reproduction showed restored authority and a successful fresh opening of the original permanent link at the new address. A real Android tablet and the exhibition access point were outside this fixture."
 }
