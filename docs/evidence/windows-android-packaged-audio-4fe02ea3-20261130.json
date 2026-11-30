@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "product_run_id": 46350400820,
+  "android_build_run_id": 46350401296,
+  "windows_payload_manifest_sha256": "b43d115321e3d5fb0b66a46f3bee9da2a88dd8eb240fc9dc12b68d59fe0ee485",
+  "windows_controller_sha256": "c9333120704dc94af7d96ee08bd10cd7cc89d06cc7da9d5125abb7ab014e5ff1",
+  "android_apk_sha256": "2245c219f8e5a5e4c1fbd8d69d2f09d61e6b57c676d9eeca8aaee4809a7215c9",
+  "android_version_code": 1000046,
+  "release_signature_verified": true,
+  "environment": {
+    "host": "Windows 11 x64",
+    "android_emulator": "37.3.10",
+    "android_api": 36,
+    "playout": "Android guest mixer via scrcpy 5.0.1"
+  },
+  "independent_guest_recorder": {
+    "passed": true,
+    "result_sha256": "b9477517890f3b90e43b1ed94e95f5162e47589f9aaffd8ab0d0bc70a8d2221d",
+    "observer_apk_sha256": "168d24d3c74f97a66eb416ce7da066a80dc8025cad1a41d1a895f1a2b3ee8e26",
+    "frames": 240000,
+    "ten_hz_measurement_windows_with_signal": 48,
+    "audio_record_released": true
+  },
+  "android_controller_to_windows_and_web": {
+    "browser_result_sha256": "d066ddd196bbf92ee013191638025aac4b928c49c251dc6a1efbb39ed45832b4",
+    "product_stream_passed": true,
+    "original_combined_fixture_result_sha256": "ad83f51ffded9df10984e3725a5e4675dca8cd5789f98d9cd7f8ea765b830196",
+    "original_separate_recorder_measurement_passed": false,
+    "authorized_control_epoch": 16,
+    "revoked_control_epoch": 20,
+    "target_recording_frames": 97920,
+    "target_dropped_frames": 0,
+    "target_microphone_authorized_mean_amplitude": 0.27739657371262777,
+    "target_microphone_revoked_mean_amplitude": 0.0000009189755297620515,
+    "web_microphone_authorized_db": -20.143529891967773,
+    "web_microphone_revoked_db": -129.4075927734375,
+    "web_program_after_revocation_db": -35.52188491821289
+  },
+  "web_controller_to_windows_and_android": {
+    "result_sha256": "922107dd4979f70fb42c0e5fed665b5414d6c2195444963a6f042c19fc00d73c",
+    "browser_result_sha256": "d9c4e47a8a23559112b0d9ae37986bac26168d34bbd748b8733393e935751b25",
+    "product_stream_passed": true,
+    "authorized_control_epoch": 16,
+    "revoked_control_epoch": 21,
+    "target_recording_frames": 96000,
+    "target_dropped_frames": 0,
+    "target_microphone_authorized_median_amplitude": 0.05649689424370018,
+    "target_microphone_revoked_median_amplitude": 0.0000008393360234020976,
+    "android_microphone_authorized_median_amplitude": 0.02140862124069596,
+    "android_microphone_revoked_median_amplitude": 0.0003094977897093017,
+    "android_program_after_revocation_median_amplitude": 0.07986743401047311
+  },
+  "cleanup": {
+    "pcm_retained": false,
+    "emulator_stopped": true,
+    "temporary_ca_removed": true,
+    "temporary_avd_removed": true,
+    "isolated_renderer_idle": true
+  },
+  "scope": "Both real media directions passed with the exact Windows runtime and signed APK. The first combined run retained a separate AudioRecord control failure alongside the passing product stream. An independent test-only observer in a new official emulator guest subsequently measured and released the same synthetic input. This covers package audio and authority, with physical tablet performance and human speech outside this run."
+}
