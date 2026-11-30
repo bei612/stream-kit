@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "release_version": "0.1.8",
+  "product_run_id": 46372275647,
+  "android_build_run_id": 46372267865,
+  "windows": {
+    "installer_artifact_id": 15358651512,
+    "installer_artifact_sha256": "24e7957d8fd24a6333a02e53dbae7a28b70948e6a911f752db74fb3e52c9280a",
+    "installer_sha256": "3c09453693590b5222d0b71af121a4a61632a8bd64a85f737ae8a3841c1287e9",
+    "installer_bytes": 70612617,
+    "runtime_artifact_id": 15358775834,
+    "runtime_artifact_sha256": "b287171a170efc7ea50906c33e6fb650b9845584c15cc93ed325ad954b84adb0",
+    "runtime_manifest_sha256": "06a3f02afda7db171615e28ab3abaa054b4fa29f1804df7bd29a2612f1002613",
+    "verified_runtime_files": 194,
+    "installer_and_payload_manifests_match": true,
+    "embedded_upgrade_runtime_matches_pin": true,
+    "open_audio_driver_matches_source_lock": true,
+    "driver_kernel_catalogs_verified_during_build": true,
+    "controller_sha256": "b12a03d50ece1ea76f4abdfb2526b14038e24acac3fd2c594402aa4cc57e9fbe",
+    "controller_govulncheck_binary": "No vulnerabilities found."
+  },
+  "ubuntu_evidence": "docs/evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json",
+  "android_evidence": "docs/evidence/android-candidate-0.1.8-66915e4b-20261130.json",
+  "source_sbom": {
+    "artifact_id": 15354692978,
+    "artifact_sha256": "334916c7eeca049ad257c9edeeafc35e4d5d765248d7a6b9740c45b39022dee2",
+    "sha256": "f3d91bb1789297b01b577564228fc40550fbe577d493d0c1bfc5f6105c923c91",
+    "package_count": 3503,
+    "package_coordinates_match_0_1_7": true,
+    "windows_upgrade_runtime_matches_pin": true
+  },
+  "repository_dependency_pins_changed_since_0_1_7": false,
+  "test_or_example_paths_in_native_runtime_inventories": 0,
+  "scope": "Provenance, integrity and inventory checks for the exact Windows and Ubuntu installers and signed Android APK. The Go vulnerability scan covered both controller binaries. Windows installation and media behavior have independent acceptance."
+}
