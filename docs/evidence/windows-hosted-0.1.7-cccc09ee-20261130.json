@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "b6760f9aac5d4be9b44aab159b60a211f51fa8ee",
+  "product_run_id": 46338117968,
+  "installer_sha256": "5d4e430fbd58dfbbf2b7069c4aec3d9045c9f7d86d018fa7ed3f7b3fc7ea485c",
+  "silent_clean_install": {
+    "run_id": 46342065917,
+    "artifact_id": 15342178510,
+    "artifact_sha256": "04d695ac5d864e1f99fc7049d2252c24492c081de4a8ce51ddd548a097aada49",
+    "result_sha256": "4e797ee5b8e0422994a89fa2f15807b14b652656582ef6676201838d516273ec",
+    "install_exit": 0,
+    "start_mode": "Auto",
+    "delayed_start": false,
+    "gateway_and_scm_restart": true,
+    "uninstall_exit": 0,
+    "service_removed_and_data_preserved": true
+  },
+  "graphical_upgrade_from_field_equivalent_source": {
+    "run_id": 46342084186,
+    "artifact_id": 15343065325,
+    "artifact_sha256": "af3a05e986f562de95c0a62f9fe39845688645277670ed57a39daa3a3e1b17ed",
+    "result_sha256": "2546ac1b1651adc732c72a561c8262af57d514b1269d7cc26e77504cce22115d",
+    "baseline_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+    "baseline_installer_sha256": "e494411f8063057e4db5cb4767770f1852472a9886439043462f113ef1bd7676",
+    "baseline_start_mode": "Manual",
+    "port_conflict_rolled_back_with_original_state_preserved": true,
+    "wizard_upgrade_and_finish_buttons_invoked": true,
+    "upgrade_exit": 0,
+    "startup_policy_repaired": true,
+    "configuration_application_and_watch_preserved": true,
+    "gateway_and_scm_restart": true,
+    "uninstall_exit": 0,
+    "runtime_removed_and_data_preserved": true
+  },
+  "native_pcm_in_both_runs": {
+    "submitted_packets": 150,
+    "captured_frames": 144000,
+    "target_dropped_frames": 0,
+    "target_xruns": 0,
+    "quiet_after_clear": true
+  },
+  "scope": "The exact setup EXE passed silent installation and graphical in-place upgrade in disposable hosted Windows jobs. The upgrade began at the same source commit as the field installation. Hosted service restarts and cleanup were verified. Neither job performed a whole-machine reboot or modified the field installation."
+}
