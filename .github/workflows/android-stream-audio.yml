@@ -126,6 +126,7 @@ jobs:
             artifacts/input-download/sbom.cdx.json
             artifacts/input-download/installer-manifest.json
             artifacts/audio-target/linux-pulse.log
+            artifacts/audio-target/example-pair-result.json
             artifacts/source-stream/**/result.json
             artifacts/source-stream/**/example.log
             artifacts/source-stream/**/browser/application-frame.png

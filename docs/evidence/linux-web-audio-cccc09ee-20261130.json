@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "94767adee3725d88d165b211fe9aea8a7f93e691",
+  "product_run_id": 46338117968,
+  "run_id": 46344049529,
+  "artifact_id": 15343422761,
+  "artifact_sha256": "a8f36a31c516ef272fd3b1f04cb874413af062888f7360f4d24f3debe03bc89e",
+  "installer_sha256": "095fbe8f442a1192ade4ef466b04174f84b4359e306938cea451bf7673f26da9",
+  "runtime_provenance_sha256": "78e3fb92a86188448ec0be5b8631b2de9b10566f08e06e28358190f5c1b48dff",
+  "native_run_sha256": "6fb96ef0c097832fa9779de2fee0a94ac549f53ffeeaff3136b336a767b9cc47",
+  "browser_run_sha256": "b078602472dbd82b3fa03b6235a7acb69b0b8bf41c6ad4fb46ba36cb0105e008",
+  "native_target_calibration_passed": true,
+  "program_browser_and_target_sinks_separate": true,
+  "microphone_broadcast_db": {
+    "viewer_denied": -108.73332977294922,
+    "controller": -45.261837005615234,
+    "previous_controller_denied": -116.9193115234375,
+    "new_controller": -45.3304328918457,
+    "released": -118.99535369873047
+  },
+  "target_recordings": {
+    "viewer_denied": {"frames": 105672, "dropped_frames": 0, "microphone_median_amplitude": 0},
+    "controller": {"frames": 105624, "dropped_frames": 0, "microphone_median_amplitude": 0.021025209187740118},
+    "previous_controller_denied": {"frames": 105624, "dropped_frames": 0, "microphone_median_amplitude": 0},
+    "new_controller": {"frames": 105624, "dropped_frames": 0, "microphone_median_amplitude": 0.02109422095818528},
+    "released": {"frames": 105648, "dropped_frames": 0, "microphone_median_amplitude": 0}
+  },
+  "program_audio_and_microphone_mixed_to_viewers": true,
+  "web_capture_released_on_revocation": true,
+  "owned_example_stopped": true,
+  "scope": "Exact packaged Ubuntu runtime in isolated X11 and PulseAudio after calibrating the native target and separating browser playback from both native routes. Native target recording and shared Web broadcast passed through permission transfer and revocation. The two earlier attempts with a shared browser and target sink remain historical failures. This run does not exercise Android microphone delivery on Ubuntu or physical hardware."
+}
