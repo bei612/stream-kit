@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "acceptance_commit": "3f8d9c3f9477459cf99c7f8ad120f56cf3632daa",
+  "product_run_id": 46350400820,
+  "installer_sha256": "7edbcd639f08221df2aa48cd371a02d1fc56e436c29506a07394472792105419",
+  "silent_clean_install": {
+    "run_id": 46354588194,
+    "artifact_id": 15348395475,
+    "artifact_sha256": "d844937c8fffdf7798b6ed82ef5287c1d62840c7e8d7844a8d9ca518ddbc1416",
+    "result_sha256": "748fc33bd4f1fee2601d72d73756c0a56c21de53a04b9a941a50f74fb11b031b",
+    "install_exit": 0,
+    "start_mode": "Auto",
+    "delayed_start": false,
+    "gateway_and_scm_restart": true,
+    "uninstall_exit": 0,
+    "service_removed_and_data_preserved": true
+  },
+  "graphical_upgrade_from_field_equivalent_source": {
+    "run_id": 46355078679,
+    "artifact_id": 15348361752,
+    "artifact_sha256": "958ae2d4489c3a33c122f6f8785d6c335cbf1821638a55f2f2e817d1ae19a23b",
+    "result_sha256": "490db5646a767d44d655e4365b1c25b36353596a242d9f464a9c837e613edff8",
+    "baseline_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+    "baseline_installer_sha256": "e494411f8063057e4db5cb4767770f1852472a9886439043462f113ef1bd7676",
+    "baseline_start_mode": "Manual",
+    "port_conflict_rolled_back_with_original_state_preserved": true,
+    "wizard_upgrade_and_finish_buttons_invoked": true,
+    "upgrade_exit": 0,
+    "startup_policy_repaired": true,
+    "configuration_application_and_watch_preserved": true,
+    "gateway_and_scm_restart": true,
+    "uninstall_exit": 0,
+    "runtime_removed_and_data_preserved": true
+  },
+  "native_pcm_in_both_runs": {
+    "submitted_packets": 150,
+    "captured_frames": 144000,
+    "target_dropped_frames": 0,
+    "target_xruns": 0
+  },
+  "scope": "The exact setup executable was used for a silent clean install and a graphical in-place upgrade from the field-equivalent source in disposable Windows jobs. The latter verified rollback on a genuine listener conflict before success. The hosted runs restarted the services. A full Windows 11 reboot and the field deployment use separate evidence."
+}

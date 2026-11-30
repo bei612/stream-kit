@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "release_version": "0.1.7",
+  "product_run_id": 46350400820,
+  "android_build_run_id": 46350401296,
+  "windows": {
+    "installer_artifact_id": 15347666426,
+    "installer_artifact_sha256": "823ba0729f5c026997b93cc4c53436a21017ef997769e97b3f465a52738646f4",
+    "installer_sha256": "7edbcd639f08221df2aa48cd371a02d1fc56e436c29506a07394472792105419",
+    "runtime_artifact_id": 15347760948,
+    "runtime_artifact_sha256": "9e23c54ee75ff4f96c7a4ef18bb9e0f04a1b029482537348d1ddcc885b5b2315",
+    "runtime_manifest_sha256": "b43d115321e3d5fb0b66a46f3bee9da2a88dd8eb240fc9dc12b68d59fe0ee485",
+    "runtime_files": 194,
+    "embedded_upgrade_runtime_matches_pin": true,
+    "controller_sha256": "c9333120704dc94af7d96ee08bd10cd7cc89d06cc7da9d5125abb7ab014e5ff1",
+    "controller_govulncheck_binary": "No vulnerabilities found."
+  },
+  "ubuntu": {
+    "installer_artifact_id": 15347045605,
+    "installer_artifact_sha256": "e72ab3aaba9b5ca160d29a5f15d8821d8dee662de27783561395377aa195e0d2",
+    "installer_sha256": "2573833f1bda3b7c14c8fca572fee8d822e63da20cec4c0f9a9815e527ddd130",
+    "embedded_debian_archive_sha256_matches": true,
+    "runtime_files": 158,
+    "controller_sha256": "ea20b0f489cb34d5eb54c15c498fed1c2c8e482089b6df2c88246ea8619377b9",
+    "controller_govulncheck_binary": "No vulnerabilities found."
+  },
+  "android": {
+    "artifact_id": 15346415885,
+    "artifact_sha256": "03ce0093661bcda6e855151e0e8ad9e066134c9e564b8770bc26283ce6494088",
+    "apk_sha256": "2245c219f8e5a5e4c1fbd8d69d2f09d61e6b57c676d9eeca8aaee4809a7215c9",
+    "version_code": 1000046,
+    "release_signature_verified": true
+  },
+  "source_sbom": {
+    "artifact_id": 15345877789,
+    "artifact_sha256": "5a8d4991b6f1a4db6066d68b5a953252039ac27d8e929b184725f5db6cbb138b",
+    "sha256": "2feca37c15fac1b001708050f9a3188d548f38b13a32f5a51187acad0bad39cd",
+    "package_count": 3503
+  },
+  "repository_dependency_pins_changed_since_0_1_6": false,
+  "test_or_example_binaries_in_native_runtime_inventories": 0,
+  "scope": "Provenance, integrity and runtime inventories for this exact Windows and Ubuntu installer and signed APK. The known-vulnerability scans cover the Go controller binaries."
+}
