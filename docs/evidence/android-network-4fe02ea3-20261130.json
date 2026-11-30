@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "acceptance_commit": "36e92632ff543eaa0906baac7909dd9b82e1088e",
+  "run_id": 46354207931,
+  "artifact_id": 15348130492,
+  "artifact_sha256": "1922b25673e179cfb49f3c71e938f5d62ed2c3a21abc65b581584c90e8b9c232",
+  "result_sha256": "e9637ab462f1a236e2ee98faf616b60b2e338f5444e01ef86f5a5e681c758ed5",
+  "finished_utc": "2026-11-30T04:40:31.431Z",
+  "android": {
+    "build_run_id": 46350401296,
+    "version_code": 1000046,
+    "apk_sha256": "2245c219f8e5a5e4c1fbd8d69d2f09d61e6b57c676d9eeca8aaee4809a7215c9",
+    "media_frames_before": 83,
+    "media_audio_packets_before": 319,
+    "media_frames_after": 634,
+    "media_audio_packets_after": 1805,
+    "recovered_without_relaunch": true,
+    "connection_and_native_instance_preserved": true
+  },
+  "server": {
+    "platform": "Ubuntu 24.04 amd64",
+    "build_run_id": 46350400820,
+    "installer_sha256": "2573833f1bda3b7c14c8fca572fee8d822e63da20cec4c0f9a9815e527ddd130",
+    "tls_refresh_elapsed_ms": 9987,
+    "old_ipv4_unreachable": true,
+    "ca_private_keys_and_config_preserved": true,
+    "controller_and_component_pids_preserved": true
+  },
+  "web": {
+    "same_viewing_page_recovered_without_reload": true,
+    "direct_ipv4_media_reached_the_new_address": true,
+    "media_frames_after": 58,
+    "media_audio_packets_after": 84
+  },
+  "scope": "The exact signed APK and browser recovered the original view after the isolated Ubuntu server changed its actual IPv4 address. The old address became unreachable. The Android emulator used independent unicast DNS. Transport counters do not measure audible output or microphone capture."
+}

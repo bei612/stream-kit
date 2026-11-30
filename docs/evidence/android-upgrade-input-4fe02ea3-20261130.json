@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "acceptance_commit": "36e92632ff543eaa0906baac7909dd9b82e1088e",
+  "run_id": 46354224693,
+  "artifact_id": 15347472558,
+  "artifact_sha256": "c205f25b8d8b342c958f2bd163d7250e486dd4f15753af9c83b87d45906821e3",
+  "browser_result_sha256": "2e8be23cfb5123d4fd3115245f8725822484c31e8fc6fca2837d027712c18b1a",
+  "apk_sha256": "2245c219f8e5a5e4c1fbd8d69d2f09d61e6b57c676d9eeca8aaee4809a7215c9",
+  "linux_installer_sha256": "2573833f1bda3b7c14c8fca572fee8d822e63da20cec4c0f9a9815e527ddd130",
+  "upgrade": {
+    "baseline_version_code": 1000044,
+    "candidate_version_code": 1000046,
+    "installed_in_place": true,
+    "existing_saved_link_opened_without_reimport": true,
+    "resumed_as_viewer_without_microphone": true
+  },
+  "shared_target_input_passed": true,
+  "foreground_and_permission": {
+    "background_released_connection": true,
+    "foreground_recovered_media_and_preserved_upstream": true,
+    "system_dialog_denied_record_audio": true,
+    "server_microphone_off": true
+  },
+  "client_network_recovery": {
+    "lease_expired_while_guest_network_was_disabled": true,
+    "original_connection_resumed_as_viewer": true,
+    "microphone_remained_disabled": true,
+    "received_audio_packets_after_resume": 107,
+    "decoded_video_frames_after_resume": 33
+  },
+  "finished_utc": "2026-11-30T04:41:20.468Z",
+  "scope": "The exact signed APK upgraded from public 0.1.6 on the official Android emulator, alongside a real browser and shared Ubuntu renderer. The target input observer confirmed control transfer and revocation. The guest recovered media after network interruption. Host address rotation, target recording and physical device behavior have separate evidence."
+}
