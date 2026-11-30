@@ -68,9 +68,31 @@
                                        "english_mobile_screenshot_sha256":  "80dff40828d4823e5629c6be5ff129356684bb869ab1b9d45071f98c8cdb88f8",
                                        "login_credentials_used":  false
                                    },
+    "field_startup_and_network_policy": {
+        "observed_utc": "2026-11-30T13:49:07Z",
+        "scm_start_type": "AUTO_START",
+        "scm_restart_after_failure_seconds": [5, 15, 60],
+        "scm_failure_counter_reset_seconds": 86400,
+        "scm_applies_to_noncrash_failures": true,
+        "current_wifi_profile": "Public",
+        "rule_source": "ActiveStore",
+        "rules_enabled": true,
+        "rule_direction": "Inbound",
+        "rule_action": "Allow",
+        "rule_profiles": "Any",
+        "rule_interfaces": "Any",
+        "rule_remote_scope": "LocalSubnet",
+        "rules": [
+            { "name": "StreamKit-LAN-Management", "protocol": "TCP", "port": "9000", "program": "orchestrator/orchestrator.exe" },
+            { "name": "StreamKit-LAN-Media-Signaling", "protocol": "TCP", "port": "8080", "program": "media-gateway/web-server.exe" },
+            { "name": "StreamKit-LAN-Media-UDP", "protocol": "UDP", "port": "51000-52000", "program": "media-gateway/web-server.exe" },
+            { "name": "StreamKit-LAN-mDNS", "protocol": "UDP", "port": "5353", "program": "Windows/System32/svchost.exe" }
+        ],
+        "network_or_host_state_changed": false
+    },
     "last_physical_boot_utc":  "2026-11-27T02:50:04.0084700Z",
     "host_rebooted_after_upgrade":  false,
     "host_ip_changed_after_upgrade":  false,
     "observed_utc":  "2026-11-30T13:36:50.4388526Z",
-    "scope":  "Official installer retained both registered applications and the existing deployment CA. Local Wi-Fi TLS and a trusted browser session verified this field installation. Reboot, a physical address change and a tablet session on this release were not exercised."
+    "scope":  "The installed release reported two registered applications and accepted the existing deployment CA. Local Wi-Fi TLS and a trusted browser session verified this field installation. Windows exposes automatic startup and restart policy in SCM, and active host rules are scoped to the local subnet across all profiles. Reboot, a physical address change and a tablet session on this release were not exercised."
 }

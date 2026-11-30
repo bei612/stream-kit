@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000048`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.9-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.9.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46426612182) |
 | 上一正式版 | [v0.1.8](https://github.com/bei612/stream-kit/releases/tag/v0.1.8)，`66915e4b` | 保留公开下载和该版本的验收证据。[v0.1.8 发布记录](evidence/release-0.1.8-20261130.json) |
-| 本机 Windows | `v0.1.9`，`a830e5da` | 已由正式安装器原位升级，三组件运行，主控开机自启已核验。本机使用当前 Wi-Fi 地址核验管理与媒体 HTTPS，原 CA 仍有效。Playwright CLI 在实际部署上验证了登录页中英文切换及桌面和移动布局。实机重启及 Wi-Fi 换址联验待完成。[本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) |
+| 本机 Windows | `v0.1.9`，`a830e5da` | 已由正式安装器原位升级，三组件运行。已核验主控开机自启和失败重启的系统配置，以及允许当前公用 Wi-Fi 配置和新本地子网的防火墙规则。本机通过原 CA 核验管理与媒体 HTTPS。Playwright CLI 在实际部署上验证了登录页中英文切换及桌面和移动布局。实机重启及 Wi-Fi 换址联验待完成。[本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) |
 | 本机 Android 平板 | `v0.1.8`，`1000047` | 已将公开签名 APK 安装到平板当前用户，安装后的文件摘要一致。从 Android 启动器打开并核验实际界面。实体平板在当前 Wi-Fi 上解析到 Windows 的固定地址，两路 HTTPS 使用原 CA 通过验证。应用列表显示 `Stream Kit`，中文界面显示「云端渲染客户端」。[平板正式安装与现场连接](evidence/android-field-install-0.1.8-20261130.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。

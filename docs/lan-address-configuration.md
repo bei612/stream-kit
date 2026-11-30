@@ -93,7 +93,7 @@ Windows 可用原生 DNS-SD 的按接口浏览与解析，分别核对 WLAN 和�
 
 同一台 Windows 主机和平板接入展厅局域网后，继续使用已保存的固定观看入口。当前部署的固定主机名为 `volcengine.local`，应用的观看密钥和原 CA 随原部署保留。两台设备可以从展厅 DHCP 分别取得新地址。管理服务仍使用原端口，网关的新连接按展厅网卡地址协商媒体。更换 Wi-Fi 期间的连接会断开，设备连入新网后重新进入同一个应用即可。
 
-当前 Windows 主机的防火墙允许各网络配置文件上的 `LocalSubnet` 访问，规则绑定现有程序及管理 TCP `9000`、媒体信令 TCP `8080`、媒体 UDP `51000–52000` 和 mDNS UDP `5353`，随系统路由识别本地子网。若展厅主动限制设备互通，数值 IP 和固定名称都需要先恢复可达性。若设备可直连但展厅屏蔽 mDNS，可用展厅 DNS 解析固定主机名，或在 Android 客户端选择「修改服务器地址」填入新 IP，沿用原观看密钥和 CA。[现场防火墙核验](evidence/windows11-field-upgrade-0.1.8-20261130.json) · [本机 v0.1.9 入口核验](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [Windows 防火墙的 LocalSubnet 规则](https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule?view=windowsdefender#-remoteaddress)
+当前 Windows 主机的防火墙允许各网络配置文件上的 `LocalSubnet` 访问，规则绑定现有程序及管理 TCP `9000`、媒体信令 TCP `8080`、媒体 UDP `51000–52000` 和 mDNS UDP `5353`，随系统路由识别本地子网。若展厅主动限制设备互通，数值 IP 和固定名称都需要先恢复可达性。若设备可直连但展厅屏蔽 mDNS，可用展厅 DNS 解析固定主机名，或在 Android 客户端选择「修改服务器地址」填入新 IP，沿用原观看密钥和 CA。[本机 v0.1.9 防火墙与入口核验](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [Windows 防火墙的 LocalSubnet 规则](https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule?view=windowsdefender#-remoteaddress)
 
 抵达后先在主机登录渲染账号，再用平板上的 **Stream Kit** 打开同一个观看入口。现场验收时同时检查实际画面和程序声，不能只看 HTTPS 是否打开。当前平板已经在现有 Wi-Fi 上从主机收到固定名称的正确地址，两路 HTTPS 均通过原 CA 校验。展厅网络本身仍须实际连入后核验。[本机平板证据](evidence/android-field-install-0.1.8-20261130.json)
 
