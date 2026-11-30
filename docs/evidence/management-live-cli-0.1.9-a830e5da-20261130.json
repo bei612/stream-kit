@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "acceptance_commit": "e0cc0c62c58fe3c37137f157e3881985023a1151",
+  "product_run_id": 46407168070,
+  "run_id": 46419987366,
+  "artifact_id": 15377334685,
+  "artifact_sha256": "f7181cb4bf54c8fa09bbf83e894eff4e3d34ef65f28e86700e0d6d151d53c95c",
+  "ubuntu_installer_sha256": "ff9571e3259838dcb6e66e9300efbd0faeb06dc7843ac3a9731d2eadcfd2e7b8",
+  "cli_result_sha256": "8f10a1bab0a99fdb8324c8e6503a170a7ff85cd434b145922cdbd8585e1eb21e",
+  "playwright_cli_version": "0.1.22",
+  "checks": [
+    "Trusted HTTPS reached the exact packaged control build.",
+    "Chinese and English management pages exposed the same permanent link before launch.",
+    "A real Example launched with two WebRTC viewers decoding frames.",
+    "The management controls granted, transferred and revoked unique authority, confirmed by the server.",
+    "Ended viewers cleared stale authority indicators.",
+    "The stopped Example launch arguments could be saved and restored through the UI.",
+    "Session history was read-only."
+  ],
+  "visual_review": {
+    "desktop_transfer_screenshot_sha256": "98bda8cf17abbce8a02e443ffc3995ba08711b28dbefa4b3a1c4ef9b1c23fe8f",
+    "mobile_transfer_screenshot_sha256": "8d3df16fb05ed5dbb96d4fdf1f7790e2b853ebf60d7b9bc1c1dda1ee97e1a075",
+    "permissions_and_actions_visible_on_both": true,
+    "mobile_header_wraps_at_test_viewport": true
+  },
+  "finished_utc": "2026-11-30T12:36:08.126Z",
+  "scope": "The pinned CLI operated a real isolated instance of the packaged Ubuntu 0.1.9 control, gateway and rendering components. The screenshot and interaction results apply to the packaged frontend, not the shared host or a customer's venue."
+}
