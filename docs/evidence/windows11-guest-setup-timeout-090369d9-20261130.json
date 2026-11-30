@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "090369d9d3d92823963696b7634e8df2a0e9e2c0",
+  "acceptance_commit": "9d3052c4cc4a7feacefe2f4dbb8bf3ff34ed9363",
+  "product_run_id": 46329954090,
+  "run_id": 46334060502,
+  "artifact_id": 15342162710,
+  "artifact_sha256": "d2b1761b455c55983604a4ac307a4e7334ad381ea1d103ba4aa793e88b74812a",
+  "installer_sha256": "bcad20e41d15d3998136f33893919107612e4215c879f9523c10b6102a7e0ccd",
+  "provenance_sha256": "65876d0a351a4c3b420e8f8846190acad9bd350121fc0e18c5ec57c4c6e7b4ba",
+  "guest_screen_ppm_sha256": "89e5f2d91e17ebe604fbea654e62a1136c6528088257490a06370e10b1e5d3a3",
+  "host_virtualization_sha256": "35a55846a7f4d7bb8ebf62ed21e13b61b36caf85cf005ff56a58805ba31997f0",
+  "stage": "initial_windows_setup",
+  "observer_elapsed_seconds": 3600,
+  "guest_screen": "Installing Windows 11, 43% complete",
+  "guest_ready_evidence_present": false,
+  "product_lifecycle_started": false,
+  "lan_address_change_exercised": false,
+  "environment": {
+    "hypervisor": "Microsoft",
+    "accelerator": "kvm",
+    "processor": "AMD EPYC 7763 64-Core Processor",
+    "cpu_profile": "host",
+    "guest_vcpus": 4
+  },
+  "scope": "The archive and official job log show that the stock Windows guest did not finish operating-system setup within the observer window. The product installer bytes were verified on the host but had not executed in the guest. The cause of the Windows setup delay was not established."
+}
