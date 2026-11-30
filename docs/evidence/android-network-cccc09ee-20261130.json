@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "51d8e278badf410c76de3a72ab1870a713e0746d",
+  "run_id": 46339464264,
+  "run_attempt": 2,
+  "artifact_id": 15341417835,
+  "artifact_sha256": "b57b7e6c997299555f0c6fea05d270d5142d304f8b04d36104c17055bdfd5f14",
+  "result_sha256": "c810714b414f9d2651d86f700a7f3114443c2d23bad504991c07eee44697778d",
+  "finished_utc": "2026-11-30T02:27:04.967Z",
+  "android": {
+    "build_run_id": 46338117887,
+    "version_code": 1000045,
+    "apk_sha256": "35b7e51d84a704649408f2b6b49622dd5a7891c0b2dab4264160bb9b6c1d22b7",
+    "media_frames_before": 71,
+    "media_audio_packets_before": 193,
+    "media_frames_after": 702,
+    "media_audio_packets_after": 1879,
+    "recovered_without_relaunch": true,
+    "connection_and_native_instance_preserved": true
+  },
+  "server": {
+    "platform": "Ubuntu 24.04 amd64",
+    "build_run_id": 46338117968,
+    "installer_sha256": "095fbe8f442a1192ade4ef466b04174f84b4359e306938cea451bf7673f26da9",
+    "tls_refresh_elapsed_ms": 7982,
+    "old_ipv4_unreachable": true,
+    "ca_private_keys_and_config_preserved": true,
+    "controller_and_component_pids_preserved": true
+  },
+  "web": {
+    "same_viewing_page_recovered_without_reload": true,
+    "direct_ipv4_media_reached_the_new_address": true,
+    "media_frames_after": 81,
+    "media_audio_packets_after": 79
+  },
+  "scope": "An actual IPv4 change on an isolated Ubuntu LAN was observed by Web and the exact signed Android APK. The browser used mDNS and the Android emulator used independent unicast DNS. Audio packet counters confirm transport, without asserting audible or microphone input. Attempt 1 failed at initial browser media before the address changed and is retained separately."
+}
