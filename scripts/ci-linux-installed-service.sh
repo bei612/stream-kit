@@ -41,7 +41,8 @@ capture_bootstrap_diagnostic() {
   stage_dir=$(dirname -- "$(dirname -- "$setup")")
   bootstrap_replay() {
     openssl rand -hex 24 | jq -R -c '{name:"disposable-ci-diagnostic",password:.}' |
-      sudo runuser -u "$owner" -- env "$@" HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" \
+      sudo env CONFIGURATION_DIRECTORY="$foreign_config" XDG_CONFIG_HOME="$foreign_config" \
+        runuser -u "$owner" -- env "$@" HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
         bash -c 'cd -- "$1" && exec "$2" "$3" --creds-stdin' _ "$stage_dir" "$renderer" "$setup"
   }
@@ -107,6 +108,9 @@ trap cleanup EXIT
 sudo useradd --create-home --home-dir "$home" --shell /bin/bash "$owner"
 owner_created=true
 uid=$(id -u "$owner")
+# Exercise provisioning from an administrator with a private service/app data
+# directory. The selected rendering user must resolve its own configuration.
+foreign_config=$(mktemp -d "$RUNNER_TEMP/stream-kit-admin-config.XXXXXXXX")
 as_owner() {
   sudo -H -u "$owner" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
     DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
@@ -114,7 +118,8 @@ as_owner() {
 user_service() { as_owner systemctl --user "$@"; }
 
 stage=actual_install
-sudo bash "$installer" --user "$owner" --no-start > "$evidence/installer.log" 2>&1
+sudo env CONFIGURATION_DIRECTORY="$foreign_config" XDG_CONFIG_HOME="$foreign_config" \
+  bash "$installer" --user "$owner" --no-start > "$evidence/installer.log" 2>&1
 installed=true
 service=stream-kit.service
 data="$home/.local/share/stream-kit/runtime/orchestrator.json"

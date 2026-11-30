@@ -30,7 +30,10 @@ if [[ -e /var/lib/stream-kit/render-user ]]; then
   [[ $(cat /var/lib/stream-kit/render-user) == "$render_user" ]] || fail 'Existing installation belongs to another rendering user'
 fi
 as_user() {
-  runuser -u "$render_user" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
+  # The installer can be invoked by another user or service. Its configuration
+  # directory must not override the selected account's native configuration.
+  runuser -u "$render_user" -- env -u CONFIGURATION_DIRECTORY -u XDG_CONFIG_HOME \
+    HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
 }
 if ((start)); then
   [[ -S /run/user/$uid/bus ]] || fail 'No active user service manager; log in as the rendering user or use --no-start'
