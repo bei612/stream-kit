@@ -14,6 +14,10 @@ on:
         description: Version matching the frozen installer
         required: true
         type: string
+      offline_removal_only:
+        description: Verify removal before the rendering user's first graphical login
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -26,6 +30,7 @@ jobs:
       PRODUCT_RUN_ID: ${{ inputs.product_run_id }}
       EXPECTED_RUNTIME_COMMIT: ${{ inputs.expected_runtime_commit }}
       RELEASE_TAG: ${{ inputs.release_tag }}
+      OFFLINE_REMOVAL_ONLY: ${{ inputs.offline_removal_only }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,7 +55,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils xauth x11-utils xvfb
+          if [[ $OFFLINE_REMOVAL_ONLY != true ]]; then
+            sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils xauth x11-utils xvfb
+          fi
           bash scripts/ci-linux-installed-service.sh artifacts/installed-service-input/*-setup.run
       - uses: actions/upload-artifact@v4
         if: always()

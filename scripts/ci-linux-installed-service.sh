@@ -131,6 +131,24 @@ start_link="$home/.config/systemd/user/default.target.wants/$service"
 [[ $(sudo readlink -f "$start_link") == "/usr/lib/systemd/user/$service" ]]
 enabled_at_install=true
 
+if [[ ${OFFLINE_REMOVAL_ONLY:-false} == true ]]; then
+  stage=offline_removal
+  sudo systemctl stop "user@$uid.service" "user-runtime-dir@$uid.service"
+  [[ ! -S /run/user/$uid/bus ]]
+  sudo apt-get remove -y stream-kit > "$evidence/uninstaller.log" 2>&1
+  installed=false
+  [[ ! -e /opt/stream-kit/orchestrator/orchestrator ]]
+  [[ $(as_owner sha256sum -- "$data" | cut -d ' ' -f 1) == "$hash_before" ]]
+  data_preserved=true
+  if sudo test -L "$start_link"; then
+    echo 'The package left its automatic startup symlink after removal without a user session.' >&2
+    exit 1
+  fi
+  systemd_uninstalled=true
+  stage=complete
+  exit 0
+fi
+
 stage=desktop_prerequisites
 sudo systemctl stop "user@$uid.service"
 display=:191
