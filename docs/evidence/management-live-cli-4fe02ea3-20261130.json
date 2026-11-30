@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "acceptance_commit": "12c77abcf82fa902aaac475ac95aece23ca36d92",
+  "product_run_id": 46350400820,
+  "run_id": 46357625851,
+  "artifact_id": 15349096420,
+  "artifact_sha256": "f38f4515bd68bf9fa967838468f51a0351b2f9695fa58eaa09f216d1af40e041",
+  "result_sha256": "db78958a6a8f0fde4d47a34b2682d0e5db2d65ae91ddd1a17121ff08dd378a80",
+  "playwright_cli": "0.1.22",
+  "locales": ["zh-CN", "en"],
+  "checks": [
+    "Trusted HTTPS and exact control service commit",
+    "Permanent link in both locales before launch",
+    "Real Example and two independent WebRTC viewers",
+    "Grant, transfer and revoke checked against server authority",
+    "Clean viewer lifecycle and permissions after ending the session",
+    "Stopped application launch argument edit, persistence and restoration",
+    "Read-only session history, desktop and mobile viewport"
+  ],
+  "screenshots": {
+    "desktop": {
+      "file": "management-live-cli-4fe02ea3-sessions-desktop.png",
+      "sha256": "c26664b55c4f87d4d5333e0a61d7421f027e68177ac6c1e7ccdd2f9fbacb20ad"
+    },
+    "mobile": {
+      "file": "management-live-cli-4fe02ea3-sessions-mobile.png",
+      "sha256": "39bf655b93c97aba71382278ffe672f6f11f4e63f80659aa12aad2eb74260566"
+    }
+  },
+  "scope": "Playwright CLI operated the exact product's real management application on an isolated Ubuntu deployment. Screenshots record the same authorized session transfer at two widths."
+}

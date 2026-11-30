@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "tag": "v0.1.7",
+  "release_id": 462941645,
+  "asset_id": 811234025,
+  "field_model": "ERAZER_M10_4G",
+  "installed_from_version_code": 1000044,
+  "installed_version_code": 1000046,
+  "in_place": true,
+  "package_uid_preserved": true,
+  "installed_apk_sha256": "2245c219f8e5a5e4c1fbd8d69d2f09d61e6b57c676d9eeca8aaee4809a7215c9",
+  "verified_utc": "2026-11-30T05:13:34.8743081Z",
+  "scope": "Package Manager reported an in-place update on the authorized field tablet. The installed base APK matches the stable GitHub attachment. The tablet network and certificate settings were untouched. The matching Windows version still requires a field installation."
+}

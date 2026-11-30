@@ -6,10 +6,10 @@
 
 | 对象 | 版本 | 核验结果 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.6](https://github.com/bei612/stream-kit/releases/tag/v0.1.6)，`cda75702` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000044`。14 个公开附件已匿名下载并核对 SHA-256。[发布记录](evidence/release-0.1.6-20261130.json) |
-| 下一候选 | `v0.1.7`，`4fe02ea3` | Windows 11 首装、整机重启、自启、异常恢复与 IPv4 更换后音视频恢复通过。本机同源旧版的图形升级已在托管 Windows 验证，独立 Win11 的正式版升级重启验收进行中。Ubuntu 安装和自启动通过。签名 APK 通过覆盖升级、控制权、断网和实际服务器换址验收，Windows 双向音频也已验证。[Windows 首装重启与换址](https://github.com/bei612/stream-kit/actions/runs/46354588553) · [托管图形升级](evidence/windows-hosted-0.1.7-4fe02ea3-20261130.json) · [Ubuntu 自启动](evidence/linux-installed-service-4fe02ea3-20261130.json) · [Android 升级](evidence/android-upgrade-input-4fe02ea3-20261130.json) · [Android 换址](evidence/android-network-4fe02ea3-20261130.json) · [音频](evidence/windows-android-packaged-audio-4fe02ea3-20261130.json) |
-| 本机 Windows | `53c7385a` | 上次开机约 11 秒后主控自动运行，比首个交互登录早约 14 秒。现有服务在线。已启动的 `v0.1.5` 安装器仍在等待 Windows 授权，对应授权窗口处于最小化状态。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [原升级记录](evidence/windows-field-upgrade-attempt-0.1.5-20261130.json) · [授权窗口核验](evidence/windows-field-elevation-window-20261130.json) |
-| 本机 Android 平板 | `v0.1.6`，`1000044` | 从 `v0.1.5` 覆盖升级，已安装 APK 的 SHA-256 与正式包一致。连接现场 Wi-Fi 后，固定主机名的管理与媒体 HTTPS 均通过原 CA 校验。[覆盖升级](evidence/android-field-upgrade-0.1.6-20261130.json) · [当前局域网证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json) |
+| 公开正式版 | [v0.1.7](https://github.com/bei612/stream-kit/releases/tag/v0.1.7)，`4fe02ea3` | Windows 和 Ubuntu 24.04 amd64 各一个安装器。签名 APK 为 `1000046`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.7-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.7.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46357922967) |
+| 上一正式版 | [v0.1.6](https://github.com/bei612/stream-kit/releases/tag/v0.1.6)，`cda75702` | 保留公开下载和该版本的验收证据。[v0.1.6 发布记录](evidence/release-0.1.6-20261130.json) |
+| 本机 Windows | `53c7385a` | 主控上次开机约 11 秒后自动运行，早于首个交互登录。目前服务在线。C 盘可用空间低于最新版安装包的最低暂存需求，现场待完成原位升级和整机重启验收。[本机开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) |
+| 本机 Android 平板 | `v0.1.7`，`1000046` | 已从 `v0.1.6` 覆盖升级。应用 UID 保持，实际安装 APK 的 SHA-256 与公开发行附件一致。现场固定主机名和信任链的实测记录对应升级前版本。[平板覆盖升级](evidence/android-field-upgrade-0.1.7-20261130.json) · [原局域网证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
 
@@ -30,6 +30,9 @@
 
 | 范围 | 最新可核验结果 |
 | --- | --- |
+| 正式 `v0.1.7` Windows | 同一个发布 EXE 在隔离 Win11 通过首装、图形升级、整机重启及主控异常恢复。首装重启后主控约 6.4 秒启动，Sunshine 和媒体网关约 15 秒启动。换址后独立浏览器原观看页恢复音视频，升级保留观看链接。[首装及换址](evidence/windows11-startup-and-lan-4fe02ea3-20261130.json) · [图形升级和重启](evidence/windows11-upgrade-4fe02ea3-20261130.json) · [托管环境验证本机旧版升级](evidence/windows-hosted-0.1.7-4fe02ea3-20261130.json) |
+| 正式 `v0.1.7` Ubuntu 与跨端 | Ubuntu 实际安装、自启、异常重启和卸载保留配置通过。签名 APK 通过覆盖安装、控制权、前后台、权限拒绝和断网恢复。隔离 Ubuntu 实际更换 IPv4 后，Web 和 Android 恢复媒体。Windows 配合签名 APK 和 Web 观众验证了两路麦克风送达目标录音和观众端，撤权后程序音继续播放。[Ubuntu 自启](evidence/linux-installed-service-4fe02ea3-20261130.json) · [Android 升级与控制](evidence/android-upgrade-input-4fe02ea3-20261130.json) · [实际换址](evidence/android-network-4fe02ea3-20261130.json) · [双向收音](evidence/windows-android-packaged-audio-4fe02ea3-20261130.json) |
+| 正式 `v0.1.7` 管理界面 | Playwright CLI 在同源运行部署上完成中英文固定入口、启动 Example、两个浏览器观看、控制权移交和撤销、结束会话、参数保存和还原。[验收记录](evidence/management-live-cli-4fe02ea3-20261130.json) · [桌面截图](evidence/management-live-cli-4fe02ea3-sessions-desktop.png) · [移动截图](evidence/management-live-cli-4fe02ea3-sessions-mobile.png) |
 | 正式 `v0.1.6` Windows | 同一个发布 EXE 已通过独立 Win11 静默首装、原位升级、整机重启及主控意外退出恢复。原观看链接在升级重启后继续有效，首装环境实际切换 IPv4 后原观看页恢复。主控开机约 11.2 秒启动，Sunshine 与网关约 20 秒启动。[首装、自启动及换址](evidence/windows11-startup-and-lan-cda75702-20261130.json) · [图形升级](evidence/windows11-upgrade-cda75702-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.6.json) |
 | 正式 `v0.1.6` 跨端音频 | Windows 和同版签名 APK 使用独立 Example，验证 Android 与 Web 两个方向的麦克风同时抵达目标录音和观众端，两轮目标录音均零丢帧。撤权后麦克风回到背景水平，程序音保持。Ubuntu 另有 Web 到目标录音与观众端的验证。[Windows 双向音频](evidence/windows-android-packaged-audio-cda75702-20261130.json) · [Ubuntu Web 音频](evidence/linux-web-audio-cda75702-20261130.json) |
 | 修订候选 `cccc09ee` Windows | 同一 EXE 在独立 Win11 通过首装和从 `v0.1.6` 图形升级，两条路径均验证整机重启及主控异常恢复。升级保留原观看链接，且主动修复旧服务的手动启动设置。独立浏览器在 Win11 整机重启后解码 Example，Windows 更换 IPv4 后原观看页恢复音视频，沿用原 CA，主控和媒体组件进程保持运行。[托管验收](evidence/windows-hosted-0.1.7-cccc09ee-20261130.json) · [首装重启](evidence/windows11-startup-cccc09ee-20261130.json) · [升级后重启](evidence/windows11-upgrade-cccc09ee-20261130.json) · [换址通过](evidence/windows11-lan-cccc09ee-20261130.json) · [首次来宾重启失败](evidence/windows11-lan-guest-fault-cccc09ee-20261130.json) |
@@ -44,13 +47,13 @@
 
 ## 交付结果
 
-Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 APK。发布附件包含 SHA-256、来源清单、依赖许可证和 SBOM。Windows 日常安装及升级使用同一个 EXE。[正式下载](https://github.com/bei612/stream-kit/releases/tag/v0.1.6) · [v0.1.6 安装说明](../deploy/releases/0.1.6.md) · [全部历史版本](https://github.com/bei612/stream-kit/releases)
+Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 APK。发布附件包含 SHA-256、来源清单、依赖许可证和 SBOM。Windows 日常安装及升级使用同一个 EXE。[正式下载](https://github.com/bei612/stream-kit/releases/tag/v0.1.7) · [v0.1.7 安装说明](../deploy/releases/0.1.7.md) · [全部历史版本](https://github.com/bei612/stream-kit/releases)
 
 此前候选的构建、故障、回归和通过记录保留原始版本及适用范围。[历史验收索引](https://github.com/bei612/stream-kit/blob/d2c43785de86b0889f3b7ed0215bba3894f42ea0/docs/release-status.md)
 
 ## 持续边界
 
-- 现场 Windows 待完成新版原位安装及同一机器的重启验收。最近一次只读检查发现 C 盘剩余空间低于新版安装器两份运行载荷的最低需求，升级前须重新核对余量。现场跨设备完整恢复仍需在获准维护窗口联验。[现场开机](evidence/windows11-field-boot-53c7385a-20261130.json) · [容量记录](evidence/windows-package-cccc09ee-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
+- 现场 Windows 待完成新版原位安装及同一机器的重启验收。2026-11-30 最近一次只读检查测得 C 盘约 248 MiB 可用。程序目录和 Windows 临时目录同在 C 盘，同版安装器的两份运行载荷至少需要 316 MiB，升级引擎和数据回退快照还需额外空间。现场跨设备完整恢复待本机新版部署后联验。[现场开机](evidence/windows11-field-boot-53c7385a-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)
 - 本轮实体设备范围为 Windows 11 与 Android。Ubuntu 及官方 Android 模拟器的发包、录音与解码指标分别证明其运行范围。Ubuntu 上 Android 双向音频仍缺完整证据，早先的托管模拟器未通过独立录音校准。[校准边界](evidence/android-ubuntu-audio-cda75702-20261130.json)
 - 已接受 20 客户端四小时和已有真人语音的原版本证据。完整 168 小时服务端、Web、Android 联合观测和独立安全评估仍是后续验证项。[四小时稳定性](evidence/goal-delivery-audit-20261101.json) · [真人语音](evidence/human-voice-installed-20261105.json) · [资源与释放](runtime-resources.md)
