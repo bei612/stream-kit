@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "e8b556f4047e75babc289d243cf671bf57bbefc8",
+  "run_id": 46346789403,
+  "artifact_id": 15344676849,
+  "artifact_sha256": "416942b061bb6439b53619b48821b191da1ac613fec74cd4495e506f4ae914b3",
+  "provenance_sha256": "6ebf5970d4d509800f81347278abc671d395c6dd4e623734c3bad65e0d2f8d2f",
+  "native_result_sha256": "f89dff3823ecf9c982312f8c7b921ab7c6757837a42811a900336f542ecdbdc1",
+  "browser_result_sha256": "4dc6c674b25983b5a28a874ba67fafa7e947d6ac291c81f127b2ce592ae59c78",
+  "management_result_sha256": "17aa0bedb17990bc2486a11efac61ad6c1c2361ca812af74ef1a9826e4ee1bda",
+  "installer_sha256": "095fbe8f442a1192ade4ef466b04174f84b4359e306938cea451bf7673f26da9",
+  "product_run_id": 46338117968,
+  "playwright_cli_version": "0.1.22",
+  "checks": {
+    "same_permanent_link_before_launch": ["en", "zh-CN"],
+    "owned_example_launched": true,
+    "web_clients_with_decoded_webrtc_video": 2,
+    "server_verified_grant_transfer_and_revoke": true,
+    "bilingual_viewer_authority_and_lifecycle": true,
+    "stale_permission_notifications_after_disconnect": false,
+    "launch_arguments_edited_saved_and_restored": true,
+    "history_read_only": true,
+    "example_restored_to_idle": true
+  },
+  "screenshots": [
+    {"file": "management-live-cli-cccc09ee-app-mobile.png", "sha256": "a0104c80fc4ee3bc2bf9ddb936340bda0b977bedb5da1fcd21d040a9f13ae328", "watch_key_and_arguments_masked": true},
+    {"file": "management-live-cli-cccc09ee-sessions-desktop.png", "sha256": "f85b3f4fbbd6ce0d2ec87f7848665b64c08967b2aaae7660b4e3cdc4e090602f"}
+  ],
+  "scope": "Live management and viewer UI from the exact native Ubuntu runtime package in an isolated, trusted HTTPS deployment. The Android app, Windows installer, and field deployment have independent evidence."
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "b6760f9aac5d4be9b44aab159b60a211f51fa8ee",
+  "product_run_id": 46338117968,
+  "run_id": 46342078969,
+  "artifact_id": 15344427314,
+  "artifact_sha256": "931f303c71e7bbd78044ed3de6282d6ab8bc34917ff56b129c96a0e7f05612fb",
+  "installer_sha256": "5d4e430fbd58dfbbf2b7069c4aec3d9045c9f7d86d018fa7ed3f7b3fc7ea485c",
+  "guest_sha256": "dca4764210927c3bdd8e5936ac58029ccef94ffdf9d71dc63532727a0247a6b9",
+  "result_sha256": "c3390dea950d91d196e1ea592c65fadf15038712eb4b9b8b0e4942eabfffc765",
+  "baseline": {
+    "source_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+    "installer_sha256": "6d3dc9d452e20eb198e9102cbda96d571b6fbc7f8674efef7ec3d45b287c6ba9",
+    "install_exit": 0,
+    "service_start_mode_before_upgrade": "Manual"
+  },
+  "graphical_upgrade": {
+    "upgrade_button_invoked": true,
+    "finish_button_invoked": true,
+    "exit": 0,
+    "actual_port_conflict_rolled_back": true,
+    "rollback_restored_runtime_and_state": true,
+    "automatic_start_repaired": true,
+    "configuration_preserved": true,
+    "original_app_and_link_preserved": true,
+    "original_link_valid_after_reboot": true
+  },
+  "windows11_boot": {
+    "before_utc": "2026-11-30T03:05:17.5000000Z",
+    "after_utc": "2026-11-30T03:20:48.5000000Z",
+    "service_start_mode": "Auto",
+    "delayed_start": false,
+    "automatic_processes": [
+      {"role": "orchestrator", "pid": 3608, "session": 0, "ms_after_boot": 20980},
+      {"role": "sunshine", "pid": 5616, "session": 1, "ms_after_boot": 33471},
+      {"role": "web_server", "pid": 5964, "session": 1, "ms_after_boot": 34272}
+    ]
+  },
+  "scm_crash_recovery": {
+    "terminated_pid": 3608,
+    "automatically_recovered_processes": [
+      {"role": "orchestrator", "pid": 9068, "session": 0, "created_utc": "2026-11-30T03:24:09.6768110Z"},
+      {"role": "sunshine", "pid": 8892, "session": 1, "created_utc": "2026-11-30T03:24:10.7653230Z"},
+      {"role": "web_server", "pid": 5932, "session": 1, "created_utc": "2026-11-30T03:24:36.7605330Z"}
+    ]
+  },
+  "native_pcm": {"passed": true, "frames": 143520, "dropped_frames": 0},
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "scope": "The independent Windows 11 guest used a real GUI upgrade from the public v0.1.6 installer, a real listener conflict and rollback, and a complete OS reboot. The standard verifier checked the exact installer bytes, service ownership and startup policy, original watch capability, recovery and data retention. No field device was changed."
+}

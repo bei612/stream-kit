@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "b6760f9aac5d4be9b44aab159b60a211f51fa8ee",
+  "product_run_id": 46338117968,
+  "run_id": 46342075537,
+  "artifact_id": 15345035370,
+  "artifact_sha256": "11f50142da6ee3634546d7598c7dbaad025c773ec4635279efca62a8796f69bf",
+  "installer_sha256": "5d4e430fbd58dfbbf2b7069c4aec3d9045c9f7d86d018fa7ed3f7b3fc7ea485c",
+  "result_sha256": "5423b7ffd1ad70dd61ed450288448d4f78f08c0db4444bf6239a8df2e301e23a",
+  "install_exit": 0,
+  "failed_stage": "guest_reboot",
+  "network_change_reached": false,
+  "guest_cpu_profile": "host",
+  "host_kernel": "7.0.0-1020-azure",
+  "host_processor": "AMD EPYC 7763 64-Core Processor",
+  "bugcheck": {
+    "code": "0x3B",
+    "exception_status": "0xc0000096",
+    "event_record_id": 362,
+    "observed_utc": "2026-11-30T03:23:45.0265913Z"
+  },
+  "pristine_control_with_same_stop_and_exception": "docs/evidence/windows11-os-reboot-control-20261128.json",
+  "replacement_run_id": 46347176798,
+  "replacement_guest_cpu_profile": "windows-hyperv",
+  "scope": "The installer completed in the initial LAN guest, which recorded a Windows kernel stop before post-reboot readiness and before the LAN probe. A prior stock Windows guest with no product present recorded the same stop and exception. The faulting module and cause of this particular stop remain unknown."
+}
