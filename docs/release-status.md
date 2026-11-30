@@ -6,10 +6,9 @@
 
 | 对象 | 版本 | 核验结果 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.8](https://github.com/bei612/stream-kit/releases/tag/v0.1.8)，`66915e4b` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000047`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.8-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.8.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46389603806) |
-| 待发布修订版 | `0.1.9`，`a830e5da` | 独立 Win11 的静默首装、重启自启、原页跨网段恢复、图形化原位升级及失败回滚已通过。Windows 与签名 Android 完成双向音频和撤权联验。Ubuntu 自启、Web 麦克风和跨网段恢复通过，Android 完成原书签、升级、权限和断网验收。实体设备的展厅联验待完成。[Windows 首装与双端换址](evidence/windows11-startup-and-lan-a830e5da-20261130.json) · [图形化升级](evidence/windows11-upgrade-a830e5da-20261130.json) · [双向音频](evidence/windows-android-packaged-audio-a830e5da-20261130.json) · [Ubuntu 验收](evidence/ubuntu-candidate-0.1.9-a830e5da-20261130.json) · [Android 联验](evidence/android-integration-candidate-0.1.9-a830e5da-20261130.json) |
-| 上一正式版 | [v0.1.7](https://github.com/bei612/stream-kit/releases/tag/v0.1.7)，`4fe02ea3` | 保留公开下载和该版本的验收证据。[v0.1.7 发布记录](evidence/release-0.1.7-20261130.json) |
-| 本机 Windows | `v0.1.8`，`66915e4b` | 已由正式安装器原位升级，三组件运行，主控开机自启已注册。本机使用当前 Wi-Fi 地址核验管理与媒体 HTTPS，原 CA 仍有效。Playwright CLI 在实际部署上验证了登录页中英文切换及桌面和移动布局。实机重启及 Wi-Fi 换址联验待完成。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) |
+| 公开正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000048`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.9-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.9.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46426612182) |
+| 上一正式版 | [v0.1.8](https://github.com/bei612/stream-kit/releases/tag/v0.1.8)，`66915e4b` | 保留公开下载和该版本的验收证据。[v0.1.8 发布记录](evidence/release-0.1.8-20261130.json) |
+| 本机 Windows | `v0.1.9`，`a830e5da` | 已由正式安装器原位升级，三组件运行，主控开机自启已核验。本机使用当前 Wi-Fi 地址核验管理与媒体 HTTPS，原 CA 仍有效。Playwright CLI 在实际部署上验证了登录页中英文切换及桌面和移动布局。实机重启及 Wi-Fi 换址联验待完成。[本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) |
 | 本机 Android 平板 | `v0.1.8`，`1000047` | 已将公开签名 APK 安装到平板当前用户，安装后的文件摘要一致。从 Android 启动器打开并核验实际界面。实体平板在当前 Wi-Fi 上解析到 Windows 的固定地址，两路 HTTPS 使用原 CA 通过验证。应用列表显示 `Stream Kit`，中文界面显示「云端渲染客户端」。[平板正式安装与现场连接](evidence/android-field-install-0.1.8-20261130.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
@@ -31,6 +30,8 @@
 
 | 范围 | 可核验结果 |
 | --- | --- |
+| 正式 `v0.1.9` Windows 11 | 独立 Win11 静默首装、图形化原位升级、故障回滚、整机重启自启和双端切换子网通过。原观看链接在新网段恢复实际画面和声音。[首装与双端换址](evidence/windows11-startup-and-lan-a830e5da-20261130.json) · [图形化升级](evidence/windows11-upgrade-a830e5da-20261130.json) |
+| 正式 `v0.1.9` 跨端媒体与管理 | Windows、Web 与签名 Android 完成双向音频和撤权联验。Android 完成原书签、覆盖升级、权限和断网验收。Ubuntu 自启、Web 麦克风、跨网段恢复和实际 Playwright CLI 管理操作通过。[双向音频](evidence/windows-android-packaged-audio-a830e5da-20261130.json) · [Android 联验](evidence/android-integration-candidate-0.1.9-a830e5da-20261130.json) · [Ubuntu 验收](evidence/ubuntu-candidate-0.1.9-a830e5da-20261130.json) · [管理界面](evidence/management-live-cli-0.1.9-a830e5da-20261130.json) |
 | 正式 `v0.1.8` Windows | 隔离 Win11 全新安装、图形化升级、端口冲突回滚、整机重启、服务故障恢复和卸载保留数据已通过。全新安装重启后主控约 8.4 秒启动，Sunshine 和媒体网关约 16–17 秒启动。换址后浏览器原观看页恢复实际音视频。首装首次录音中断在新虚拟机及实体端点对照中均未重现。[全新安装与换址](evidence/windows11-startup-and-lan-66915e4b-20261130.json) · [图形升级](evidence/windows11-upgrade-66915e4b-20261130.json) · [首次录音记录](evidence/windows11-clean-install-pcm-66915e4b-20261130.json) |
 | 正式 `v0.1.8` Ubuntu 与跨端 | Ubuntu 安装、自启恢复、Web 麦克风与管理端通过。Windows 上 Android/Web 两个方向的麦克风均到达目标录音端和另一观看端，撤权后程序声音继续播放。签名 APK 已通过覆盖升级、真实输入、麦克风权限拒绝和断线恢复。隔离 Ubuntu 实际换址后，Web 和 Android 恢复媒体。[Ubuntu 安装与 Web](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json) · [Windows 双向音频](evidence/windows-android-packaged-audio-66915e4b-20261130.json) · [Android 联验](evidence/android-integration-candidate-0.1.8-66915e4b-20261130.json) |
 | 正式 `v0.1.7` Windows | 同一个发布 EXE 在隔离 Win11 通过首装、图形升级、整机重启及主控异常恢复。首装重启后主控约 6.4 秒启动，Sunshine 和媒体网关约 15 秒启动。换址后独立浏览器原观看页恢复音视频，升级保留观看链接。[首装及换址](evidence/windows11-startup-and-lan-4fe02ea3-20261130.json) · [图形升级和重启](evidence/windows11-upgrade-4fe02ea3-20261130.json) · [托管环境验证本机旧版升级](evidence/windows-hosted-0.1.7-4fe02ea3-20261130.json) |
@@ -53,13 +54,13 @@
 
 ## 交付结果
 
-Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 APK。发布附件包含 SHA-256、来源清单、依赖许可证和 SBOM。Windows 日常安装及升级使用同一个 EXE。[正式下载](https://github.com/bei612/stream-kit/releases/tag/v0.1.8) · [v0.1.8 安装说明](../deploy/releases/0.1.8.md) · [全部历史版本](https://github.com/bei612/stream-kit/releases)
+Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 APK。发布附件包含 SHA-256、来源清单、依赖许可证和 SBOM。Windows 日常安装及升级使用同一个 EXE。[正式下载](https://github.com/bei612/stream-kit/releases/tag/v0.1.9) · [v0.1.9 安装说明](../deploy/releases/0.1.9.md) · [全部历史版本](https://github.com/bei612/stream-kit/releases)
 
 此前候选的构建、故障、回归和通过记录保留原始版本及适用范围。[历史验收索引](https://github.com/bei612/stream-kit/blob/d2c43785de86b0889f3b7ed0215bba3894f42ea0/docs/release-status.md)
 
 ## 持续边界
 
-- 现场 Windows 和 Android 平板均已安装 `v0.1.8`，原可信入口和两路 HTTPS 已用实体平板验证。现场还需验收升级后的首次整机重启，以及主机和平板一起接入展厅网络后的跨设备串流。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) · [平板正式安装](evidence/android-field-install-0.1.8-20261130.json) · [展厅搬迁](lan-address-configuration.md#主机和平板一起搬到展厅)
+- 现场 Windows 已安装 `v0.1.9`，实体平板已安装 `v0.1.8`。原可信入口和两路 HTTPS 已在此前用实体平板验证。现场还需完成平板覆盖升级、Windows 升级后的首次整机重启，以及两台设备一起接入展厅网络后的串流联验。[本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [平板正式安装](evidence/android-field-install-0.1.8-20261130.json) · [展厅搬迁](lan-address-configuration.md#主机和平板一起搬到展厅)
 - 隔离 Windows 11 与独立 Chromium 同时更换子网后，`0.1.9` 的原观看页在新地址恢复画面和声音，保留原部署 CA 与原链接。实测从页面开始追踪到媒体票据恢复约 162 秒，取得票据后 349 毫秒收到新的 WebRTC 答复。旧版和首次修订版的未通过记录保留。[0.1.9 双端跨网段](evidence/windows11-startup-and-lan-a830e5da-20261130.json) · [此前 Windows 11 验收](evidence/windows11-qualification-attempts-0.1.9-20261130.json)
 - 隔离 Linux 的 WebKit 原页面在两端跨网段后未恢复到控制入口。重新启动 WebKit 后，同一永久链接在新网段恢复音视频。实体 iPad Safari 的原页恢复待联验。[WebKit 串流证据](evidence/webkit-site-relocation-0.1.9-20261130.json)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)

@@ -1,0 +1,76 @@
+{
+    "schema_version":  1,
+    "passed":  true,
+    "source_commit":  "a830e5daf43a85cc134483772bcc81fad4143bf9",
+    "release_version":  "0.1.9",
+    "release_id":  463397085,
+    "installer_exit":  0,
+    "installer_sha256":  "b5d584cf35c2936b6b19ab910c3cc546e021fdebb945eb7605a030a2d9472639",
+    "public_installer_sha256_verified":  true,
+    "platform_manifest_sha256":  "11697f63eeabadd39f9016bd1125d3d5cd45b02237f295b17df1e59256fc082d",
+    "previous_runtime_source_commit":  "66915e4b26172354ea57b740704b4f2970711e69",
+    "automatic_scm_start":  true,
+    "scm_state":  "Running",
+    "processes":  [
+                      {
+                          "role":  "orchestrator",
+                          "pid":  43904,
+                          "session":  0,
+                          "listener_port":  9000,
+                          "listen_address":  "::",
+                          "installed_sha256":  "87caff2e8113e87f10550a425894122a2ce8e983bdd76b90555660da1d0ce45c",
+                          "path_verified":  true
+                      },
+                      {
+                          "role":  "sunshine",
+                          "pid":  44628,
+                          "session":  1,
+                          "listener_port":  48990,
+                          "listen_address":  "127.0.0.1",
+                          "installed_sha256":  "6ac3bd8bac1bdd4192036bd45115e0313e818e6e7589c8bcd955fc05b175d99c",
+                          "path_verified":  true
+                      },
+                      {
+                          "role":  "media_gateway",
+                          "pid":  15876,
+                          "session":  1,
+                          "listener_port":  8080,
+                          "listen_address":  "0.0.0.0",
+                          "installed_sha256":  "1720a3bd34af24e43fe82d1f4a50f000e29b91814d195a6c391b90a8cef084a5",
+                          "path_verified":  true
+                      }
+                  ],
+    "wlan_listener_check":  {
+                                "source_commit":  "a830e5daf43a85cc134483772bcc81fad4143bf9",
+                                "management_and_gateway_verified_at_wifi_address":  true,
+                                "existing_ca_valid_for_fixed_name_and_current_ipv4":  true,
+                                "local_resolver_returns_current_wifi_ipv4":  true,
+                                "listener_leaf_matches":  true,
+                                "tls_protocol":  "TLSv1.3",
+                                "independent_lan_client_used":  false
+                            },
+    "playwright_cli_field_login":  {
+                                       "passed":  true,
+                                       "browser":  "Chrome",
+                                       "route":  "https://volcengine.local:9000/login",
+                                       "language_selection_and_page_title_updated":  true,
+                                       "chinese_desktop_viewport":  [
+                                                                        1440,
+                                                                        900
+                                                                    ],
+                                       "english_mobile_viewport":  [
+                                                                       390,
+                                                                       844
+                                                                   ],
+                                       "mobile_has_no_horizontal_overflow":  true,
+                                       "empty_login_form_disabled":  true,
+                                       "chinese_desktop_screenshot_sha256":  "098e659b187b8b22eef2bb9c9d2ae17a178af32138692717f681522362f6469a",
+                                       "english_mobile_screenshot_sha256":  "80dff40828d4823e5629c6be5ff129356684bb869ab1b9d45071f98c8cdb88f8",
+                                       "login_credentials_used":  false
+                                   },
+    "last_physical_boot_utc":  "2026-11-27T02:50:04.0084700Z",
+    "host_rebooted_after_upgrade":  false,
+    "host_ip_changed_after_upgrade":  false,
+    "observed_utc":  "2026-11-30T13:36:50.4388526Z",
+    "scope":  "Official installer retained both registered applications and the existing deployment CA. Local Wi-Fi TLS and a trusted browser session verified this field installation. Reboot, a physical address change and a tablet session on this release were not exercised."
+}
