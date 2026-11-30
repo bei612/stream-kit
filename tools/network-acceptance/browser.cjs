@@ -112,6 +112,23 @@ async function waitMedia(address,minPeers,timeout=120000){
   }
   throw Error('Media did not reach the expected LAN address');
 }
+async function newObservedPage(instance){
+  const context=await instance.newContext();
+  await context.addInitScript(()=>{
+    localStorage.setItem('mlSettings',JSON.stringify({videoSize:'720p',fps:30,bitrate:8000,videoCodec:'h264',dataTransport:'webrtc',forceVideoElementRenderer:true,canvasRenderer:false,playAudioLocal:false,microphone:false,enterFullscreenOnStreamStart:false,language:'en'}));
+    window.__networkPeers=[];window.__networkFrames=0;
+    const Original=window.RTCPeerConnection;
+    window.RTCPeerConnection=class extends Original{constructor(...args){super(...args);window.__networkPeers.push(this);}};
+    const videos=new WeakSet();
+    const observe=()=>{for(const video of document.querySelectorAll('video')){
+      if(videos.has(video))continue;videos.add(video);
+      const next=()=>{window.__networkFrames++;video.requestVideoFrameCallback(next);};
+      video.requestVideoFrameCallback(next);
+    }};
+    new MutationObserver(observe).observe(document,{childList:true,subtree:true});observe();
+  });
+  return context.newPage();
+}
 async function command(message){
   if(message.action==='start'){
     const url=new URL(message.url);
@@ -122,21 +139,7 @@ async function command(message){
     managementOrigin=url.origin;
     gatewayOrigin=`https://${hostname}:18080`;
     browser=await launchBrowser({args:['--autoplay-policy=no-user-gesture-required']});
-    const context=await browser.newContext();
-    await context.addInitScript(()=>{
-      localStorage.setItem('mlSettings',JSON.stringify({videoSize:'720p',fps:30,bitrate:8000,videoCodec:'h264',dataTransport:'webrtc',forceVideoElementRenderer:true,canvasRenderer:false,playAudioLocal:false,microphone:false,enterFullscreenOnStreamStart:false,language:'en'}));
-      window.__networkPeers=[];window.__networkFrames=0;
-      const Original=window.RTCPeerConnection;
-      window.RTCPeerConnection=class extends Original{constructor(...args){super(...args);window.__networkPeers.push(this);}};
-      const videos=new WeakSet();
-      const observe=()=>{for(const video of document.querySelectorAll('video')){
-        if(videos.has(video))continue;videos.add(video);
-        const next=()=>{window.__networkFrames++;video.requestVideoFrameCallback(next);};
-        video.requestVideoFrameCallback(next);
-      }};
-      new MutationObserver(observe).observe(document,{childList:true,subtree:true});observe();
-    });
-    page=await context.newPage();
+    page=await newObservedPage(browser);
     observeRequests();
     await page.goto(url.href,{timeout:30000});
     const result=await waitMedia(message.address,1);
@@ -162,16 +165,19 @@ async function command(message){
       const reachability=page?await browserReachability().catch(()=>null):null;
       const reason=String(error.message).match(/net::ERR_[A-Z_]+/)?.[0]||(error.name==='TimeoutError'?'TimeoutError':'Media readiness failed');
       let reopened=null;
-      if(message.action==='recover'&&reachability?.status===200){
+      if(message.action==='recover'&&(reachability?.status===200||engine==='webkit')){
         const previousPage=page;
+        let freshBrowser;
         try{
-          page=await previousPage.context().newPage();
+          if(engine==='webkit')freshBrowser=await launchBrowser();
+          page=freshBrowser?await newObservedPage(freshBrowser):await previousPage.context().newPage();
           await page.goto(watchURL,{timeout:10000});
-          reopened={passed:true,media:await waitMedia(message.address,1,35000)};
+          reopened={passed:true,fresh_browser:!!freshBrowser,media:await waitMedia(message.address,1,25000)};
         }catch{
-          reopened={passed:false,media:await snapshot().catch(()=>null)};
+          reopened={passed:false,fresh_browser:!!freshBrowser,media:await snapshot().catch(()=>null)};
         }finally{
-          if(page!==previousPage) await page.close().catch(()=>{});
+          if(freshBrowser)await freshBrowser.close().catch(()=>{});
+          else if(page!==previousPage)await page.close().catch(()=>{});
           page=previousPage;
         }
       }
