@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "090369d9d3d92823963696b7634e8df2a0e9e2c0",
+  "product_run_id": 46329954090,
+  "windows": {
+    "installer_artifact_id": 15338719061,
+    "installer_artifact_sha256": "71e273fc4c81278abf34781d890df7d1f67e071ac9845d9a3fc99805ae8fbe93",
+    "installer_sha256": "bcad20e41d15d3998136f33893919107612e4215c879f9523c10b6102a7e0ccd",
+    "installer_manifest_sha256": "a754cb5e0324ce19c7cc2aec34937837a683cb4e5263e950e2bd0d8dc15620b2",
+    "installer_bytes": 70600305,
+    "platform_artifact_id": 15338863296,
+    "platform_artifact_sha256": "fd6d4adb69b96b3144b7f69f24e32f633e0903862fa68b8d041d24cb4221f3a9",
+    "platform_manifest_sha256": "1e92768f7c6566386fc12e02950e76a0b09134cbaa3249a65dd44df200f03bbc",
+    "native_verified_files": 194,
+    "native_verified_components": 3,
+    "control_binary_sha256": "3867a507072d532f4f0928ebe1e84d48a2f7d4147a3facf97cc2e518cece39f8",
+    "go_control_binary_scan": "No vulnerabilities found.",
+    "upgrade_engine_sha256": "bc774188dc274910352f8b842286f6562bf096adee0e9a45aa46c8c26e103ff8",
+    "upgrade_engine_and_notice_match_release_lock": true
+  },
+  "ubuntu": {
+    "installer_artifact_id": 15338136257,
+    "installer_artifact_sha256": "0345e76c3e79fcaf4a9655d762393d4b3ee9014d07556a9df9c64305e3ff0abd",
+    "installer_sha256": "4a0bc84c2b2495c8baf77b52e388ed96e045f726e381af75ed1624868f9eb8a7",
+    "installer_manifest_sha256": "a47df9edc454258055e469cc9c2d8a846e9cda13d05a432785779f5cb82123fe",
+    "installer_bytes": 62929313,
+    "embedded_deb_sha256": "92746b16aa40ac7fa5c34d989aedbf82d82f7bf0f5a1d26f5054cc264fd5b43f",
+    "platform_manifest_sha256": "778ea12ad64cea237896e65cd92e65cf233d9d87f1c0e60fdc788d411b2fd4cc",
+    "control_binary_sha256": "eb05615926fba73af4eb11bb3bf25588ff074fa59f701e8e5d92060ec07c11d6",
+    "go_control_binary_scan": "No vulnerabilities found.",
+    "runtime_requires_node": false
+  },
+  "release_sbom": {
+    "artifact_id": 15336849382,
+    "artifact_sha256": "5ffb7411b17e6b93d66cf036e186972d71166c74a92aea975591dc367fd6350c",
+    "spdx_version": "SPDX-2.3",
+    "package_count": 3500,
+    "sha256": "6a0a27567901e4f7c7c6b4b2f540086340e8f08d3bca33110a5bffce62108738",
+    "windows_upgrade_only_runtime_entry_matches_lock": true
+  },
+  "scanner": {"name": "govulncheck", "version": "v1.10.0", "mode": "binary"},
+  "scope": "Integrity and provenance of the exact candidate installers, native Windows payload, release SBOM and two packaged Go control binaries. Full Windows installation, reboot, media, and field deployment have independent acceptance."
+}
