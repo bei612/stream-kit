@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.7](https://github.com/bei612/stream-kit/releases/tag/v0.1.7)，`4fe02ea3` | Windows 和 Ubuntu 24.04 amd64 各一个安装器。签名 APK 为 `1000046`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.7-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.7.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46357922967) |
 | 上一正式版 | [v0.1.6](https://github.com/bei612/stream-kit/releases/tag/v0.1.6)，`cda75702` | 保留公开下载和该版本的验收证据。[v0.1.6 发布记录](evidence/release-0.1.6-20261130.json) |
-| 本机 Windows | `53c7385a` | 主控上次开机约 11 秒后自动运行，早于首个交互登录。目前服务在线。C 盘可用空间低于最新版安装包的最低暂存需求，现场待完成原位升级和整机重启验收。[本机开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) |
-| 本机 Android 平板 | `v0.1.7`，`1000046` | 已从 `v0.1.6` 覆盖升级。应用 UID 保持，实际安装 APK 的 SHA-256 与公开发行附件一致。现场固定主机名和信任链的实测记录对应升级前版本。[平板覆盖升级](evidence/android-field-upgrade-0.1.7-20261130.json) · [原局域网证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json) |
+| 本机 Windows | `53c7385a` | 主控上次开机约 11 秒后自动运行，早于首个交互登录。目前服务在线。已迁走项目工具下载原包并增加 C 盘余量。自动审批拦截了正式安装器启动，现场原位升级与整机重启待完成。[本机开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [现场升级条件](evidence/windows11-field-maintenance-0.1.7-20261130.json) |
+| 本机 Android 平板 | `v0.1.7`，`1000046` | 已从 `v0.1.6` 覆盖升级，实际安装 APK 的 SHA-256 与公开发行附件一致。独立探针已从平板收到现场主机的固定名称响应，并验证管理和媒体两路 HTTPS 及原 CA。[平板覆盖升级](evidence/android-field-upgrade-0.1.7-20261130.json) · [现场连接证据](evidence/windows11-field-maintenance-0.1.7-20261130.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
 
@@ -53,7 +53,7 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 
 ## 持续边界
 
-- 现场 Windows 待完成新版原位安装及同一机器的重启验收。2026-11-30 最近一次只读检查测得 C 盘约 248 MiB 可用。程序目录和 Windows 临时目录同在 C 盘，同版安装器的两份运行载荷至少需要 316 MiB，升级引擎和数据回退快照还需额外空间。现场跨设备完整恢复待本机新版部署后联验。[现场开机](evidence/windows11-field-boot-53c7385a-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
+- 现场 Windows 待完成新版原位安装及同一机器的重启验收。将已解压的 Android 开发工具下载原包迁至 D 盘后，C 盘测得约 592 MiB 可用。安装器仍需在启动时检查临时空间和回退所需容量。自动审批以 `blocked by policy` 拒绝启动正式安装器。现场跨设备串流和换址恢复待新版部署后联验。[现场升级条件](evidence/windows11-field-maintenance-0.1.7-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)
 - 本轮实体设备范围为 Windows 11 与 Android。Ubuntu 及官方 Android 模拟器的发包、录音与解码指标分别证明其运行范围。Ubuntu 上 Android 双向音频仍缺完整证据，早先的托管模拟器未通过独立录音校准。[校准边界](evidence/android-ubuntu-audio-cda75702-20261130.json)
 - 已接受 20 客户端四小时和已有真人语音的原版本证据。完整 168 小时服务端、Web、Android 联合观测和独立安全评估仍是后续验证项。[四小时稳定性](evidence/goal-delivery-audit-20261101.json) · [真人语音](evidence/human-voice-installed-20261105.json) · [资源与释放](runtime-resources.md)
