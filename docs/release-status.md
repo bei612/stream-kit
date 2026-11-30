@@ -6,10 +6,9 @@
 
 | 对象 | 版本 | 核验结果 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.7](https://github.com/bei612/stream-kit/releases/tag/v0.1.7)，`4fe02ea3` | Windows 和 Ubuntu 24.04 amd64 各一个安装器。签名 APK 为 `1000046`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.7-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.7.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46357922967) |
-| 上一正式版 | [v0.1.6](https://github.com/bei612/stream-kit/releases/tag/v0.1.6)，`cda75702` | 保留公开下载和该版本的验收证据。[v0.1.6 发布记录](evidence/release-0.1.6-20261130.json) |
-| 下一候选版 | `v0.1.8`，`66915e4b` | Windows 11 全新安装、图形升级、回滚、重启自启和换址恢复已通过；Android/Web 双向音频已通过。Ubuntu 安装、自启恢复、Web 麦克风和管理端已通过。签名 APK `1000047` 已验证覆盖升级、输入、权限拒绝和断线恢复。首装首次录音中断在另一虚拟机和实体端点对照中均未重现。发行附件待公开校验。[发布验收总表](evidence/windows11-android-release-0.1.8.json) · [首装复核](evidence/windows11-startup-and-lan-66915e4b-20261130.json) · [首次录音记录](evidence/windows11-clean-install-pcm-66915e4b-20261130.json) · [Ubuntu 验收](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json) |
-| 本机 Windows | `53c7385a` | 主控上次开机约 11 秒后自动运行，早于首个交互登录。目前服务在线。已迁走项目工具下载原包并增加 C 盘余量。自动审批拦截了正式安装器启动，现场原位升级与整机重启待完成。[本机开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [现场升级条件](evidence/windows11-field-maintenance-0.1.7-20261130.json) |
+| 公开正式版 | [v0.1.8](https://github.com/bei612/stream-kit/releases/tag/v0.1.8)，`66915e4b` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000047`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.8-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.8.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46389603806) |
+| 上一正式版 | [v0.1.7](https://github.com/bei612/stream-kit/releases/tag/v0.1.7)，`4fe02ea3` | 保留公开下载和该版本的验收证据。[v0.1.7 发布记录](evidence/release-0.1.7-20261130.json) |
+| 本机 Windows | `v0.1.8`，`66915e4b` | 已由正式安装器原位升级。主控、Sunshine 和媒体网关在运行，主控开机自启已注册，原 CA 下管理与媒体 HTTPS 均正常。此次升级后的实机重启及 Wi-Fi 换址联验待完成。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) |
 | 本机 Android 平板 | `v0.1.7`，`1000046` | 已从 `v0.1.6` 覆盖升级，实际安装 APK 的 SHA-256 与公开发行附件一致。独立探针已从平板收到现场主机的固定名称响应，并验证管理和媒体两路 HTTPS 及原 CA。[平板覆盖升级](evidence/android-field-upgrade-0.1.7-20261130.json) · [现场连接证据](evidence/windows11-field-maintenance-0.1.7-20261130.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
@@ -29,8 +28,10 @@
 
 ## 修复与验收
 
-| 范围 | 最新可核验结果 |
+| 范围 | 可核验结果 |
 | --- | --- |
+| 正式 `v0.1.8` Windows | 隔离 Win11 全新安装、图形化升级、端口冲突回滚、整机重启、服务故障恢复和卸载保留数据已通过。全新安装重启后主控约 8.4 秒启动，Sunshine 和媒体网关约 16–17 秒启动。换址后浏览器原观看页恢复实际音视频。首装首次录音中断在新虚拟机及实体端点对照中均未重现。[全新安装与换址](evidence/windows11-startup-and-lan-66915e4b-20261130.json) · [图形升级](evidence/windows11-upgrade-66915e4b-20261130.json) · [首次录音记录](evidence/windows11-clean-install-pcm-66915e4b-20261130.json) |
+| 正式 `v0.1.8` Ubuntu 与跨端 | Ubuntu 安装、自启恢复、Web 麦克风与管理端通过。Windows 上 Android/Web 两个方向的麦克风均到达目标录音端和另一观看端，撤权后程序声音继续播放。签名 APK 已通过覆盖升级、真实输入、麦克风权限拒绝和断线恢复。隔离 Ubuntu 实际换址后，Web 和 Android 恢复媒体。[Ubuntu 安装与 Web](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json) · [Windows 双向音频](evidence/windows-android-packaged-audio-66915e4b-20261130.json) · [Android 联验](evidence/android-integration-candidate-0.1.8-66915e4b-20261130.json) |
 | 正式 `v0.1.7` Windows | 同一个发布 EXE 在隔离 Win11 通过首装、图形升级、整机重启及主控异常恢复。首装重启后主控约 6.4 秒启动，Sunshine 和媒体网关约 15 秒启动。换址后独立浏览器原观看页恢复音视频，升级保留观看链接。[首装及换址](evidence/windows11-startup-and-lan-4fe02ea3-20261130.json) · [图形升级和重启](evidence/windows11-upgrade-4fe02ea3-20261130.json) · [托管环境验证本机旧版升级](evidence/windows-hosted-0.1.7-4fe02ea3-20261130.json) |
 | 正式 `v0.1.7` Ubuntu 与跨端 | Ubuntu 实际安装、自启、异常重启和卸载保留配置通过。签名 APK 通过覆盖安装、控制权、前后台、权限拒绝和断网恢复。隔离 Ubuntu 实际更换 IPv4 后，Web 和 Android 恢复媒体。Windows 配合签名 APK 和 Web 观众验证了两路麦克风送达目标录音和观众端，撤权后程序音继续播放。[Ubuntu 自启](evidence/linux-installed-service-4fe02ea3-20261130.json) · [Android 升级与控制](evidence/android-upgrade-input-4fe02ea3-20261130.json) · [实际换址](evidence/android-network-4fe02ea3-20261130.json) · [双向收音](evidence/windows-android-packaged-audio-4fe02ea3-20261130.json) |
 | 未发布 Ubuntu 修订 `98b72de2` | 正式 `v0.1.7` 卸载时如果渲染用户服务管理器已关闭，会保留失效的自动启动链接。修订包在用户已登录和未登录两种情况下均清理该链接，保留运行配置。正常安装、自启、异常退出恢复通过。[原缺陷与修订验收](evidence/linux-service-removal-98b72de2-20261130.json) |
@@ -51,13 +52,13 @@
 
 ## 交付结果
 
-Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 APK。发布附件包含 SHA-256、来源清单、依赖许可证和 SBOM。Windows 日常安装及升级使用同一个 EXE。[正式下载](https://github.com/bei612/stream-kit/releases/tag/v0.1.7) · [v0.1.7 安装说明](../deploy/releases/0.1.7.md) · [全部历史版本](https://github.com/bei612/stream-kit/releases)
+Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 APK。发布附件包含 SHA-256、来源清单、依赖许可证和 SBOM。Windows 日常安装及升级使用同一个 EXE。[正式下载](https://github.com/bei612/stream-kit/releases/tag/v0.1.8) · [v0.1.8 安装说明](../deploy/releases/0.1.8.md) · [全部历史版本](https://github.com/bei612/stream-kit/releases)
 
 此前候选的构建、故障、回归和通过记录保留原始版本及适用范围。[历史验收索引](https://github.com/bei612/stream-kit/blob/d2c43785de86b0889f3b7ed0215bba3894f42ea0/docs/release-status.md)
 
 ## 持续边界
 
-- 现场 Windows 待完成新版原位安装及同一机器的重启验收。最近探测确认旧版主控仍以自动启动模式运行，9000 和 8080 在监听，健康接口确认 Sunshine 与网关运行，C 盘约有 1.21 GiB 可用。安装器启动时仍需检查临时空间和回退所需容量。自动审批以 `blocked by policy` 拒绝启动正式安装器。现场跨设备串流和换址恢复待新版部署后联验。[现场升级条件](evidence/windows11-field-maintenance-0.1.7-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
+- 现场 Windows 已原位升级到 `v0.1.8`，原可信入口和两路 HTTPS 可访问。现场还需验证升级后的首次整机重启、实际 Wi-Fi 地址变化与平板跨设备串流恢复。平板最后核验版本为 `v0.1.7`，本轮 USB 调试显示离线。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)
-- 本轮实体设备范围为 Windows 11 与 Android。托管 Ubuntu 环境的 Android 独立录音校准未收到注入信号，产品 Android 播放也尚无实测通过证据。正式 `v0.1.7` 的 Ubuntu Web 目标录音间歇缺失，下一候选安装包已通过目标程序录音、广播、移交和撤权验收。[Android 音频校准](evidence/android-ubuntu-audio-66915e4b-20261130.json) · [正式版复现](evidence/linux-web-audio-4fe02ea3-20261130.json) · [Ubuntu 候选验收](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json)
+- 本轮实体设备范围为 Windows 11 与 Android。托管 Ubuntu 环境的 Android 独立录音校准未收到注入信号，该环境的 Android 产品播放尚无实测通过证据。Ubuntu `v0.1.8` 已通过 Web 麦克风送目标程序、混音广播、控制权移交和撤权验收。[Android 音频校准](evidence/android-ubuntu-audio-66915e4b-20261130.json) · [Ubuntu Web 音频](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json)
 - 已接受 20 客户端四小时和已有真人语音的原版本证据。完整 168 小时服务端、Web、Android 联合观测和独立安全评估仍是后续验证项。[四小时稳定性](evidence/goal-delivery-audit-20261101.json) · [真人语音](evidence/human-voice-installed-20261105.json) · [资源与释放](runtime-resources.md)

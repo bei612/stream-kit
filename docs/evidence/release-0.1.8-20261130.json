@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "tag": "v0.1.8",
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "publication_run_id": 46389603806,
+  "release_id": 463140875,
+  "release_url": "https://github.com/bei612/stream-kit/releases/tag/v0.1.8",
+  "published_at": "2026-11-30T09:23:53Z",
+  "anonymously_downloaded": true,
+  "asset_count": 14,
+  "checksum_files_verified": [
+    "SHA256SUMS.txt",
+    "Linux-SHA256SUMS.txt",
+    "Android-SHA256SUMS.txt"
+  ],
+  "assets": [
+    {
+      "file": "android-dependency-notices.json",
+      "bytes": 11433,
+      "sha256": "65896f681d26f3927e0a114fba30192e14282e8fc34a2230d6b0e5f06245f755",
+      "asset_id": 811994124
+    },
+    {
+      "file": "android-provenance.json",
+      "bytes": 4817,
+      "sha256": "7f51c2b591cd0d8b719057a57cdd3ee382eaf0aee2f0f8d6e2ddd87a33dbd005",
+      "asset_id": 811994125
+    },
+    {
+      "file": "android-runtime-dependencies.json",
+      "bytes": 3415,
+      "sha256": "22a584a4428aa2ec47ab878e76e9c3c4167d59da03140c78c01bfbee63810533",
+      "asset_id": 811994154
+    },
+    {
+      "file": "android-sbom.cdx.json",
+      "bytes": 20027,
+      "sha256": "f8cfffe4f1e921e926bd54d1895b7f4cefc858b80c62a2ff459bb8cc771398e7",
+      "asset_id": 811994158
+    },
+    {
+      "file": "Android-SHA256SUMS.txt",
+      "bytes": 579,
+      "sha256": "560aa6f59e804264b48a0b2e2dee286134636425a3dd96027f27dc664bf9771d",
+      "asset_id": 811994116
+    },
+    {
+      "file": "installer-manifest.json",
+      "bytes": 2648,
+      "sha256": "4effa65f56f67da23f8d86ea62d9b958b2efdb487acb6d3ffb35b577029fa9a2",
+      "asset_id": 811994159
+    },
+    {
+      "file": "linux-installer-manifest.json",
+      "bytes": 1352,
+      "sha256": "e025010e375db0a9507dd3472ce4a5334f93fc9c4f3e993f0193e7f24953ec03",
+      "asset_id": 811994165
+    },
+    {
+      "file": "Linux-SHA256SUMS.txt",
+      "bytes": 220,
+      "sha256": "96049061a580ced056d076f425e0282848a75da1d17926739c5097bd3ef13c48",
+      "asset_id": 811994123
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 302,
+      "sha256": "65a9534f72d93efe053a53850fbd55a6e09aea91c3ddc8c7d0c1e0a3601b37db",
+      "asset_id": 811994117
+    },
+    {
+      "file": "stream-kit-0.1.8-66915e4b2617-ubuntu24.04-amd64-setup.run",
+      "bytes": 62925471,
+      "sha256": "64bff2c6f318a96ab5db88aadbcad36a41d308c6344318eefe6777f2ca969fa6",
+      "asset_id": 811994171
+    },
+    {
+      "file": "stream-kit-0.1.8-66915e4b2617-windows-amd64-setup.exe",
+      "bytes": 70612617,
+      "sha256": "3c09453693590b5222d0b71af121a4a61632a8bd64a85f737ae8a3841c1287e9",
+      "asset_id": 811994214
+    },
+    {
+      "file": "stream-kit-android-0.1.8-distribution.zip",
+      "bytes": 33217729,
+      "sha256": "dcd20cd7c768487e3bf2e39881107c5157540cf9cd79c50f65ff3627e42a7ffc",
+      "asset_id": 811994220
+    },
+    {
+      "file": "stream-kit-android-0.1.8.apk",
+      "bytes": 33219266,
+      "sha256": "a26b014636f34f3db8cf9e0381166a43f54532a092594adf2cbfc636409eb43e",
+      "asset_id": 811994218
+    },
+    {
+      "file": "stream-kit-sbom.spdx.json",
+      "bytes": 10456266,
+      "sha256": "f3d91bb1789297b01b577564228fc40550fbe577d493d0c1bfc5f6105c923c91",
+      "asset_id": 811994224
+    }
+  ]
+}

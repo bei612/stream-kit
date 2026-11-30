@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "release_version": "0.1.8",
+  "release_id": 463140875,
+  "installer_exit": 0,
+  "installer_sha256": "3c09453693590b5222d0b71af121a4a61632a8bd64a85f737ae8a3841c1287e9",
+  "platform_manifest_sha256": "06a3f02afda7db171615e28ab3abaa054b4fa29f1804df7bd29a2612f1002613",
+  "previous_runtime_source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "automatic_scm_start": true,
+  "delayed_scm_start": false,
+  "scm_state": "Running",
+  "processes": [
+    {
+      "role": "orchestrator",
+      "pid": 38688,
+      "session": 0,
+      "listener_port": 9000,
+      "installed_sha256": "b12a03d50ece1ea76f4abdfb2526b14038e24acac3fd2c594402aa4cc57e9fbe",
+      "direct_process_image_path_verified": false,
+      "started_utc": "2026-11-30T09:28:15.1041250Z"
+    },
+    {
+      "role": "sunshine",
+      "pid": 49656,
+      "session": 1,
+      "listener_port": 48990,
+      "installed_sha256": "6f0db4d99c691259c598f37ac8af6f32ec1ccddfcee7b30f2ee64499e0c6eaff",
+      "direct_process_image_path_verified": true,
+      "started_utc": "2026-11-30T09:28:16.0589790Z"
+    },
+    {
+      "role": "media_gateway",
+      "pid": 43352,
+      "session": 1,
+      "listener_port": 8080,
+      "installed_sha256": "1a878b9bd04afe1ec435db7e3d74cabf3e9957fb32a5944b688826b4cafc12ef",
+      "direct_process_image_path_verified": true,
+      "started_utc": "2026-11-30T09:28:48.7283510Z"
+    }
+  ],
+  "scm_executable_path_verified": true,
+  "management_https_verified": true,
+  "media_https_verified": true,
+  "listener_leaf_matches": true,
+  "tls_protocol": "TLSv1.3",
+  "last_physical_boot_utc": "2026-11-27T02:50:04.0084700Z",
+  "host_rebooted_after_upgrade": false,
+  "host_ip_changed_after_upgrade": false,
+  "observed_utc": "2026-11-30T09:30:51.2803100Z",
+  "scope": "Successful field in-place maintenance. Live management commits and socket owners matched the deployment; installed binary hashes and SCM executable were independently checked. Physical reboot, network change and tablet stream are separate acceptance."
+}
