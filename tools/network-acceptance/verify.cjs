@@ -130,7 +130,8 @@ async function main(){
         current.state==='running' && Object.keys(current.connections).length===1);
       return sessions.length===1 && sessions[0];
     },'one running session with one viewer',15000);
-    originalViewer={session:session.id,connection:Object.keys(session.connections)[0]};
+    assert.ok(session.session_id,'Missing managed session identity');
+    originalViewer={session:session.session_id,connection:Object.keys(session.connections)[0]};
   }
   report.stage='change_owned_nic';save();
   const addresses=JSON.parse(run('ip',['-j','address','show','dev','sknet-server']))[0].addr_info.filter(x=>x.family==='inet');
