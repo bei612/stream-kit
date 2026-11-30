@@ -16,6 +16,8 @@ const network=JSON.parse(fs.readFileSync(path.join(scratch,'network.json')));
 assert.equal(network.prefix,24);
 for(const address of [network.old_address,network.new_address,network.client_address])assert.match(address,/^(10\.253\.|172\.29\.|192\.168\.)\d+\.\d+$/);
 const relocateClient=process.env.RELOCATE_CLIENT==='true';
+const waitForClientExpiry=process.env.WAIT_FOR_CLIENT_LEASE_EXPIRY==='true';
+if(waitForClientExpiry)assert.ok(relocateClient,'The lease-expiry condition requires both endpoints to relocate');
 if(relocateClient){
   assert.ok(!androidSerial,'Client subnet relocation requires a browser-only fixture');
   assert.match(network.new_client_address,/^(10\.253\.|172\.29\.|192\.168\.)\d+\.\d+$/);
@@ -121,11 +123,30 @@ async function main(){
     android=require('./android.cjs')({scratch,api,report,save,hostname:androidHost,serial:androidSerial});
     await android.start(media.watchPath,network.old_address);
   }
+  let originalViewer;
+  if(waitForClientExpiry){
+    const session=await until(async()=>{
+      const sessions=(await api('/stream-sessions')).filter(current=>
+        current.state==='running' && Object.keys(current.connections).length===1);
+      return sessions.length===1 && sessions[0];
+    },'one running session with one viewer',15000);
+    originalViewer={session:session.id,connection:Object.keys(session.connections)[0]};
+  }
   report.stage='change_owned_nic';save();
   const addresses=JSON.parse(run('ip',['-j','address','show','dev','sknet-server']))[0].addr_info.filter(x=>x.family==='inet');
   assert.deepEqual(addresses.map(x=>[x.local,x.prefixlen]),[[network.old_address,network.prefix]]);
   run('sudo',['ip','address','del',`${network.old_address}/${network.prefix}`,'dev','sknet-server']);
   if(android)await android.disconnected();
+  if(originalViewer){
+    report.stage='wait_for_original_lease_expiry';save();
+    const expired=await until(async()=>{
+      const session=await api(`/stream-sessions/${originalViewer.session}`);
+      return !session.connections[originalViewer.connection] && session;
+    },'the isolated viewer lease to expire',35000);
+    report.expired_viewer_while_disconnected=true;
+    report.runtime_state_after_viewer_expiry=expired.state;
+    save();
+  }
   const changeStarted=Date.now();
   if(relocateClient){
     const clientIP=(...args)=>run('sudo',['-n','ip','-n','sknet-client',...args]);
@@ -146,6 +167,12 @@ async function main(){
   await observe(network.new_address);
   report.stage='recover_remote_media';save();
   await media.recover();
+  if(originalViewer){
+    const current=await api(`/stream-sessions/${originalViewer.session}`);
+    assert.equal(current.connections[originalViewer.connection]?.role,'viewer','Original lease must resume as a viewer');
+    report.original_viewer_lease_resumed=true;
+    save();
+  }
   if(android){report.stage='recover_android_media';save();await android.recover(network.new_address);}
   if(requireDirectIPv4Media)assert.deepEqual(report.media_after.remote_host_addresses,[network.new_address]);
   let oldReachable=true;

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "release": "v0.1.8",
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "acceptance_commit": "715a6e8c9f6a32ebebd532ad23c1d13142c7436b",
+  "product_run_id": 46372275647,
+  "run_id": 46403405429,
+  "artifact_id": 15370277789,
+  "artifact_sha256": "7eaae3e7f293e590f8e7b84efc624fd24d2d74ae83ffbf777a2c432feb6704e9",
+  "installer_sha256": "64bff2c6f318a96ab5db88aadbcad36a41d308c6344318eefe6777f2ca969fa6",
+  "result_sha256": "936cf7c8354b3432d5ec4b702137e1af1c367d6a351ff69556c709aae715519a",
+  "before": {"subnet": "10.253.16.0/24", "server_ip": "10.253.16.1", "browser_ip": "10.253.16.100", "video_frames": 55, "audio_packets": 89},
+  "after": {"subnet": "10.253.17.0/24", "server_ip": "10.253.17.2", "browser_ip": "10.253.17.100", "video_frames": 50, "audio_packets": 82},
+  "same_browser_page_recovered": true,
+  "old_server_address_unreachable": true,
+  "old_client_address_removed": true,
+  "migrated_tls_leaf_observed_in_ms": 12686,
+  "ca_private_keys_and_configuration_preserved": true,
+  "components_not_restarted": true,
+  "scope": "Exact v0.1.8 Ubuntu runtime and independent Chromium on an isolated LAN. Both endpoints moved to a second IPv4 subnet. The browser negotiated a new media peer on the existing permanent viewing page. This is separate from the Windows and physical tablet installation and venue tests."
+}

@@ -23,6 +23,10 @@ on:
         description: 'Move both endpoints to a different IPv4 subnet and keep the original browser page'
         type: boolean
         default: false
+      wait_for_client_lease_expiry:
+        description: 'During relocation, observe the original viewer lease expire before restoring connectivity'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -37,6 +41,7 @@ jobs:
       REQUIRE_DIRECT_IPV4_MEDIA: ${{ inputs.require_direct_ipv4_media }}
       VERIFY_STABLE_WATCH_ORIGIN: ${{ inputs.verify_stable_watch_origin }}
       RELOCATE_CLIENT: ${{ inputs.relocate_client }}
+      WAIT_FOR_CLIENT_LEASE_EXPIRY: ${{ inputs.wait_for_client_lease_expiry }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
