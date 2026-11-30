@@ -30,6 +30,26 @@ test('empty and silent input cannot become a positive tone observation; memory i
   assert.throws(() => metrics.consume(Buffer.alloc(2)), /AUDIO_OBSERVATION_LIMIT/);
 });
 
+test('mixer program audio does not mask a quiet microphone tone', () => {
+  const pcm = Buffer.alloc(4800 * 2);
+  const microphone = createToneMetrics(1499);
+  const program = createToneMetrics(997);
+  for (const amplitude of [0, 0.004]) {
+    for (let frame = 0; frame < pcm.length / 2; frame++) {
+      const time = frame / 48000;
+      const sample = 0.45 * Math.sin(2 * Math.PI * 997 * time + 1.2)
+        + amplitude * Math.sin(2 * Math.PI * 1499 * time + 0.3);
+      pcm.writeInt16LE(Math.round(sample * 32767), frame * 2);
+    }
+    microphone.consume(pcm);
+    program.consume(pcm);
+  }
+  const [quiet, audible] = microphone.result().windows;
+  assert.ok(quiet.amplitude < 0.0001);
+  assert.ok(Math.abs(audible.amplitude - 0.004) < 0.0001);
+  assert.ok(Math.abs(program.result().median_amplitude - 0.45) < 0.0001);
+});
+
 test('guest stereo PCM retains the tone and truncated audio is rejected', () => {
   const sampleCount = 48000;
   const wave = Buffer.alloc(44 + sampleCount * 4);

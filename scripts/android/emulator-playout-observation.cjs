@@ -10,6 +10,10 @@ const {promisify} = require('node:util');
 // Keep only bounded numeric aggregates; never retain PCM or replace the native
 // PulseAudio acceptance with this diagnostic. No input or volume state changes.
 const RATE = 48000, WINDOW = 4800, MAX_FRAMES = RATE * 10;
+// Actual mixer captures contain unrelated tones. Taper each analysis window
+// to limit spectral leakage (Harris, doi:10.1109/PROC.1978.10837).
+const hann = Float64Array.from({length: WINDOW}, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / WINDOW));
+const windowWeight = hann.reduce((sum, weight) => sum + weight, 0);
 
 function createToneMetrics(frequency = 997) {
   let frames = 0, count = 0, square = 0, peak = 0, real = 0, imaginary = 0;
@@ -25,11 +29,12 @@ function createToneMetrics(frequency = 997) {
       for (; offset + 1 < data.length; offset += 2) {
         const value = data.readInt16LE(offset) / 32768;
         const angle = 2 * Math.PI * frequency * count / RATE;
-        real += value * Math.cos(angle); imaginary += value * Math.sin(angle);
+        const weighted = value * hann[count];
+        real += weighted * Math.cos(angle); imaginary += weighted * Math.sin(angle);
         square += value * value; peak = Math.max(peak, Math.abs(value));
         frames++; count++;
         if (count === WINDOW) {
-          windows.push({ frames: count, amplitude: 2 * Math.hypot(real, imaginary) / count,
+          windows.push({ frames: count, amplitude: 2 * Math.hypot(real, imaginary) / windowWeight,
             rms: Math.sqrt(square / count), peak });
           count = 0; square = 0; peak = 0; real = 0; imaginary = 0;
         }
@@ -40,7 +45,7 @@ function createToneMetrics(frequency = 997) {
       const amplitudes = windows.map(window => window.amplitude).sort((a,b) => a-b);
       const middle = Math.floor(amplitudes.length / 2);
       return { frames, partial_window_frames: count, incomplete_sample_bytes: remainder === null ? 0 : 1,
-        frequency_hz: frequency,
+        frequency_hz: frequency, analysis_window: 'hann',
         median_amplitude: amplitudes.length ? (amplitudes[middle] + amplitudes[Math.floor((amplitudes.length-1)/2)]) / 2 : null,
         windows: windows.map(window => ({ ...window })) };
     },

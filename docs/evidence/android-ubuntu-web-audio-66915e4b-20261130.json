@@ -20,5 +20,24 @@
   "web_controller_phase_reached": false,
   "scoped_stop_acknowledged": true,
   "finished_utc": "2026-11-30T09:53:24.954Z",
+  "second_capture": {
+    "passed": false,
+    "acceptance_commit": "8ab4acff859a06c2d173655600211ca5b38b142e",
+    "run_id": 46399151335,
+    "artifact_id": 15368813761,
+    "artifact_sha256": "8c2f8bb95f9a2845e03b1972dfecc7c35db633599c114bb842342c718e82a157",
+    "browser_result_sha256": "0ef5b254ee5b0d21a0a9c70eda99eabaf7828e960e49ba1d9b0c7aa315fc3023",
+    "system_playout_control_sha256": "4345f0796e6894cc8ceb648b47514535605283232b9cddd3a33316efd7785eba0",
+    "system_playout_control": "CONTROL_SYSTEM_PLAYOUT_MISSING",
+    "capture_wall_clock_limit_seconds": 8,
+    "android_mixer_capture_frames": 350208,
+    "android_program_median_amplitude": 0.1733310165374682,
+    "android_viewer_1499_hz_measurement": 0.001257821013937543,
+    "maximum_quiet_amplitude": 0.001,
+    "native_recorder_viewer_tone_amplitude": 0,
+    "web_controller_phase_reached": false,
+    "finished_utc": "2026-11-30T10:26:53.034Z",
+    "scope": "The longer exact-package capture met the PCM duration requirement and measured program audio in Android. The viewer-phase Android frequency measurement exceeded the quiet threshold. The native recorder measured zero at the same frequency and this run did not reach the Web microphone grant."
+  },
   "scope": "An exact released Ubuntu runtime and Android APK produced a measurable tone in the Android system playback mixer during the viewer baseline. The sample was shorter than the required four seconds of actual PCM, so the fixture stopped before authorizing the Web microphone. This does not qualify the full reverse path or Android microphone input."
 }
