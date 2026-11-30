@@ -76,7 +76,7 @@ verify_linux_installed_service() {
   local product_run=$1 manifest=$2 evidence=artifacts/promotion/linux-installed-service
   local acceptance_run=${LINUX_INSTALLED_SERVICE_RUN_ID:-}
   [[ $acceptance_run =~ ^[1-9][0-9]*$ ]] ||
-    { echo 'Stable publication requires the exact Ubuntu installation and automatic user service run ID' >&2; exit 1; }
+    { echo 'Stable publication requires Ubuntu installed service acceptance with startup_conflict=true' >&2; exit 1; }
   gh api "repos/$GITHUB_REPOSITORY/actions/runs/$acceptance_run" |
     jq -e --arg repo "$GITHUB_REPOSITORY" '
       .status == "completed" and .conclusion == "success" and
@@ -85,12 +85,13 @@ verify_linux_installed_service() {
     ' > /dev/null
   gh run download "$acceptance_run" --repo "$GITHUB_REPOSITORY" --name linux-installed-service-evidence --dir "$evidence"
   jq -e --arg source "$source_commit" --argjson product_run "$product_run" --slurpfile manifest "$manifest" '
-    def valid_pid: type == "number" and . > 0 and floor == .;
+    def positive_integer: type == "number" and . > 0 and floor == .;
     .passed == true and .stage == "complete" and .exit_code == 0 and .source_commit == $source and
     .product_run_id == $product_run and .installer_sha256 == $manifest[0].installer.sha256 and
     .service_enabled_by_installer == true and .systemd_stop_and_disable_verified == true and
     .runtime_configuration_preserved_after_uninstall == true and
-    (.automatic_start_pid | valid_pid) and (.recovered_service_pid | valid_pid) and
+    (.startup_bind_failures | positive_integer) and .startup_bind_failures >= 3 and
+    (.automatic_start_pid | positive_integer) and (.recovered_service_pid | positive_integer) and
     .automatic_start_pid != .recovered_service_pid
   ' "$evidence/result.json" > /dev/null
 }

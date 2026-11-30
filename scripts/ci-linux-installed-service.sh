@@ -27,6 +27,7 @@ pid_after=0
 enabled_at_install=false
 data_preserved=false
 systemd_uninstalled=false
+startup_bind_failures=0
 owner_created=false
 display_pid=''
 port_holder_pid=''
@@ -105,10 +106,12 @@ cleanup() {
     --arg installer_hash "$installer_hash" --argjson product_run "$PRODUCT_RUN_ID" \
     --argjson enabled_at_install "$enabled_at_install" --argjson pid_before "${pid_before:-0}" --argjson pid_after "${pid_after:-0}" \
     --argjson systemd_uninstalled "$systemd_uninstalled" --argjson data_preserved "$data_preserved" \
+    --argjson startup_bind_failures "$startup_bind_failures" \
     '{source_commit:$source,installer_sha256:$installer_hash,product_run_id:$product_run,
       stage:$stage,exit_code:$code,passed:($code==0 and $stage=="complete"),
       service_enabled_by_installer:$enabled_at_install,automatic_start_pid:$pid_before,
       recovered_service_pid:$pid_after,systemd_stop_and_disable_verified:$systemd_uninstalled,
+      startup_bind_failures:$startup_bind_failures,
       runtime_configuration_preserved_after_uninstall:$data_preserved}' > "$evidence/result.json"
   exit "$status"
 }
@@ -240,7 +243,8 @@ if [[ ${STARTUP_CONFLICT:-false} == true ]]; then
   port_holder_pid=''
   sudo journalctl --quiet --no-pager --output=cat "_UID=$uid" _SYSTEMD_USER_UNIT="$service" \
     -g 'bind: address already in use' > "$evidence/startup-conflict-bind.log"
-  [[ $(grep -Fc 'bind: address already in use' "$evidence/startup-conflict-bind.log") -ge 3 ]]
+  startup_bind_failures=$(grep -Fc 'bind: address already in use' "$evidence/startup-conflict-bind.log" || true)
+  [[ $startup_bind_failures -ge 3 ]]
   if grep -qx 'Result=start-limit-hit' "$evidence/startup-conflict.ini"; then
     echo 'The installed service exhausted its startup retries while the management port was temporarily occupied.' >&2
     exit 1

@@ -44,7 +44,7 @@ on:
         type: string
         required: false
       linux_installed_service_run_id:
-        description: 'Successful Ubuntu system install and automatic service recovery for stable publication'
+        description: 'Ubuntu installed-service acceptance with startup_conflict=true for stable publication'
         type: string
         required: false
       release_tag:
