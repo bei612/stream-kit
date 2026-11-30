@@ -70,6 +70,20 @@
     "audio_packets_lost": [0, 0],
     "microphone_phase_reached": false,
     "owned_example_stopped": true,
-    "scope": "The same Ubuntu product payload reached both browsers with video and inbound audio RTP, but one browser did not detect the synthetic program tone. This is a distinct initial playout failure and does not measure the microphone destination."
+    "scope": "The same Ubuntu product payload reached both browsers with video and inbound audio RTP, but the realtime diagnostic graph did not detect the synthetic program tone in one browser. This observation did not measure the microphone destination."
+  },
+  "independent_decoder_disagreement": {
+    "passed": false,
+    "acceptance_commit": "7ffe4124d9d63c372c23aeff63f1bf85a7131d55",
+    "run_id": 46365548321,
+    "artifact_id": 15351722950,
+    "artifact_sha256": "140d195fa7b4659fbf6f2ea0f0022617b21cf5cbc790009f0a3c88e4fdaf41c2",
+    "browser_result_sha256": "ee3573d685b7ee1656876d6e9a5b27480d52b13ec30a961b99a2becd61f44ab2",
+    "realtime_analyser_db": [-140, -29.336149215698242],
+    "browser_receiver_track_pcm_frames": [57600, 57600],
+    "browser_receiver_track_tone_amplitude": [0.038951719746818166, 0.027819691011899184],
+    "microphone_phase_reached": false,
+    "owned_example_stopped": true,
+    "scope": "Both browser receiver tracks contained the program tone in independently decoded PCM, including the first browser where the sample from a separate realtime diagnostic graph was silent. This tests received track data and does not measure a physical output device."
   }
 }

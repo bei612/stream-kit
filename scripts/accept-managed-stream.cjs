@@ -249,8 +249,8 @@ async function measureReceivedTone(page, frequency = 997) {
 }
 // Isolated synthetic Example only. Measure decoded track content independently
 // of the realtime Web Audio graph and keep only scalar results.
-async function measureRecordedProgramTone(page) {
-  return page.evaluate(async () => {
+async function measureRecordedTone(page, frequency) {
+  return page.evaluate(async frequency => {
     const track = window.__acceptancePeers.at(-1)?.getReceivers().find(receiver => receiver.track.kind === 'audio')?.track;
     const mimeType = 'audio/webm;codecs=opus';
     if (!track || !globalThis.MediaRecorder?.isTypeSupported(mimeType)) return { supported: false };
@@ -276,14 +276,20 @@ async function measureRecordedProgramTone(page) {
       let sine = 0, cosine = 0;
       const samples = pcm.getChannelData(channel);
       for (let index = 0; index < samples.length; index++) {
-        const angle = index * 2 * Math.PI * 997 / pcm.sampleRate;
+        const angle = index * 2 * Math.PI * frequency / pcm.sampleRate;
         sine += samples[index] * Math.sin(angle);
         cosine += samples[index] * Math.cos(angle);
       }
       amplitude = Math.max(amplitude, 2 * Math.hypot(sine, cosine) / samples.length);
     }
     return { supported: true, frames: pcm.length, sample_rate: pcm.sampleRate, tone_amplitude: amplitude };
-  });
+  }, frequency);
+}
+async function measureViewerTone(page, frequency = 997) {
+  if (!observePulseTarget) return measureReceivedTone(page, frequency);
+  const sample = await measureRecordedTone(page, frequency);
+  assert.ok(sample.supported && sample.frames >= sample.sample_rate * 0.75, 'Expected at least 750 ms of decoded viewer audio');
+  return Math.max(-140, 20 * Math.log10(sample.tone_amplitude));
 }
 async function main() {
   const runtime = JSON.parse(fs.readFileSync(runtimeConfig, 'utf8'));
@@ -737,7 +743,19 @@ async function main() {
     // Android audio uses one persistent observer coordinated with the actual
     // native playout recording below; retain the shared picture verification.
     if (!androidAudio) {
-      result.program_audio_db = await Promise.all(pages.map(page => measureReceivedTone(page)));
+      if (observePulseTarget) {
+        for (const page of pages) {
+          await page.locator('#input').press('Space', { timeout: 5000 });
+          await page.waitForFunction(() => {
+            const player = document.querySelector('audio.audio-stream');
+            const track = window.__acceptancePeers.at(-1)?.getReceivers().find(receiver => receiver.track.kind === 'audio')?.track;
+            return track && player?.srcObject?.getAudioTracks().includes(track) &&
+              player.currentTime > 0 && !player.muted && !player.paused;
+          }, null, { timeout: 5000 });
+        }
+        result.program_audio_observation = 'playing_product_element_and_decoded_receiver_track';
+      }
+      result.program_audio_db = await Promise.all(pages.map(page => measureViewerTone(page)));
       result.program_audio_diagnostics = await Promise.all(pages.map(page => page.evaluate(async () => {
         const peer = window.__acceptancePeers.at(-1);
         const stats = peer ? [...(await peer.getStats()).values()] : [];
@@ -764,10 +782,6 @@ async function main() {
     });
     fs.writeFileSync(path.join(output, 'application-frame.png'), Buffer.from(picture, 'base64'));
     if (!androidAudio) {
-      if (observePulseTarget && result.program_audio_db.some(level => level <= -65)) {
-        result.program_recorded_diagnostics = await Promise.all(pages.map(page =>
-          measureRecordedProgramTone(page).catch(error => ({ error: error.message }))));
-      }
       assert.ok(result.program_audio_db.every(level => level > -65), 'Every viewer must receive the example process-tree 997 Hz tone');
       if(!microphoneTest)await Promise.all(pages.map(page=>page.evaluate(()=>window.__toneProbe.context.close())));
     }
@@ -1064,7 +1078,7 @@ async function main() {
     await exercisePhysicalMicrophone({pages,api,sessionId:invite.session_id,probe:audioProbe,targetCapture,deviceId:physicalDeviceId,result,save,programLevels:()=>Promise.all(pages.map(page=>measureReceivedTone(page,997)))});
     result.target_recording.passed=true;
   }else if (microphoneTest) {
-    const measure = page => measureReceivedTone(page, microphoneFrequency);
+    const measure = page => measureViewerTone(page, microphoneFrequency);
     const recordTarget = async (phase, withPulseObservation = false) => {
       if(!audioProbe)return null;
       if(ue5Build){
@@ -1171,7 +1185,7 @@ async function main() {
     assert.ok(levels.controller_broadcast_db > -55 && levels.controller_broadcast_db > levels.viewer_denied_db + 20,
       `Authorized microphone tone missing: ${JSON.stringify(levels)}`);
     if (applicationExample) {
-      levels.simultaneous_program_db = await Promise.all(pages.map(page => measureReceivedTone(page, 997)));
+      levels.simultaneous_program_db = await Promise.all(pages.map(page => measureViewerTone(page, 997)));
       assert.ok(levels.simultaneous_program_db.every(level => level > -65), 'Program audio must reach both viewers while microphone broadcasting');
     }
     if(applyEncoderDuringMicrophone){
