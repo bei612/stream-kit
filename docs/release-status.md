@@ -2,24 +2,24 @@
 
 核对日期 2026-11-30。这里记录可下载版本、现场安装及验收范围。安装、配网和维护操作分别见 [Windows 安装](../deploy/windows/README.md)、[地址与证书](lan-address-configuration.md)和[部署运维](../deploy/README.md)。
 
-`v0.1.5` 已正式发布。Windows 首装和原位升级使用同一个 EXE，两种路径均通过独立 Win11 整机重启及三组件自动恢复。升级覆盖图形向导、真实端口冲突回滚和原观看链接保留。现场版本见下表。[正式发布](https://github.com/bei612/stream-kit/releases/tag/v0.1.5) · [发布验收](evidence/windows11-android-release-0.1.5.json) · [Win11 图形升级](evidence/windows11-upgrade-31c1b50f-20261130.json)
+`v0.1.6` 已正式发布。Windows 首装和原位升级使用同一个 EXE，两种路径均通过独立 Win11 整机重启及三组件自动恢复。升级覆盖图形向导、真实端口冲突回滚和原观看链接保留。现场版本见下表。[正式发布](https://github.com/bei612/stream-kit/releases/tag/v0.1.6) · [发布验收](evidence/windows11-android-release-0.1.6.json) · [Win11 图形升级](evidence/windows11-upgrade-cda75702-20261130.json)
 
-同一个公开 EXE 在独立 Win11 实测整机重启与主控故障恢复。主控开机约 7.2 秒启动，Sunshine 和媒体网关约 16 秒启动。验收在隔离环境终止主控后，Windows 服务管理器自动拉起主控，两项媒体组件以新的进程恢复，实际运行版本及音频端点身份保持。[Win11 开机与主控故障恢复](evidence/windows11-scm-crash-recovery-31c1b50f-20261130.json)
+同一个公开 EXE 在独立 Win11 实测整机重启与主控故障恢复。主控开机约 11.2 秒启动，Sunshine 和媒体网关约 20 秒启动。验收在隔离环境终止主控后，Windows 服务管理器自动拉起主控，两项媒体组件以新的进程恢复，实际运行版本及音频端点身份保持。[Win11 开机与主控故障恢复](evidence/windows11-startup-and-lan-cda75702-20261130.json)
 
 ## 当前版本
 
 | 对象 | 版本 | 对应交付 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.5](https://github.com/bei612/stream-kit/releases/tag/v0.1.5)，`31c1b50f` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000043`。14 个公开附件均已匿名下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.5-20261130.json) |
-| 上一正式版 | [v0.1.4](https://github.com/bei612/stream-kit/releases/tag/v0.1.4)，`9e98d98c` | Android 签名 APK 的 versionCode 为 `1000040`。[发布证据](evidence/release-0.1.4-20261130.json) · [Win11 验收](evidence/windows11-android-release-0.1.4.json) |
+| 公开正式版 | [v0.1.6](https://github.com/bei612/stream-kit/releases/tag/v0.1.6)，`cda75702` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 的 versionCode 为 `1000044`。14 个公开附件均已匿名下载并核对 SHA-256。[正式发布证据](evidence/release-0.1.6-20261130.json) |
+| 上一正式版 | [v0.1.5](https://github.com/bei612/stream-kit/releases/tag/v0.1.5)，`31c1b50f` | Android 签名 APK 的 versionCode 为 `1000043`。[发布证据](evidence/release-0.1.5-20261130.json) · [Win11 验收](evidence/windows11-android-release-0.1.5.json) |
 | 本机 Windows | `v0.1.1`，`53c7385a` | 主控在上次开机约 11 秒后运行，比首个交互登录早约 14 秒。两路 HTTPS 正常，现有 Example 观看入口仍启用。旧构建产物已校验归档到 D 盘。`v0.1.5` 安装器已启动并等待 Windows UAC，现场版本仍以运行进程为准。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [本机升级核验](evidence/windows-field-upgrade-attempt-0.1.5-20261130.json) |
-| 本机 Android 平板 | `31c1b50f`，versionCode `1000043` | 已从 `v0.1.4` 原位升级至 `v0.1.5`，设备 APK 的 SHA-256 与公开发布一致。现场原入口和 WLAN 访问的历史证据对应上一版本，最新现场跨设备联验仍待完成。[覆盖升级](evidence/android-field-upgrade-0.1.5-20261130.json) · [上一版直连](evidence/windows11-tablet-upgrade-0.1.4-20261130.json) |
+| 本机 Android 平板 | `cda75702`，versionCode `1000044` | 已从 `v0.1.5` 原位升级至 `v0.1.6`，设备 APK 的 SHA-256 与公开发布一致。现场跨设备联验仍待完成。[覆盖升级](evidence/android-field-upgrade-0.1.6-20261130.json) · [历史现场直连](evidence/windows11-tablet-upgrade-0.1.4-20261130.json) |
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
 
-`v0.1.6` 候选 `cda75702` 已通过独立 Win11 首装、整机重启、主控意外退出恢复和真实局域网换址。从 `v0.1.5` 使用图形向导升级时，真实端口冲突触发回滚。解除冲突后成功升级，安装器将主控恢复为开机自动启动，原观看链接在重启后继续可用。签名 Android APK 已通过覆盖升级、输入权限交接和隔离服务器换址恢复。Windows 与同一 APK 的双向音频也已实测通过，两次 Windows 目标录音均零丢帧。撤权后麦克风回到背景水平，程序声继续。[Win11 首装与换址](evidence/windows11-startup-and-lan-cda75702-20261130.json) · [Win11 图形升级](evidence/windows11-upgrade-cda75702-20261130.json) · [Android 与换址](evidence/android-upgrade-and-network-cda75702-20261130.json) · [双向音频](evidence/windows-android-packaged-audio-cda75702-20261130.json)
+`v0.1.6` 正式包 `cda75702` 已通过独立 Win11 首装、整机重启、主控意外退出恢复和真实局域网换址。从 `v0.1.5` 使用图形向导升级时，真实端口冲突触发回滚。解除冲突后成功升级，安装器将主控恢复为开机自动启动，原观看链接在重启后继续可用。签名 Android APK 已通过覆盖升级、输入权限交接和隔离服务器换址恢复。Windows 与同一 APK 的双向音频也已实测通过，两次 Windows 目标录音均零丢帧。撤权后麦克风回到背景水平，程序声继续。[Win11 首装与换址](evidence/windows11-startup-and-lan-cda75702-20261130.json) · [Win11 图形升级](evidence/windows11-upgrade-cda75702-20261130.json) · [Android 与换址](evidence/android-upgrade-and-network-cda75702-20261130.json) · [双向音频](evidence/windows-android-packaged-audio-cda75702-20261130.json)
 
-同一候选 Ubuntu 运行包已验证 Web 控制者麦克风同时到达 Linux 原生录音端点和另一 Web 观众，程序声保持，交接后旧控制者失权。受控录音指标和媒体网关队列丢弃计数分别记录。Linux 托管环境的 Android 模拟器未通过独立录音信号校准，Android 音频仍缺独立证据。[Ubuntu Web 音频](evidence/linux-web-audio-cda75702-20261130.json) · [模拟器音频诊断](evidence/android-ubuntu-audio-cda75702-20261130.json)
+同一正式 Ubuntu 运行包已验证 Web 控制者麦克风同时到达 Linux 原生录音端点和另一 Web 观众，程序声保持，交接后旧控制者失权。受控录音指标和媒体网关队列丢弃计数分别记录。Linux 托管环境的 Android 模拟器未通过独立录音信号校准，Ubuntu 服务端与 Android 的双向音频仍缺完整证据。[Ubuntu Web 音频](evidence/linux-web-audio-cda75702-20261130.json) · [模拟器音频诊断](evidence/android-ubuntu-audio-cda75702-20261130.json)
 
 `0.1.4` 的签名 Android APK（`1000040`）已在官方模拟器通过覆盖升级、原书签、实际输入、权限移交、录音权限拒绝和断线恢复。同源 Ubuntu 更换 IPv4 后，Android 和 Web 使用原入口恢复媒体。Windows 升级引擎使用锁定的官方 LTS，发布流程校验运行时、许可证与 SBOM。[同源 Android 与换址验收](evidence/android-upgrade-and-network-9e98d98c-20261129.json) · [升级引擎依赖锁](../third_party-manifests/windows-upgrade-runtime.json)
 

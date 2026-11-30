@@ -1,0 +1,13 @@
+{
+    "schema_version":  1,
+    "passed":  true,
+    "model":  "ERAZER M10 4G",
+    "from_version_code":  1000043,
+    "to_version_code":  1000044,
+    "source_commit":  "cda7570265edd11ec861a8834b66f7476783791a",
+    "release_tag":  "v0.1.6",
+    "installed_apk_sha256":  "2e5bf9c344729da4acc974cfb754e649d3a6cfdc00f6620090d48fa45a57353a",
+    "installed_in_place":  true,
+    "observed_at_utc":  "2026-11-30T00:17:00.1857810Z",
+    "scope":  "Physical USB tablet package version and installed APK byte identity. The update uses the package manager in-place upgrade. No application launch, new trust configuration, device recording, or field LAN migration was performed."
+}
