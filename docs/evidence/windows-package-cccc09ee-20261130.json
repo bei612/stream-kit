@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "release_version": "0.1.7",
+  "product_run_id": 46338117968,
+  "setup": {
+    "artifact_id": 15341933562,
+    "artifact_sha256": "69b81db13157a1b53ec552a2d47f79caef4176fa3a1d4be8416172bec30da968",
+    "installer_manifest_sha256": "0fb017b4ac527f13dd03f94cfbc792e00b5c41d534a9a34482ffc8b7fe8db572",
+    "installer_sha256": "5d4e430fbd58dfbbf2b7069c4aec3d9045c9f7d86d018fa7ed3f7b3fc7ea485c",
+    "installer_bytes": 70606916,
+    "reused_payload": false
+  },
+  "native_payload": {
+    "artifact_id": 15342332622,
+    "artifact_sha256": "6ba0cbf3589b5b4ab0ddfdcc50600503f04c6bd2bdd90f0a59a944fd8d184c40",
+    "manifest_sha256": "d3a630b435a856354534e8f53a566e6a731ff5af4465ee6bddf57a363b8600f8",
+    "components": 3,
+    "inventory_files": 194,
+    "inventory_payload_bytes_including_manifest": 165611447,
+    "native_verify_platform_passed": true,
+    "example_test_or_standalone_node_entries": 0,
+    "native_control_sha256": "3888ec39375d0e427f3c9d5dad249f836cdf6f657883a46e64ab911c4a6f789e",
+    "native_control_govulncheck_binary": "No vulnerabilities found."
+  },
+  "sbom": {
+    "artifact_id": 15340368888,
+    "artifact_sha256": "7b87cd5dc3d5c83b94146e4d2add9dffb85481fe8927bef8a4599b4c03881d6b",
+    "spdx_sha256": "ed9ea8f7f3fd1b400164e3e25b1809fdfae2e983633f0bd68b367a91791eed52",
+    "package_count": 3500,
+    "embedded_upgrade_runtime_matches_lock": true
+  },
+  "field_capacity_observation": {
+    "observed_utc": "2026-11-30T02:40:34.6600071Z",
+    "temporary_and_program_volume": "C:",
+    "available_bytes": 311721984,
+    "two_payload_copies_minimum_bytes": 331222894,
+    "minimum_fits_at_observation": false
+  },
+  "scope": "The setup bytes, native runtime inventory and source-bound SBOM agree. No setup installation or machine reboot was performed by this audit. The field capacity sample is volatile and the two-copy minimum excludes the temporary upgrade engine and mutable-data rollback snapshot."
+}

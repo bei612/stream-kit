@@ -35,7 +35,7 @@
 | 原候选 `090369d9` Windows | 托管 Windows 通过静默首装和从现场同版 `53c7385a` 图形升级。真实端口冲突回滚后保留原配置与固定观看链接，安装器恢复开机启动。独立 Win11 原位升级后整机重启和主控故障恢复通过，完整发布检查因一次音频入队丢包未通过。另一台首装虚拟机在 Windows 自身安装至 43% 时超时，尚未运行产品安装器。[首装与现场同版升级](evidence/windows-hosted-0.1.7-090369d9-20261130.json) · [虚拟机系统安装超时](evidence/windows11-guest-setup-timeout-090369d9-20261130.json) · [独立 Win11 原位升级](evidence/windows11-upgrade-pcm-090369d9-20261130.json) |
 | 原候选 `090369d9` Android 与 Web | 签名 APK 从 `v0.1.6` 覆盖安装，原书签继续使用。共享渲染、控制交接、撤权、系统拒绝录音、前后台与客户端断网恢复均通过。隔离 Ubuntu 实际切换 IPv4 后，Android 原连接与 Web 原观看页均恢复视频和音频，两路 HTTPS 沿用原 CA，在约 14.8 秒内更新。[覆盖升级与权限](evidence/android-upgrade-input-090369d9-20261130.json) · [实际换址](evidence/android-network-090369d9-20261130.json) |
 | 修订候选 `cccc09ee` Android 与 Web | 签名 APK 覆盖安装、旧书签、共享输入、前后台、录音权限拒绝和客户端断网恢复已通过。隔离 Ubuntu 实际换址后，Android 和 Web 原观看入口恢复媒体，原 CA 保留，两路 HTTPS 约 8 秒更新。首次运行在换址前未收到浏览器初始媒体。[覆盖升级及控制](evidence/android-upgrade-input-cccc09ee-20261130.json) · [实际换址](evidence/android-network-cccc09ee-20261130.json) · [首次运行结果](evidence/android-network-start-cccc09ee-20261130.json) |
-| 安装包和依赖 | 修订候选 `cccc09ee` 的 Ubuntu 内嵌包通过摘要、初始化及用户服务启用检查，原生控制二进制扫描未报告已知漏洞。原候选 `090369d9` 的 Windows 原生核验覆盖三个组件的 194 个文件，其升级引擎依赖与 SBOM 锁定清单一致。[修订版 Ubuntu 审核](evidence/linux-package-cccc09ee-20261130.json) · [原候选包审核](evidence/release-0.1.7-package-audit-090369d9-20261130.json) |
+| 安装包和依赖 | 修订候选 `cccc09ee` 的 Windows 安装器与原生运行清单一致，三个组件共 194 个文件，升级引擎依赖与 SBOM 锁定清单一致。Ubuntu 内嵌包通过摘要、初始化及用户服务启用检查，两平台原生控制二进制扫描均未报告已知漏洞。[Windows 审核](evidence/windows-package-cccc09ee-20261130.json) · [Ubuntu 审核](evidence/linux-package-cccc09ee-20261130.json) |
 | 管理界面与大包上传 | Windows 使用 Playwright CLI 验证管理操作、固定链接、控制权交接及响应式布局。浏览器和原生客户端实传解压 26 GiB，默认上传与解压上限各 50 GiB。[管理页验收](evidence/management-live-cli-8bb57538-20261128.json) · [布局](evidence/management-layout-a616beba.json) · [大包验收](evidence/windows11-large-archive-20261127.json) |
 
 ## 交付结果
@@ -46,7 +46,7 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 
 ## 持续边界
 
-- 现场 Windows 待完成新版原位安装及同一机器的重启验收。隔离环境已有首装、旧版升级和换址证据。现场跨设备完整恢复仍需在获准维护窗口联验。[现场开机](evidence/windows11-field-boot-53c7385a-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
+- 现场 Windows 待完成新版原位安装及同一机器的重启验收。最近一次只读检查发现 C 盘剩余空间低于新版安装器两份运行载荷的最低需求，升级前须重新核对余量。现场跨设备完整恢复仍需在获准维护窗口联验。[现场开机](evidence/windows11-field-boot-53c7385a-20261130.json) · [容量记录](evidence/windows-package-cccc09ee-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)
 - 本轮实体设备范围为 Windows 11 与 Android。Ubuntu 及官方 Android 模拟器的发包、录音与解码指标分别证明其运行范围。Ubuntu 上 Android 双向音频仍缺完整证据，早先的托管模拟器未通过独立录音校准。[校准边界](evidence/android-ubuntu-audio-cda75702-20261130.json)
 - 已接受 20 客户端四小时和已有真人语音的原版本证据。完整 168 小时服务端、Web、Android 联合观测和独立安全评估仍是后续验证项。[四小时稳定性](evidence/goal-delivery-audit-20261101.json) · [真人语音](evidence/human-voice-installed-20261105.json) · [资源与释放](runtime-resources.md)
