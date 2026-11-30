@@ -1,8 +1,8 @@
 [Unit]
 Description=Stream-Kit unified rendering platform
 After=graphical-session.target pipewire-pulse.service pulseaudio.service
-StartLimitIntervalSec=60
-StartLimitBurst=3
+# A temporary device or listener failure must not disable future automatic starts.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -15,6 +15,8 @@ ExecStart=/opt/stream-kit/orchestrator/orchestrator --config %h/.local/share/str
 ExecStopPost=/opt/stream-kit/orchestrator/orchestrator release-audio
 Restart=on-failure
 RestartSec=3
+RestartSteps=4
+RestartMaxDelaySec=30
 TimeoutStopSec=45
 KillMode=control-group
 

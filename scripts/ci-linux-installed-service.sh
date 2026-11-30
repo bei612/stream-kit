@@ -103,7 +103,7 @@ cleanup() {
   fi
   jq -n --arg stage "$stage" --arg source "$EXPECTED_RUNTIME_COMMIT" --argjson code "$status" \
     --arg installer_hash "$installer_hash" --argjson product_run "$PRODUCT_RUN_ID" \
-    --argjson enabled_at_install "$enabled_at_install" --argjson pid_before "$pid_before" --argjson pid_after "$pid_after" \
+    --argjson enabled_at_install "$enabled_at_install" --argjson pid_before "${pid_before:-0}" --argjson pid_after "${pid_after:-0}" \
     --argjson systemd_uninstalled "$systemd_uninstalled" --argjson data_preserved "$data_preserved" \
     '{source_commit:$source,installer_sha256:$installer_hash,product_run_id:$product_run,
       stage:$stage,exit_code:$code,passed:($code==0 and $stage=="complete"),
@@ -238,6 +238,9 @@ if [[ ${STARTUP_CONFLICT:-false} == true ]]; then
   kill "$port_holder_pid"
   wait "$port_holder_pid" || [[ $? == 143 ]]
   port_holder_pid=''
+  sudo journalctl --quiet --no-pager --output=cat "_UID=$uid" _SYSTEMD_USER_UNIT="$service" \
+    -g 'bind: address already in use' > "$evidence/startup-conflict-bind.log"
+  [[ $(grep -Fc 'bind: address already in use' "$evidence/startup-conflict-bind.log") -ge 3 ]]
   if grep -qx 'Result=start-limit-hit' "$evidence/startup-conflict.ini"; then
     echo 'The installed service exhausted its startup retries while the management port was temporarily occupied.' >&2
     exit 1

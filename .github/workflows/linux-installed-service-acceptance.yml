@@ -11,7 +11,7 @@ on:
         required: true
         type: string
       release_tag:
-        description: Version matching the frozen installer
+        description: Exact release tag, or preview for a main-branch push build
         required: true
         type: string
       offline_removal_only:
@@ -53,6 +53,18 @@ jobs:
           gh run download "$PRODUCT_RUN_ID" --name "linux-product-installer-$EXPECTED_RUNTIME_COMMIT" --dir artifacts/linux-product
           cp artifacts/linux-product/installer/{installer-manifest.json,*-setup.run} artifacts/installed-service-input/
           cp artifacts/installed-service-input/installer-manifest.json "$evidence"
+          node --input-type=module - "$RELEASE_TAG" <<'NODE'
+          import assert from 'node:assert/strict'
+          import fs from 'node:fs'
+          import { manifestRelease, publicationProfile } from './scripts/lib/product-release.mjs'
+          const release = manifestRelease(JSON.parse(fs.readFileSync('artifacts/installed-service-input/installer-manifest.json', 'utf8')))
+          const tag = process.argv[2]
+          if (tag === 'preview') assert.equal(release.channel, 'preview')
+          else {
+            assert.equal(release.channel, 'stable')
+            publicationProfile(release, tag)
+          }
+          NODE
           cd artifacts/installed-service-input
           jq -e --arg commit "$EXPECTED_RUNTIME_COMMIT" '.commit == $commit and .distribution == "ubuntu-24.04" and .architecture == "amd64" and .payload_profile == "runtime"' installer-manifest.json >/dev/null
           jq -er '.installer | select(.sha256 | test("^[a-f0-9]{64}$")) | select(.file | test("^[a-z0-9._-]+-setup[.]run$")) | .sha256 + "  " + .file' installer-manifest.json | sha256sum -c -

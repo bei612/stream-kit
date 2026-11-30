@@ -332,4 +332,7 @@ test('a frozen Ubuntu build must use the matching version branch and original so
   assert.throws(()=>verifyLinuxRun(run,jobs,repository,'123','b'.repeat(40),'v1.2.3'),/release source/)
   assert.throws(()=>verifyLinuxRun({...run,event:'push'},jobs,repository,'123',commit,'v1.2.3'))
   assert.throws(()=>verifyLinuxRun({...run,head_repository:{full_name:'fork/stream-kit'}},jobs,repository,'123',commit,'v1.2.3'))
+  verifyLinuxRun({...run,head_branch:'main',event:'push'},jobs,repository,'123',commit,'preview')
+  assert.throws(()=>verifyLinuxRun({...run,head_branch:'main'},jobs,repository,'123',commit,'preview'))
+  assert.throws(()=>verifyLinuxRun({...run,event:'push'},jobs,repository,'123',commit,'preview'))
 })

@@ -28,8 +28,14 @@ function verifyUploaded(metadata, files) {
 
 export function verifyLinuxRun(run, jobs, repository, runID, commit, tag) {
   const version = /^v([0-9]+\.[0-9]+\.[0-9]+)(?:-rc\.[1-9][0-9]*)?$/.exec(tag)?.[1]
-  assert.ok(version, 'Expected an exact stable or release candidate tag')
+  const preview = tag === 'preview'
+  assert.ok(version || preview, 'Expected an exact stable or release candidate tag, or preview')
   const profile = run.path === '.github/workflows/linux-sunshine-build.yml' ? 'standalone-linux' : 'unified'
+  if (preview) {
+    assert.equal(profile, 'standalone-linux')
+    assert.equal(run.event, 'push')
+    assert.equal(run.head_branch, 'main')
+  }
   const headBranch = run.head_branch === 'main' ? 'main' : `release/${version}`
   if (headBranch !== 'main') {
     assert.equal(profile, 'standalone-linux')
