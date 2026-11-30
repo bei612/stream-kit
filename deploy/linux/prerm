@@ -6,12 +6,23 @@ case "${1:-}" in
   remove|upgrade|deconfigure)
     if [ -f /var/lib/stream-kit/render-user ]; then
       owner=$(cat /var/lib/stream-kit/render-user)
-      uid=$(id -u "$owner")
-      if [ -S "/run/user/$uid/bus" ]; then
-        runuser -u "$owner" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" systemctl --user stop stream-kit.service
-        if [ "$1" = remove ]; then
-          runuser -u "$owner" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" systemctl --user disable stream-kit.service
-        fi
+      entry=$(getent passwd "$owner") || exit 0
+      IFS=: read -r account password uid gid gecos home shell <<EOF
+$entry
+EOF
+      runtime="/run/user/$uid"
+      as_owner() {
+        runuser -u "$owner" -- env -u CONFIGURATION_DIRECTORY -u XDG_CONFIG_HOME \
+          HOME="$home" XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus" "$@"
+      }
+      offline=1
+      if [ -S "$runtime/bus" ]; then
+        as_owner systemctl --user stop stream-kit.service
+        offline=0
+      fi
+      if [ "$1" = remove ]; then
+        # Unit enablement belongs to the rendering account even without a user manager.
+        as_owner env SYSTEMD_OFFLINE="$offline" systemctl --user disable stream-kit.service
       fi
     fi
     ;;
