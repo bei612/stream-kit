@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "model": "ERAZER M10 4G",
+  "current_android_user": 0,
+  "tag": "v0.1.8",
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "package": "io.github.bei612.streamkit",
+  "prior_version_code": 1000046,
+  "installed_version_code": 1000047,
+  "installed_apk_sha256": "a26b014636f34f3db8cf9e0381166a43f54532a092594adf2cbfc636409eb43e",
+  "package_uid_preserved": true,
+  "package_manager_install_performed": true,
+  "ordinary_launcher_activity_present": true,
+  "foreground_launcher_activity_observed": true,
+  "verified_utc": "2026-11-30T09:58:00.1194103Z",
+  "release_id": 463140875,
+  "asset_id": 811994218,
+  "android_release": "13",
+  "launcher_label": "Stream Kit",
+  "foreground_client_heading_zh": "???????",
+  "scope": "Ordinary installation by Android Package Manager for the foreground field tablet user, from the public release APK. The manifest launcher entry opened the real client UI and the installed package remained listed afterward. Media and network changes were not exercised."
+}
