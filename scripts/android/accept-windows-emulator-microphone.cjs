@@ -373,6 +373,17 @@ async function main() {
   const configFile = path.join(output, 'emulator-control.private.json');
   let child, closed, ownedGuest = false, privateAvd, tlsDirectory;
   try {
+    let streamConfig;
+    if (args['stream-config']) {
+      summary.phase = 'validate_example_bundle';
+      streamConfig = JSON.parse(fs.readFileSync(args['stream-config'],'utf8').replace(/^\uFEFF/,''));
+      const example = fs.realpathSync(streamConfig.example);
+      const audioSidecar = path.join(path.dirname(example), 'audio-probe.exe');
+      if (!fs.statSync(audioSidecar, {throwIfNoEntry: false})?.isFile()) {
+        throw Object.assign(new Error('The Windows Example requires audio-probe.exe beside checkerboard.exe for program audio'),
+          {code: 'EXAMPLE_AUDIO_SIDECAR_MISSING'});
+      }
+    }
     const environment = {...process.env, ANDROID_HOME: sdk, ANDROID_SDK_ROOT: sdk};
     if (candidateRoot) {
       summary.phase = 'provision_fresh_guest';
@@ -430,12 +441,10 @@ async function main() {
     summary.android_api_level = Number((await guest('shell', 'getprop', 'ro.build.version.sdk')).trim());
     assert.equal(summary.android_api_level, 36);
 
-    let streamConfig;
-    if (args['stream-config']) {
+    if (streamConfig) {
       // Finish guest trust provisioning and return to the ordinary shell
       // before installing the observer or starting the stream client.
       summary.phase = 'provision_guest_trust';
-      streamConfig = JSON.parse(fs.readFileSync(args['stream-config'],'utf8').replace(/^\uFEFF/,''));
       tlsDirectory = fs.mkdtempSync(path.join(output,'tls-'));
       await prepareStreamTrust(tlsDirectory,path.resolve(streamConfig.openssl));
     }

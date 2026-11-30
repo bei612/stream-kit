@@ -1032,6 +1032,25 @@ async function main() {
     const connectionId = page => page.evaluate(() => window.app.getStream().mediaAccess.connectionId);
     const [speaker, listener] = await Promise.all(pages.map(connectionId));
     const levels = { frequency_hz: microphoneFrequency };
+    result.microphone_tone = levels;
+    const requireTargetTone = async (measurement, message) => {
+      if (!measurement || measurement.microphone.mean_amplitude > 0.01) return;
+      const state = await api('/media-control').catch(() => null);
+      const observed = state?.observations?.[invite.session_id];
+      const target = observed?.microphone_target;
+      result.failed_target_observation = {
+        observations_valid: state?.observations_valid === true,
+        subscribers: observed?.subscribers ?? null,
+        target_state: target?.state ?? null,
+        target_epoch: target?.epoch ?? null,
+        device_open: target?.device?.device_open ?? null,
+        device_sample_frames: target?.device?.device_sample_frames ?? null,
+        dropped_frames: target?.device?.dropped_frames ?? null,
+        xruns: target?.device?.xruns ?? null,
+      };
+      save();
+      assert.fail(message);
+    };
     await pages[0].waitForFunction(() => !!window.app.getStream().getMicrophoneListener());
     await pages[0].evaluate(() => window.app.getStream().getMicrophoneListener().onUserInteraction());
     assert.equal(await pages[0].evaluate(() => window.app.getStream().getMicrophoneListener().isLive()), false,
@@ -1058,8 +1077,8 @@ async function main() {
     await delay(2000);
     levels.controller_broadcast_db = await measure(pages[1]);
     const receivedTarget=await recordTarget('controller');
+    await requireTargetTone(receivedTarget, 'Client microphone missing from target recording');
     if(receivedTarget) {
-      assert.ok(receivedTarget.microphone.mean_amplitude>0.01,'Client microphone missing from target recording');
       if(receivedTarget.program)assert.ok(receivedTarget.program.peak_amplitude<0.003,'Program output leaked into microphone target');
       if(ue5Build)result.ue5_recording.authorized_received=true;
     }
@@ -1117,7 +1136,7 @@ async function main() {
     await delay(2000);
     levels.new_controller_broadcast_db = await measure(pages[0]);
     const newControllerTarget=await recordTarget('new_controller');
-    if(newControllerTarget)assert.ok(newControllerTarget.microphone.mean_amplitude>0.01,'New controller microphone missing from target recording');
+    await requireTargetTone(newControllerTarget, 'New controller microphone missing from target recording');
     assert.ok(levels.new_controller_broadcast_db > -55, 'New controller microphone must broadcast');
     await api(`/stream-sessions/${invite.session_id}/controller`, 'DELETE');
     await delay(2000);
@@ -1131,7 +1150,6 @@ async function main() {
     }
     assert.ok(levels.released_db < levels.new_controller_broadcast_db - 20, 'Released microphone must be inaudible');
     await pages[1].waitForFunction(() => !window.app.getStream().getMicrophoneListener().isLive(), null, { timeout: 10000 });
-    result.microphone_tone = levels;
     result.microphone_capture_released_on_revocation = true;
     for (const page of pages) await page.evaluate(() => window.__toneProbe.context.close());
   }
