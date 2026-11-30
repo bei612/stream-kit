@@ -10,7 +10,7 @@ assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
 assert.equal(process.platform,'linux');assert.notEqual(process.getuid(),0);
 let browser,page,watchURL,initialPeerCount,gatewayOrigin,managementOrigin;
 const transportEvents=[];
-let trackingStartedAt;
+let trackingStartedAt,initialPlaybackAt;
 
 function recordRequest(request){
   const url=new URL(request.url());
@@ -54,6 +54,18 @@ async function browserReachability(){
       return {error:error.name==='TimeoutError'?'TIMEOUT':'FETCH_FAILED'};
     }
   });
+}
+
+function recoveryTimings(){
+  const transportFailure=transportEvents.findIndex(event=>event.elapsed_ms>=initialPlaybackAt&&event.error);
+  if(transportFailure<0)return null;
+  const recovery=transportEvents.slice(transportFailure+1);
+  const ticket=recovery.findIndex(event=>event.operation==='ticket'&&event.status===200);
+  if(ticket<0)return null;
+  const offer=recovery.slice(ticket+1).find(event=>event.operation==='webrtc'&&event.method==='POST'&&event.status===201);
+  if(!offer)return null;
+  return {ticket_elapsed_ms:recovery[ticket].elapsed_ms,offer_elapsed_ms:offer.elapsed_ms,
+    offer_after_ticket_ms:offer.elapsed_ms-recovery[ticket].elapsed_ms};
 }
 function viewer(){
   return page?.frames().find(frame=>{
@@ -123,9 +135,15 @@ async function command(message){
     page=await context.newPage();
     observeRequests();
     await page.goto(url.href,{timeout:30000});
-    const result=await waitMedia(message.address,1);initialPeerCount=result.peer_count;return result;
+    const result=await waitMedia(message.address,1);
+    initialPeerCount=result.peer_count;
+    initialPlaybackAt=Date.now()-trackingStartedAt;
+    return result;
   }
-  if(message.action==='recover')return waitMedia(message.address,initialPeerCount+1);
+  if(message.action==='recover'){
+    const result=await waitMedia(message.address,initialPeerCount+1);
+    return {...result,recovery_timing:recoveryTimings()};
+  }
   if(message.action==='close'){await browser?.close();browser=null;return {closed:true};}
   throw Error('Unknown client operation');
 }
