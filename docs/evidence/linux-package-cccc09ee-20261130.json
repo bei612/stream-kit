@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "release_version": "0.1.7",
+  "product_run_id": 46338117968,
+  "artifact_id": 15341143911,
+  "artifact_sha256": "edb0cca72b4e24c163c0d07a7ec6a7a1f2f2c836ea6ced7cc61cb33b573701e8",
+  "installer_sha256": "095fbe8f442a1192ade4ef466b04174f84b4359e306938cea451bf7673f26da9",
+  "installer_manifest_sha256": "ed1139f358fd645934f9d7138116924786a34cf8889ac45071ee39d11867e9dd",
+  "embedded_deb_sha256": "039554efe6e57023f6b5e57fd507fd1459f97666d91047895c61198d0a003909",
+  "native_init_log_sha256": "ce5dbc1a2a64cd0224f785e1263ce46665cf8c33507c10666df0fb4963706322",
+  "user_service_enablement_verified": true,
+  "runtime_requires_node": false,
+  "native_control_sha256": "88719a28afb7587516dedbae0f257758a793d2b635ee534f71b6df93724ad131",
+  "native_control_govulncheck_binary": "No vulnerabilities found.",
+  "scope": "Exact Ubuntu 24.04 amd64 installer bytes, native initializer, configuration validation, and user systemd enablement in the package fixture. No media service or OS reboot ran in this fixture."
+}
