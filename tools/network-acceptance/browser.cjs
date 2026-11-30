@@ -3,7 +3,7 @@
 // the installed product's real implementations. No certificate/DNS overrides.
 const assert=require('node:assert/strict');
 const readline=require('node:readline');
-const {launchBrowser}=require('../../scripts/lib/test-browser.cjs');
+const {engine,launchBrowser}=require('../../scripts/lib/test-browser.cjs');
 const {waitForPageCondition}=require('../../scripts/lib/browser-condition.cjs');
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
@@ -138,7 +138,7 @@ async function command(message){
     const result=await waitMedia(message.address,1);
     initialPeerCount=result.peer_count;
     initialPlaybackAt=Date.now()-trackingStartedAt;
-    return result;
+    return {...result,browser_engine:engine};
   }
   if(message.action==='recover'){
     const result=await waitMedia(message.address,initialPeerCount+1);

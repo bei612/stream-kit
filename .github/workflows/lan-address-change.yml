@@ -27,6 +27,11 @@ on:
         description: 'During relocation, observe the original viewer lease expire before restoring connectivity'
         type: boolean
         default: false
+      browser_engine:
+        description: 'Engine that opens the original viewing page and decodes the real stream'
+        type: choice
+        default: chromium
+        options: [chromium, webkit]
 permissions:
   contents: read
   actions: read
@@ -42,6 +47,7 @@ jobs:
       VERIFY_STABLE_WATCH_ORIGIN: ${{ inputs.verify_stable_watch_origin }}
       RELOCATE_CLIENT: ${{ inputs.relocate_client }}
       WAIT_FOR_CLIENT_LEASE_EXPIRY: ${{ inputs.wait_for_client_lease_expiry }}
+      BROWSER_ENGINE: ${{ inputs.browser_engine }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -97,6 +103,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends "${dependencies[@]}" avahi-utils dbus iproute2 util-linux curl xvfb x11-utils pulseaudio pulseaudio-utils libnss3-tools
           artifacts/network-runtime/opt/stream-kit/orchestrator/orchestrator verify-platform artifacts/network-runtime/opt/stream-kit
           npm ci --prefix third_party/moonlight-web-stream --ignore-scripts --no-audit --no-fund
+      - name: Install the locked Playwright WebKit engine
+        if: inputs.browser_engine == 'webkit'
+        working-directory: third_party/moonlight-web-stream
+        run: npx --no-install playwright install --with-deps webkit
       - name: Verify native HTTPS, discovery and WebRTC across actual fixture IP change
         timeout-minutes: 8
         run: bash tools/network-acceptance/run.sh

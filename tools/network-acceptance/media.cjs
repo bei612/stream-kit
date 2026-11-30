@@ -25,7 +25,7 @@ module.exports=async function startMedia({config,api,clientPID,network,report,sa
     assert.equal(watch.stable_origin,stableWatchOrigin);
     report.stable_watch_origin=watch.stable_origin;
   }
-  const child=spawn('sudo',['--preserve-env=HOME,PATH,NODE_EXTRA_CA_CERTS,GITHUB_ACTIONS,RUNNER_ENVIRONMENT','nsenter','-t',clientPID,'-m','-n','--setuid='+process.getuid(),'--setgid='+process.getgid(),'--',process.execPath,path.resolve('tools/network-acceptance/browser.cjs')],{stdio:['pipe','pipe','ignore']});
+  const child=spawn('sudo',['--preserve-env=HOME,PATH,NODE_EXTRA_CA_CERTS,GITHUB_ACTIONS,RUNNER_ENVIRONMENT,BROWSER_ENGINE','nsenter','-t',clientPID,'-m','-n','--setuid='+process.getuid(),'--setgid='+process.getgid(),'--',process.execPath,path.resolve('tools/network-acceptance/browser.cjs')],{stdio:['pipe','pipe','ignore']});
   const requests=new Map();let sequence=0;
   readline.createInterface({input:child.stdout}).on('line',line=>{
     let message;try{message=JSON.parse(line);}catch{return;}
