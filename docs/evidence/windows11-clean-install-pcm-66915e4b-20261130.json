@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "acceptance_commit": "945d73b027cbd7edd22d0982f5836884c681d777",
+  "product_run_id": 46372275647,
+  "run_id": 46381364935,
+  "reproduction_run_id": 46384730804,
+  "artifact_id": 15359313590,
+  "artifact_sha256": "1d26e1895c531aa8fc67bd1b8304f332d57bbd75bea52dcd5f8f33dde3fffff6",
+  "installer_sha256": "3c09453693590b5222d0b71af121a4a61632a8bd64a85f737ae8a3841c1287e9",
+  "result_sha256": "a7257729d23b75480b2dc1e936608fac08f1b8f249afeed86c29b147830aa0c0",
+  "lan_client_sha256": "221a4c70c63c497b5c026ea1e6f3448f4017aab7f7325bf187f12cc608129fe8",
+  "automatic_startup": {
+    "before_reboot_utc": "2026-11-30T08:35:27.5000000Z",
+    "after_reboot_utc": "2026-11-30T08:39:18.5000000Z",
+    "service_start_mode": "Auto",
+    "orchestrator_seconds_after_boot": 9.025,
+    "sunshine_seconds_after_boot": 17.711,
+    "gateway_seconds_after_boot": 17.974,
+    "scm_crash_recovered": true
+  },
+  "lan_observation": {
+    "subcheck_passed": true,
+    "original_tls_trust_and_watch_link_preserved": true,
+    "web_decoded_video_frames_before_and_after": [43, 45],
+    "web_received_audio_packets_before_and_after": [101, 123]
+  },
+  "native_pcm": {
+    "passed": false,
+    "capture_error_kind": "xrun",
+    "first_error_after_capture_frames": 161760,
+    "maximum_playback_pacing_lateness_us": 43114,
+    "playback_pacing_overruns": 2,
+    "submissions": 150,
+    "output_xruns": 0,
+    "target_output_dropped_frames": 0,
+    "target_captured_tone_frames": 141600,
+    "target_tone_amplitude": 0.09192072635915187,
+    "quiet_before_and_after_clear": true
+  },
+  "uninstalled_with_data_preserved": true,
+  "scope": "The clean Win11 guest started all three installed components after reboot, recovered after a controller crash and passed the independent live LAN subcheck. The WASAPI capture observer reported an xrun late in the native pair test; diagnostic output had no xrun. A timing disturbance is consistent with the observed pacing, but the specific source is unproven. The overall clean install check failed and the exact installer was sent to a new disposable guest using the same acceptance logic and CPU profile."
+}

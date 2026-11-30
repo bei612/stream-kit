@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "product_run_id": 46372275647,
+  "acceptance_commit": "945d73b027cbd7edd22d0982f5836884c681d777",
+  "run_id": 46381371147,
+  "artifact_id": 15360117328,
+  "artifact_sha256": "326f790d0361d309fcaf2e566f2021179bb95862fe539a5592cfdcedb0af3f18",
+  "installer_sha256": "3c09453693590b5222d0b71af121a4a61632a8bd64a85f737ae8a3841c1287e9",
+  "result_sha256": "9c86e5de5eed0f268c7a5cc14292f7fae9f359f071629966e184778888664bd9",
+  "guest_sha256": "61b31222899daaf20de19092c9bdee692c64d6e14183703f8ba3a4b36a4f4b63",
+  "boot": {
+    "before_utc": "2026-11-30T08:35:33.5000000Z",
+    "after_utc": "2026-11-30T08:42:41.5000000Z",
+    "start_mode": "Auto",
+    "delayed_start": false,
+    "orchestrator_seconds_after_boot": 9.170,
+    "sunshine_seconds_after_boot": 17.115,
+    "gateway_seconds_after_boot": 17.425,
+    "scm_crash_recovered": true
+  },
+  "upgrade": {
+    "baseline_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+    "baseline_installer_sha256": "7edbcd639f08221df2aa48cd371a02d1fc56e436c29506a07394472792105419",
+    "baseline_exit": 0,
+    "baseline_start_mode": "Manual",
+    "wizard_completed": true,
+    "listener_conflict_rolled_back": true,
+    "old_state_preserved_on_rollback": true,
+    "upgrade_exit": 0,
+    "startup_policy_repaired": true,
+    "configuration_preserved": true,
+    "app_and_watch_preserved": true,
+    "watch_preserved_after_reboot": true
+  },
+  "native_pcm_frames": 143520,
+  "native_pcm_dropped_frames": 0,
+  "uninstalled_with_data_preserved": true,
+  "scope": "Graphical upgrade from public v0.1.7 on a disposable Win11 guest, deliberate listener-conflict rollback, complete OS reboot, autonomous process and recovery verification, preserved watch entry, actual native recording, and clean uninstall."
+}
