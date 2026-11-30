@@ -7,7 +7,7 @@
 | 对象 | 版本 | 核验结果 |
 | --- | --- | --- |
 | 公开正式版 | [v0.1.6](https://github.com/bei612/stream-kit/releases/tag/v0.1.6)，`cda75702` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000044`。14 个公开附件已匿名下载并核对 SHA-256。[发布记录](evidence/release-0.1.6-20261130.json) |
-| 下一候选 | `v0.1.7`，`cccc09ee` | 原候选 `090369d9` 的独立 Win11 升级后自启正常，音频自检有一个 PCM 包未入队。生产端的队列锁竞争路径已修复，同源 Windows 原生复测 150 包全部入队，录音 144,000 个采样帧，零丢帧。修订版签名 APK 已核对，整机发布验收须使用新安装包。[原候选重启及音频结果](evidence/windows11-upgrade-pcm-090369d9-20261130.json) · [原生复测](evidence/windows-native-pcm-cccc09ee-20261130.json) · [修订版 APK](evidence/android-package-cccc09ee-20261130.json) |
+| 下一候选 | `v0.1.7`，`cccc09ee` | 同源 Windows、Ubuntu 安装包及签名 APK 已构建。Windows 原生录音复测 150 包全部入队，录音 144,000 个采样帧，零丢帧。正式发布仍取决于同一 EXE 的首装、原位升级、整机重启及 LAN 验收。[产物构建](https://github.com/bei612/stream-kit/actions/runs/46338117968) · [原生录音复测](evidence/windows-native-pcm-cccc09ee-20261130.json) · [修订版 APK](evidence/android-package-cccc09ee-20261130.json) |
 | 本机 Windows | `53c7385a` | 上次开机约 11 秒后主控自动运行，比首个交互登录早约 14 秒。现有服务在线。已启动的 `v0.1.5` 安装器仍在等待 Windows 授权，对应授权窗口处于最小化状态。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [原升级记录](evidence/windows-field-upgrade-attempt-0.1.5-20261130.json) · [授权窗口核验](evidence/windows-field-elevation-window-20261130.json) |
 | 本机 Android 平板 | `v0.1.6`，`1000044` | 从 `v0.1.5` 覆盖升级，已安装 APK 的 SHA-256 与正式包一致。连接现场 Wi-Fi 后，固定主机名的管理与媒体 HTTPS 均通过原 CA 校验。[覆盖升级](evidence/android-field-upgrade-0.1.6-20261130.json) · [当前局域网证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json) |
 

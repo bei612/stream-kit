@@ -4,7 +4,7 @@
 
 本文维护上游导入来源及构建边界，产品当前状态见[发布与部署基线](../docs/release-status.md)，完整构建见[开发指南](../docs/development.md)。导入清单中的日期和 `integration_status` 保留导入时含义，不作为当前 APK/安装器是否已发布的判断；Moonlight Qt 纳管不表示已交付统一受管桌面客户端。
 
-`moonlight-android.json` 记录官方 Android v12.2 及 moonlight-common-c、enet、nanors 的来源、固定提交和归档摘要，全部作为普通文件纳管。二开复用原生触摸识别器，接入统一观看链接、权限状态和共享 WebRTC 会话；详见 [Android 接入契约](../contracts/android-client.md)。平台签名预览 APK 已发布，最新下载与逐项验收边界见该契约；不把上游 GameStream 直连或协议单元检查当作统一会话串流验收。上游快照内的 OpenSSL/Opus 静态库是保留的上游构建输入，不是本项目重编译证据。
+`moonlight-android.json` 记录官方 Android v12.2 及 moonlight-common-c、enet、nanors 的来源、固定提交和归档摘要，全部作为普通文件纳管。二开复用原生触摸识别器，接入统一观看链接、权限状态和共享 WebRTC 会话。正式 APK 使用项目的持久签名。上游快照内的 OpenSSL/Opus 静态库随原始构建输入纳管。[Android 接入契约](../contracts/android-client.md) · [正式下载和验收范围](../docs/release-status.md)
 
 `usbip-win2.json` 锁定可选 Windows 虚拟音频驱动的上游提交和归档摘要。`third_party/usbip-win2` 纳入该版本全部 313 个普通源码、资源及文档文件，只省略 `.gitmodules`；原有 vcpkg gitlink 仅作为上游开发工具记录，不作为本项目 submodule。平台不构建或分发上游 GUI、CLI、SDK，也不执行其自动更新 submodule 的 `bootstrap.bat`。平台的音频协议、设备生命周期和安装流程分别由原生 Rust/Go 实现。
 
