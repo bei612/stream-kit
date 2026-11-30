@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "product_run_id": 46350400820,
+  "acceptance_commit": "3f8d9c3f9477459cf99c7f8ad120f56cf3632daa",
+  "run_id": 46354592021,
+  "artifact_id": 15348921287,
+  "artifact_sha256": "bb8e2ef5fef3da011927c50a1262f5f0e1886f3553769b5ddbf163fc6596f1b4",
+  "installer_sha256": "7edbcd639f08221df2aa48cd371a02d1fc56e436c29506a07394472792105419",
+  "result_sha256": "4e003bcf5a956d76306e463de3314e0bf4dd175448bf56579f3e4822664e99b1",
+  "guest_sha256": "c47c0bfde8d52433500a58548f1fe0b81c2790c2eb5a9b7176ba712f44b642df",
+  "boot": {
+    "boot_before": "2026-11-30T05:00:03.5000000Z",
+    "boot_after": "2026-11-30T05:07:12.5000000Z",
+    "start_mode": "Auto",
+    "delayed_start": false,
+    "processes": [
+      {
+        "role": "orchestrator",
+        "pid": 3308,
+        "session": 0,
+        "ms_after_boot": 7234
+      },
+      {
+        "role": "sunshine",
+        "pid": 5812,
+        "session": 1,
+        "ms_after_boot": 15517
+      },
+      {
+        "role": "web_server",
+        "pid": 6096,
+        "session": 1,
+        "ms_after_boot": 15911
+      }
+    ],
+    "recovery": {
+      "terminated_pid": 3308,
+      "processes": [
+        {
+          "pid": 6376,
+          "created_utc": "2026-11-30T05:08:59.1132540Z",
+          "session": 0,
+          "role": "orchestrator"
+        },
+        {
+          "pid": 4736,
+          "created_utc": "2026-11-30T05:09:00.0368940Z",
+          "session": 1,
+          "role": "sunshine"
+        },
+        {
+          "pid": 1992,
+          "created_utc": "2026-11-30T05:09:25.7996110Z",
+          "session": 1,
+          "role": "web_server"
+        }
+      ]
+    },
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "upgrade": {
+    "baseline_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+    "baseline_installer_sha256": "6d3dc9d452e20eb198e9102cbda96d571b6fbc7f8674efef7ec3d45b287c6ba9",
+    "baseline_exit": 0,
+    "baseline_start_mode": "Manual",
+    "wizard_completed": true,
+    "listener_conflict_rolled_back": true,
+    "old_state_preserved_on_rollback": true,
+    "upgrade_exit": 0,
+    "startup_policy_repaired": true,
+    "configuration_preserved": true,
+    "app_and_watch_preserved": true,
+    "watch_preserved_after_reboot": true
+  },
+  "scope": "Graphical upgrade from published v0.1.6 on Windows 11, deliberate listener conflict and rollback, complete OS reboot, autonomous services, recovery and preserved watch entry."
+}

@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "product_run_id": 46350400820,
+  "acceptance_commit": "3f8d9c3f9477459cf99c7f8ad120f56cf3632daa",
+  "run_id": 46354588553,
+  "artifact_id": 15348950337,
+  "artifact_sha256": "c4bf7a2100b626343a0d70fd1f43f93b0a477284c95814085e2e4147bab3e85e",
+  "installer_sha256": "7edbcd639f08221df2aa48cd371a02d1fc56e436c29506a07394472792105419",
+  "result_sha256": "78ca4602ccd1c1ce8968119994ce3c7c1ee5af84facda5e36af5b45c5516fb0a",
+  "guest_sha256": "d562fcc7c1e5b46141d175b5ddc10e20c11b6758c2e91037d919dafbe4c5b77e",
+  "lan_client_sha256": "3219d75915d566bb76d713b6f35b7d08d8583302b7007cf8ae8d8bb326a28fdc",
+  "boot": {
+    "boot_before": "2026-11-30T04:52:37.5000000Z",
+    "boot_after": "2026-11-30T04:56:44.5000000Z",
+    "start_mode": "Auto",
+    "delayed_start": false,
+    "processes": [
+      {
+        "role": "orchestrator",
+        "pid": 3312,
+        "session": 0,
+        "ms_after_boot": 6424
+      },
+      {
+        "role": "sunshine",
+        "pid": 5956,
+        "session": 1,
+        "ms_after_boot": 14554
+      },
+      {
+        "role": "web_server",
+        "pid": 5472,
+        "session": 1,
+        "ms_after_boot": 14965
+      }
+    ],
+    "recovery": {
+      "terminated_pid": 3312,
+      "processes": [
+        {
+          "pid": 5796,
+          "created_utc": "2026-11-30T04:58:28.9658390Z",
+          "session": 0,
+          "role": "orchestrator"
+        },
+        {
+          "pid": 3408,
+          "created_utc": "2026-11-30T04:58:29.8896380Z",
+          "session": 1,
+          "role": "sunshine"
+        },
+        {
+          "pid": 4456,
+          "created_utc": "2026-11-30T04:58:55.7377030Z",
+          "session": 1,
+          "role": "web_server"
+        }
+      ]
+    },
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "network": {
+    "before": {
+      "address": "10.253.241.10",
+      "frames": 44,
+      "audio_packets": 113
+    },
+    "after": {
+      "address": "10.253.241.20",
+      "frames": 43,
+      "audio_packets": 116
+    },
+    "page_recovered": true,
+    "certificates_and_watch_preserved": true
+  },
+  "scope": "A clean Windows 11 installation of the exact EXE, complete OS reboot, automatic services, live media on both LAN addresses, recovery and uninstall."
+}
