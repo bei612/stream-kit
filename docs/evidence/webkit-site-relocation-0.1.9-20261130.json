@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "acceptance_commit": "88600b230c84479cd3c9ca4bcca4deac8bff34fa",
+  "product_run_id": 46407168070,
+  "run_id": 46419059549,
+  "artifact_id": 15378650493,
+  "artifact_sha256": "e93bafd585cb98e7fda48e71e1a49147f240ff6b4ae10388c9803599f5b581b4",
+  "result_sha256": "bc9d71e6ac76dbc04d8849c8742f8113cf69ddcb7b4f621501a63c47656536e4",
+  "ubuntu_installer_sha256": "ff9571e3259838dcb6e66e9300efbd0faeb06dc7843ac3a9731d2eadcfd2e7b8",
+  "browser_engine": "Playwright WebKit on isolated Linux",
+  "before": {
+    "subnet": "10.253.16.0/24",
+    "decoded_video_frames": 51,
+    "audio_packets": 85,
+    "selected_udp_path_headers_observed": 8
+  },
+  "after": {
+    "subnet": "10.253.17.0/24",
+    "dual_https_ready_after_ms": 16970,
+    "original_page_recovered": false,
+    "original_page_health_fetch": "FETCH_FAILED",
+    "same_link_opened_in_fresh_webkit_process": true,
+    "fresh_process_advertised_media_address": "10.253.17.2",
+    "fresh_process_decoded_video_frames": 55,
+    "fresh_process_audio_packets": 90
+  },
+  "scoped_target_stopped": true,
+  "finished_utc": "2026-11-30T12:33:11.103Z",
+  "scope": "The exact Ubuntu runtime rendered live media in WebKit. Following a subnet transfer on the same isolated fixture, a fresh WebKit process opened the original permanent link and rendered live media. The original process could not fetch the control origin within its recovery window. Physical iOS Safari and venue deployment were not exercised."
+}
