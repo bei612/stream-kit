@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+  "acceptance_tool_commit": "e6fcc62b29b05c3e97708cbd8b3ed29dbc6f26dd",
+  "product_run_id": 46318545628,
+  "android_build_run_id": 46318558907,
+  "windows_payload_manifest_sha256": "0f96c9793be22b629e2dab0979d6d6e90bc08aca4a4dda1dd564249f57152cca",
+  "android_apk_sha256": "2e5bf9c344729da4acc974cfb754e649d3a6cfdc00f6620090d48fa45a57353a",
+  "android_version_code": 1000044,
+  "release_signature_verified": true,
+  "environment": {
+    "host": "Windows 11 x64",
+    "android_emulator": [
+      "37.3.10.0",
+      "16970787"
+    ],
+    "android_api": 36,
+    "playout": "Android guest mixer via scrcpy 5.0.1"
+  },
+  "android_controller_to_windows_and_web": {
+    "result_sha256": "652df3007a2a9165478826d70e356d3fc0841e7a00e8628d11035d526e6c6247",
+    "browser_result_sha256": "c0c91b5b9bd33f50c0c5c4050ca622ce8f4f3a7f7e727d618cacab8efb490f26",
+    "independent_guest_recording_frames": 240000,
+    "android_program_playout_frames": 233472,
+    "authorized_control_epoch": 16,
+    "revoked_control_epoch": 20,
+    "windows_target_authorized_recording_frames": 97920,
+    "windows_target_analyzed_frames": 96000,
+    "windows_target_dropped_frames": 0,
+    "web_authorized_microphone_db": -24.53213882446289,
+    "web_revoked_microphone_db": -128.02395629882812,
+    "web_program_after_revocation_db": -35.51343536376953
+  },
+  "web_controller_to_windows_and_android": {
+    "result_sha256": "304ec00052f591dbbdd8be051aba2100b64dbedc7672a7bd8328bcb8dd3c50ef",
+    "browser_result_sha256": "e0cb85d08fec8baa4ba552f9a46bd9939c9458fbb1f749d89539a0ae4068ee12",
+    "authorized_control_epoch": 17,
+    "revoked_control_epoch": 22,
+    "windows_target_authorized_recording_frames": 96000,
+    "windows_target_dropped_frames": 0,
+    "android_microphone_authorized_amplitude": 0.021299456574379656,
+    "android_microphone_revoked_amplitude": 0.0003197955288861581,
+    "android_program_after_revocation_amplitude": 0.07984890122356628
+  },
+  "cleanup": {
+    "pcm_retained": false,
+    "emulator_stopped": true,
+    "temporary_ca_removed": true,
+    "temporary_avd_removed": true,
+    "isolated_renderer_idle": true
+  },
+  "scope": "The exact packaged Windows runtime and signed release candidate APK passed both microphone directions using the independent native Example. Actual guest playout, native Windows recording, viewer broadcast and revocation were measured with synthetic test signals. The field installer, physical tablet and LAN settings had no role in the fixture."
+}
