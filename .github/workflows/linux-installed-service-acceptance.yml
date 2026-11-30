@@ -18,6 +18,10 @@ on:
         description: Verify removal before the rendering user's first graphical login
         type: boolean
         default: false
+      startup_conflict:
+        description: Hold the management port through three automatic restart attempts and verify recovery
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -31,6 +35,7 @@ jobs:
       EXPECTED_RUNTIME_COMMIT: ${{ inputs.expected_runtime_commit }}
       RELEASE_TAG: ${{ inputs.release_tag }}
       OFFLINE_REMOVAL_ONLY: ${{ inputs.offline_removal_only }}
+      STARTUP_CONFLICT: ${{ inputs.startup_conflict }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -3,6 +3,7 @@
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $EUID != 0 ]]
 [[ $# == 1 && ${EXPECTED_RUNTIME_COMMIT:-} =~ ^[a-f0-9]{40}$ && ${PRODUCT_RUN_ID:-} =~ ^[1-9][0-9]*$ ]]
+[[ ${OFFLINE_REMOVAL_ONLY:-false} != true || ${STARTUP_CONFLICT:-false} != true ]]
 installer=$(realpath "$1")
 [[ $installer == "$GITHUB_WORKSPACE"/artifacts/installed-service-input/*-setup.run ]]
 installer_hash=$(sha256sum -- "$installer" | cut -d ' ' -f 1)
@@ -28,6 +29,7 @@ data_preserved=false
 systemd_uninstalled=false
 owner_created=false
 display_pid=''
+port_holder_pid=''
 installed=false
 uid=''
 capture_bootstrap_diagnostic() {
@@ -85,6 +87,10 @@ capture_bootstrap_diagnostic() {
 cleanup() {
   local status=$?
   set +e
+  if [[ -n "$port_holder_pid" ]]; then
+    kill "$port_holder_pid" 2>/dev/null
+    wait "$port_holder_pid" 2>/dev/null
+  fi
   if [[ $stage == actual_install && $owner_created == true && -n $uid ]]; then capture_bootstrap_diagnostic; fi
   if [[ $installed == true ]] || { [[ $stage == actual_install ]] && dpkg-query -W stream-kit >/dev/null 2>&1; }; then
     sudo apt-get remove -y stream-kit > "$evidence/fallback-remove.log" 2>&1
@@ -207,7 +213,37 @@ await_ready() {
   return 1
 }
 stage=user_manager_start
+if [[ ${STARTUP_CONFLICT:-false} == true ]]; then
+  stage=startup_conflict
+  node -e 'require("node:net").createServer().listen(9000, "127.0.0.1", () => console.log("ready"))' \
+    > "$evidence/port-holder.log" 2>&1 &
+  port_holder_pid=$!
+  for attempt in $(seq 1 25); do
+    if grep -qx ready "$evidence/port-holder.log"; then break; fi
+    kill -0 "$port_holder_pid"
+    sleep 0.2
+  done
+  grep -qx ready "$evidence/port-holder.log"
+fi
 sudo systemctl start "user@$uid.service"
+if [[ ${STARTUP_CONFLICT:-false} == true ]]; then
+  for attempt in $(seq 1 60); do
+    user_service show --property=Result --property=NRestarts --property=ActiveState "$service" \
+      > "$evidence/startup-conflict.ini"
+    if grep -qx 'Result=start-limit-hit' "$evidence/startup-conflict.ini" ||
+      grep -Eq '^NRestarts=([3-9]|[1-9][0-9]+)$' "$evidence/startup-conflict.ini"; then break; fi
+    kill -0 "$port_holder_pid"
+    sleep 1
+  done
+  kill "$port_holder_pid"
+  wait "$port_holder_pid" || [[ $? == 143 ]]
+  port_holder_pid=''
+  if grep -qx 'Result=start-limit-hit' "$evidence/startup-conflict.ini"; then
+    echo 'The installed service exhausted its startup retries while the management port was temporarily occupied.' >&2
+    exit 1
+  fi
+  grep -Eq '^NRestarts=([3-9]|[1-9][0-9]+)$' "$evidence/startup-conflict.ini"
+fi
 pid_before=$(await_ready 0)
 
 stage=systemd_recovery
