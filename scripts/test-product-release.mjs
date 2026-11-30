@@ -206,6 +206,24 @@ test('stable Windows LAN evidence requires two trusted listeners and live media 
     {after: {...client.after, media: {...client.after.media, audio_packets: 0}}}]) {
     assert.throws(() => verifyWindows11LanAcceptance({commit, lan_address_change: guest}, {...client, ...patch}))
   }
+
+  const movedServer = '192.168.101.11', movedClient = '192.168.101.20'
+  const movedNetwork = {...network, new_address: movedServer, new_client_address: movedClient,
+    subnet: '192.168.100.0/24', new_subnet: '192.168.101.0/24'}
+  const source = (snapshot, address) => ({...snapshot,
+    listeners: snapshot.listeners.map(listener => ({...listener, client_address: address}))})
+  const movedGuest = {...guest, network: movedNetwork, addresses_before: [oldAddress], addresses_after: [movedServer],
+    firewall_remote_scope: 'LocalSubnet', firewall_profiles_enabled: ['Domain', 'Private', 'Public']}
+  const movedBrowser = {...client, network: movedNetwork, client_addresses_before: [clientAddress],
+    client_addresses_after: [movedClient], before: source(client.before, clientAddress),
+    after: source(phase(movedServer, 'BB'), movedClient)}
+  verifyWindows11LanAcceptance({commit, lan_address_change: movedGuest}, movedBrowser)
+  assert.throws(() => verifyWindows11LanAcceptance({commit, lan_address_change: movedGuest},
+    {...movedBrowser, client_addresses_after: [clientAddress, movedClient]}), /old client address/)
+  assert.throws(() => verifyWindows11LanAcceptance({commit, lan_address_change: movedGuest},
+    {...movedBrowser, after: source(movedBrowser.after, clientAddress)}), /current client site/)
+  assert.throws(() => verifyWindows11LanAcceptance({commit, lan_address_change: {...movedGuest,
+    firewall_remote_scope: movedNetwork.subnet}}, movedBrowser), /original LAN policy/)
 })
 
 function manifests(version=''){

@@ -184,11 +184,15 @@ if [[ ${LAN_ADDRESS_CHANGE:-false} == true ]]; then
   python3 - "$fixture/network.json" <<'PY'
 import ipaddress, json, subprocess, sys
 config = json.load(open(sys.argv[1]))
-subnet = ipaddress.ip_network(config['subnet'])
+old, new = (ipaddress.ip_network(config[name]) for name in ('subnet', 'new_subnet'))
+assert old.version == new.version == 4 and old.prefixlen == new.prefixlen == 24
+assert old.is_private and new.is_private and not old.overlaps(new), 'Fixture subnets must be distinct private IPv4 networks'
 routes = json.loads(subprocess.check_output(['ip', '-j', '-4', 'route', 'show', 'table', 'all']))
-assert all(not subnet.overlaps(ipaddress.ip_network(route['dst'], strict=False)) for route in routes
-           if route.get('dst') not in (None, 'default', '0.0.0.0/0')), 'Fixture route overlaps a runner network'
-assert all(ipaddress.ip_address(config[key]) in subnet for key in ('client_address', 'old_address', 'new_address'))
+for subnet, names in ((old, ('client_address', 'old_address')), (new, ('new_client_address', 'new_address'))):
+    assert all(not subnet.overlaps(ipaddress.ip_network(route['dst'], strict=False)) for route in routes
+               if route.get('dst') not in (None, 'default', '0.0.0.0/0')), 'Fixture route overlaps a runner network'
+    addresses = [ipaddress.ip_address(config[key]) for key in names]
+    assert len(set(addresses)) == 2 and all(address in subnet for address in addresses)
 PY
   ! ip link show dev "$tap" >/dev/null 2>&1
   sudo ip tuntap add dev "$tap" mode tap user "$(id -un)"
@@ -205,7 +209,7 @@ PY
   if [[ ! -f "$HOME/.pki/nssdb/cert9.db" ]]; then certutil -N -d "sql:$HOME/.pki/nssdb" --empty-password; fi
   certutil -A -d "sql:$HOME/.pki/nssdb" -n StreamKitWindowsLAN -t 'C,,' -i "$fixture/ca.crt"
   GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go -C example build -trimpath -ldflags '-H=windowsgui' -o "$fixture/checkerboard.exe" .
-  node .github/fixtures/windows11/lan-client.cjs "$fixture" "$output" &
+  node .github/fixtures/windows11/lan-client.cjs "$fixture" "$output" "$tap" &
   lan_pid=$!
 fi
 password="Aa0-$(openssl rand -hex 24)!"

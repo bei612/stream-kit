@@ -19,5 +19,16 @@
   "android_release": "13",
   "launcher_label": "Stream Kit",
   "foreground_client_heading_zh": "???????",
-  "scope": "Ordinary installation by Android Package Manager for the foreground field tablet user, from the public release APK. The manifest launcher entry opened the real client UI and the installed package remained listed afterward. Media and network changes were not exercised."
+  "current_wifi_windows_peer": {
+    "both_production_versions": "0.1.8",
+    "direct_ip_receipt_sha256": "060e9c521661f689aae362cd7c73d8e0cc836a81bfadf5ceb50df328740fba21",
+    "fixed_origin_receipt_sha256": "82fbe8dcc23cc0750561dd50b1803411d13e9bf1b3706925e4be6db23add0d46",
+    "fixed_origin": "volcengine.local",
+    "mdns_a_record_matched_server_wifi_ip": true,
+    "trusted_management_and_media_https": true,
+    "existing_ca_verified": true,
+    "temporary_probes_removed": true,
+    "network_change_exercised": false
+  },
+  "scope": "Ordinary installation by Android Package Manager for the foreground field tablet user, from the public release APK. The manifest launcher entry opened the real client UI. Separate probes on this tablet's actual Wi-Fi matched the Windows mDNS A record and verified both HTTPS listeners under the existing CA. Actual application playback, a new Wi-Fi association and address changes remain separate acceptance."
 }

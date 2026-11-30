@@ -165,8 +165,22 @@ export function verifyWindows11LanAcceptance(result, client) {
   assert.ok(client?.passed === true && client.same_page_recovered === true,
     'The independent LAN browser did not recover its original viewing page')
   assert.deepEqual(client.network, guest.network, 'Guest and client LAN evidence must describe the same network')
-  const {old_address: oldAddress, new_address: newAddress, client_address: clientAddress} = guest.network
+  const {old_address: oldAddress, new_address: newAddress, client_address: clientAddress,
+    new_client_address: newClientAddress, subnet, new_subnet: newSubnet} = guest.network
   const addresses = [oldAddress, newAddress, clientAddress]
+  const relocatedClient = newSubnet !== undefined || newClientAddress !== undefined
+  if (relocatedClient) {
+    addresses.push(newClientAddress)
+    const prefix = address => `${address.split('.').slice(0, 3).join('.')}.0/24`
+    assert.ok(addresses.every(isIPv4) && prefix(oldAddress) === subnet && prefix(clientAddress) === subnet &&
+      prefix(newAddress) === newSubnet && prefix(newClientAddress) === newSubnet && subnet !== newSubnet,
+    'Moving sites requires both endpoints on a different subnet')
+    assert.deepEqual(guest.addresses_before, [oldAddress], 'Windows still had another initial fixture address')
+    assert.deepEqual(client.client_addresses_before, [clientAddress], 'Unexpected initial client address')
+    assert.deepEqual(client.client_addresses_after, [newClientAddress], 'The old client address was not removed')
+    assert.equal(guest.firewall_remote_scope, 'LocalSubnet', 'New subnet must stay covered by the original LAN policy')
+    assert.deepEqual(guest.firewall_profiles_enabled, ['Domain', 'Private', 'Public'], 'Windows firewall profiles must stay enabled')
+  }
   assert.ok(addresses.every(isIPv4) && new Set(addresses).size === addresses.length,
     'LAN migration requires distinct old, new and independent client addresses')
   assert.deepEqual(guest.addresses_after, [newAddress], 'The Windows guest did not apply the new address')
@@ -176,7 +190,8 @@ export function verifyWindows11LanAcceptance(result, client) {
   'Windows component identities are missing from LAN migration evidence')
 
   const leafFingerprints = []
-  for (const [address, phase] of [[oldAddress, client.before], [newAddress, client.after]]) {
+  for (const [address, sourceAddress, phase] of [[oldAddress, clientAddress, client.before],
+    [newAddress, newClientAddress, client.after]]) {
     const [hostname, resolvedAddress] = phase?.resolved?.split('\t') ?? []
     assert.ok(hostname?.replace(/\.$/, '').toLowerCase() === guest.hostname && resolvedAddress === address,
       'The independent client resolved a different Windows address')
@@ -186,6 +201,8 @@ export function verifyWindows11LanAcceptance(result, client) {
     assert.ok(/^(?:[A-F0-9]{2}:){31}[A-F0-9]{2}$/i.test(fingerprint) && listeners.every(listener =>
       listener.address === address && listener.obsolete_ip_absent === true && listener.leaf_fingerprint === fingerprint),
     'Management and media must use the same valid certificate for the current address')
+    if (relocatedClient) assert.ok(listeners.every(listener => listener.client_address === sourceAddress),
+      'Both HTTPS connections must originate at the current client site')
     leafFingerprints.push(fingerprint)
     assert.ok(phase.media?.remote_address === address && phase.media.frames >= 30 && phase.media.audio_packets > 0,
       'The independent client did not decode actual media at the current address')

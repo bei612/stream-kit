@@ -94,16 +94,17 @@ New-NetIPAddress -InterfaceIndex $p.index -IPAddress $p.next -PrefixLength 24 | 
   gateway.webrtc = {...gateway.webrtc, port_range:{min:51000,max:51100}};
   write(controlFile, control);
   write(gatewayFile, gateway);
-  // Model a LAN deployment's inbound policy, scoped to the guest's owned NIC
-  // and private subnet. Keep the Windows firewall and network profile enabled.
+  // Mirror the field policy on the owned NIC. LocalSubnet follows the current
+  // network prefix, including on a Public network after moving sites.
   ps(String.raw`
 $ErrorActionPreference='Stop'
 $p=[Console]::In.ReadToEnd()|ConvertFrom-Json
-$opts=@{Direction='Inbound';Action='Allow';Profile='Any';RemoteAddress=$p.subnet;InterfaceAlias=$p.alias}
-New-NetFirewallRule @opts -DisplayName 'Stream Kit test HTTPS' -Protocol TCP -LocalPort 19000,18080 | Out-Null
+$opts=@{Direction='Inbound';Action='Allow';Profile='Any';RemoteAddress='LocalSubnet';InterfaceAlias=$p.alias}
+New-NetFirewallRule @opts -DisplayName 'Stream Kit test management' -Protocol TCP -Program $p.controller -LocalPort 19000 | Out-Null
+New-NetFirewallRule @opts -DisplayName 'Stream Kit test signaling' -Protocol TCP -Program $p.gateway -LocalPort 18080 | Out-Null
 New-NetFirewallRule @opts -DisplayName 'Stream Kit test media' -Protocol UDP -Program $p.gateway -LocalPort $p.media | Out-Null
-New-NetFirewallRule @opts -DisplayName 'Stream Kit test mDNS' -Protocol UDP -LocalPort 5353 | Out-Null`,
-  {subnet:net.subnet, alias:adapter.Name, gateway:control.components.web_server.exe_path, media:'51000-51100'});
+New-NetFirewallRule @opts -DisplayName 'Stream Kit test mDNS' -Protocol UDP -Program (Join-Path $env:SystemRoot 'System32\svchost.exe') -LocalPort 5353 | Out-Null`,
+  {alias:adapter.Name, controller:runtime, gateway:control.components.web_server.exe_path, media:'51000-51100'});
   execute(runtime, ['check-config', '--config', controlFile]);
   execute(runtime, ['service', 'start', '--config', controlFile], undefined, serviceStartTimeout);
 
@@ -143,7 +144,8 @@ New-NetFirewallRule @opts -DisplayName 'Stream Kit test mDNS' -Protocol UDP -Loc
     throw Error('Guest native runtime did not become ready');
   }
   async function notify(phase, payload) {
-    const response = await fetch(`http://${net.client_address}:18410/${phase}`, {
+    const client = phase === 'before' ? net.client_address : net.new_client_address;
+    const response = await fetch(`http://${client}:18410/${phase}`, {
       method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
       signal:AbortSignal.timeout(260000),
     });
@@ -151,6 +153,12 @@ New-NetFirewallRule @opts -DisplayName 'Stream Kit test mDNS' -Protocol UDP -Loc
   }
 
   report.stage = 'initial_video';
+  report.addresses_before = addresses();
+  report.firewall_remote_scope = 'LocalSubnet';
+  report.firewall_profiles_enabled = JSON.parse(ps(String.raw`
+ConvertTo-Json -InputObject @(Get-NetFirewallProfile | Where-Object Enabled -eq True |
+  Select-Object -ExpandProperty Name | Sort-Object) -Compress`));
+  assert.deepEqual(report.firewall_profiles_enabled, ['Domain', 'Private', 'Public']);
   report.component_pids_before = await stableRuntime();
   const login = await api('/login','POST',{username:control.server.username,password:control.server.password});
   token = login.token;

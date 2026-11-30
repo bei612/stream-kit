@@ -9,7 +9,7 @@
 | 公开正式版 | [v0.1.8](https://github.com/bei612/stream-kit/releases/tag/v0.1.8)，`66915e4b` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000047`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.8-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.8.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46389603806) |
 | 上一正式版 | [v0.1.7](https://github.com/bei612/stream-kit/releases/tag/v0.1.7)，`4fe02ea3` | 保留公开下载和该版本的验收证据。[v0.1.7 发布记录](evidence/release-0.1.7-20261130.json) |
 | 本机 Windows | `v0.1.8`，`66915e4b` | 已由正式安装器原位升级，三组件运行，主控开机自启已注册。本机使用当前 Wi-Fi 地址核验管理与媒体 HTTPS，原 CA 仍有效。Playwright CLI 在实际部署上验证了登录页中英文切换及桌面和移动布局。实机重启及 Wi-Fi 换址联验待完成。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) |
-| 本机 Android 平板 | `v0.1.8`，`1000047` | 已将公开签名 APK 安装到平板当前用户，安装后的文件摘要一致。从 Android 启动器打开并核验实际客户端界面。应用列表显示 `Stream Kit`，中文界面显示「云端渲染客户端」。[平板正式安装](evidence/android-field-install-0.1.8-20261130.json) |
+| 本机 Android 平板 | `v0.1.8`，`1000047` | 已将公开签名 APK 安装到平板当前用户，安装后的文件摘要一致。从 Android 启动器打开并核验实际界面。实体平板在当前 Wi-Fi 上解析到 Windows 的固定地址，两路 HTTPS 使用原 CA 通过验证。应用列表显示 `Stream Kit`，中文界面显示「云端渲染客户端」。[平板正式安装与现场连接](evidence/android-field-install-0.1.8-20261130.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
 
@@ -58,7 +58,7 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 
 ## 持续边界
 
-- 现场 Windows 和 Android 平板均已安装 `v0.1.8`，原可信入口和两路 HTTPS 可访问。现场还需验证升级后的首次整机重启、实际 Wi-Fi 地址变化与平板跨设备串流恢复。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) · [平板正式安装](evidence/android-field-install-0.1.8-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
+- 现场 Windows 和 Android 平板均已安装 `v0.1.8`，原可信入口和两路 HTTPS 已用实体平板验证。现场还需验收升级后的首次整机重启，以及主机和平板一起接入展厅网络后的跨设备串流。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) · [平板正式安装](evidence/android-field-install-0.1.8-20261130.json) · [展厅搬迁](lan-address-configuration.md#主机和平板一起搬到展厅)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)
 - 本轮实体设备范围为 Windows 11 与 Android。托管 Ubuntu 环境的 Android 独立录音校准未收到注入信号，该环境的 Android 产品播放尚无实测通过证据。Ubuntu `v0.1.8` 已通过 Web 麦克风送目标程序、混音广播、控制权移交和撤权验收。[Android 音频校准](evidence/android-ubuntu-audio-66915e4b-20261130.json) · [Ubuntu Web 音频](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json)
 - 已接受 20 客户端四小时和已有真人语音的原版本证据。完整 168 小时服务端、Web、Android 联合观测和独立安全评估仍是后续验证项。[四小时稳定性](evidence/goal-delivery-audit-20261101.json) · [真人语音](evidence/human-voice-installed-20261105.json) · [资源与释放](runtime-resources.md)

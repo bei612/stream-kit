@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const https = require('node:https');
 const {isIPv4} = require('node:net');
+const {once} = require('node:events');
 const path = require('node:path');
 const {execFile, spawn} = require('node:child_process');
 const {createInterface} = require('node:readline');
@@ -17,24 +18,36 @@ const run = promisify(execFile);
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
 assert.equal(process.platform, 'linux');
-const [folder, output] = process.argv.slice(2);
+const [folder, output, tap] = process.argv.slice(2);
+assert.equal(tap, 'sk-win11-lan', 'Client address changes require the owned Windows test TAP');
 const network = JSON.parse(fs.readFileSync(path.join(folder, 'network.json')));
+assert.ok([network.client_address, network.new_client_address, network.old_address, network.new_address].every(isIPv4));
 const ca = fs.readFileSync(path.join(folder, 'ca.crt'));
 const report = {passed:false, network};
 const save = () => fs.writeFileSync(path.join(output, 'windows-lan-client.json'), JSON.stringify(report, null, 2) + '\n');
+const listeners = new Set();
+const closeListeners = () => { for (const listener of listeners) listener.close(); };
 
-function tls(address, port, resource, obsolete) {
+async function clientAddresses() {
+  const {stdout} = await run('ip', ['-j', '-4', 'address', 'show', 'dev', tap], {timeout:2500});
+  const [link] = JSON.parse(stdout);
+  assert.equal(link?.ifname, tap);
+  return link.addr_info.filter(address => address.family === 'inet').map(address => address.local).sort();
+}
+
+function tls(address, port, resource, obsolete, clientAddress) {
   return new Promise((resolve, reject) => {
-    const req = https.get({hostname:address, port, path:resource, ca, localAddress:network.client_address, agent:false}, res => {
+    const req = https.get({hostname:address, port, path:resource, ca, localAddress:clientAddress, agent:false}, res => {
       const peer = res.socket.getPeerCertificate();
       res.resume();
       try {
         assert.equal(res.statusCode, 200);
         assert.equal(res.socket.remoteAddress, address);
+        assert.equal(res.socket.localAddress, clientAddress);
         const cert = new crypto.X509Certificate(peer.raw);
         assert.equal(cert.checkIP(address), address);
         assert.equal(cert.checkIP(obsolete), undefined);
-        resolve({address, port, leaf_fingerprint:cert.fingerprint256, obsolete_ip_absent:true});
+        resolve({address, client_address:clientAddress, port, leaf_fingerprint:cert.fingerprint256, obsolete_ip_absent:true});
       } catch (error) { reject(error); }
     });
     req.on('error', reject);
@@ -49,8 +62,8 @@ browser.stdin.on('error', () => {});
 process.once('SIGTERM', () => {
   browser.stdin.end();
   browser.kill('SIGTERM');
-  server.closeAllConnections();
-  server.close();
+  for (const listener of listeners) listener.closeAllConnections();
+  closeListeners();
 });
 let sequence = 0;
 async function ask(message) {
@@ -79,13 +92,13 @@ async function resolveMdns() {
   return {name, address};
 }
 
-async function observe(address, obsolete) {
+async function observe(address, obsolete, clientAddress) {
   const start = Date.now();
   while (Date.now()-start < 80000) {
     const [dns, ...httpsChecks] = await Promise.allSettled([
       resolveMdns(),
-      tls(address, 19000, '/api/v1/health', obsolete),
-      tls(address, 18080, '/config.js', obsolete),
+      tls(address, 19000, '/api/v1/health', obsolete, clientAddress),
+      tls(address, 18080, '/config.js', obsolete, clientAddress),
     ]);
     const mdns = dns.status === 'fulfilled' ? dns.value : null;
     const listeners = httpsChecks.map(result => result.status === 'fulfilled' ? result.value : null);
@@ -109,9 +122,10 @@ function verifyMedia(media, ipv4) {
 }
 
 let busy = false;
-const server = http.createServer(async (req, res) => {
+async function handle(req, res) {
   const expectedPeer = state === 'before' ? network.old_address : network.new_address;
-  if (busy || req.method !== 'POST' || req.url !== '/'+state || req.socket.remoteAddress !== expectedPeer) {
+  const client = state === 'before' ? network.client_address : network.new_client_address;
+  if (busy || req.method !== 'POST' || req.url !== '/'+state || req.socket.remoteAddress !== expectedPeer || req.socket.localAddress !== client) {
     req.resume(); res.writeHead(409).end(); return;
   }
   busy = true;
@@ -128,14 +142,23 @@ const server = http.createServer(async (req, res) => {
       assert.ok(typeof message.watch === 'string' && /^\/watch#key=[A-Za-z0-9_-]+$/.test(message.watch),
         'Guest did not provide a permanent viewing path');
       hostname = message.hostname;
-      report.before = await observe(network.old_address, network.new_address);
+      report.client_addresses_before = await clientAddresses();
+      assert.deepEqual(report.client_addresses_before, [network.client_address]);
+      report.before = await observe(network.old_address, network.new_address, client);
       save();
       report.before.media = await ask({action:'start', hostname,
         url:new URL(message.watch,`https://${hostname}:19000`).href, address:network.old_address});
       verifyMedia(report.before.media, network.old_address);
+      // Keep the first address only long enough to acknowledge this request.
+      // The second request must arrive on the new pair before old routes are removed.
+      await run('sudo', ['-n', 'ip', 'address', 'add', `${network.new_client_address}/24`, 'dev', tap], {timeout:5000});
+      await listen(network.new_client_address);
       state = 'after';
     } else {
-      report.after = await observe(network.new_address, network.old_address);
+      await run('sudo', ['-n', 'ip', 'address', 'del', `${network.client_address}/24`, 'dev', tap], {timeout:5000});
+      report.client_addresses_after = await clientAddresses();
+      assert.deepEqual(report.client_addresses_after, [network.new_client_address]);
+      report.after = await observe(network.new_address, network.old_address, client);
       assert.notEqual(report.after.listeners[0].leaf_fingerprint, report.before.listeners[0].leaf_fingerprint);
       save();
       report.after.media = await ask({action:'recover', address:network.new_address});
@@ -148,15 +171,27 @@ const server = http.createServer(async (req, res) => {
     }
     save();
     res.writeHead(204).end();
-    if (state === 'done') server.close();
+    if (state === 'done') closeListeners();
   } catch (error) {
     report.error = error.message.split('\n', 1)[0];
     save();
     res.writeHead(500).end();
     browser.stdin.end();
-    server.close();
+    closeListeners();
     process.exitCode = 1;
   } finally { busy = false; }
+}
+
+async function listen(address) {
+  const listener = http.createServer(handle);
+  listeners.add(listener);
+  listener.listen(18410, address);
+  await once(listener, 'listening');
+}
+listen(network.client_address).catch(error => {
+  report.error = error.code;
+  save();
+  browser.stdin.end();
+  closeListeners();
+  process.exitCode = 1;
 });
-server.once('error', error => { report.error=error.code; save(); browser.stdin.end(); process.exitCode=1; });
-server.listen(18410, network.client_address);
