@@ -7,7 +7,7 @@ const net = require('node:net');
 const https = require('node:https');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
-const { spawn, execFileSync } = require('node:child_process');
+const { spawn, execFile, execFileSync } = require('node:child_process');
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 const { startAudioProbe } = require('./lib/audio-probe.cjs');
@@ -75,6 +75,7 @@ const targetRender = endpointOption('--target-render-device');
 const targetCapture = endpointOption('--target-capture-device');
 const targetProbe = process.argv.includes('--audio-probe') ? argument('--audio-probe') : null;
 const targetRecording = !!(targetRender || targetCapture || targetProbe);
+const observePulseTarget = process.argv.includes('--observe-pulse-target');
 const ue5Editor=process.argv.includes('--ue5-editor')?argument('--ue5-editor'):null;
 const ue5Project=process.argv.includes('--ue5-project')?argument('--ue5-project'):null;
 assert.ok(!(ue5Editor||ue5Project)||(ue5Editor&&ue5Project&&targetRecording&&applicationExample&&microphoneSource!=='physical'),'UE5 observer requires both SDK paths and the generated/file microphone application recording case');
@@ -83,6 +84,13 @@ assert.ok(microphoneSource!=='physical'||targetRecording,'Physical microphone ac
 const remoteTarget = process.argv.includes('--remote-target');
 assert.ok(!remoteTarget || targetRecording, 'Remote target requires explicit recording endpoints');
 assert.ok(!targetRecording || (targetRender && targetCapture && targetProbe && (microphoneTest || androidAudio)), 'Target recording requires both explicit endpoint IDs, --audio-probe and an audio acceptance mode');
+if (observePulseTarget) {
+  assert.ok(process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true' &&
+    process.env.RUNNER_ENVIRONMENT === 'github-hosted' && /^unix:\/.+\/stream-kit-audio\.[^/]+\/native$/.test(process.env.PULSE_SERVER),
+    'Pulse target observation requires the isolated CI audio server');
+  assert.ok(microphoneTest && microphoneSource === 'file' && targetRecording &&
+    [targetRender, targetCapture].every(id => /^pulseaudio:[a-z0-9_]+$/.test(id)), 'Expected generated audio and explicit PulseAudio endpoints');
+}
 let virtualAudioIdentity = null;
 if (process.argv.includes('--virtual-audio-identity')) {
   assert.ok(process.platform === 'win32' && targetRecording, 'Virtual audio acceptance requires Windows and explicit recording endpoints');
@@ -97,6 +105,25 @@ const deleteActive = process.argv.includes('--delete-active');
 const stopActive = process.argv.includes('--stop-active') || deleteActive;
 assert.ok(!stopActive || applicationExample, 'Active native stop acceptance requires the owned example');
 const microphoneFrequency = applicationExample ? 1499 : 997;
+// Keep the reference capture in bounded memory. It does not replace the
+// application recording assertion or leave PCM in the uploaded evidence.
+function observePulseSource(source) {
+  const { createToneMetrics } = require('./android/emulator-playout-observation.cjs');
+  return new Promise(resolve => {
+    execFile('timeout', ['--kill-after=1s', '2s', 'parec', '--raw', '--format=s16le', '--rate=48000',
+      '--channels=1', '--latency-msec=20', '--device=' + source],
+    { encoding: 'buffer', timeout: 4000, maxBuffer: 256 * 1024 }, (error, bytes) => {
+      if (error && error.code !== 124) {
+        resolve({ source, captured: false, exit: error.code ?? error.signal ?? 'unknown' });
+        return;
+      }
+      const metrics = createToneMetrics(microphoneFrequency);
+      metrics.consume(bytes);
+      const { frames, windows } = metrics.result();
+      resolve({ source, captured: frames >= 48000, frames, windows_with_tone: windows.filter(window => window.amplitude > 0.01).length });
+    });
+  });
+}
 const targetSwitch = process.argv.includes('--target-switch');
 assert.ok(!(targetRecording && targetSwitch), 'Run local recording and disabled/upstream switching as separate acceptance cases');
 assert.ok(!targetSwitch || microphoneTest, 'Target mode switching acceptance requires the microphone tone case');
@@ -1011,6 +1038,9 @@ async function main() {
       }
       const started=await audioProbe.command('capture',{device_id:targetCapture});
       assert.ok(!started.error,`Target recording could not start: ${started.error}`);
+      const pulseObservation = observePulseTarget && phase === 'controller'
+        ? Promise.all([observePulseSource(targetRender.split(':')[1] + '.monitor'), observePulseSource(targetCapture.split(':')[1])])
+        : null;
       await delay(2200);
       const stopped=await audioProbe.command('stop');
       result.target_recording.measurements[phase]={capture:stopped.data,error:stopped.error};save();
@@ -1020,6 +1050,7 @@ async function main() {
       const program=applicationExample?await audioProbe.command('analyze',{frequency_hz:997}):null;
       assert.ok(!microphone.error && !program?.error,'Target PCM analysis failed');
       const measurement={capture:stopped.data,microphone:microphone.data,program:program?.data};
+      if (pulseObservation) measurement.independent_pulse_observations = await pulseObservation;
       result.target_recording.measurements[phase]=measurement;save();
       return measurement;
     };

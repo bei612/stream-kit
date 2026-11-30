@@ -37,4 +37,4 @@ PULSE_SINK=stream_kit_browser node scripts/accept-source-stream.cjs \
   --target-render-device pulseaudio:stream_kit_acceptance \
   --target-capture-device pulseaudio:stream_kit_capture \
   --expected-control-commit "$commit" \
-  --microphone-tone --microphone-source file --hold-seconds 0 --clients 2
+  --microphone-tone --microphone-source file --observe-pulse-target --hold-seconds 0 --clients 2

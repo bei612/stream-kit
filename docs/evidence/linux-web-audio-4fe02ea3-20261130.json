@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "acceptance_commit": "98b72de2248b9c448471504079f1a176176e4f6d",
+  "product_run_id": 46350400820,
+  "run_id": 46362663525,
+  "artifact_id": 15350962736,
+  "artifact_sha256": "cb292ee0d6b042492019ff9f125bb47bbc4774ef6fc9b459f02c14e2a5136b9e",
+  "installer_sha256": "2573833f1bda3b7c14c8fca572fee8d822e63da20cec4c0f9a9815e527ddd130",
+  "browser_result_sha256": "a02505be25a0344c947f5e86a8cbba667463c387ac96cad84340164e73a2d682",
+  "native_calibration_sha256": "9b7e14c393c5a0227a0fbeb8da3d273db7a150e446db5f53ba2f3f936e193bf8",
+  "pulseaudio_log_sha256": "1b6f5b51af1badf0ea07b9638c14da8a2e380f9afec9872abdefd6ab855fc72e",
+  "native_target_calibration_passed": true,
+  "program_audio_db": [-29.451887130737305, -29.328947067260742],
+  "viewer_microphone_denied_db": -106.298095703125,
+  "controller_microphone_broadcast_db": -45.25642013549805,
+  "gateway_target": {
+    "state": "device_open",
+    "device_sample_frames_including_silence": 704640,
+    "dropped_frames": 0,
+    "xruns": 0,
+    "pulseaudio_sink_observed": true
+  },
+  "controller_target_recording": {
+    "captured_frames": 105624,
+    "dropped_frames": 0,
+    "microphone_tone_mean_amplitude": 0,
+    "pulseaudio_source_observed": true
+  },
+  "owned_example_stopped": true,
+  "scope": "The exact Ubuntu release runtime rendered program audio and broadcast authorized Web microphone audio. The isolated recording endpoint passed independent calibration, but recorded silence during the controller phase. The result does not establish whether the sample loss occurred before or after the native target playback callback."
+}
