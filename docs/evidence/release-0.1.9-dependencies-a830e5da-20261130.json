@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "release_version": "0.1.9",
+  "product_run_id": 46407168070,
+  "android_build_run_id": 46407252489,
+  "windows": {
+    "installer_artifact_id": 15375909424,
+    "installer_artifact_sha256": "71c1e5c1779d55c90eb045f89741768f69f88933f50c2d6f71317a565eb48b9e",
+    "installer_sha256": "b5d584cf35c2936b6b19ab910c3cc546e021fdebb945eb7605a030a2d9472639",
+    "installer_bytes": 70609984,
+    "runtime_artifact_id": 15376660454,
+    "runtime_artifact_sha256": "9a913e9024ad6883ef6cc4bdd08a8e5e08e7a9ee92c8970ddf7ef2f3eb881f7f",
+    "runtime_manifest_sha256": "11697f63eeabadd39f9016bd1125d3d5cd45b02237f295b17df1e59256fc082d",
+    "verified_runtime_files": 194,
+    "installer_and_payload_manifests_match": true,
+    "embedded_upgrade_runtime_matches_pin": true,
+    "open_audio_driver_matches_0_1_8": true,
+    "driver_kernel_catalogs_verified_during_build": true,
+    "controller_sha256": "87caff2e8113e87f10550a425894122a2ce8e983bdd76b90555660da1d0ce45c",
+    "controller_govulncheck_binary": "No vulnerabilities found."
+  },
+  "ubuntu": {
+    "installer_artifact_id": 15374107065,
+    "installer_artifact_sha256": "d0fa8ffb7eae3eab122ce808286983f781fe74bb080abb947ccc07aeeace0027",
+    "installer_sha256": "ff9571e3259838dcb6e66e9300efbd0faeb06dc7843ac3a9731d2eadcfd2e7b8",
+    "payload_sha256": "b9dc2df57c947d5c1df0643cc6f550f11748e7f4690b41e213ce11d7485765b2",
+    "runtime_manifest_sha256": "56d6309970506f5dd947a013e83d8279460cd2212e6f8cbad8bc135638f01207",
+    "runtime_requires_node": false,
+    "controller_sha256": "7c75ce122cc9ea2ba6fed8748b05587d413a1c884ea327eb9e88b3938453eef5",
+    "controller_govulncheck_binary": "No vulnerabilities found."
+  },
+  "android": {
+    "apk_sha256": "b64245bbc07edd0f56f91ecaeebdf95cffd8bb57e62f5b7558625be125b1455b",
+    "sbom_sha256": "d4695005127afa074046f21c2cc21b3d51f5b13be2bc71116a69b621581e3bd9",
+    "runtime_dependencies_sha256": "22a584a4428aa2ec47ab878e76e9c3c4167d59da03140c78c01bfbee63810533",
+    "components_match_0_1_8": true,
+    "component_count": 27,
+    "verified_release_signing_id_unchanged": true
+  },
+  "source_sbom": {
+    "artifact_id": 15372096913,
+    "artifact_sha256": "6cecb57d29231bef199b393925129aa994f46862e9e7d5d6412f929d89dc6ee8",
+    "sha256": "9858fc08fb83ffdb7d230e77421f314a9975d7421776bafc6c765ac292a3a8d0",
+    "package_count": 3503,
+    "package_coordinates_match_0_1_8": true
+  },
+  "runtime_npm_audit": {
+    "media_gateway_frontend_affected_dependencies": 0,
+    "management_frontend_affected_dependencies": 1,
+    "management_frontend_audit_sha256": "1e2e29e450a4433ffb9a10d7ee2763e52bbe76f098889880d1b9f35588b2baf5",
+    "management_frontend_advisories_match_prior_applicability_review": 10,
+    "applicability_review": "docs/evidence/management-dependency-review-20261119.json"
+  },
+  "test_or_example_paths_in_native_runtime_inventories": 0,
+  "scope": "Package integrity and dependency inventory checks for exact release artifacts, plus binary vulnerability checks on both packaged Go controllers. The management npm tree still reports the same ten reviewed React Router advisories. The shipped SPA uses the unchanged Declarative Mode paths described in the applicability review."
+}
