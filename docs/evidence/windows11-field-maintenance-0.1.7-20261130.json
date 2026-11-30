@@ -39,6 +39,22 @@
     "published_installer_started": false,
     "host_rebooted": false
   },
+  "current_windows_health": {
+    "observed_utc": "2026-11-30T05:54:15.9474721Z",
+    "boot_utc": "2026-11-27T02:50:04.0080750Z",
+    "orchestrator_ms_after_boot": 10911,
+    "service_state": "Running",
+    "service_startup_mode": "Auto",
+    "https_health_status": 200,
+    "health_source_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+    "management_port": 9000,
+    "media_port": 8080,
+    "sunshine_status": "running",
+    "media_gateway_status": "running",
+    "system_volume_free_bytes": 1297842176,
+    "release_installed": false,
+    "playback_observed": false
+  },
   "tablet_lan_observation": {
     "installed_version_code": 1000046,
     "hostname": "volcengine.local",
