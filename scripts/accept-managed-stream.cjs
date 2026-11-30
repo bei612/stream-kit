@@ -1251,7 +1251,10 @@ async function main() {
     assert.ok(levels.released_db < levels.new_controller_broadcast_db - 20, 'Released microphone must be inaudible');
     await pages[1].waitForFunction(() => !window.app.getStream().getMicrophoneListener().isLive(), null, { timeout: 10000 });
     result.microphone_capture_released_on_revocation = true;
-    for (const page of pages) await page.evaluate(() => window.__toneProbe.context.close());
+    for (const page of pages) await page.evaluate(() => {
+      const audioContext = window.__toneProbe?.context;
+      if (audioContext && audioContext.state !== 'closed') return audioContext.close();
+    });
   }
   if (expireClientLease) {
     const page = pages[0];
