@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-11-30T00:56:39.1019285Z",
+  "windows_runtime_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "android_installed_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+  "android_installed_version_code": 1000044,
+  "tablet": "ERAZER M10 4G",
+  "network": {
+    "initial_tablet_subnet_differed_from_windows": true,
+    "initial_management_and_gateway_tcp_failed": true,
+    "tablet_rejoined_saved_windows_wifi": true,
+    "same_access_point_radio_verified": true,
+    "direct_wlan_route_verified": true,
+    "windows_address_changed": false
+  },
+  "windows_dns_sd": {
+    "query_interface_index": 19,
+    "resolved_interface_index": 19,
+    "resolve_status": 0,
+    "ipv4_matches_active_wlan": true
+  },
+  "tablet_dns_sd": {
+    "hostname": "volcengine.local",
+    "interface": "wlan0",
+    "query_source_port": 5353,
+    "response_source_port": 5353,
+    "queries": ["host A", "Sunshine service PTR"],
+    "a_record_and_responding_peer_match_windows_wlan": true,
+    "probe_sha256": "1fbfab804ab76e159c0579d2bba38f3c9a8f75f25ba7a7d3b993555960da8402"
+  },
+  "trusted_https_from_tablet": {
+    "existing_deployment_ca": true,
+    "hostname_verified": true,
+    "tls_version": "1.3",
+    "management_9000_login_status": 200,
+    "gateway_8080_index_status": 200
+  },
+  "scope": "The physical tablet reached both listeners over the discovered LAN hostname and the original CA after joining its saved Wi-Fi. Observations were made with an independent network probe. No application session, microphone, Windows address change, installer application or new Windows boot was exercised. The temporary tablet probe was removed."
+}
