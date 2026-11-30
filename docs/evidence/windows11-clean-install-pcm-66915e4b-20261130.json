@@ -40,5 +40,19 @@
     "quiet_before_and_after_clear": true
   },
   "uninstalled_with_data_preserved": true,
+  "physical_host_diagnostic_comparison": {
+    "passed": true,
+    "observed_utc": "2026-11-30T08:55:35.289Z",
+    "measurement_sha256": "627d2621cd502c6e9413e6bcaa37c12f84d31379f7872b303b71c913ca63bcd9",
+    "packaged_gateway_sha256": "1a878b9bd04afe1ec435db7e3d74cabf3e9957fb32a5944b688826b4cafc12ef",
+    "submitted_packets": 150,
+    "captured_frames": 144000,
+    "capture_error_observed": false,
+    "output_xruns": 0,
+    "playback_pacing_overruns": 0,
+    "maximum_playback_pacing_lateness_us": 656,
+    "temporary_process_and_files_released": true,
+    "physical_host_installation_changed": false
+  },
   "scope": "The clean Win11 guest started all three installed components after reboot, recovered after a controller crash and passed the independent live LAN subcheck. The WASAPI capture observer reported an xrun late in the native pair test; diagnostic output had no xrun. A timing disturbance is consistent with the observed pacing, but the specific source is unproven. The overall clean install check failed and the exact installer was sent to a new disposable guest using the same acceptance logic and CPU profile."
 }
