@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "090369d9d3d92823963696b7634e8df2a0e9e2c0",
+  "run_id": 46331660043,
+  "artifact_id": 15338656526,
+  "artifact_sha256": "694dfff8040711f080a67534942fe23a1a843501584690874a56a4c5b90f739c",
+  "result_sha256": "753392cd67f0f877daf97c0720f238edc88fe855452381c6af3885f2a40fc493",
+  "finished_utc": "2026-11-30T00:59:23.724Z",
+  "android": {
+    "build_run_id": 46329954249,
+    "build_artifact_id": 15337946149,
+    "build_archive_sha256": "04a45e77488c4d98b829509c95ace29855a2cc0efedc96b4b103d55852d3155e",
+    "version_code": 1000045,
+    "apk_sha256": "6a75920225de2409bc2edce8c0f1b684da50603421516d2755b288326e310c1d",
+    "signing_certificate_sha256_matches_v0_1_6": true,
+    "local_release_inventory_checksum_count": 21,
+    "media_frames_before": 88,
+    "media_audio_packets_before": 214,
+    "media_frames_after": 667,
+    "media_audio_packets_after": 1764,
+    "app_relaunch_not_required": true,
+    "connection_and_native_instance_preserved": true
+  },
+  "server": {
+    "platform": "Ubuntu 24.04 amd64",
+    "build_run_id": 46329954090,
+    "installer_sha256": "4a0bc84c2b2495c8baf77b52e388ed96e045f726e381af75ed1624868f9eb8a7",
+    "tls_refresh_elapsed_ms": 14760,
+    "old_ipv4_unreachable": true,
+    "ca_private_keys_and_config_preserved": true,
+    "controller_and_component_pids_preserved": true
+  },
+  "web": {
+    "same_viewing_page_recovered_without_reload": true,
+    "direct_ipv4_media_reached_the_new_address": true,
+    "media_frames_after": 72,
+    "media_audio_packets_after": 70
+  },
+  "scope": "The exact Linux runtime and candidate signed APK recovered real media after removing the isolated server's old IPv4. The virtual Android device used independent LAN DNS, and Web used the fixed .local origin. Physical Windows address transitions, the APK upgrade and microphone permission checks are separate."
+}

@@ -17,6 +17,8 @@
 
 冻结 tag 对应运行源码。后续提交可更新安装验收工具或文档，安装包的源码标识和 SHA-256 取自同批发布清单。
 
+`v0.1.7` 候选包 `090369d9` 的 Android APK 已用官方工具核对并沿用 `v0.1.6` 的签名。隔离 Ubuntu 实际切换 IPv4 后，Android 继续使用原连接收取媒体，Web 原观看页自动恢复。证书沿用原 CA，两个入口在约 14.8 秒内完成更新。当期现场 Windows 运行版本仍以上表为准。[Android 与 Web 实际换址](evidence/android-network-090369d9-20261130.json)
+
 `v0.1.6` 正式包 `cda75702` 已通过独立 Win11 首装、整机重启、主控意外退出恢复和真实局域网换址。从 `v0.1.5` 使用图形向导升级时，真实端口冲突触发回滚。解除冲突后成功升级，安装器将主控恢复为开机自动启动，原观看链接在重启后继续可用。签名 Android APK 已通过覆盖升级、输入权限交接和隔离服务器换址恢复。Windows 与同一 APK 的双向音频也已实测通过，两次 Windows 目标录音均零丢帧。撤权后麦克风回到背景水平，程序声继续。[Win11 首装与换址](evidence/windows11-startup-and-lan-cda75702-20261130.json) · [Win11 图形升级](evidence/windows11-upgrade-cda75702-20261130.json) · [Android 与换址](evidence/android-upgrade-and-network-cda75702-20261130.json) · [双向音频](evidence/windows-android-packaged-audio-cda75702-20261130.json)
 
 同一正式 Ubuntu 运行包已验证 Web 控制者麦克风同时到达 Linux 原生录音端点和另一 Web 观众，程序声保持，交接后旧控制者失权。受控录音指标和媒体网关队列丢弃计数分别记录。Linux 托管环境的 Android 模拟器未通过独立录音信号校准，Ubuntu 服务端与 Android 的双向音频仍缺完整证据。[Ubuntu Web 音频](evidence/linux-web-audio-cda75702-20261130.json) · [模拟器音频诊断](evidence/android-ubuntu-audio-cda75702-20261130.json)
