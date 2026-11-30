@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "release": "0.1.9",
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "product_run_id": 46407168070,
+  "installer_sha256": "ff9571e3259838dcb6e66e9300efbd0faeb06dc7843ac3a9731d2eadcfd2e7b8",
+  "installed_service": {
+    "passed": true,
+    "run_id": 46409622360,
+    "artifact_id": 15374013082,
+    "artifact_sha256": "91d383dd9a050d45b0558927011c6e60b25337c947d778acddac0c407c48edbd",
+    "result_sha256": "5e02b3854b0099ca7ab4984f486a20c1c1b7187ecc6bbd8d6e0559e53eee4250",
+    "service_enabled_by_installer": true,
+    "management_port_startup_bind_failures": 4,
+    "automatic_start_pid": 4582,
+    "recovered_service_pid": 4806,
+    "uninstall_stopped_and_disabled_service": true,
+    "uninstall_preserved_configuration": true
+  },
+  "web_audio": {
+    "passed": true,
+    "run_id": 46409936052,
+    "artifact_id": 15373333743,
+    "artifact_sha256": "7e2014f87261a4f5c7c8e81b460a5f9a321c97214ea07c86cdebe6e81484fad3",
+    "browser_result_sha256": "d10999458704c1c5a88c2e38c641dc2717cee5ab1a924b5be8cd90a3c0c3cf07",
+    "both_viewers_decoded_program_audio": true,
+    "unique_controller_transferred": true,
+    "target_median_amplitude_viewer": 0,
+    "target_median_amplitude_controller": 0.02104085379112843,
+    "target_median_amplitude_previous_controller": 0,
+    "target_median_amplitude_new_controller": 0.02106024949278153,
+    "target_median_amplitude_revoked": 0,
+    "target_dropped_frames_all_phases": 0,
+    "capture_released_on_revocation": true,
+    "scoped_stop_acknowledged": true
+  },
+  "scope": "The exact Ubuntu 0.1.9 candidate installer was exercised in isolated hosted Linux. The checks cover systemd lifecycle, startup conflict recovery and native recording from a real Web controller. Android live playback is verified separately."
+}

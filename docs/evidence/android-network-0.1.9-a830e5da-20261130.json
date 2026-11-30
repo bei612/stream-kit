@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "release": "0.1.9",
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "acceptance_commit": "838026651e6f64987d9cd8817a5a5829ae87782a",
+  "runtime_build_run_id": 46407168070,
+  "android_build_run_id": 46407252489,
+  "run_id": 46409604011,
+  "artifact_id": 15373433759,
+  "artifact_sha256": "6fd385d8438d444b328dd71e3331a7ae4ca54b3e42c5c0ce14a9c22a296ebe29",
+  "result_sha256": "dafae95e5410175108f0de8f0d82be82fefc0277ab96e5693760f4faf23d4ffc",
+  "ubuntu_installer_sha256": "ff9571e3259838dcb6e66e9300efbd0faeb06dc7843ac3a9731d2eadcfd2e7b8",
+  "android_apk_sha256": "b64245bbc07edd0f56f91ecaeebdf95cffd8bb57e62f5b7558625be125b1455b",
+  "android_version_code": 1000048,
+  "android_signature_verified": true,
+  "old_server_ip": "10.253.16.1",
+  "new_server_ip": "10.253.16.2",
+  "old_address_unreachable": true,
+  "both_https_listeners_reissued_under_original_ca_ms": 17123,
+  "android": {
+    "interruption_observed": true,
+    "same_saved_hostname": "stream-kit-server.test",
+    "same_client_connection_and_runtime_instance": true,
+    "recovered_without_relaunch": true,
+    "decoded_video_frames_on_new_address": 322,
+    "audio_packets_on_new_address": 956
+  },
+  "web": {
+    "original_viewing_page_recovered": true,
+    "decoded_video_frames_on_new_address": 60,
+    "audio_packets_on_new_address": 77
+  },
+  "finished_utc": "2026-11-30T11:33:08.876Z",
+  "scope": "Exact signed Android candidate and Ubuntu candidate runtime. The native emulator and separate browser recovered real media after the server moved to a new IPv4 address within the initial subnet. The native Android fixture used its intact saved link and unicast DNS. Physical tablet relocation and Windows are outside this result."
+}
