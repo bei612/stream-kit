@@ -218,13 +218,13 @@ impl AudioMixer {
             self.microphone.discard(discard);
         }
         self.last_output = Some(timestamp);
-        let mut captured = now;
+        let mut captured = None::<Instant>;
         for (sample, target) in self.output.iter_mut().zip(&mut self.target_output) {
             let microphone = self
                 .microphone
                 .pop()
                 .map(|(value, arrived)| {
-                    captured = captured.min(arrived);
+                    captured = Some(captured.map_or(arrived, |previous| previous.min(arrived)));
                     value
                 })
                 .unwrap_or(0.0);
@@ -238,7 +238,9 @@ impl AudioMixer {
                 })
             .clamp(-1.0, 1.0);
         }
-        self.target_captured = Some(captured);
+        // The device writes silence when its queue is empty. Only decoded
+        // microphone samples belong in that queue, with their original age.
+        self.target_captured = captured;
         let mut packet = vec![0; 4000];
         let len = self.encoder.encode_float(&self.output, &mut packet)?;
         packet.truncate(len);
@@ -533,6 +535,10 @@ mod tests {
         );
         assert!(pcm.iter().any(|sample| sample.abs() > 0.01));
         assert!(mixer.target_pcm().iter().all(|sample| *sample == 0.0));
+        assert!(
+            mixer.target_frame().is_none(),
+            "program-only audio must not enqueue silence to the target device"
+        );
     }
     #[test]
     fn disabling_microphone_revokes_both_outputs() {

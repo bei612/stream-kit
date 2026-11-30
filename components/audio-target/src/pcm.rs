@@ -59,7 +59,8 @@ impl PcmQueue {
     pub fn clear(&mut self) {
         self.len = 0;
     }
-    pub fn stereo(&mut self, now: Instant) -> [f32; 2] {
+    pub fn stereo(&mut self, now: Instant) -> ([f32; 2], u64) {
+        let before = self.len;
         while self.len > 0 {
             let frame = &self.frames[self.head];
             if now.saturating_duration_since(frame.queued) < MAX_AGE {
@@ -67,8 +68,9 @@ impl PcmQueue {
             }
             self.pop();
         }
+        let expired = (before - self.len) as u64;
         if self.len == 0 {
-            return [0.0; 2];
+            return ([0.0; 2], expired);
         }
         let frame = &mut self.frames[self.head];
         let pair = [
@@ -79,7 +81,7 @@ impl PcmQueue {
         if frame.offset == FRAME_SAMPLES {
             self.pop();
         }
-        pair
+        (pair, expired)
     }
 }
 
@@ -98,17 +100,17 @@ mod tests {
             );
         }
         assert_eq!(queue.len, 3);
-        assert_eq!(queue.stereo(now), [0.7, 0.7]);
-        assert_eq!(queue.stereo(now + MAX_AGE), [0.0, 0.0]);
+        assert_eq!(queue.stereo(now), ([0.7, 0.7], 0));
+        assert_eq!(queue.stereo(now + MAX_AGE), ([0.0, 0.0], 3));
     }
     #[test]
     fn revoke_clears_partial_callback_frame() {
         let mut queue = PcmQueue::default();
         let now = Instant::now();
         queue.push(&[0.5; FRAME_SAMPLES], now, now);
-        assert_eq!(queue.stereo(now), [0.5, 0.5]);
+        assert_eq!(queue.stereo(now), ([0.5, 0.5], 0));
         queue.clear();
-        assert_eq!(queue.stereo(now), [0.0, 0.0]);
+        assert_eq!(queue.stereo(now), ([0.0, 0.0], 0));
     }
 
     #[test]
@@ -119,10 +121,10 @@ mod tests {
             assert_eq!(queue.push(&[value; FRAME_SAMPLES], now, now), Some(false));
         }
         for _ in 0..FRAME_SAMPLES / 2 {
-            assert_eq!(queue.stereo(now), [0.25; 2]);
+            assert_eq!(queue.stereo(now), ([0.25; 2], 0));
         }
         assert_eq!(queue.push(&[1.0; FRAME_SAMPLES], now, now), Some(false));
-        assert_eq!(queue.stereo(now), [0.5; 2]);
+        assert_eq!(queue.stereo(now), ([0.5; 2], 0));
     }
     #[test]
     fn malformed_or_nonfinite_pcm_never_reaches_device() {
@@ -130,7 +132,7 @@ mod tests {
         let now = Instant::now();
         assert!(queue.push(&[1.0], now, now).is_none());
         assert!(queue.push(&[f32::NAN; FRAME_SAMPLES], now, now).is_none());
-        assert_eq!(queue.stereo(now), [0.0, 0.0]);
+        assert_eq!(queue.stereo(now), ([0.0, 0.0], 0));
     }
 
     #[test]
@@ -149,8 +151,11 @@ mod tests {
         let dispatched = received + Duration::from_millis(5);
         let mut queue = PcmQueue::default();
         assert_eq!(queue.push(&samples, captured, dispatched), Some(false));
-        assert_eq!(queue.stereo(dispatched), [0.5, 0.5]);
-        assert_eq!(queue.stereo(received + Duration::from_millis(10)), [0., 0.]);
+        assert_eq!(queue.stereo(dispatched), ([0.5, 0.5], 0));
+        assert_eq!(
+            queue.stereo(received + Duration::from_millis(10)),
+            ([0.0, 0.0], 1)
+        );
         assert_eq!(
             queue.push(&samples, captured, received + Duration::from_millis(10)),
             None
@@ -171,6 +176,6 @@ mod tests {
             assert_eq!(queue.push(&[0.9; FRAME_SAMPLES], captured, now), None);
             assert_eq!(queue.len, MAX_FRAMES);
         }
-        assert_eq!(queue.stereo(now), [0.5, 0.5]);
+        assert_eq!(queue.stereo(now), ([0.5, 0.5], 0));
     }
 }

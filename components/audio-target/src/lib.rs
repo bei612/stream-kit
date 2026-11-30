@@ -296,14 +296,19 @@ fn build<T: cpal::SizedSample + cpal::FromSample<f32>>(
                 return;
             };
             let now = Instant::now();
+            let mut expired = 0;
             for frame in data.chunks_exact_mut(channels) {
-                let [left, right] = queue.stereo(now);
+                let ([left, right], dropped) = queue.stereo(now);
+                expired += dropped;
                 if channels == 1 {
                     frame[0] = T::from_sample((left + right) * 0.5);
                 } else {
                     frame[0] = T::from_sample(left);
                     frame[1] = T::from_sample(right);
                 }
+            }
+            if expired > 0 {
+                shared.dropped.fetch_add(expired, Ordering::Relaxed);
             }
             shared
                 .consumed

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "e5d3ec4278d5a63004c17f6bc491eabde14134af",
+  "product_run_id": 46365175428,
+  "installer_sha256": "2a4eab3486cc7b0177eb9204e11773e727f7e12164ea010e672eea984f292958",
+  "baseline": {
+    "passed": false,
+    "release": "v0.1.7",
+    "run_id": 46364441119,
+    "artifact_id": 15352345381,
+    "artifact_sha256": "569a13e3b209feb5e6069843d0095aed58863e6b4b2d54a86fc5687da1f1f2d9",
+    "blocked_state_sha256": "cc792fa4514de0e12d9fe97ad74a5ede40564a002af573391185e9eacb375a35",
+    "unit_state_after_wait_sha256": "dec51d6e9ea4c88eeda75eb911a6c0c3d7dcf94e1967d6980d9faf45854d5bb3",
+    "restart_attempts_before_listener_release": 3,
+    "pre_start_commands_exited_successfully": true,
+    "service_result_after_listener_release": "exit-code",
+    "service_active_state_after_listener_release": "failed"
+  },
+  "preview_acceptance": {
+    "acceptance_commit": "e6e23e0f52bd7dec5514ec5b5aa109514097b559",
+    "run_id": 46366938734,
+    "artifact_id": 15353350152,
+    "artifact_sha256": "dfc01030a15e35bc594ac2f452819c683595579ab187dac068102df7d8069ad7",
+    "result_sha256": "b5b5f5d65e5ebb7e5431556b694c8b6a67f177cdff3db22fd019c6496bbc9895",
+    "blocked_state_sha256": "9a6158c8d90255108eb3dee0ff5be9e7ef0378a548d457d01293a73f5641db9a",
+    "bind_failures_sha256": "9ee299a23db7e7a96cfe35617aea7c35366498f16f5f812c2efbbfbb4b832c32",
+    "restart_attempts_before_listener_release": 3,
+    "confirmed_listener_conflict_errors": 4,
+    "automatic_start_after_listener_release_pid": 4584,
+    "automatic_recovery_after_service_crash_pid": 4808,
+    "management_gateway_and_encoder_ready": true,
+    "startup_link_removed": true,
+    "runtime_configuration_preserved": true
+  },
+  "scope": "The same hosted Ubuntu 24.04 acceptance fixture started the installed user manager with the management port occupied. The public release stayed failed after the port was released. The exact preview package recovered all three components automatically, recovered from a subsequent process crash, and removed the unit while preserving configuration. This is native user-service acceptance, not a physical reboot or a new public release."
+}

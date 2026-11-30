@@ -12,6 +12,8 @@ sudo bash INSTALLER.run --user RENDER_USER
 
 原生 `init-platform` 与 Windows 共用清单验证、独立凭据生成、端口检查和配置准备。安装器启用 `stream-kit.service` 用户服务，服务管理 Sunshine 与网关。没有桌面时用 `--no-start` 延后立即启动，安装器仍离线 enable，后续渲染用户登录时自动运行；不要求安装后再手工补 enable。
 
+原生用户服务遇到启动失败时由 systemd 重试，间隔从 3 秒逐步增加至 30 秒。短时端口冲突解除后服务可自行恢复。管理员主动停止服务后结束重试。故障原因通过 `journalctl --user -u stream-kit.service` 查看。已发布版本的覆盖范围以发布基线为准。
+
 图形会话、用户服务管理器、DISPLAY/WAYLAND 和 PulseAudio/PipeWire-Pulse 必须可用。初始化可在无 GPU/音频流时完成，但初始化成功不是媒体就绪。未自动授予 KMS CAP_SYS_ADMIN，也不新增 root 图形守护进程。
 
 ## 目录与来源

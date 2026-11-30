@@ -85,5 +85,25 @@
     "microphone_phase_reached": false,
     "owned_example_stopped": true,
     "scope": "Both browser receiver tracks contained the program tone in independently decoded PCM, including the first browser where the sample from a separate realtime diagnostic graph was silent. This tests received track data and does not measure a physical output device."
+  },
+  "native_playback_localization": {
+    "passed": false,
+    "acceptance_commit": "e6e23e0f52bd7dec5514ec5b5aa109514097b559",
+    "run_id": 46366117837,
+    "artifact_id": 15351824467,
+    "artifact_sha256": "c0c02ce775ce2a73ea2211985bebe2ace78e1655a707d3f100c3b7b343e5fdaf",
+    "browser_result_sha256": "e24b6b388b0b592bb58ffec8879f86bcd7b55582efe23ed0c8cb003527e3b44b",
+    "playing_product_elements_and_decoded_program_tone_db": [-28.6047711001213, -21.574892492357954],
+    "controller_broadcast_db": -33.15315368524717,
+    "unauthorized_broadcast_db": -71.15452657897308,
+    "gateway_device_frames_including_silence": 927360,
+    "reported_dropped_frames": 0,
+    "independent_pulse_observations": [
+      {"source": "stream_kit_acceptance.monitor", "frames": 95760, "windows_with_tone": 0},
+      {"source": "stream_kit_capture", "frames": 95784, "windows_with_tone": 0}
+    ],
+    "native_recording_mean_amplitude_during_observation": 0.00045870001371328385,
+    "owned_example_stopped": true,
+    "scope": "Both product browser elements played and their decoded tracks carried program audio. Browser broadcast carried the authorized tone, but the native PulseAudio output monitor and remapped recorder source had no sustained tone. This rules out the Example recorder alone and localizes the remaining fault to audio delivery at or before the native PulseAudio playback sink."
   }
 }
