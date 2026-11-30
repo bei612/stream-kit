@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "run_id": 46338440112,
+  "artifact_id": 15340998454,
+  "artifact_sha256": "f898a79689a0e647879a94826bfe5687d1a6677c4a3a6196c8f709effa513d5d",
+  "result_sha256": "655bc3e08868d0573088258847916d65eaf2d09fa430551036f63f601398d518",
+  "recorded_utc": "2026-11-30T02:06:08.591Z",
+  "pcm": {
+    "packets_planned": 150,
+    "packets_submitted": 150,
+    "target_dropped_frames": 0,
+    "target_xruns": 0,
+    "capture_error_observed": false,
+    "samples_captured": 144000,
+    "tone_amplitude": 0.09817145625295375,
+    "baseline_quiet": true,
+    "clear_returned_capture_to_quiet": true
+  },
+  "cleanup": {
+    "native_render_and_capture_closed": true,
+    "owned_virtual_device_provider_exited_cleanly": true
+  },
+  "scope": "Windows hosted fixture built from the repaired source. A signed isolated virtual PCM device played the diagnostic tone, captured it at the named recording endpoint, returned to silence after queue clear, and shut down. This test does not install the candidate platform package, reboot Windows, exercise a Web/Android session, or use the physical field host."
+}
