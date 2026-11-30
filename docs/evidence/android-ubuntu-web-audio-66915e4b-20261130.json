@@ -56,5 +56,24 @@
     "finished_utc": "2026-11-30T10:39:47.817Z",
     "scope": "A Hann window retained the program tone and did not bring the Android measurement at 1499 Hz within the quiet limit. This measurement alone does not identify the origin of that signal."
   },
-  "scope": "An exact released Ubuntu runtime and Android APK produced a measurable tone in the Android system playback mixer during the viewer baseline. The first sample was shorter than the required four seconds of actual PCM, so the fixture stopped before authorizing the Web microphone. This does not qualify the full reverse path or Android microphone input."
+  "controller_and_revocation_capture": {
+    "passed": false,
+    "acceptance_commit": "73154e98d7a9b2efb01417407d7c10d34ef31a86",
+    "run_id": 46402500803,
+    "artifact_id": 15369858389,
+    "artifact_sha256": "fa0058046f7ebcbb01a5ca2aba99182822b1a0a1c26c5f11785c90cb77799966",
+    "browser_result_sha256": "4f7b30e702e8f4e4543dfc288a3ea23c767ccd114a5201cdf6f096571aeade08",
+    "analysis_window": "hann",
+    "viewer": {"android_frames": 264192, "android_microphone_frequency_amplitude": 0.0014066761894216382, "target_amplitude": 0},
+    "controller": {"epoch": 24, "android_frames": 328704, "android_microphone_frequency_amplitude": 0.19928671583412555, "target_amplitude": 0.2003919569804851},
+    "revoked": {"epoch": 35, "android_frames": 264192, "android_microphone_frequency_amplitude": 0.001191824085707345, "target_amplitude": 0},
+    "revoked_vs_controller_android_amplitude_db": -44.47,
+    "maximum_quiet_amplitude": 0.001,
+    "program_audio_present_all_phases": true,
+    "native_target_dropped_frames_all_phases": 0,
+    "scoped_stop_acknowledged": true,
+    "finished_utc": "2026-11-30T10:49:17.441Z",
+    "scope": "The real Web controller tone reached the native recorder and the signed Android viewer while authorized. Revocation returned the native recorder to zero and the Android measurement dropped by 44.47 dB with program audio continuing. The Android viewer baseline and revoked phase both remained above the independent quiet threshold, so the full gate remains failed."
+  },
+  "scope": "Exact Ubuntu and signed Android release packages were exercised. Web microphone routing, the Android mixer response and the response to revocation have real observations. The hosted Android silence criterion remains open and these observations do not qualify Android microphone input."
 }
