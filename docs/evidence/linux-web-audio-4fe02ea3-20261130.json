@@ -105,5 +105,28 @@
     "native_recording_mean_amplitude_during_observation": 0.00045870001371328385,
     "owned_example_stopped": true,
     "scope": "Both product browser elements played and their decoded tracks carried program audio. Browser broadcast carried the authorized tone, but the native PulseAudio output monitor and remapped recorder source had no sustained tone. This rules out the Example recorder alone and localizes the remaining fault to audio delivery at or before the native PulseAudio playback sink."
+  },
+  "preview_with_expiry_accounting": {
+    "source_commit": "6eeabcf51c299012ff275475c10101dfd30b44b9",
+    "acceptance_commit": "9a19d6c0de779df8476c868af89ce67daf924435",
+    "product_run_id": 46367546723,
+    "installer_sha256": "cd5d4d5ed15a1c3462a439ed7ea2f68bd09ab6de4daf196538f101c256047be5",
+    "run_id": 46368841597,
+    "artifact_id": 15353706809,
+    "artifact_sha256": "fa55895c6c05b708b258e5eea64a7e97ec756460881bc11955f1a2cb5569ddca",
+    "browser_result_sha256": "7bc799ff5f6b939385a47192ea10d0aa3bc904e6b7e051c32f31be5c53dbdd5b",
+    "passed": false,
+    "playing_product_elements_and_decoded_program_tone_db": [-22.155370131904526, -25.663617173500917],
+    "controller_broadcast_db": -33.012531739128,
+    "unauthorized_broadcast_db": -76.31555772580734,
+    "gateway_device_frames_including_silence": 864960,
+    "target_queue_dropped_frames_including_expired_frames": 146,
+    "gateway_xruns": 0,
+    "independent_pulse_observations": [
+      {"source": "stream_kit_acceptance.monitor", "frames": 95640, "windows_with_tone": 0},
+      {"source": "stream_kit_capture", "frames": 95760, "windows_with_tone": 0}
+    ],
+    "owned_example_stopped": true,
+    "scope": "The newer preview separately proved automatic startup recovery but still missed target audio. The native queue reported dropped frames after expiry accounting was added. The counter also includes rejected or capacity-evicted submissions and therefore does not identify the reason for each individual drop."
   }
 }

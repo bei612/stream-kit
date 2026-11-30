@@ -33,5 +33,21 @@
     "startup_link_removed": true,
     "runtime_configuration_preserved": true
   },
+  "release_check_retest": {
+    "source_commit": "6eeabcf51c299012ff275475c10101dfd30b44b9",
+    "acceptance_commit": "9a19d6c0de779df8476c868af89ce67daf924435",
+    "product_run_id": 46367546723,
+    "installer_sha256": "cd5d4d5ed15a1c3462a439ed7ea2f68bd09ab6de4daf196538f101c256047be5",
+    "run_id": 46368844374,
+    "artifact_id": 15353188726,
+    "artifact_sha256": "3bd380067697bc52cbd60ae7dc7cca9a18e2bdf9d7a3524e3c3d3f8e7c201a13",
+    "result_sha256": "078353c042bd30d292c4438da2541346d54711696fa84d05f154958622201640",
+    "passed": true,
+    "startup_bind_failures": 4,
+    "automatic_start_pid": 4566,
+    "recovered_service_pid": 4790,
+    "systemd_stop_and_disable_verified": true,
+    "runtime_configuration_preserved_after_uninstall": true
+  },
   "scope": "The same hosted Ubuntu 24.04 acceptance fixture started the installed user manager with the management port occupied. The public release stayed failed after the port was released. The exact preview package recovered all three components automatically, recovered from a subsequent process crash, and removed the unit while preserving configuration. This is native user-service acceptance, not a physical reboot or a new public release."
 }

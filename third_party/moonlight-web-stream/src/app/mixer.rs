@@ -8,6 +8,8 @@ pub const FRAME_DURATION: Duration = Duration::from_millis(20);
 const FRAME_SAMPLES: usize = 960 * 2;
 const MAX_PENDING: usize = FRAME_SAMPLES * 10;
 const MAX_AGE: Duration = Duration::from_millis(200);
+const MICROPHONE_MAX_AGE: Duration =
+    Duration::from_millis(stream_kit_audio_target::wire::MAX_AGE_MS);
 
 /// Scheduling and RTP time share one monotonic session epoch. Missed deadlines
 /// advance media time; they never produce a burst of old frames.
@@ -97,6 +99,17 @@ impl AudioInput {
         }
         Some((value, arrived))
     }
+    fn discard_delayed_prefix(&mut self, now: Instant, budget: Duration) {
+        // Only skip delayed speech when newer decoded audio is available.
+        // A long Opus packet can supply several consecutive output periods.
+        while self.arrivals.len() > 1 {
+            let &(samples, arrived) = self.arrivals.front().expect("queued microphone samples");
+            if now.saturating_duration_since(arrived) < budget {
+                break;
+            }
+            self.discard(samples);
+        }
+    }
     fn clear(&mut self) -> Result<(), opus::Error> {
         self.pending.clear();
         self.arrivals.clear();
@@ -141,9 +154,7 @@ impl AudioMixer {
     pub fn new() -> Result<Self, opus::Error> {
         Ok(Self {
             program: AudioInput::new(MAX_AGE)?,
-            microphone: AudioInput::new(Duration::from_millis(
-                stream_kit_audio_target::wire::MAX_AGE_MS,
-            ))?,
+            microphone: AudioInput::new(MICROPHONE_MAX_AGE)?,
             encoder: Encoder::new(48_000, Channels::Stereo, Application::Audio)?,
             scratch: vec![0.0; 5760 * 2],
             output: vec![0.0; FRAME_SAMPLES],
@@ -217,6 +228,11 @@ impl AudioMixer {
             self.program.discard(discard);
             self.microphone.discard(discard);
         }
+        // An output frame carries the oldest arrival in the block. Reserve a
+        // device period so a fresh packet is not stuck behind a prefix that
+        // will reach its original deadline in the native callback.
+        self.microphone
+            .discard_delayed_prefix(now, MICROPHONE_MAX_AGE - FRAME_DURATION);
         self.last_output = Some(timestamp);
         let mut captured = None::<Instant>;
         for (sample, target) in self.output.iter_mut().zip(&mut self.target_output) {
@@ -347,7 +363,7 @@ mod tests {
             .expect("late packet is ignored");
         assert_eq!(mixer.microphone.pending.len(), FRAME_SAMPLES);
         mixer
-            .render(Duration::ZERO, arrived + Duration::from_millis(50))
+            .render(Duration::ZERO, arrived + Duration::from_millis(35))
             .expect("render frame");
         assert_eq!(
             mixer.target_frame().expect("target frame").1,
@@ -357,6 +373,24 @@ mod tests {
         assert!(mixer.microphone.arrivals.is_empty());
         mixer.clear_microphone().expect("clear microphone");
         assert!(mixer.target_frame().is_none());
+    }
+
+    #[test]
+    fn delayed_prefix_does_not_take_the_native_playback_budget_from_newer_audio() {
+        let arrived = Instant::now();
+        let newer = arrived + Duration::from_millis(15);
+        let mut mixer = AudioMixer::new().expect("create mixer");
+        for timestamp in [arrived, newer, arrived + Duration::from_millis(30)] {
+            mixer
+                .microphone(&tone(FRAME_SAMPLES), timestamp)
+                .expect("queue microphone");
+        }
+        mixer
+            .render(Duration::ZERO, arrived + Duration::from_millis(50))
+            .expect("render after a delayed period");
+        let (samples, captured) = mixer.target_frame().expect("newer speech frame");
+        assert_eq!(captured, newer);
+        assert!(samples.iter().any(|sample| sample.abs() > 0.01));
     }
 
     #[test]
@@ -393,9 +427,9 @@ mod tests {
                 .expect("Opus mixer test operation must succeed");
         }
         mixer
-            .microphone(&tone(3840), now)
+            .microphone(&tone(FRAME_SAMPLES * 3), now)
             .expect("Opus mixer test operation must succeed");
-        for i in 0..2 {
+        for i in 0..3 {
             let pcm = decoded(
                 &mixer
                     .render(FRAME_DURATION * i, now + FRAME_DURATION * i)
