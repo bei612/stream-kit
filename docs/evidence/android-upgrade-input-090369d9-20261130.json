@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "090369d9d3d92823963696b7634e8df2a0e9e2c0",
+  "acceptance_commit": "83704a8fcaf9f8ff759bac9ff259b1c2b588e1a9",
+  "run_id": 46332648023,
+  "artifact_id": 15339150728,
+  "artifact_sha256": "c10ae7f389af07de7d6772d41ee562af2cbbe41b2cc4cc32b2dbbb8a8232c2cf",
+  "browser_result_sha256": "29e994de7bd67e8a2e4cbc2b91e17dc63e6f1e38c7281b32562fc7941f4e9438",
+  "apk_sha256": "6a75920225de2409bc2edce8c0f1b684da50603421516d2755b288326e310c1d",
+  "linux_installer_sha256": "4a0bc84c2b2495c8baf77b52e388ed96e045f726e381af75ed1624868f9eb8a7",
+  "upgrade": {
+    "baseline_version_code": 1000044,
+    "candidate_version_code": 1000045,
+    "installed_in_place": true,
+    "existing_saved_link_opened_without_reimport": true,
+    "resumed_as_viewer_without_microphone": true
+  },
+  "shared_input": {
+    "android_and_web_control_transferred_on_one_renderer": true,
+    "previous_controller_could_not_reach_target": true,
+    "revoked_web_and_android_could_not_reach_target": true
+  },
+  "foreground_and_permission": {
+    "background_released_connection_and_control": true,
+    "foreground_recovered_media_and_preserved_renderer": true,
+    "system_dialog_denied_record_audio": true,
+    "android_permission_granted_after_denial": false,
+    "android_permission_user_set_after_denial": true,
+    "controller_retained_and_server_microphone_off": true
+  },
+  "client_network_recovery": {
+    "lease_expired_while_guest_network_was_disabled": true,
+    "original_connection_resumed_as_viewer": true,
+    "microphone_remained_disabled": true,
+    "received_audio_packets_after_resume": 264,
+    "decoded_video_frames_after_resume": 101
+  },
+  "finished_utc": "2026-11-30T01:10:08.637Z",
+  "scope": "Official API 36 Android emulator running the exact release APK and a Web viewer against the same actual source-built Ubuntu renderer. Test-only observer registers for the real Android permission window before clicking; it does not grant or deny via shell. Remote host address change and native audio capture are reported separately."
+}
