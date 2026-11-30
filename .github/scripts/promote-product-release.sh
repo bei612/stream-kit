@@ -71,6 +71,30 @@ download_windows11_evidence() {
     .acceptance_commit == $commit and .source_commit == $source' "$output/provenance.json" > /dev/null
 }
 
+verify_linux_installed_service() {
+  if [[ ! $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then return 0; fi
+  local product_run=$1 manifest=$2 evidence=artifacts/promotion/linux-installed-service
+  local acceptance_run=${LINUX_INSTALLED_SERVICE_RUN_ID:-}
+  [[ $acceptance_run =~ ^[1-9][0-9]*$ ]] ||
+    { echo 'Stable publication requires the exact Ubuntu installation and automatic user service run ID' >&2; exit 1; }
+  gh api "repos/$GITHUB_REPOSITORY/actions/runs/$acceptance_run" |
+    jq -e --arg repo "$GITHUB_REPOSITORY" '
+      .status == "completed" and .conclusion == "success" and
+      .path == ".github/workflows/linux-installed-service-acceptance.yml" and
+      .head_repository.full_name == $repo and .head_branch == "main" and .event == "workflow_dispatch"
+    ' > /dev/null
+  gh run download "$acceptance_run" --repo "$GITHUB_REPOSITORY" --name linux-installed-service-evidence --dir "$evidence"
+  jq -e --arg source "$source_commit" --argjson product_run "$product_run" --slurpfile manifest "$manifest" '
+    def valid_pid: type == "number" and . > 0 and floor == .;
+    .passed == true and .stage == "complete" and .exit_code == 0 and .source_commit == $source and
+    .product_run_id == $product_run and .installer_sha256 == $manifest[0].installer.sha256 and
+    .service_enabled_by_installer == true and .systemd_stop_and_disable_verified == true and
+    .runtime_configuration_preserved_after_uninstall == true and
+    (.automatic_start_pid | valid_pid) and (.recovered_service_pid | valid_pid) and
+    .automatic_start_pid != .recovered_service_pid
+  ' "$evidence/result.json" > /dev/null
+}
+
 upgrade_enabled=$(jq -r '.upgrade_engine.embedded == true' "$windows/installer-manifest.json")
 if [[ $upgrade_enabled == true ]]; then
   jq -e --slurpfile runtime third_party-manifests/windows-upgrade-runtime.json '
@@ -140,6 +164,7 @@ if [[ -n ${ANDROID_RUN_ID:-} ]]; then
   node scripts/verify-windows-android-promotion.mjs --linux-run artifacts/promotion/linux-run.json \
     artifacts/promotion/linux-jobs.json "$GITHUB_REPOSITORY" "$LINUX_RUN_ID" "$source_commit" "$RELEASE_TAG"
   gh run download "$LINUX_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "linux-product-installer-$source_commit" --dir "$linux_artifact"
+  verify_linux_installed_service "$LINUX_RUN_ID" "$linux_artifact/installer/installer-manifest.json"
   publication=$(node scripts/verify-windows-android-promotion.mjs "$windows" "$android" "$sbom" "$acceptance" "$RELEASE_TAG" "$release_assets" "$linux_artifact/installer" "${reboot_acceptance[@]}")
   draft_args=()
   final_args=(--latest)
@@ -166,6 +191,7 @@ gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "linux-produ
 # acceptance log. Preserve that producer layout when locating the signed-off
 # payload instead of assuming upload-artifact flattened both directories.
 linux=artifacts/promotion/linux-product-installer/installer
+verify_linux_installed_service "$SOURCE_RUN_ID" "$linux/installer-manifest.json"
 jq -e --arg commit "$source_commit" '
   .commit == $commit and .platform == "linux" and .architecture == "amd64" and
   .distribution == "ubuntu-24.04" and .payload_profile == "runtime"

@@ -2,9 +2,10 @@
 # Installs only on an ephemeral Ubuntu Actions runner and an unused local user.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $EUID != 0 ]]
-[[ $# == 1 && ${EXPECTED_RUNTIME_COMMIT:-} =~ ^[a-f0-9]{40}$ ]]
+[[ $# == 1 && ${EXPECTED_RUNTIME_COMMIT:-} =~ ^[a-f0-9]{40}$ && ${PRODUCT_RUN_ID:-} =~ ^[1-9][0-9]*$ ]]
 installer=$(realpath "$1")
 [[ $installer == "$GITHUB_WORKSPACE"/artifacts/installed-service-input/*-setup.run ]]
+installer_hash=$(sha256sum -- "$installer" | cut -d ' ' -f 1)
 [[ ! -e /opt/stream-kit && ! -L /opt/stream-kit && ! -e /var/lib/stream-kit ]]
 if dpkg-query -W stream-kit >/dev/null 2>&1; then
   echo 'The acceptance machine already has a platform package' >&2
@@ -96,9 +97,11 @@ cleanup() {
     if [[ -n "$display_pid" ]]; then kill "$display_pid" 2>/dev/null; wait "$display_pid" 2>/dev/null; fi
   fi
   jq -n --arg stage "$stage" --arg source "$EXPECTED_RUNTIME_COMMIT" --argjson code "$status" \
+    --arg installer_hash "$installer_hash" --argjson product_run "$PRODUCT_RUN_ID" \
     --argjson enabled_at_install "$enabled_at_install" --argjson pid_before "$pid_before" --argjson pid_after "$pid_after" \
     --argjson systemd_uninstalled "$systemd_uninstalled" --argjson data_preserved "$data_preserved" \
-    '{source_commit:$source,stage:$stage,exit_code:$code,passed:($code==0 and $stage=="complete"),
+    '{source_commit:$source,installer_sha256:$installer_hash,product_run_id:$product_run,
+      stage:$stage,exit_code:$code,passed:($code==0 and $stage=="complete"),
       service_enabled_by_installer:$enabled_at_install,automatic_start_pid:$pid_before,
       recovered_service_pid:$pid_after,systemd_stop_and_disable_verified:$systemd_uninstalled,
       runtime_configuration_preserved_after_uninstall:$data_preserved}' > "$evidence/result.json"
