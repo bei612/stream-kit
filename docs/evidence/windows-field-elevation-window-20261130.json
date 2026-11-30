@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-11-30T01:36:46.9906977Z",
+  "installed_runtime_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+  "pending_installer_version": "0.1.5",
+  "pending_installer_source_commit": "31c1b50f3088a92df034bac5d30ac5d1690df46f",
+  "processes": {
+    "original_setup_pid": 35588,
+    "setup_bootstrap_pid": 11576,
+    "setup_bootstrap_parent_matches": true,
+    "windows_consent_pid": 41020,
+    "consent_parent_is_windows_appinfo_service": true,
+    "consent_started_after_original_setup_ms": 3339,
+    "installation_log_present": false
+  },
+  "window": {
+    "active_console_and_observation_session": 1,
+    "input_desktop": "Default",
+    "consent_window_title_matches_installer": true,
+    "minimized": true,
+    "foreground": false,
+    "dwm_cloaked": false
+  },
+  "service": {
+    "name": "StreamKitOrchestrator",
+    "pid": 6148,
+    "running": true,
+    "startup_type": "Auto"
+  },
+  "scope": "Read-only observation of the existing installer and the OS-owned consent window. The window was minimized and not foreground. No window, Windows policy, network setting, installer, or running service was modified."
+}

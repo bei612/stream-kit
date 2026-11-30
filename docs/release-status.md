@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.6](https://github.com/bei612/stream-kit/releases/tag/v0.1.6)，`cda75702` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000044`。14 个公开附件已匿名下载并核对 SHA-256。[发布记录](evidence/release-0.1.6-20261130.json) |
 | 下一候选 | `v0.1.7`，`090369d9` | Windows、Ubuntu 安装包及 Android 签名 APK `1000045` 已构建并核对。独立 Win11 整机重启验收仍在进行。[构建](https://github.com/bei612/stream-kit/actions/runs/46329954090) · [安装包和依赖核验](evidence/release-0.1.7-package-audit-090369d9-20261130.json) |
-| 本机 Windows | `53c7385a` | 上次开机约 11 秒后主控自动运行，比首个交互登录早约 14 秒。现有服务在线，已启动的 `v0.1.5` 安装器仍等待 Windows 授权。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [本机升级核验](evidence/windows-field-upgrade-attempt-0.1.5-20261130.json) |
+| 本机 Windows | `53c7385a` | 上次开机约 11 秒后主控自动运行，比首个交互登录早约 14 秒。现有服务在线。已启动的 `v0.1.5` 安装器仍在等待 Windows 授权，对应授权窗口处于最小化状态。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [原升级记录](evidence/windows-field-upgrade-attempt-0.1.5-20261130.json) · [授权窗口核验](evidence/windows-field-elevation-window-20261130.json) |
 | 本机 Android 平板 | `v0.1.6`，`1000044` | 从 `v0.1.5` 覆盖升级，已安装 APK 的 SHA-256 与正式包一致。连接现场 Wi-Fi 后，固定主机名的管理与媒体 HTTPS 均通过原 CA 校验。[覆盖升级](evidence/android-field-upgrade-0.1.6-20261130.json) · [当前局域网证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
