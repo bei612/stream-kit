@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "090369d9d3d92823963696b7634e8df2a0e9e2c0",
+  "product_run_id": 46329954090,
+  "installer_sha256": "bcad20e41d15d3998136f33893919107612e4215c879f9523c10b6102a7e0ccd",
+  "clean_install": {
+    "run_id": 46334042079,
+    "artifact_id": 15339680809,
+    "artifact_sha256": "1c51665a25bbaca6e829ec6761ebe621a5f77d1c4b20b13eeb9872fb626fd3a5",
+    "result_sha256": "d361af592384e09e13aa1df2fc8625ffc77a0777a4eb64a2c8b305e7105be8bd",
+    "installer_exit": 0,
+    "scm_start_mode": "Auto",
+    "scm_delayed_start": false,
+    "controller_and_gateway_recovered": true,
+    "native_capture_frames": 144480,
+    "native_capture_target_dropped_frames": 0,
+    "default_audio_endpoints_preserved": true,
+    "uninstall_removed_service_and_preserved_data": true
+  },
+  "direct_gui_upgrade_from_current_field_source": {
+    "run_id": 46334178625,
+    "artifact_id": 15339103470,
+    "artifact_sha256": "66afaa589161de711e94a23d3ef613dc35acc288558a2cff575b853b1e31dc02",
+    "result_sha256": "8ae4132307c897b57fce458c23a8ab6817a1aa440f1da8777e11c412f51590d9",
+    "baseline_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
+    "baseline_installer_sha256": "e494411f8063057e4db5cb4767770f1852472a9886439043462f113ef1bd7676",
+    "baseline_install_exit": 0,
+    "upgrade_exit": 0,
+    "wizard_upgrade_and_finish_used": true,
+    "occupied_port_rollback_restored_original_runtime_and_state": true,
+    "configuration_and_existing_watch_link_preserved": true,
+    "automatic_startup_repaired": true,
+    "native_capture_frames": 144000,
+    "native_capture_target_dropped_frames": 0,
+    "default_audio_endpoints_preserved": true,
+    "uninstall_removed_service_and_preserved_data": true
+  },
+  "scope": "The exact candidate EXE passed unattended clean installation and visible in-place upgrade from the source currently installed on the field host, each on isolated hosted Windows. This verifies the installer and service restart, with full Windows 11 OS reboot and physical field installation covered separately."
+}

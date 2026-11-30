@@ -21,6 +21,8 @@
 
 同源 Windows 和 Ubuntu 候选安装包已核对归档、安装器及实际载荷摘要。Windows 原生验证核对了三个组件的 194 项文件。两端 Go 控制程序的二进制扫描均未报告已知漏洞。发布 SBOM 包含与锁定摘要一致的 Windows 安装器升级引擎依赖。[安装包和依赖核验](evidence/release-0.1.7-package-audit-090369d9-20261130.json)
 
+同一 Windows 候选 EXE 已通过托管环境的静默首装及从现场同版 `53c7385a` 直接图形升级。现场同版演练先制造实际端口冲突，向导回滚恢复原服务，再完成升级。安装器恢复了开机自动启动，保留原配置及固定观看链接，两轮录音目标均零丢帧。独立 Win11 整机重启结果与现场安装结果另行记录。[静默首装与现场同版图形升级](evidence/windows-hosted-0.1.7-090369d9-20261130.json)
+
 `v0.1.6` 正式包 `cda75702` 已通过独立 Win11 首装、整机重启、主控意外退出恢复和真实局域网换址。从 `v0.1.5` 使用图形向导升级时，真实端口冲突触发回滚。解除冲突后成功升级，安装器将主控恢复为开机自动启动，原观看链接在重启后继续可用。签名 Android APK 已通过覆盖升级、输入权限交接和隔离服务器换址恢复。Windows 与同一 APK 的双向音频也已实测通过，两次 Windows 目标录音均零丢帧。撤权后麦克风回到背景水平，程序声继续。[Win11 首装与换址](evidence/windows11-startup-and-lan-cda75702-20261130.json) · [Win11 图形升级](evidence/windows11-upgrade-cda75702-20261130.json) · [Android 与换址](evidence/android-upgrade-and-network-cda75702-20261130.json) · [双向音频](evidence/windows-android-packaged-audio-cda75702-20261130.json)
 
 同一正式 Ubuntu 运行包已验证 Web 控制者麦克风同时到达 Linux 原生录音端点和另一 Web 观众，程序声保持，交接后旧控制者失权。受控录音指标和媒体网关队列丢弃计数分别记录。Linux 托管环境的 Android 模拟器未通过独立录音信号校准，Ubuntu 服务端与 Android 的双向音频仍缺完整证据。[Ubuntu Web 音频](evidence/linux-web-audio-cda75702-20261130.json) · [模拟器音频诊断](evidence/android-ubuntu-audio-cda75702-20261130.json)
