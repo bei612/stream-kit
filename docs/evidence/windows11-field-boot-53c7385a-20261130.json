@@ -3,6 +3,13 @@
   "installed_commit": "53c7385ac58d39408a3aaffef33d6a95ea06a737",
   "scope": "Read-only verification of the already completed boot on the installed field host",
   "windows_boot_utc": "2026-11-27T02:50:04.0080750Z",
+  "boot_event": {
+    "provider": "Microsoft-Windows-Kernel-Boot",
+    "event_id": 27,
+    "boot_type": 0
+  },
+  "matching_scm_startup_or_failure_events_after_boot": [],
+  "registered_stream_kit_services": 1,
   "first_interactive_session": {
     "event_log": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
     "logon_event_id": 21,
