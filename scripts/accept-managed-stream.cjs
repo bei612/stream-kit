@@ -88,7 +88,7 @@ if (observePulseTarget) {
   assert.ok(process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true' &&
     process.env.RUNNER_ENVIRONMENT === 'github-hosted' && /^unix:\/.+\/stream-kit-audio\.[^/]+\/native$/.test(process.env.PULSE_SERVER),
     'Pulse target observation requires the isolated CI audio server');
-  assert.ok(microphoneTest && microphoneSource === 'file' && targetRecording &&
+  assert.ok(microphoneTest && microphoneSource === 'file' && targetRecording && !remoteTarget && !ue5Build &&
     [targetRender, targetCapture].every(id => /^pulseaudio:[a-z0-9_]+$/.test(id)), 'Expected generated audio and explicit PulseAudio endpoints');
 }
 let virtualAudioIdentity = null;
@@ -1023,7 +1023,7 @@ async function main() {
     result.target_recording.passed=true;
   }else if (microphoneTest) {
     const measure = page => measureReceivedTone(page, microphoneFrequency);
-    const recordTarget = async phase => {
+    const recordTarget = async (phase, withPulseObservation = false) => {
       if(!audioProbe)return null;
       if(ue5Build){
         // Use the application under acceptance as the recorder. A second native
@@ -1038,7 +1038,7 @@ async function main() {
       }
       const started=await audioProbe.command('capture',{device_id:targetCapture});
       assert.ok(!started.error,`Target recording could not start: ${started.error}`);
-      const pulseObservation = observePulseTarget && phase === 'controller'
+      const pulseObservation = withPulseObservation
         ? Promise.all([observePulseSource(targetRender.split(':')[1] + '.monitor'), observePulseSource(targetCapture.split(':')[1])])
         : null;
       await delay(2200);
@@ -1080,6 +1080,19 @@ async function main() {
         xruns: target?.device?.xruns ?? null,
       };
       save();
+      // Validate normal playback before introducing extra PulseAudio readers.
+      // If the first recording failed, keep its verdict and sample both ends
+      // under the same control grant to localize the loss or a timing change.
+      if (observePulseTarget) {
+        try {
+          const diagnostic = await recordTarget('native_target_diagnostic', true);
+          result.failed_target_observation.native_capture_changed_with_observers =
+            diagnostic.microphone.mean_amplitude > 0.01;
+        } catch (error) {
+          result.failed_target_observation.diagnostic_error = error.message;
+        }
+        save();
+      }
       assert.fail(message);
     };
     await pages[0].waitForFunction(() => !!window.app.getStream().getMicrophoneListener());
