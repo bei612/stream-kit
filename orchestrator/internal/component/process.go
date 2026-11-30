@@ -46,6 +46,7 @@ type ManagedProcess struct {
 	LogBuf     *RingBuffer
 	ExitCode   int           // set by the single Wait() caller
 	Done       chan struct{} // closed when process exits (Wait returns)
+	waitErr    error         // published with ExitCode and Done
 	outputs    []*lineLogWriter
 }
 
@@ -100,6 +101,7 @@ func (mp *ManagedProcess) RunWait() {
 		output.flush()
 	}
 	mp.ExitCode = exitCode
+	mp.waitErr = err
 	if err != nil && exitCode == 0 {
 		mp.ExitCode = -1
 	}

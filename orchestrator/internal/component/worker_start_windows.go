@@ -71,6 +71,13 @@ func launchSessionWorker(ctx context.Context, cfg config.ComponentConfig, root s
 		if result == nil {
 			return
 		}
+		// The authenticated session can disappear during native process creation
+		// or before the worker handshake. Keep the original failure for diagnosis.
+		if ctx.Err() == nil && sessionGuard != nil {
+			if err := sessionGuard(); errors.Is(err, errSessionUnavailable) {
+				result = errors.Join(result, err)
+			}
+		}
 		if connection != nil {
 			result = errors.Join(result, connection.Close())
 		}

@@ -2,6 +2,7 @@ package component
 
 import (
 	"context"
+	"errors"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -444,11 +445,17 @@ func (m *Manager) waitForExit(name string, cs *ComponentState, proc *ManagedProc
 		cs.healthChecker.Close()
 		cs.healthChecker = nil
 	}
+	cs.PID = 0
+	cs.process = nil
+	if cfg.AutoStart && errors.Is(proc.waitErr, errSessionUnavailable) {
+		m.waitForSession(name, cs)
+		cs.opMu.Unlock()
+		m.savePIDs()
+		return
+	}
 	generation := cs.generation
 	cs.CrashCount++
 	cs.LastError = fmt.Sprintf("进程退出，退出码: %d", exitCode)
-	cs.PID = 0
-	cs.process = nil
 	crashCount := cs.CrashCount
 
 	m.logger.Warn("组件崩溃", zap.String("component", name), zap.Int("exit_code", exitCode), zap.Int("crash_count", crashCount))

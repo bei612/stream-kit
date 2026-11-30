@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/stream-kit/orchestrator/internal/config"
+	"go.uber.org/zap"
 	"golang.org/x/sys/windows"
 )
 
@@ -30,7 +31,7 @@ func TestSessionWorkerLaunchTransaction(t *testing.T) {
 	if err := windows.ProcessIdToSessionId(uint32(os.Getpid()), &session); err != nil {
 		t.Fatal(err)
 	}
-	for _, mode := range []string{"exit", "hold-stop", "session-lost", "spawn-error", "cancelled", "preflight-failure", "foreign-session"} {
+	for _, mode := range []string{"exit", "hold-stop", "session-lost", "session-lost-before-worker", "spawn-error", "cancelled", "preflight-failure", "foreign-session"} {
 		t.Run(mode, func(t *testing.T) {
 			root := t.TempDir()
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -57,14 +58,17 @@ func TestSessionWorkerLaunchTransaction(t *testing.T) {
 					if guardCalls.Add(1) == 1 {
 						return nil
 					}
-					return errors.New("test session no longer matches")
+					return errSessionUnavailable
 				}
+			}
+			if mode == "session-lost-before-worker" {
+				guard = func() error { return errSessionUnavailable }
 			}
 			logs := NewRingBuffer(2000)
 			var retained windows.Handle
 			process, err := launchSessionWorker(ctx, cfg, root, expectedSession, user.User.Sid.String(), logs, func(args []string) (*nativeWorker, error) {
 				spawned++
-				if mode == "spawn-error" {
+				if mode == "spawn-error" || mode == "session-lost-before-worker" {
 					return nil, errors.New("test native launch failure")
 				}
 				exe := os.Args[0]
@@ -86,10 +90,23 @@ func TestSessionWorkerLaunchTransaction(t *testing.T) {
 					t.Fatal(err)
 				}
 				var child windows.Handle
+				var manager *Manager
+				var finalized chan struct{}
 				if mode == "session-lost" {
 					child = retainNativeProcess(t, uint32(process.PID))
+					cfg.AutoStart = true
+					manager = NewManager(map[string]config.ComponentConfig{"sunshine": cfg}, 1, t.TempDir(), nil, zap.NewNop())
+					t.Cleanup(manager.Shutdown)
+					state := manager.components["sunshine"]
+					state.process, state.PID, state.Status = process, process.PID, StatusRunning
+					finalized = make(chan struct{})
+					go func() {
+						defer close(finalized)
+						manager.waitForExit("sunshine", state, process, cfg)
+					}()
+				} else {
+					go process.RunWait()
 				}
-				go process.RunWait()
 				if mode == "hold-stop" {
 					if err := stopProcess(process, 3); err != nil {
 						t.Fatal(err)
@@ -103,14 +120,25 @@ func TestSessionWorkerLaunchTransaction(t *testing.T) {
 				if mode == "exit" && process.ExitCode != 7 {
 					t.Fatalf("exit: %d", process.ExitCode)
 				}
-				if mode == "session-lost" && (guardCalls.Load() != 2 || process.ExitCode == 0 || !strings.Contains(strings.Join(logs.GetLast(2000), "\n"), "session unavailable")) {
-					t.Fatal("session loss did not stop the owned renderer")
-				}
-				if child != 0 {
+				if mode == "session-lost" {
+					select {
+					case <-finalized:
+					case <-ctx.Done():
+						t.Fatal("manager did not complete session loss handling")
+					}
+					info, _ := manager.Get("sunshine")
+					if guardCalls.Load() != 2 || !errors.Is(process.waitErr, errSessionUnavailable) ||
+						info.PID != 0 || info.CrashCount != 0 || info.LastError != errSessionUnavailable.Error() ||
+						!strings.Contains(strings.Join(logs.GetLast(2000), "\n"), "session unavailable") {
+						t.Fatalf("session loss did not return the owned renderer to login wait: %+v, %v", info, process.waitErr)
+					}
 					assertNativeExited(t, child)
 				}
 			} else if err == nil || process != nil {
 				t.Fatal("failed launch returned ownership as successful")
+			}
+			if mode == "session-lost-before-worker" && (!errors.Is(err, errSessionUnavailable) || !strings.Contains(err.Error(), "test native launch failure")) {
+				t.Fatalf("launch did not retain the original failure and the transient session loss: %v", err)
 			}
 			if mode == "cancelled" && spawned != 0 {
 				t.Fatal("cancelled launch spawned a process")

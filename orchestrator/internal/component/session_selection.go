@@ -8,17 +8,27 @@ import (
 
 func (m *Manager) startFailed(name string, cs *ComponentState, err error) {
 	cs.mu.Lock()
-	cs.Status, cs.LastError = StatusError, err.Error()
-	wait := errors.Is(err, errSessionUnavailable)
-	if wait {
-		cs.generation++
+	if errors.Is(err, errSessionUnavailable) {
+		m.waitForSession(name, cs)
+		return
 	}
-	generation := cs.generation
+	cs.Status, cs.LastError = StatusError, err.Error()
 	cs.mu.Unlock()
 	m.emitEvent(name, StatusError)
-	if wait {
-		go m.retrySession(name, cs, generation)
+}
+
+// waitForSession releases cs.mu after publishing the new lifetime.
+func (m *Manager) waitForSession(name string, cs *ComponentState) {
+	message := errSessionUnavailable.Error()
+	changed := cs.Status != StatusError || cs.LastError != message
+	cs.Status, cs.LastError = StatusError, message
+	cs.generation++
+	generation := cs.generation
+	cs.mu.Unlock()
+	if changed {
+		m.emitEvent(name, StatusError)
 	}
+	go m.retrySession(name, cs, generation)
 }
 
 var errSessionUnavailable = errors.New("等待指定 Windows 用户登录活动桌面会话")

@@ -106,9 +106,9 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Verify native Windows signature tooling
         run: node --test scripts/test-windows-powershell.mjs scripts/test-windows-usb-audio-driver.mjs scripts/test-installer-payload.mjs scripts/test-product-release.mjs
-      - name: Verify installation startup policy against Windows SCM
+      - name: Verify Windows SCM startup and render-session recovery
         working-directory: orchestrator
-        run: go test -count=1 ./internal/windowsservice
+        run: go test -count=1 ./internal/windowsservice ./internal/component
       - uses: Swatinem/rust-cache@v2
         with:
           # Every native workspace, the official generator and the WASM shim

@@ -89,13 +89,15 @@ func (p *workerProcess) wait() (code int, result error) {
 	code = -1
 	ctx, cancel := context.WithCancel(context.Background())
 	heartbeatDone := make(chan struct{})
+	var sessionErr error
 	go func() {
 		defer close(heartbeatDone)
 		checkSession := func() bool {
 			if p.sessionGuard == nil {
 				return true
 			}
-			if p.sessionGuard() == nil {
+			sessionErr = p.sessionGuard()
+			if sessionErr == nil {
 				return true
 			}
 			p.logs.Write("[Windows render session unavailable or identity changed; stopping owned process]")
@@ -149,6 +151,11 @@ func (p *workerProcess) wait() (code int, result error) {
 	cancel()
 	_ = p.connection.Close()
 	<-heartbeatDone
+	if sessionErr == nil && p.sessionGuard != nil {
+		// Sign-out can close the child or the pipe before the heartbeat sees it.
+		sessionErr = p.sessionGuard()
+	}
+	result = errors.Join(result, sessionErr)
 	if result == nil {
 		// Allow the worker to return after publishing the child's exit event.
 		status, err := windows.WaitForSingleObject(p.worker.process, 5000)
