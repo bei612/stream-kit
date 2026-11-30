@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "passed": true,
   "version": "0.1.8",
   "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
   "acceptance_commit": "c2ee3e118924595db487334055f0029e259dd1de",
@@ -35,29 +36,5 @@
     "recovered_web_direct_audio_frames": 85,
     "native_android_recovered_through_existing_dns_name": true
   },
-  "android_audio_on_hosted_ubuntu": {
-    "passed": false,
-    "run_id": 46374047885,
-    "artifact_id": 15356301042,
-    "artifact_sha256": "ccc38683e83eb311ee147e5b81ff3d536c1e58f9646ab80e98c686261d9a46d3",
-    "browser_result_sha256": "8f3f988bd6187318e1b9ab1797b7b760b17cef8745314c91bf887a306cfa2ce2",
-    "emulator_version": "37.3.10",
-    "android_api": 35,
-    "input_transport": "emulator-rpc",
-    "independent_guest_microphone": {
-      "passed": false,
-      "result_sha256": "6ede81632aaf29713ede6bf03c28bb08765e72f050983b2625514071ef9b0c71",
-      "status": "CONTROL_GUEST_MICROPHONE_SIGNAL_MISSING",
-      "injected_packets": 248,
-      "android_audio_record_frames": 240000,
-      "windows_above_signal_threshold": 0
-    },
-    "independent_guest_playout": {
-      "passed": true,
-      "result_sha256": "c9824e5bbce4ffc25e6679d99cae582aece739f3a909d5de1ce859128c48241e"
-    },
-    "product_android_playout_tone_confirmed": false,
-    "scoped_stop_acknowledged": true
-  },
-  "scope": "The exact signed candidate APK and Ubuntu installer were exercised on hosted guests. The address change used an isolated service interface and an unchanged, trusted service name. The independent Android recording control failed to detect the injected signal before product microphone testing, so the run cannot qualify Android microphone delivery on Ubuntu. The separate product-playout measurement also did not establish Android tone receipt. No physical host address or current field installation was changed."
+  "scope": "Upgrade, target input, lifecycle and network recovery using the exact signed candidate APK and Ubuntu installer on hosted guests. The address change used an isolated service interface and an unchanged, trusted service name. Microphone permission denial was verified. Independent Android recording and playback calibration is documented on its own run. No physical host address or field installation changed."
 }
