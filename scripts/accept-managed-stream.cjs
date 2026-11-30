@@ -247,6 +247,44 @@ async function measureReceivedTone(page, frequency = 997) {
     values.sort((a,b) => a-b); return values[Math.floor(values.length / 2)];
   }, frequency);
 }
+// Isolated synthetic Example only. Measure decoded track content independently
+// of the realtime Web Audio graph and keep only scalar results.
+async function measureRecordedProgramTone(page) {
+  return page.evaluate(async () => {
+    const track = window.__acceptancePeers.at(-1)?.getReceivers().find(receiver => receiver.track.kind === 'audio')?.track;
+    const mimeType = 'audio/webm;codecs=opus';
+    if (!track || !globalThis.MediaRecorder?.isTypeSupported(mimeType)) return { supported: false };
+    const recorder = new MediaRecorder(new MediaStream([track]), { mimeType });
+    const recording = await new Promise((resolve, reject) => {
+      const watchdog = setTimeout(() => {
+        if (recorder.state !== 'inactive') recorder.stop();
+        reject(Error('Recording timed out'));
+      }, 4000);
+      const stop = setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop();
+      }, 1200);
+      const finish = () => { clearTimeout(watchdog); clearTimeout(stop); };
+      recorder.addEventListener('dataavailable', event => { finish(); resolve(event.data); }, { once: true });
+      recorder.addEventListener('error', event => { finish(); reject(event.error); }, { once: true });
+      recorder.start();
+    });
+    if (!recording.size || recording.size > 256 * 1024) throw Error('Unexpected recording size');
+    const decode = new OfflineAudioContext(1, 1, 48000);
+    const pcm = await decode.decodeAudioData(await recording.arrayBuffer());
+    let amplitude = 0;
+    for (let channel = 0; channel < pcm.numberOfChannels; channel++) {
+      let sine = 0, cosine = 0;
+      const samples = pcm.getChannelData(channel);
+      for (let index = 0; index < samples.length; index++) {
+        const angle = index * 2 * Math.PI * 997 / pcm.sampleRate;
+        sine += samples[index] * Math.sin(angle);
+        cosine += samples[index] * Math.cos(angle);
+      }
+      amplitude = Math.max(amplitude, 2 * Math.hypot(sine, cosine) / samples.length);
+    }
+    return { supported: true, frames: pcm.length, sample_rate: pcm.sampleRate, tone_amplitude: amplitude };
+  });
+}
 async function main() {
   const runtime = JSON.parse(fs.readFileSync(runtimeConfig, 'utf8'));
   const sun = runtime.sunshine_api;
@@ -726,6 +764,10 @@ async function main() {
     });
     fs.writeFileSync(path.join(output, 'application-frame.png'), Buffer.from(picture, 'base64'));
     if (!androidAudio) {
+      if (observePulseTarget && result.program_audio_db.some(level => level <= -65)) {
+        result.program_recorded_diagnostics = await Promise.all(pages.map(page =>
+          measureRecordedProgramTone(page).catch(error => ({ error: error.message }))));
+      }
       assert.ok(result.program_audio_db.every(level => level > -65), 'Every viewer must receive the example process-tree 997 Hz tone');
       if(!microphoneTest)await Promise.all(pages.map(page=>page.evaluate(()=>window.__toneProbe.context.close())));
     }

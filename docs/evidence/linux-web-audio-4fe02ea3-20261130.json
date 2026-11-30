@@ -56,5 +56,20 @@
     ],
     "owned_example_stopped": true,
     "disposition": "The same release payload passed with additional parallel read-only PulseAudio observations. The first intermittent silence remains unresolved; the additional observations do not prove a product runtime fix."
+  },
+  "no_initial_diagnostic_readers": {
+    "passed": false,
+    "acceptance_commit": "03824039a9c40d028e0fe5300122a58f5e584307",
+    "run_id": 46364667302,
+    "artifact_id": 15351234682,
+    "artifact_sha256": "ef29ecaa6d3c68522020e7e2437a8ddff5182c2d81fae0f2b35f2a099e396446",
+    "browser_result_sha256": "d02eeb580887fd44286316176cf7e6925f1b13378235cef944055ca0bb636f36",
+    "native_target_calibration_passed": true,
+    "program_audio_db": [-140, -29.29506492614746],
+    "audio_packets_received": [212, 120],
+    "audio_packets_lost": [0, 0],
+    "microphone_phase_reached": false,
+    "owned_example_stopped": true,
+    "scope": "The same Ubuntu product payload reached both browsers with video and inbound audio RTP, but one browser did not detect the synthetic program tone. This is a distinct initial playout failure and does not measure the microphone destination."
   }
 }
