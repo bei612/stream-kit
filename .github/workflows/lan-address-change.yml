@@ -106,7 +106,9 @@ jobs:
       - name: Install the locked Playwright WebKit engine
         if: inputs.browser_engine == 'webkit'
         working-directory: third_party/moonlight-web-stream
-        run: npx --no-install playwright install --with-deps webkit
+        run: |
+          sudo apt-get install -y tcpdump
+          npx --no-install playwright install --with-deps webkit
       - name: Verify native HTTPS, discovery and WebRTC across actual fixture IP change
         timeout-minutes: 8
         run: bash tools/network-acceptance/run.sh

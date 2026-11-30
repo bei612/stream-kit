@@ -91,7 +91,8 @@ async function snapshot(){
       frames:items.find(s=>s.type==='inbound-rtp'&&s.kind==='video')?.framesDecoded||0,
       audio_packets:items.find(s=>s.type==='inbound-rtp'&&s.kind==='audio')?.packetsReceived||0,
       presented_frames:window.__networkFrames||0,
-      width:video?.videoWidth||0,remote_address:remote?.address,remote_port:remote?.port,remote_host_addresses:[...hostAddresses].sort()};
+      width:video?.videoWidth||0,remote_address:remote?.address??null,remote_port:remote?.port,
+      remote_protocol:remote?.protocol,remote_host_addresses:[...hostAddresses].sort()};
   });
 }
 async function waitMedia(address,minPeers,timeout=120000){
@@ -100,7 +101,10 @@ async function waitMedia(address,minPeers,timeout=120000){
     // The permanent entry owns a cross-origin viewer iframe. Observe that
     // renderer's real peers, not the top-level management document.
     const state=await snapshot().catch(()=>({}));
-    if(state.state==='connected'&&state.peer_count>=minPeers&&state.frames>=30&&state.remote_address===address&&state.width>0){
+    const addressRedacted=engine==='webkit'&&state.remote_address===null&&state.remote_protocol==='udp'&&
+      Number.isInteger(state.remote_port)&&state.remote_host_addresses?.length===1&&state.remote_host_addresses[0]===address;
+    if(state.state==='connected'&&state.peer_count>=minPeers&&state.frames>=30&&state.audio_packets>0&&
+       (state.remote_address===address||addressRedacted)&&state.width>0){
       await waitForPageCondition(viewer(),frames=>window.__networkFrames>frames+10,state.presented_frames,{timeout:15000});
       return snapshot();
     }

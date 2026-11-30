@@ -1,8 +1,30 @@
 // Fixture operator: provision an ordinary managed app and permanent entry,
 // then supervise the independent browser through inherited stdio (not LAN).
 const path=require('node:path'),assert=require('node:assert/strict');
-const {spawn}=require('node:child_process');
+const {execFileSync,spawn}=require('node:child_process');
+const {isIPv4}=require('node:net');
 const readline=require('node:readline');
+
+function verifySelectedMediaPath(media, clientPID, address, clientAddress) {
+  if(media.remote_address===address)return media;
+  // WebRTC stats permit a masked remote address. Correlate the selected port
+  // with packet headers on this fixture's isolated client interface.
+  assert.equal(process.env.BROWSER_ENGINE,'webkit');
+  assert.equal(media.remote_address,null);
+  assert.equal(media.remote_protocol,'udp');
+  assert.deepEqual(media.remote_host_addresses,[address]);
+  assert.ok(isIPv4(address)&&isIPv4(clientAddress));
+  assert.ok(Number.isInteger(media.remote_port)&&media.remote_port>0&&media.remote_port<=65535);
+  const observed=execFileSync('sudo',['-n','nsenter','-t',clientPID,'-n','--','tcpdump',
+    '-p','-nn','-q','-c','8','-i','sknet-peer',
+    `udp and src host ${address} and src port ${media.remote_port} and dst host ${clientAddress}`],
+    {encoding:'utf8',timeout:5000,maxBuffer:8192,stdio:['ignore','pipe','pipe']});
+  const prefix=`IP ${address}.${media.remote_port} > ${clientAddress}.`;
+  const packets=observed.split('\n').filter(line=>line.includes(prefix)&&line.includes(': UDP, length ')).length;
+  assert.equal(packets,8,'Expected packet headers from the selected test endpoint');
+  return {...media,observed_udp_path:{address,client_address:clientAddress,port:media.remote_port,packets}};
+}
+
 module.exports=async function startMedia({config,api,clientPID,network,report,save,stableWatchOrigin}){
   const base='https://127.0.0.1:18080';
   const auth=await fetch(base+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:config.moonlight_web.username,password:config.moonlight_web.password})});
@@ -52,9 +74,15 @@ module.exports=async function startMedia({config,api,clientPID,network,report,sa
     await api(`/apps/${app.id}/stop`,'POST');
   };
   try{
-    report.media_before=await send({action:'start',url:new URL(watch.path,stableWatchOrigin?watch.stable_origin:'https://stream-kit-server.local:19000').href,address:network.old_address});
+    const before=await send({action:'start',url:new URL(watch.path,stableWatchOrigin?watch.stable_origin:'https://stream-kit-server.local:19000').href,address:network.old_address});
+    report.media_before=verifySelectedMediaPath(before,clientPID,network.old_address,network.client_address);
     const registered=await hosts();assert.equal(registered.length,1);assert.equal(registered[0].paired,'Paired');
     report.renderer_enrollment={automatic:true,host_count:registered.length,host_id:registered[0].host_id,paired:true,fixture_pairing_mutations:0};save();
-    return {watchPath:watch.path,recover:async()=>{report.media_after=await send({action:'recover',address:network.new_address},185000);report.media_reconnected_without_reload=true;save();},close};
+    return {watchPath:watch.path,recover:async()=>{
+      const after=await send({action:'recover',address:network.new_address},185000);
+      report.media_after=verifySelectedMediaPath(after,clientPID,network.new_address,network.new_client_address||network.client_address);
+      report.media_reconnected_without_reload=true;
+      save();
+    },close};
   }catch(error){await close().catch(()=>{});throw error;}
 };
