@@ -96,6 +96,34 @@ verify_linux_installed_service() {
   ' "$evidence/result.json" > /dev/null
 }
 
+verify_linux_web_audio() {
+  if [[ ! $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then return 0; fi
+  local product_run=$1 manifest=$2 evidence=artifacts/promotion/linux-web-audio
+  local acceptance_run=${LINUX_WEB_AUDIO_RUN_ID:-}
+  [[ $acceptance_run =~ ^[1-9][0-9]*$ ]] ||
+    { echo 'Stable publication requires Ubuntu Web audio acceptance for the exact installer' >&2; exit 1; }
+  gh api "repos/$GITHUB_REPOSITORY/actions/runs/$acceptance_run" |
+    jq -e --arg repo "$GITHUB_REPOSITORY" '
+      .status == "completed" and .conclusion == "success" and
+      .path == ".github/workflows/android-stream-audio.yml" and
+      .head_repository.full_name == $repo and .head_branch == "main" and .event == "workflow_dispatch"
+    ' > /dev/null
+  gh run download "$acceptance_run" --repo "$GITHUB_REPOSITORY" --name linux-web-audio-evidence --dir "$evidence"
+  local reports=("$evidence"/source-stream/*/browser/result.json)
+  [[ ${#reports[@]} -eq 1 && -f ${reports[0]} ]]
+  jq -e --arg source "$source_commit" --argjson product_run "$product_run" \
+    --slurpfile expected "$manifest" --slurpfile accepted "$evidence/input-download/installer-manifest.json" \
+    --slurpfile producer "$evidence/input-download/product-run.json" '
+    $producer[0].id == $product_run and $producer[0].head_sha == $source and
+    $accepted[0].commit == $source and $accepted[0].installer.sha256 == $expected[0].installer.sha256 and
+    .passed == true and .observed_control_commit == $source and
+    .program_audio_observation == "playing_product_element_and_decoded_receiver_track" and
+    (.program_audio_db | length == 2 and all(.[]; type == "number" and . > -65)) and
+    .control_transfer.unique_controller == true and .target_recording.passed == true and
+    .microphone_capture_released_on_revocation == true and .scoped_stop.acknowledged == true
+  ' "${reports[0]}" > /dev/null
+}
+
 upgrade_enabled=$(jq -r '.upgrade_engine.embedded == true' "$windows/installer-manifest.json")
 if [[ $upgrade_enabled == true ]]; then
   jq -e --slurpfile runtime third_party-manifests/windows-upgrade-runtime.json '
@@ -166,6 +194,7 @@ if [[ -n ${ANDROID_RUN_ID:-} ]]; then
     artifacts/promotion/linux-jobs.json "$GITHUB_REPOSITORY" "$LINUX_RUN_ID" "$source_commit" "$RELEASE_TAG"
   gh run download "$LINUX_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "linux-product-installer-$source_commit" --dir "$linux_artifact"
   verify_linux_installed_service "$LINUX_RUN_ID" "$linux_artifact/installer/installer-manifest.json"
+  verify_linux_web_audio "$LINUX_RUN_ID" "$linux_artifact/installer/installer-manifest.json"
   publication=$(node scripts/verify-windows-android-promotion.mjs "$windows" "$android" "$sbom" "$acceptance" "$RELEASE_TAG" "$release_assets" "$linux_artifact/installer" "${reboot_acceptance[@]}")
   draft_args=()
   final_args=(--latest)
@@ -193,6 +222,7 @@ gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "linux-produ
 # payload instead of assuming upload-artifact flattened both directories.
 linux=artifacts/promotion/linux-product-installer/installer
 verify_linux_installed_service "$SOURCE_RUN_ID" "$linux/installer-manifest.json"
+verify_linux_web_audio "$SOURCE_RUN_ID" "$linux/installer-manifest.json"
 jq -e --arg commit "$source_commit" '
   .commit == $commit and .platform == "linux" and .architecture == "amd64" and
   .distribution == "ubuntu-24.04" and .payload_profile == "runtime"

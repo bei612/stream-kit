@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "5ec9115ab30386fc840d8e2716da10d0b176ab6b",
+  "acceptance_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "product_run_id": 46369738941,
+  "installer_sha256": "5789ac3edd621735d466439ffb4ae63fcab167a74d057b9f563d1b2b7124488a",
+  "run_id": 46371831827,
+  "artifact_id": 15354742555,
+  "artifact_sha256": "63f02b2509111a32a75b4f6bf063ba7e7e91189aa3c33e7fdebd901f5bfe5610",
+  "browser_result_sha256": "1347fa1a06d3feb51db7cf440590a64884196a9142f041f91e2beabf28a22a8c",
+  "playing_product_elements_and_decoded_program_tone_db": [-27.57884400070268, -23.119317256573243],
+  "simultaneous_program_tone_db": [-14.911002043405027, -14.915631252126468],
+  "viewer_broadcast_tone_db": {
+    "viewer_denied": -76.49538251383666,
+    "controller": -32.405750379735565,
+    "previous_controller_denied": -79.36110707349127,
+    "new_controller": -32.43505029378676,
+    "released": -81.16965785085532
+  },
+  "native_target_recordings": {
+    "viewer_denied_mean_amplitude": 0,
+    "controller_mean_amplitude": 0.021054776564074187,
+    "previous_controller_denied_mean_amplitude": 0,
+    "new_controller_mean_amplitude": 0.020983890160275853,
+    "released_mean_amplitude": 0,
+    "frames_per_measurement": 105648,
+    "dropped_frames_in_all_measurements": 0
+  },
+  "microphone_released_on_revocation": true,
+  "owned_example_stopped": true,
+  "first_run": {
+    "passed": false,
+    "run_id": 46371337863,
+    "artifact_id": 15354259294,
+    "artifact_sha256": "f21275129c87d13734e8712b75dc6f7e935d92c9183221513d1614cff4320dc2",
+    "browser_result_sha256": "79dd7ff8626a1d7c6346cc5c5d9abffdeb78fab98ecd860ec915d8b4607cfd34",
+    "native_target_recording_passed": true,
+    "ownership_cleanup_acknowledged": true,
+    "failure": "The test attempted to close a realtime analyser after exercising the independent decoder. The current rerun corrects only the test cleanup and verifies the same previously built runtime bytes."
+  },
+  "scope": "Verified native Ubuntu preview package, two Chromium viewers with product playback active, independent receiver-track decoding, and separate native target PCM measurements. Transfer and revocation cleared both unauthorized audio paths. This covers Web input, browser playback and the native Ubuntu target. It does not cover an Android guest or field Windows upgrade."
+}
