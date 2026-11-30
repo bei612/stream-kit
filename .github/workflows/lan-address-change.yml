@@ -32,6 +32,10 @@ on:
         type: choice
         default: chromium
         options: [chromium, webkit]
+      cycle_client_interface:
+        description: 'Disconnect the isolated client link during relocation and attach it at the new site'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -48,6 +52,7 @@ jobs:
       RELOCATE_CLIENT: ${{ inputs.relocate_client }}
       WAIT_FOR_CLIENT_LEASE_EXPIRY: ${{ inputs.wait_for_client_lease_expiry }}
       BROWSER_ENGINE: ${{ inputs.browser_engine }}
+      CYCLE_CLIENT_INTERFACE: ${{ inputs.cycle_client_interface }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

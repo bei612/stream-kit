@@ -17,7 +17,8 @@ assert.equal(network.prefix,24);
 for(const address of [network.old_address,network.new_address,network.client_address])assert.match(address,/^(10\.253\.|172\.29\.|192\.168\.)\d+\.\d+$/);
 const relocateClient=process.env.RELOCATE_CLIENT==='true';
 const waitForClientExpiry=process.env.WAIT_FOR_CLIENT_LEASE_EXPIRY==='true';
-if(waitForClientExpiry)assert.ok(relocateClient,'The lease-expiry condition requires both endpoints to relocate');
+const cycleClientInterface=process.env.CYCLE_CLIENT_INTERFACE==='true';
+if(waitForClientExpiry||cycleClientInterface)assert.ok(relocateClient,'This condition requires both endpoints to relocate');
 if(relocateClient){
   assert.ok(!androidSerial,'Client subnet relocation requires a browser-only fixture');
   assert.match(network.new_client_address,/^(10\.253\.|172\.29\.|192\.168\.)\d+\.\d+$/);
@@ -32,6 +33,8 @@ if(relocateClient)assert.ok(stableWatchOrigin && requireDirectIPv4Media,'Relocat
 const save=()=>fs.writeFileSync('artifacts/network-address-evidence/result.json',JSON.stringify(report,null,2));
 function run(file,args){return execFileSync(file,args,{encoding:'utf8',timeout:15000,stdio:['ignore','pipe','pipe']}).trim();}
 const client=(...args)=>run('sudo',['nsenter','-t',clientPID,'-m','-n','--',...args]);
+const clientIP=(...args)=>run('sudo',['-n','ip','-n','sknet-client',...args]);
+const clientInterfaceUp=()=>JSON.parse(clientIP('-j','link','show','dev','sknet-peer'))[0].flags.includes('UP');
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 async function until(fn,label,ms=30000){const end=Date.now()+ms;do{try{const value=await fn();if(value)return value;}catch{}await delay(300);}while(Date.now()<end);throw Error('Timeout: '+label);}
 const get=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(3000)});assert.ok(r.ok);return r;};
@@ -137,6 +140,13 @@ async function main(){
   const addresses=JSON.parse(run('ip',['-j','address','show','dev','sknet-server']))[0].addr_info.filter(x=>x.family==='inet');
   assert.deepEqual(addresses.map(x=>[x.local,x.prefixlen]),[[network.old_address,network.prefix]]);
   run('sudo',['ip','address','del',`${network.old_address}/${network.prefix}`,'dev','sknet-server']);
+  if(cycleClientInterface){
+    assert.equal(clientInterfaceUp(),true);
+    clientIP('link','set','dev','sknet-peer','down');
+    assert.equal(clientInterfaceUp(),false);
+    report.client_interface_observed_down=true;
+    save();
+  }
   if(android)await android.disconnected();
   if(originalViewer){
     report.stage='wait_for_original_lease_expiry';save();
@@ -150,7 +160,6 @@ async function main(){
   }
   const changeStarted=Date.now();
   if(relocateClient){
-    const clientIP=(...args)=>run('sudo',['-n','ip','-n','sknet-client',...args]);
     const addresses=()=>JSON.parse(clientIP('-j','-4','address','show','dev','sknet-peer'))[0].addr_info.map(address=>address.local).sort();
     assert.deepEqual(addresses(),[network.client_address]);
     clientIP('address','del',`${network.client_address}/${network.prefix}`,'dev','sknet-peer');
@@ -160,6 +169,12 @@ async function main(){
     save();
   }
   run('sudo',['ip','address','add',`${network.new_address}/${network.prefix}`,'dev','sknet-server']);
+  if(cycleClientInterface){
+    clientIP('link','set','dev','sknet-peer','up');
+    assert.equal(clientInterfaceUp(),true);
+    report.client_interface_observed_up=true;
+    save();
+  }
   if(android)android.publishAddress(network.new_address);
   report.tls_after=await until(()=>liveTLS(network.new_address,network.old_address),'automatic leaf issuance and both live listener reloads',45000);
   report.tls_refresh_elapsed_ms=Date.now()-changeStarted;
