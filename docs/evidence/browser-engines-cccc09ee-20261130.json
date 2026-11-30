@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "run_id": 46338104179,
+  "artifacts": {
+    "management": {
+      "id": 15340907933,
+      "sha256": "cd9863be4d29c1fd6ea4b64e2175655270021ee435414c1ca81be1febcd4e179"
+    },
+    "viewer": {
+      "id": 15341268012,
+      "sha256": "15c9a8ad419e5baf0252ddffb8a86c286b75c00403362451ca26d742386a2102"
+    },
+    "browser_audio": {
+      "id": 15341371314,
+      "sha256": "d520e6111488a25f33a4336fa0194f17aec060cfd4fb02093ce2bf77e5778ae3"
+    }
+  },
+  "engines": {
+    "chromium": {
+      "playwright_browser_version": "156.0.8078.4",
+      "management_report_sha256": "136b78f7b724f3e033e0c2360d3f2dc5201f5d1195ab17f2963dc27b5366422d",
+      "management_interaction_count": 8,
+      "viewer_report_sha256": "0f377edd73ea9ac3aede8f0702d4bd5714a107bbd7d7b5d0da22365c8ed3197a",
+      "audio_report_sha256": "3ef1e8c5c4a70d3011de916acde006371cd7926e07d25c2d4e1f907f84e15655",
+      "opus_decoded_frames": 1920,
+      "microphone_revoke_and_restart_passed": true
+    },
+    "firefox": {
+      "playwright_browser_version": "157.0",
+      "management_report_sha256": "0dfd347a6044c43b70a249084a4ceede87b647b622cb2e1411f135a60b81e882",
+      "management_interaction_count": 8,
+      "viewer_report_sha256": "42edb1b897917842609a671ed2d0ff6ef939e03f9df1910d9bb81e8b54e3ed65",
+      "audio_report_sha256": "ee314cf6c03955bed95ca287aa4868e91b163db78362997cdfc1471156e0aeae",
+      "opus_decoded_frames": 1920,
+      "microphone_revoke_and_restart_passed": true
+    },
+    "webkit": {
+      "playwright_browser_version": "27.2",
+      "management_report_sha256": "a1bcf8e291ef9307c21e7f0c3aa1987e9e33ab34f881aa92093521ca43280bf1",
+      "management_interaction_count": 8,
+      "viewer_report_sha256": "aa4c66d9b787b73e92edb24b196f1d078861045963aea9edc21387489d94fa33",
+      "audio_report_sha256": "b5a88d6959b4c7cd28424d32758427cac8b7c6e0e9f848e829a9da7ff7d41cab",
+      "opus_decoded_frames": 960,
+      "microphone_revoke_and_restart_passed": true
+    }
+  },
+  "scopes": {
+    "management": "Real management API and SPA with no configured media components.",
+    "viewer": "Production browser assets, WASM initialization, PWA offline navigation and SDP offer. HTTP service responses were scripted for this browser smoke test.",
+    "browser_audio": "Browser playback and isolated real WebRTC peers using a generated source. Captures revocation, reacquisition and cleanup.",
+    "limits": "The engines ran on Linux. This is not physical iPhone/iPad Safari, upstream renderer playback in WebKit, a permission-dialog test, or evidence that an exact packaged Windows or Ubuntu build was served to all three engines."
+  }
+}

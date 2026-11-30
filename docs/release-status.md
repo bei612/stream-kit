@@ -40,6 +40,7 @@
 | 修订候选 `cccc09ee` Android 与 Web | 签名 APK 覆盖安装、旧书签、共享输入、前后台、录音权限拒绝和客户端断网恢复已通过。隔离 Ubuntu 实际换址后，Android 和 Web 原观看入口恢复媒体，原 CA 保留，两路 HTTPS 约 8 秒更新。首次运行在换址前未收到浏览器初始媒体。[覆盖升级及控制](evidence/android-upgrade-input-cccc09ee-20261130.json) · [实际换址](evidence/android-network-cccc09ee-20261130.json) · [首次运行结果](evidence/android-network-start-cccc09ee-20261130.json) |
 | 安装包和依赖 | 修订候选 `cccc09ee` 的 Windows 安装器与原生运行清单一致，三个组件共 194 个文件，升级引擎依赖与 SBOM 锁定清单一致。Ubuntu 内嵌包通过摘要、初始化及用户服务启用检查，两平台原生控制二进制扫描均未报告已知漏洞。[Windows 审核](evidence/windows-package-cccc09ee-20261130.json) · [Ubuntu 审核](evidence/linux-package-cccc09ee-20261130.json) |
 | 管理界面与大包上传 | 在候选 `cccc09ee` 的 Ubuntu 运行包上，Playwright CLI 验证中英文界面、固定链接、实际串流、控制权交接及桌面和移动布局。独立 Windows 验收中，浏览器和原生客户端实传解压 26 GiB。默认上传与解压上限各 50 GiB。[管理页验收](evidence/management-live-cli-cccc09ee-20261130.json) · [大包验收](evidence/windows11-large-archive-20261127.json) |
+| 浏览器兼容性 | 同源 Chromium、Firefox、WebKit 均通过管理交互、观看页资源加载、离线导航、浏览器音频和麦克风撤权后的轨道释放检查。真实串流由独立部署验收；WebKit 结果来自 Linux 测试引擎。[三引擎记录](evidence/browser-engines-cccc09ee-20261130.json) |
 
 ## 交付结果
 
