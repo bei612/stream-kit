@@ -60,5 +60,5 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 
 - 现场 Windows 和 Android 平板均已安装 `v0.1.8`，原可信入口和两路 HTTPS 已用实体平板验证。现场还需验收升级后的首次整机重启，以及主机和平板一起接入展厅网络后的跨设备串流。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) · [平板正式安装](evidence/android-field-install-0.1.8-20261130.json) · [展厅搬迁](lan-address-configuration.md#主机和平板一起搬到展厅)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)
-- 本轮实体设备范围为 Windows 11 与 Android。托管 Ubuntu 环境的 Android 独立录音校准未收到注入信号，该环境的 Android 产品播放尚无实测通过证据。Ubuntu `v0.1.8` 已通过 Web 麦克风送目标程序、混音广播、控制权移交和撤权验收。[Android 音频校准](evidence/android-ubuntu-audio-66915e4b-20261130.json) · [Ubuntu Web 音频](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json)
+- 本轮实体设备范围为 Windows 11 与 Android。Ubuntu `v0.1.8` 已通过 Web 麦克风送目标程序、混音广播、控制权移交和撤权验收。托管环境在签名 Android App 的系统混音器录到了程序声，样本帧数未达到完整门槛。该环境的 Android 独立录音校准也仍缺有效注入信号。[Android 播放观察](evidence/android-ubuntu-web-audio-66915e4b-20261130.json) · [Android 录音校准](evidence/android-ubuntu-audio-66915e4b-20261130.json) · [Ubuntu Web 音频](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json)
 - 已接受 20 客户端四小时和已有真人语音的原版本证据。完整 168 小时服务端、Web、Android 联合观测和独立安全评估仍是后续验证项。[四小时稳定性](evidence/goal-delivery-audit-20261101.json) · [真人语音](evidence/human-voice-installed-20261105.json) · [资源与释放](runtime-resources.md)

@@ -87,17 +87,21 @@ async function measureGuestPlayout({tool, adb, serial, output, frequency = 997, 
   const exec = promisify(execFile);
   const {stdout} = await exec(adb, adbArgs, {timeout: 5000, windowsHide: true});
   assert.equal(stdout.split(/\r?\n/)[0].trim(), guest.name);
+  // A hosted guest can produce PCM slower than real time. Keep the required
+  // measured frame count and give that capture a larger wall-clock allowance.
+  const captureSeconds = hostedLinux ? 8 : 5;
   const directory = fs.mkdtempSync(path.join(output, 'guest-playout-'));
   const wav = path.join(directory, 'playout.wav');
   try {
     await exec(tool, ['--serial', serial, '--no-window', '--no-video', '--no-control', '--no-playback',
-      '--audio-source=playback', '--audio-dup', '--require-audio', '--audio-codec=raw', '--time-limit=5',
-      '--record', wav], {timeout: 15000, windowsHide: true, maxBuffer: 128 * 1024,
+      '--audio-source=playback', '--audio-dup', '--require-audio', '--audio-codec=raw', `--time-limit=${captureSeconds}`,
+      '--record', wav], {timeout: (captureSeconds + 10) * 1000, windowsHide: true, maxBuffer: 128 * 1024,
       env: {...process.env, ADB: path.resolve(adb), SCRCPY_SERVER_PATH: path.join(path.dirname(tool), 'scrcpy-server')}});
     assert.ok(fs.statSync(wav).size <= MAX_FRAMES * 4 + 4096, 'Guest playback recording exceeds the test budget');
     const bytes = fs.readFileSync(wav);
     const metrics = measurePlaybackWav(bytes, frequency);
     return {source: 'Android playback mixer via scrcpy in the owned AVD', rpc_error_code: null, failure: null,
+      wall_clock_limit_seconds: captureSeconds,
       pcm_saved: false, ...metrics, ...(referenceFrequency === undefined ? {} : {
         reference_median_amplitude: measurePlaybackWav(bytes, referenceFrequency).median_amplitude,
       })};

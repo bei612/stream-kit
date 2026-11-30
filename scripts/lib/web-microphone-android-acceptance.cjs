@@ -52,6 +52,7 @@ async function verifyWebMicrophoneToAndroid({android, adb, serial, page, api, se
     for (const result of measures) if (result.status === 'rejected') throw result.reason;
     const [target, playout] = measures.map(result => result.value);
     state[phase] = {target, android: {frames: playout.frames, pcm_saved: playout.pcm_saved,
+      wall_clock_limit_seconds: playout.wall_clock_limit_seconds,
       microphone_amplitude: playout.median_amplitude, program_amplitude: playout.reference_median_amplitude}};
     save();
     assert.ok(playout.frames >= 192000, 'Expected at least four seconds of Android mixer playback');
