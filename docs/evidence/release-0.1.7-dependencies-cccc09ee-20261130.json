@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "release_version": "0.1.7",
+  "product_run_id": 46338117968,
+  "android_build_run_id": 46338117887,
+  "windows_installer_sha256": "5d4e430fbd58dfbbf2b7069c4aec3d9045c9f7d86d018fa7ed3f7b3fc7ea485c",
+  "ubuntu_installer_sha256": "095fbe8f442a1192ade4ef466b04174f84b4359e306938cea451bf7673f26da9",
+  "apk_sha256": "35b7e51d84a704649408f2b6b49622dd5a7891c0b2dab4264160bb9b6c1d22b7",
+  "android_version_code": 1000045,
+  "reviewed_artifacts": {
+    "windows": {
+      "evidence": "docs/evidence/windows-package-cccc09ee-20261130.json",
+      "sha256": "edfa293542b3b29457220662e86db8f8d708b60acc99bf66221fd30a1d3ffc22"
+    },
+    "ubuntu": {
+      "evidence": "docs/evidence/linux-package-cccc09ee-20261130.json",
+      "sha256": "f4f2ed337222625aacabbf80ea6cbe8b7e5c582c68a04ba851194ec91416367c"
+    },
+    "android": {
+      "evidence": "docs/evidence/android-package-cccc09ee-20261130.json",
+      "sha256": "02d65460f285a21cbce1ec86adfeb6566ecff63a96401966b22ef1876d722e54"
+    }
+  },
+  "repository_dependency_pins_changed_since_0_1_6": false,
+  "scope": "Release qualification for exact package identity and inventories, source SBOM and embedded upgrade runtime pin, Android release signature and known-vulnerability binary checks for the Windows and Ubuntu Go controllers. It does not certify all native or third-party components against independent security assessment."
+}

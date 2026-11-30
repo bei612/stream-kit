@@ -7,7 +7,6 @@ const {createHash} = require('node:crypto');
 const {execFile, spawn} = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
-const os = require('node:os');
 const path = require('node:path');
 const {promisify, parseArgs} = require('node:util');
 const {setTimeout: delay} = require('node:timers/promises');
@@ -95,8 +94,8 @@ async function verifyLoopbackRpc(ownerPid) {
       (item.pid === ownerPid || item.parent === ownerPid)), 'Emulator RPC listener was not owned and limited to loopback');
 }
 
-function discoveryToken(started) {
-  const names = [...new Set([path.join(os.tmpdir(), 'avd/running'),
+function discoveryToken(started, temporaryDirectory) {
+  const names = [...new Set([path.join(temporaryDirectory, 'avd/running'),
     path.join(process.env.LOCALAPPDATA, 'Temp/avd/running')])];
   const matching = [];
   for (const directory of names) {
@@ -371,7 +370,7 @@ async function qualifyStream(configFile, tlsDirectory, config) {
 async function main() {
   fs.mkdirSync(output);
   const configFile = path.join(output, 'emulator-control.private.json');
-  let child, closed, ownedGuest = false, privateAvd, tlsDirectory;
+  let child, closed, ownedGuest = false, privateAvd, privateTemp, tlsDirectory;
   try {
     let streamConfig;
     if (args['stream-config']) {
@@ -384,7 +383,11 @@ async function main() {
           {code: 'EXAMPLE_AUDIO_SIDECAR_MISSING'});
       }
     }
-    const environment = {...process.env, ANDROID_HOME: sdk, ANDROID_SDK_ROOT: sdk};
+    // QEMU can leave temporary copy-on-write disk overlays outside ANDROID_AVD_HOME.
+    // Put both paths under this fixture's output so cleanup owns the entire guest.
+    privateTemp = fs.mkdtempSync(path.join(output, 'temp-'));
+    const environment = {...process.env, ANDROID_HOME: sdk, ANDROID_SDK_ROOT: sdk,
+      TEMP: privateTemp, TMP: privateTemp};
     if (candidateRoot) {
       summary.phase = 'provision_fresh_guest';
       privateAvd = fs.mkdtempSync(path.join(output, 'avd-'));
@@ -425,7 +428,7 @@ async function main() {
         if ((await guest('shell', 'getprop', 'sys.boot_completed').catch(() => '')).trim() === '1') {
           const platformPackage = await guest('shell', 'pm', 'path', 'android').catch(() => '');
           if (platformPackage.trimStart().startsWith('package:')) {
-            token = discoveryToken(started);
+            token = discoveryToken(started, privateTemp);
             if (token) break;
           }
         }
@@ -505,7 +508,8 @@ async function main() {
       && remainingGuest.split(/\r?\n/)[0].trim() !== avd;
     if (!summary.emulator_stopped) summary.passed = false;
     for (const [folder,prefix,result] of [[tlsDirectory,'tls','private_tls_removed'],
-      [summary.emulator_stopped && privateAvd,'avd','private_avd_removed']]) {
+      [summary.emulator_stopped && privateAvd,'avd','private_avd_removed'],
+      [summary.emulator_stopped && privateTemp,'temp','private_temp_removed']]) {
       if (!folder) continue;
       try {
         const resolved = fs.realpathSync(folder);
