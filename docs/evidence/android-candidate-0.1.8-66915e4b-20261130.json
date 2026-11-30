@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "version": "0.1.8",
+  "version_code": 1000047,
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "build_run_id": 46372267865,
+  "artifact_id": 15354379109,
+  "artifact_sha256": "010a8a5f2572c734e5459031dfe10518ae0e48da11ad8fe7368b871c8c250722",
+  "apk_sha256": "a26b014636f34f3db8cf9e0381166a43f54532a092594adf2cbfc636409eb43e",
+  "apk_bytes_verified_after_download": true,
+  "pinned_certificate_verified_after_download": true,
+  "apk_signature_v3_verified_after_download": true,
+  "candidate_inventory_and_official_emulator_jni_smoke_passed": true,
+  "scope": "Signed release candidate construction, native JNI smoke, archive and APK digests, and local verification with Android SDK apksigner. The local tablet and the public release were not updated. Joint audio, control transfer, LAN migration and Windows installation require separate acceptance."
+}
