@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "release": "0.1.9",
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "acceptance_commit": "c20abb1ccf1bb7761c6fb83fa4d11c9fcd430d28",
+  "runtime_build_run_id": 46407168070,
+  "android_build_run_id": 46407252489,
+  "run_id": 46411600690,
+  "artifact_id": 15374162608,
+  "artifact_sha256": "35ec46fd8c209fbbf45f65904c49230ed15fe3007a47ef8a9905c6d5ddd6f937",
+  "browser_result_sha256": "691426200abee87fdaa69d4c2fed61de75e0c733fc96ed7312b18f6d41fce87c",
+  "ubuntu_installer_sha256": "ff9571e3259838dcb6e66e9300efbd0faeb06dc7843ac3a9731d2eadcfd2e7b8",
+  "android_apk_sha256": "b64245bbc07edd0f56f91ecaeebdf95cffd8bb57e62f5b7558625be125b1455b",
+  "android_signature_verified": true,
+  "baseline_version_code": 1000047,
+  "android_version_code": 1000048,
+  "installed_in_place": true,
+  "saved_bookmark_reopened_without_reimport": true,
+  "android_and_web_subscription_count": 2,
+  "shared_upstream_active": true,
+  "real_keys_and_pointer_reached_target_for_each_controller": true,
+  "revoked_controller_input_denied": true,
+  "background_release": {
+    "old_controller_connection_released": true,
+    "resumed_as_viewer": true,
+    "original_upstream_preserved": true,
+    "native_video_frames": 417,
+    "native_audio_packets": 985
+  },
+  "microphone_permission": {
+    "system_permission_denied": true,
+    "application_mic_off_after_return_to_focused_window": true,
+    "controller_role_retained": true,
+    "native_server_mic_inactive": true
+  },
+  "radio_reconnection": {
+    "disconnected_until_lease_expiry_ms": 15294,
+    "original_connection_resumed_as_viewer": true,
+    "microphone_disabled": true,
+    "native_video_frames": 82,
+    "native_audio_packets": 237
+  },
+  "scoped_target_stopped": true,
+  "finished_utc": "2026-11-30T11:46:58.246Z",
+  "prior_observer_attempt": {
+    "passed": false,
+    "run_id": 46409604362,
+    "artifact_id": 15372924176,
+    "artifact_sha256": "e3b30da983345586933b3ee8d39e762fd936050b1fa603d81284f7390f28cdca",
+    "browser_result_sha256": "2ea4ae45cbb9684610f5e20c2d83c80dd972d9bf0dc948cdc0bf4f72b317ee3f",
+    "system_record_audio_permission_denied": true,
+    "failure": "The observer did not open the client toolbar after dismissing the system permission window."
+  },
+  "scope": "The exact signed Android APK and Ubuntu 0.1.9 runtime were used with the real Web media client, one renderer and the OS permission dialog. This verifies upgrade, saved-link playback, input authority, permission refusal, background release and radio reconnection on the official emulator. Physical tablet relocation and output quality are outside this result."
+}
