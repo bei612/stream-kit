@@ -39,5 +39,22 @@
     "finished_utc": "2026-11-30T10:26:53.034Z",
     "scope": "The longer exact-package capture met the PCM duration requirement and measured program audio in Android. The viewer-phase Android frequency measurement exceeded the quiet threshold. The native recorder measured zero at the same frequency and this run did not reach the Web microphone grant."
   },
-  "scope": "An exact released Ubuntu runtime and Android APK produced a measurable tone in the Android system playback mixer during the viewer baseline. The sample was shorter than the required four seconds of actual PCM, so the fixture stopped before authorizing the Web microphone. This does not qualify the full reverse path or Android microphone input."
+  "third_capture": {
+    "passed": false,
+    "acceptance_commit": "335e6b03d3807e6d99839028c2dde6516b677b8c",
+    "run_id": 46401134265,
+    "artifact_id": 15371040740,
+    "artifact_sha256": "71951887e86f846a8c39e45456fd3d8afb19e89cd704a05ea5f2f784cc1bece7",
+    "browser_result_sha256": "ccc8eaf945672f24c207dde2cb97ce695a6a76f45ddb8c4fe8b715a48e3df28c",
+    "analysis_window": "hann",
+    "android_mixer_capture_frames": 355328,
+    "android_program_median_amplitude": 0.17132796385071422,
+    "android_viewer_1499_hz_measurement": 0.0013662144936569753,
+    "maximum_quiet_amplitude": 0.001,
+    "native_recorder_viewer_tone_amplitude": 0,
+    "web_controller_phase_reached": false,
+    "finished_utc": "2026-11-30T10:39:47.817Z",
+    "scope": "A Hann window retained the program tone and did not bring the Android measurement at 1499 Hz within the quiet limit. This measurement alone does not identify the origin of that signal."
+  },
+  "scope": "An exact released Ubuntu runtime and Android APK produced a measurable tone in the Android system playback mixer during the viewer baseline. The first sample was shorter than the required four seconds of actual PCM, so the fixture stopped before authorizing the Web microphone. This does not qualify the full reverse path or Android microphone input."
 }

@@ -62,8 +62,8 @@ async function verifyWebMicrophoneToAndroid({android, adb, serial, page, api, se
   }
 
   const baseline = await observe('viewer');
-  assert.ok(baseline.target.amplitude < 0.001 && baseline.android.microphone_amplitude < 0.001);
   await api(`${controller}/${web}`, 'POST');
+  let authorized;
   try {
     await page.waitForFunction(() => window.app.getStream().mediaAccess.role === 'controller', null, {timeout: 8000});
     await page.keyboard.press('KeyK');
@@ -73,9 +73,7 @@ async function verifyWebMicrophoneToAndroid({android, adb, serial, page, api, se
     assert.ok(active.control_epoch > initial.control_epoch);
     state.authorized_control_epoch = active.control_epoch;
     await android.role(false);
-    const authorized = await observe('web_controller');
-    assert.ok(authorized.target.amplitude > 0.003, 'Web microphone missing from native target');
-    assert.ok(authorized.android.microphone_amplitude > 0.003, 'Web microphone missing from Android mixer');
+    authorized = await observe('web_controller');
   } finally {
     await api(controller, 'DELETE');
   }
@@ -88,6 +86,10 @@ async function verifyWebMicrophoneToAndroid({android, adb, serial, page, api, se
   assert.ok(cleared.control_epoch > state.authorized_control_epoch);
   state.revoked_control_epoch = cleared.control_epoch;
   const revoked = await observe('web_revoked');
+  assert.ok(baseline.target.amplitude < 0.001 && baseline.android.microphone_amplitude < 0.001,
+    'Microphone frequency exceeded the quiet threshold before control was granted');
+  assert.ok(authorized.target.amplitude > 0.003, 'Web microphone missing from native target');
+  assert.ok(authorized.android.microphone_amplitude > 0.003, 'Web microphone missing from Android mixer');
   assert.ok(revoked.target.amplitude < 0.001 && revoked.android.microphone_amplitude < 0.001,
     'Revoked Web microphone remains audible');
   state.passed = true;
