@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "release": "0.1.9",
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "acceptance_commit": "838026651e6f64987d9cd8817a5a5829ae87782a",
+  "product_run_id": 46407168070,
+  "run_id": 46409498544,
+  "artifact_id": 15372674056,
+  "artifact_sha256": "94670e68fb9ab010d0ed7daa158f4e7eed513cd9790d3a2a19d4e769e3b4b5b0",
+  "installer_sha256": "ff9571e3259838dcb6e66e9300efbd0faeb06dc7843ac3a9731d2eadcfd2e7b8",
+  "result_sha256": "2c4d092630e5ea1f96cc563b715426e6a60478166c6ff8175eeefdafe570471d",
+  "old_subnet": "10.253.16.0/24",
+  "new_subnet": "10.253.17.0/24",
+  "old_server_address_unreachable": true,
+  "old_client_address_removed": true,
+  "original_viewer_lease_expired_while_disconnected": true,
+  "original_viewer_lease_resumed_as_viewer": true,
+  "same_browser_page_recovered": true,
+  "after": {
+    "server_ip": "10.253.17.2",
+    "browser_ip": "10.253.17.100",
+    "decoded_video_frames": 142,
+    "audio_packets": 235,
+    "successful_media_offer_after_ticket_ms": 4505
+  },
+  "both_https_listeners_validated_with_original_ca": true,
+  "ca_keys_and_configuration_preserved": true,
+  "components_not_restarted": true,
+  "scoped_target_stopped": true,
+  "finished_utc": "2026-11-30T11:29:26.367Z",
+  "scope": "Exact Ubuntu 0.1.9 candidate runtime and isolated Chromium. Both endpoints moved across subnets after the only viewer lease expired. This qualifies the Ubuntu browser path and does not represent physical venue connectivity or the Windows installer."
+}

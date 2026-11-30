@@ -372,33 +372,51 @@ public final class Observer extends Instrumentation {
     }
 
     private String denyMicrophone() {
-        String decision = requestMicrophoneDenial();
-        if (!"clicked".equals(decision)) return decision;
-        try {
-            if (!openToolbar()) return "client_return_unavailable";
-            long deadline = android.os.SystemClock.elapsedRealtime() + 2000;
-            do {
-                snapshot();
-                if ("client".equals(rootKind) && microphoneOff) return "denied";
-                android.os.SystemClock.sleep(50);
-            } while (android.os.SystemClock.elapsedRealtime() < deadline);
-            return "microphone_not_off";
-        } finally { closeToolbar(); }
-    }
-
-    private String requestMicrophoneDenial() {
-        // Register the window observer before the action that opens the system sheet.
+        // Keep observing interactive windows through both sides of the system
+        // permission transition. An active accessibility root can precede input focus.
         AccessibilityServiceInfo info = getUiAutomation().getServiceInfo();
         int originalFlags = info.flags;
         info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
         getUiAutomation().setServiceInfo(info);
         try {
             String open = enableMicrophone();
-            return "clicked".equals(open) ? clickSystemDenial() : open;
+            if (!"clicked".equals(open)) return open;
+            String decision = clickSystemDenial();
+            if (!"clicked".equals(decision)) return decision;
+            if (!awaitClientFocus()) return "client_focus_unavailable";
+            try {
+                if (!openToolbar()) return "client_return_unavailable";
+                long deadline = android.os.SystemClock.elapsedRealtime() + 2000;
+                do {
+                    snapshot();
+                    if ("client".equals(rootKind) && microphoneOff) return "denied";
+                    android.os.SystemClock.sleep(50);
+                } while (android.os.SystemClock.elapsedRealtime() < deadline);
+                return "microphone_not_off";
+            } finally { closeToolbar(); }
         } finally {
             info.flags = originalFlags;
             getUiAutomation().setServiceInfo(info);
         }
+    }
+
+    private boolean awaitClientFocus() {
+        long deadline = android.os.SystemClock.elapsedRealtime() + 5000;
+        do {
+            java.util.List<AccessibilityWindowInfo> windows = getUiAutomation().getWindows();
+            try {
+                for (AccessibilityWindowInfo window : windows) {
+                    if (!window.isFocused() || window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                    AccessibilityNodeInfo root = window.getRoot();
+                    if (root == null) continue;
+                    try {
+                        if (CLIENT.contentEquals(String.valueOf(root.getPackageName()))) return true;
+                    } finally { root.recycle(); }
+                }
+            } finally { for (AccessibilityWindowInfo window : windows) window.recycle(); }
+            android.os.SystemClock.sleep(50);
+        } while (android.os.SystemClock.elapsedRealtime() < deadline);
+        return false;
     }
 
     private String clickSystemDenial() {
