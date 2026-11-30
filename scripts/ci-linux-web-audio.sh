@@ -16,14 +16,17 @@ sunshine=$(runtime_executable sunshine)
 orchestrator=$(runtime_executable orchestrator)
 gateway=$(runtime_executable media-gateway)
 
-# Keep the actual native program sound separate from the microphone recorder.
-# Both endpoints belong to test-audio-target-linux.sh's private PulseAudio daemon.
+# Keep captured program audio, browser playback, and the native microphone
+# return on three distinct sinks in the private PulseAudio daemon.
 pactl load-module module-null-sink sink_name=stream_kit_program rate=48000 channels=2 >/dev/null
+pactl load-module module-null-sink sink_name=stream_kit_browser rate=48000 channels=2 >/dev/null
+node scripts/accept-example-audio.cjs artifacts/input-example/audio-probe \
+  pulseaudio:stream_kit_acceptance pulseaudio:stream_kit_capture
 openbox > artifacts/audio-target/linux-window-manager.log 2>&1 &
 window_manager=$!
 trap 'kill "$window_manager" 2>/dev/null || true; wait "$window_manager" 2>/dev/null || true' EXIT
 
-node scripts/accept-source-stream.cjs \
+PULSE_SINK=stream_kit_browser node scripts/accept-source-stream.cjs \
   --sunshine "$sunshine" \
   --orchestrator "$orchestrator" \
   --gateway "$gateway" \

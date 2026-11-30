@@ -40,6 +40,7 @@ async function verifyWebMicrophoneToAndroid({android, adb, serial, page, api, se
     assert.equal(status.dropped_frames, 0);
     const signal = await command('analyze', {frequency_hz: frequency});
     assert.ok(signal.analyzed_frames >= 96000, 'Expected at least two seconds of target recording');
+    assert.ok(Number.isFinite(signal.median_amplitude), 'The native recorder must report median tone amplitude');
     return {frames: signal.analyzed_frames, dropped_frames: status.dropped_frames, amplitude: signal.median_amplitude};
   }
 

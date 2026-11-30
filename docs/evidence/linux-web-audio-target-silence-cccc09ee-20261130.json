@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "a91be4cd59a77f9b6b3bb8274048e14e46089c55",
+  "product_run_id": 46338117968,
+  "installer_sha256": "095fbe8f442a1192ade4ef466b04174f84b4359e306938cea451bf7673f26da9",
+  "first_full_run_id": 46342081655,
+  "diagnostic_run_id": 46343108091,
+  "diagnostic_artifact_id": 15342499126,
+  "diagnostic_artifact_sha256": "ecaff0afc2f93eff3c42b62f3dd869293cdae0edab30244ac7cf26b6cb3b443f",
+  "diagnostic_browser_result_sha256": "39ca24394fa21d25bcf0d67b031ef138a01f25806e0574bca2a92888babf5cd6",
+  "browser_observations": {
+    "frequency_hz": 1499,
+    "viewer_mic_db": -107.97087097167969,
+    "authorized_mic_db": -45.17365264892578,
+    "program_audio_db": [-29.321502685546875, -29.301952362060547]
+  },
+  "gateway_observation": {
+    "valid": true,
+    "subscribers": 2,
+    "target_state": "device_open",
+    "target_epoch": 2,
+    "device_open": true,
+    "device_sample_frames": 888960,
+    "dropped_frames": 11,
+    "xruns": 0
+  },
+  "target_microphone_recorded": false,
+  "scope": "The packaged runtime delivered program sound and the authorized browser microphone to observers, but the target recorder did not observe the microphone. A device-open status alone did not detect the problem. These observations do not isolate whether microphone PCM reached the sink or whether the fixture capture route itself lost the signal."
+}
