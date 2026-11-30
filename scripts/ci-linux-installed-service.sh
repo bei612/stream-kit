@@ -173,7 +173,9 @@ await_ready() {
     sleep 2
   done
   user_service show --property=Result --property=ActiveState --property=SubState \
-    --property=ExecMainStatus "$service" pulseaudio.service > "$evidence/unit-state.log" 2>&1
+    --property=ExecMainStatus --property=ExecStartPre "$service" pulseaudio.service > "$evidence/unit-state.log" 2>&1
+  sudo journalctl --quiet --no-pager --output=cat -n 30 \
+    "_UID=$uid" _SYSTEMD_USER_UNIT=pulseaudio.service > "$evidence/test-audio-service.log" 2>&1
   return 1
 }
 stage=user_manager_start
