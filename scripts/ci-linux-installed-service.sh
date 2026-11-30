@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# Installs only on an ephemeral Ubuntu Actions runner and an unused local user.
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $EUID != 0 ]]
+[[ $# == 1 && ${EXPECTED_RUNTIME_COMMIT:-} =~ ^[a-f0-9]{40}$ ]]
+installer=$(realpath "$1")
+[[ $installer == "$GITHUB_WORKSPACE"/artifacts/installed-service-input/*-setup.run ]]
+[[ ! -e /opt/stream-kit && ! -L /opt/stream-kit && ! -e /var/lib/stream-kit ]]
+if dpkg-query -W stream-kit >/dev/null 2>&1; then
+  echo 'The acceptance machine already has a platform package' >&2
+  exit 1
+fi
+[[ -z $(ss -H -lnt '( sport = :9000 or sport = :8080 or sport = :47989 )') ]]
+owner=streamkit-install-test
+home=/home/$owner
+if getent passwd "$owner" >/dev/null; then
+  echo 'The fixture account already exists' >&2
+  exit 1
+fi
+evidence="$GITHUB_WORKSPACE/artifacts/linux-installed-service"
+mkdir -p "$evidence"
+stage=prepare
+pid_before=0
+pid_after=0
+enabled_at_install=false
+data_preserved=false
+systemd_uninstalled=false
+owner_created=false
+display_pid=''
+installed=false
+uid=''
+cleanup() {
+  local status=$?
+  set +e
+  if [[ $installed == true ]] || { [[ $stage == actual_install ]] && dpkg-query -W stream-kit >/dev/null 2>&1; }; then
+    sudo apt-get remove -y stream-kit > "$evidence/fallback-remove.log" 2>&1
+  fi
+  if [[ $owner_created == true ]]; then
+    if [[ -n $uid ]]; then
+      as_owner pulseaudio --kill >/dev/null 2>&1
+      sudo systemctl stop "user@$uid.service" "user-runtime-dir@$uid.service" >/dev/null 2>&1
+    fi
+    if [[ -n "$display_pid" ]]; then kill "$display_pid" 2>/dev/null; wait "$display_pid" 2>/dev/null; fi
+  fi
+  jq -n --arg stage "$stage" --arg source "$EXPECTED_RUNTIME_COMMIT" --argjson code "$status" \
+    --argjson enabled_at_install "$enabled_at_install" --argjson pid_before "$pid_before" --argjson pid_after "$pid_after" \
+    --argjson systemd_uninstalled "$systemd_uninstalled" --argjson data_preserved "$data_preserved" \
+    '{source_commit:$source,stage:$stage,exit_code:$code,passed:($code==0 and $stage=="complete"),
+      service_enabled_by_installer:$enabled_at_install,automatic_start_pid:$pid_before,
+      recovered_service_pid:$pid_after,systemd_stop_and_disable_verified:$systemd_uninstalled,
+      runtime_configuration_preserved_after_uninstall:$data_preserved}' > "$evidence/result.json"
+  exit "$status"
+}
+trap cleanup EXIT
+sudo useradd --create-home --home-dir "$home" --shell /bin/bash "$owner"
+owner_created=true
+uid=$(id -u "$owner")
+as_owner() {
+  sudo -H -u "$owner" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
+}
+user_service() { as_owner systemctl --user "$@"; }
+
+stage=actual_install
+sudo bash "$installer" --user "$owner" --no-start > "$evidence/installer.log" 2>&1
+installed=true
+service=stream-kit.service
+data="$home/.local/share/stream-kit/runtime/orchestrator.json"
+[[ $(as_owner stat -c %a "$data") == 600 ]]
+hash_before=$(as_owner sha256sum -- "$data" | cut -d ' ' -f 1)
+start_link="$home/.config/systemd/user/default.target.wants/$service"
+[[ $(sudo readlink -f "$start_link") == "/usr/lib/systemd/user/$service" ]]
+enabled_at_install=true
+
+stage=desktop_prerequisites
+sudo systemctl stop "user@$uid.service"
+sudo systemctl start "user-runtime-dir@$uid.service"
+display=:191
+as_owner install -d -m 700 "$home/.config/environment.d"
+printf 'DISPLAY=%s\nPULSE_SERVER=unix:/run/user/%s/pulse/native\n' "$display" "$uid" |
+  as_owner tee "$home/.config/environment.d/61-streamkit-fixture.conf" >/dev/null
+as_owner Xvfb "$display" -screen 0 1280x720x24 -nolisten tcp > "$evidence/xvfb.log" 2>&1 &
+display_pid=$!
+for attempt in $(seq 1 25); do
+  if as_owner env DISPLAY="$display" xdpyinfo >/dev/null 2>&1; then break; fi
+  kill -0 "$display_pid"
+  sleep 1
+done
+as_owner env DISPLAY="$display" xdpyinfo >/dev/null
+as_owner pulseaudio --start --exit-idle-time=-1
+as_owner pactl load-module module-null-sink sink_name=streamkit_fixture_output >/dev/null
+as_owner pactl set-default-sink streamkit_fixture_output
+
+ready() {
+  user_service is-active --quiet "$service" &&
+    curl -fsS --max-time 2 http://127.0.0.1:9000/api/v1/health |
+      jq -e --arg prefix "${EXPECTED_RUNTIME_COMMIT:0:12}" '.data.version | contains($prefix)' >/dev/null &&
+    curl -fsS --max-time 2 http://127.0.0.1:8080/config.js >/dev/null &&
+    curl -fsS --max-time 2 http://127.0.0.1:47989/serverinfo | grep -q 'status_code="200"'
+}
+await_ready() {
+  local prior=$1 pid=0
+  for attempt in $(seq 1 40); do
+    pid=$(user_service show --property=MainPID --value "$service" 2>/dev/null || true)
+    if [[ $pid =~ ^[1-9][0-9]*$ && $pid != "$prior" ]] && ready; then
+      [[ $(sudo readlink -f "/proc/$pid/exe") == /opt/stream-kit/orchestrator/orchestrator ]]
+      echo "$pid"
+      return
+    fi
+    sleep 2
+  done
+  user_service show --property=Result --property=ActiveState --property=SubState "$service" >&2
+  return 1
+}
+stage=user_manager_start
+sudo systemctl start "user@$uid.service"
+pid_before=$(await_ready 0)
+
+stage=systemd_recovery
+sudo kill -KILL "$pid_before"
+pid_after=$(await_ready "$pid_before")
+
+stage=uninstall
+sudo apt-get remove -y stream-kit > "$evidence/uninstaller.log" 2>&1
+installed=false
+if user_service is-active --quiet "$service"; then
+  echo 'The removed service is still active' >&2
+  exit 1
+fi
+[[ ! -L $start_link && ! -e /opt/stream-kit/orchestrator/orchestrator ]]
+systemd_uninstalled=true
+[[ $(as_owner sha256sum -- "$data" | cut -d ' ' -f 1) == "$hash_before" ]]
+data_preserved=true
+stage=complete

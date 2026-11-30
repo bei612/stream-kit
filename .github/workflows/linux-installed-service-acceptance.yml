@@ -1,0 +1,61 @@
+name: linux-installed-service-acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      product_run_id:
+        description: Successful unified product build supplying the exact Ubuntu installer
+        required: true
+        type: string
+      expected_runtime_commit:
+        description: Frozen installer source commit
+        required: true
+        type: string
+      release_tag:
+        description: Version matching the frozen installer
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installed-systemd-service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PRODUCT_RUN_ID: ${{ inputs.product_run_id }}
+      EXPECTED_RUNTIME_COMMIT: ${{ inputs.expected_runtime_commit }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.4.0'
+      - name: Verify installer provenance and exact bytes
+        run: |
+          set -euo pipefail
+          [[ $PRODUCT_RUN_ID =~ ^[1-9][0-9]*$ && $EXPECTED_RUNTIME_COMMIT =~ ^[a-f0-9]{40}$ ]]
+          mkdir -p artifacts/installed-service-input artifacts/linux-installed-service
+          evidence=artifacts/linux-installed-service
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PRODUCT_RUN_ID" > "$evidence/product-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PRODUCT_RUN_ID/jobs?filter=latest&per_page=100" > "$evidence/product-jobs.json"
+          node scripts/verify-windows-android-promotion.mjs --linux-run "$evidence/product-run.json" "$evidence/product-jobs.json" "$GITHUB_REPOSITORY" "$PRODUCT_RUN_ID" "$EXPECTED_RUNTIME_COMMIT" "$RELEASE_TAG"
+          gh run download "$PRODUCT_RUN_ID" --name "linux-product-installer-$EXPECTED_RUNTIME_COMMIT" --dir artifacts/linux-product
+          cp artifacts/linux-product/installer/{installer-manifest.json,*-setup.run} artifacts/installed-service-input/
+          cp artifacts/installed-service-input/installer-manifest.json "$evidence"
+          cd artifacts/installed-service-input
+          jq -e --arg commit "$EXPECTED_RUNTIME_COMMIT" '.commit == $commit and .distribution == "ubuntu-24.04" and .architecture == "amd64" and .payload_profile == "runtime"' installer-manifest.json >/dev/null
+          jq -er '.installer | select(.sha256 | test("^[a-f0-9]{64}$")) | select(.file | test("^[a-z0-9._-]+-setup[.]run$")) | .sha256 + "  " + .file' installer-manifest.json | sha256sum -c -
+      - name: Install desktop prerequisites and verify automatic user service
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils xauth x11-utils xvfb
+          bash scripts/ci-linux-installed-service.sh artifacts/installed-service-input/*-setup.run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-installed-service-evidence
+          path: artifacts/linux-installed-service/
+          if-no-files-found: error
+          retention-days: 14
