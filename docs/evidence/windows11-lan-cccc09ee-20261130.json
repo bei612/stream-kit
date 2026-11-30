@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "product_run_id": 46338117968,
+  "acceptance_commit": "e8b556f4047e75babc289d243cf671bf57bbefc8",
+  "run_id": 46347176798,
+  "artifact_id": 15344899573,
+  "artifact_sha256": "a681e32d0ace4ffc5bd2b67c106791aa0684af234352d331d5f68d71d8f683b0",
+  "installer_sha256": "5d4e430fbd58dfbbf2b7069c4aec3d9045c9f7d86d018fa7ed3f7b3fc7ea485c",
+  "result_sha256": "2890a4fd04b8682d6083a440fd1fd198a140098a48a36f95b3ee52cfa21bbab9",
+  "lan_client_sha256": "37b420468c74b3ac42803d1430e8e8ba00b8423f822f214bde997d8453d687da",
+  "workflow_conclusion": "success",
+  "lifecycle_cleanup_verified_in_separate_run": 46342094883,
+  "network": {
+    "subnet": "10.253.241.0/24",
+    "client_address": "10.253.241.100",
+    "old_address": "10.253.241.10",
+    "new_address": "10.253.241.20",
+    "mac": "52-54-00-53-4B-11"
+  },
+  "before": {
+    "address": "10.253.241.10",
+    "frames": 42,
+    "audio_packets": 101,
+    "trusted_listener_ports": [
+      19000,
+      18080
+    ]
+  },
+  "after": {
+    "address": "10.253.241.20",
+    "frames": 41,
+    "audio_packets": 116,
+    "trusted_listener_ports": [
+      19000,
+      18080
+    ]
+  },
+  "same_page_recovered": true,
+  "observed_readiness": {
+    "expected_hostname": "desktop-klquevc.local",
+    "expected_address": "10.253.241.20",
+    "mdns": {
+      "name": "DESKTOP-KLQUEVC.local",
+      "address": "10.253.241.20"
+    },
+    "listeners": [
+      {
+        "address": "10.253.241.20",
+        "port": 19000,
+        "leaf_fingerprint": "8F:C4:E0:75:5D:1C:A5:DC:32:A3:24:37:0F:A0:41:B1:FA:26:C3:74:A3:58:F5:06:C6:93:A4:B4:F6:C4:EC:B2",
+        "obsolete_ip_absent": true
+      },
+      {
+        "address": "10.253.241.20",
+        "port": 18080,
+        "leaf_fingerprint": "8F:C4:E0:75:5D:1C:A5:DC:32:A3:24:37:0F:A0:41:B1:FA:26:C3:74:A3:58:F5:06:C6:93:A4:B4:F6:C4:EC:B2",
+        "obsolete_ip_absent": true
+      }
+    ],
+    "errors": [
+      null,
+      null,
+      null
+    ],
+    "address_matches": true,
+    "shared_leaf": true
+  },
+  "ca_configuration_and_watch_preserved": true,
+  "runtime_processes_preserved": true,
+  "example_stopped": true,
+  "scope": "An independent browser resumed actual video and audio on a different IP address with the original trusted CA and viewing page."
+}

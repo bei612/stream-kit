@@ -32,16 +32,20 @@ uid=''
 capture_bootstrap_diagnostic() {
   local root="$home/.local/share/stream-kit"
   local renderer=/opt/stream-kit/sunshine/bin/sunshine
-  local setup log version_rc credentials_rc class
+  local setup stage_dir log version_rc credentials_rc clean_credentials_rc class file_error path_area
   setup=$(sudo find "$root" -mindepth 3 -maxdepth 3 -type f -name sunshine.conf -print -quit 2>/dev/null)
   [[ -n $setup && -x $renderer ]] || return 0
   log=$(mktemp "$RUNNER_TEMP/stream-kit-native-diagnostic.XXXXXXXX")
   as_owner "$renderer" --version > "$log" 2>&1
   version_rc=$?
-  openssl rand -hex 24 | jq -R -c '{name:"disposable-ci-diagnostic",password:.}' |
-    sudo runuser -u "$owner" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" \
-      DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-      "$renderer" "$setup" --creds-stdin >> "$log" 2>&1
+  stage_dir=$(dirname -- "$(dirname -- "$setup")")
+  bootstrap_replay() {
+    openssl rand -hex 24 | jq -R -c '{name:"disposable-ci-diagnostic",password:.}' |
+      sudo runuser -u "$owner" -- env "$@" HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        bash -c 'cd -- "$1" && exec "$2" "$3" --creds-stdin' _ "$stage_dir" "$renderer" "$setup"
+  }
+  bootstrap_replay >> "$log" 2>&1
   credentials_rc=$?
   class=unclassified
   if grep -Fq 'error while loading shared libraries' "$log"; then class=renderer_dependency_missing
@@ -53,8 +57,27 @@ capture_bootstrap_diagnostic() {
   elif grep -Fq 'unrecognised option' "$log"; then class=renderer_option
   elif (( credentials_rc == 0 )); then class=renderer_command_passed_in_replay
   fi
-  jq -n --arg class "$class" --argjson version_exit "$version_rc" --argjson credentials_exit "$credentials_rc" \
-    '{classification:$class,version_exit:$version_exit,credentials_exit:$credentials_exit}' > "$evidence/bootstrap-diagnostic.json"
+  file_error=other
+  if grep -Fq 'cannot copy file' "$log"; then file_error=copy_file
+  elif grep -Eq 'cannot create directories|create_directories' "$log"; then file_error=create_directories
+  elif grep -Fq 'cannot get file status' "$log"; then file_error=status
+  elif grep -Fq 'Permission denied' "$log"; then file_error=permission_denied
+  elif grep -Fq 'No such file or directory' "$log"; then file_error=not_found
+  fi
+  path_area=other
+  if grep -F 'Failed to apply config' "$log" | grep -Fq '["/opt/stream-kit'; then path_area=installed_program
+  elif grep -F 'Failed to apply config' "$log" | grep -Fq "[\"$stage_dir/"; then path_area=setup_stage
+  elif grep -F 'Failed to apply config' "$log" | grep -Fq "[\"$home/"; then path_area=render_user_home
+  elif grep -F 'Failed to apply config' "$log" | grep -Fq '["/home/'; then path_area=other_home
+  fi
+  : > "$log"
+  bootstrap_replay -u CONFIGURATION_DIRECTORY -u XDG_CONFIG_HOME > "$log" 2>&1
+  clean_credentials_rc=$?
+  jq -n --arg class "$class" --arg file_error "$file_error" --arg path_area "$path_area" \
+    --argjson version_exit "$version_rc" --argjson credentials_exit "$credentials_rc" \
+    --argjson clean_credentials_exit "$clean_credentials_rc" \
+    '{classification:$class,file_error:$file_error,path_area:$path_area,version_exit:$version_exit,
+      credentials_exit:$credentials_exit,credentials_without_external_config_exit:$clean_credentials_exit}' > "$evidence/bootstrap-diagnostic.json"
   rm -f -- "$log"
 }
 cleanup() {
