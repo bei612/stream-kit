@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "source_commit": "4fe02ea358bcfa8846522041c779fac4c8abbe35",
+  "acceptance_commit": "e4b3f0669e85190c9d1ed883f6da2184464f91d1",
+  "product_run_id": 46350400820,
+  "acceptance_run_id": 46353789527,
+  "artifact_id": 15346754991,
+  "artifact_sha256": "00673a2efa466dd69a03283e4d37c05d1e48e6a7f82008afd2c189ea1258558f",
+  "result_sha256": "6b2bf00019f0019a7be30a7703b814c7d21a0e0b4d8977efb49cdb9b1f25e7ef",
+  "installer_sha256": "2573833f1bda3b7c14c8fca572fee8d822e63da20cec4c0f9a9815e527ddd130",
+  "installation": {
+    "exit_code": 0,
+    "service_enabled_by_installer": true,
+    "systemd_automatic_start_pid": 4076,
+    "systemd_recovered_service_pid": 4233,
+    "systemd_stop_and_disable_verified": true,
+    "runtime_configuration_preserved_after_uninstall": true
+  },
+  "scope": "The exact Ubuntu 24.04 installer prepared a fresh rendering user while invoked with an administrator's inaccessible configuration directory. A virtual desktop and PulseAudio ran with the rendering user's paths. The installed unit started automatically with the user manager, answered control, gateway and Sunshine health checks, restarted after its main process was terminated, and was removed with runtime configuration preserved."
+}
