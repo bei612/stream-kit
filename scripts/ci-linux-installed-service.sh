@@ -28,7 +28,6 @@ data_preserved=false
 systemd_uninstalled=false
 owner_created=false
 display_pid=''
-environment_generator=''
 installed=false
 uid=''
 capture_bootstrap_diagnostic() {
@@ -94,7 +93,6 @@ cleanup() {
     if [[ -n $uid ]]; then
       sudo systemctl stop "user@$uid.service" "user-runtime-dir@$uid.service" >/dev/null 2>&1
     fi
-    if [[ -n $environment_generator ]]; then sudo rm -f -- "$environment_generator"; fi
     if [[ -n "$display_pid" ]]; then kill "$display_pid" 2>/dev/null; wait "$display_pid" 2>/dev/null; fi
   fi
   jq -n --arg stage "$stage" --arg source "$EXPECTED_RUNTIME_COMMIT" --argjson code "$status" \
@@ -137,23 +135,18 @@ stage=desktop_prerequisites
 sudo systemctl stop "user@$uid.service"
 display=:191
 # The runner environment carries the runner account's XDG paths into new user
-# managers, including the path used to find per-user environment.d files.
-# A late test-only generator sets the real paths for this UID before any unit.
-generator_dir=/run/systemd/user-environment-generators
-environment_generator="$generator_dir/99-streamkit-test-$uid"
-sudo install -d -m 755 "$generator_dir"
-sudo tee "$environment_generator" >/dev/null <<GENERATOR
-#!/bin/sh
-[ "\$(id -u)" -eq '$uid' ] || exit 0
-cat <<'ENVIRONMENT'
-DISPLAY=$display
-XDG_CONFIG_HOME=$home/.config
-XDG_RUNTIME_DIR=/run/user/$uid
-CONFIGURATION_DIRECTORY=
-PULSE_SERVER=unix:/run/user/$uid/pulse/native
+# managers. Supply the fixtures' desktop variables through native unit drop-ins.
+# The installed start targets, executable and recovery policy remain authoritative.
+for fixture_unit in "$service" pulseaudio.service; do
+  dropin="$home/.config/systemd/user/$fixture_unit.d"
+  as_owner install -d -m 700 "$dropin"
+  as_owner tee "$dropin/90-virtual-desktop.conf" >/dev/null <<ENVIRONMENT
+[Service]
+Environment="DISPLAY=$display" "XDG_CONFIG_HOME=$home/.config" "XDG_RUNTIME_DIR=/run/user/$uid"
+Environment="PULSE_SERVER=unix:/run/user/$uid/pulse/native"
+UnsetEnvironment=CONFIGURATION_DIRECTORY
 ENVIRONMENT
-GENERATOR
-sudo chmod 755 "$environment_generator"
+done
 # Let the stock user service start PulseAudio with its own runtime directory.
 # The virtual desktop has no physical output device for the renderer to open.
 as_owner install -d -m 700 "$home/.config/pulse"
@@ -197,8 +190,6 @@ await_ready() {
 }
 stage=user_manager_start
 sudo systemctl start "user@$uid.service"
-user_service show-environment | grep -Fx "XDG_RUNTIME_DIR=/run/user/$uid" >/dev/null
-user_service show-environment | grep -Fx "DISPLAY=$display" >/dev/null
 pid_before=$(await_ready 0)
 
 stage=systemd_recovery
