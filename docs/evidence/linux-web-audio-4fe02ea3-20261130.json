@@ -29,5 +29,32 @@
     "pulseaudio_source_observed": true
   },
   "owned_example_stopped": true,
-  "scope": "The exact Ubuntu release runtime rendered program audio and broadcast authorized Web microphone audio. The isolated recording endpoint passed independent calibration, but recorded silence during the controller phase. The result does not establish whether the sample loss occurred before or after the native target playback callback."
+  "scope": "The exact Ubuntu release runtime rendered program audio and broadcast authorized Web microphone audio. The isolated recording endpoint passed independent calibration, but recorded silence during the controller phase. The result does not establish whether the sample loss occurred before or after the native target playback callback.",
+  "instrumented_retest": {
+    "passed": true,
+    "acceptance_commit": "ba6426e8997e957f0b1e641f5d1da4ed266bcd88",
+    "run_id": 46363502926,
+    "artifact_id": 15350938617,
+    "artifact_sha256": "ab7ac2adc6fd1504ec528b204518f9d0aec3c5437c82bc1c454b183bb20375fe",
+    "browser_result_sha256": "3c4781cd557d8110981330e2b6a8a8576e00019268d3d6ca88a504c8b5fdd592",
+    "native_calibration_sha256": "966d6b273fe0192a86399aa5e6526a2ec07c0c86ef1eea19501ece92ba27cf1e",
+    "pulseaudio_log_sha256": "92be5d0c2bd2e753475e0f993f98892fd3383d99c622ee316903320e4fe0bdf2",
+    "same_product_run_and_payload": true,
+    "native_target_calibration_passed": true,
+    "controller_broadcast_db": -45.15426254272461,
+    "native_target_recordings": {
+      "viewer_mean_amplitude": 0,
+      "controller_mean_amplitude": 0.021039957663918234,
+      "previous_controller_mean_amplitude": 0,
+      "new_controller_mean_amplitude": 0.021106869960756707,
+      "after_revocation_mean_amplitude": 0,
+      "dropped_frames_in_all_measurements": 0
+    },
+    "independent_pulse_observations": [
+      {"source": "stream_kit_acceptance.monitor", "frames": 95808, "windows_with_tone": 19},
+      {"source": "stream_kit_capture", "frames": 95856, "windows_with_tone": 19}
+    ],
+    "owned_example_stopped": true,
+    "disposition": "The same release payload passed with additional parallel read-only PulseAudio observations. The first intermittent silence remains unresolved; the additional observations do not prove a product runtime fix."
+  }
 }
