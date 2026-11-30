@@ -8,7 +8,53 @@ const {waitForPageCondition}=require('../../scripts/lib/browser-condition.cjs');
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
 assert.equal(process.platform,'linux');assert.notEqual(process.getuid(),0);
-let browser,page,initialPeerCount,gatewayOrigin;
+let browser,page,watchURL,initialPeerCount,gatewayOrigin,managementOrigin;
+const transportEvents=[];
+let trackingStartedAt;
+
+function recordRequest(request){
+  const url=new URL(request.url());
+  let operation;
+  if(url.origin===managementOrigin){
+    operation=url.pathname.match(/^\/api\/v1\/client-sessions\/[^/]+\/connections\/[^/]+\/(heartbeat|resume|ticket)$/)?.[1];
+    if(url.pathname==='/api/v1/watch/open')operation='watch_open';
+  }else if(url.origin===gatewayOrigin && /\/host\/stream\/webrtc(?:\/[^/]+)?$/.test(url.pathname)){
+    operation='webrtc';
+  }
+  if(!operation)return null;
+  const event={operation,method:request.method(),elapsed_ms:Date.now()-trackingStartedAt};
+  if(transportEvents.length>=64)transportEvents.shift();
+  transportEvents.push(event);
+  return event;
+}
+
+function observeRequests(){
+  trackingStartedAt=Date.now();
+  page.on('response',response=>{
+    const event=recordRequest(response.request());
+    if(!event)return;
+    event.status=response.status();
+    if(event.status<400 || event.operation==='webrtc')return;
+    void response.json().then(body=>{
+      if(/^[A-Z][A-Z0-9_]{0,47}$/.test(body?.code))event.code=body.code;
+    }).catch(()=>{});
+  });
+  page.on('requestfailed',request=>{
+    const event=recordRequest(request);
+    if(event)event.error=request.failure()?.errorText.match(/^net::ERR_[A-Z_]+$/)?.[0]??'REQUEST_FAILED';
+  });
+}
+
+async function browserReachability(){
+  return page.evaluate(async()=>{
+    try {
+      const response=await fetch('/api/v1/health',{cache:'no-store',signal:AbortSignal.timeout(4000)});
+      return {status:response.status};
+    } catch(error) {
+      return {error:error.name==='TimeoutError'?'TIMEOUT':'FETCH_FAILED'};
+    }
+  });
+}
 function viewer(){
   return page?.frames().find(frame=>{
     try{const url=new URL(frame.url());return url.origin===gatewayOrigin&&url.pathname==='/stream.html';}catch{return false;}
@@ -36,8 +82,8 @@ async function snapshot(){
       width:video?.videoWidth||0,remote_address:remote?.address,remote_port:remote?.port,remote_host_addresses:[...hostAddresses].sort()};
   });
 }
-async function waitMedia(address,minPeers){
-  const end=Date.now()+120000;
+async function waitMedia(address,minPeers,timeout=120000){
+  const end=Date.now()+timeout;
   while(Date.now()<end){
     // The permanent entry owns a cross-origin viewer iframe. Observe that
     // renderer's real peers, not the top-level management document.
@@ -56,6 +102,8 @@ async function command(message){
     const hostname=message.hostname??'stream-kit-server.local';
     assert.match(hostname,/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.local$/);
     assert.equal(url.origin,`https://${hostname}:19000`);assert.equal(url.pathname,'/watch');
+    watchURL=url.href;
+    managementOrigin=url.origin;
     gatewayOrigin=`https://${hostname}:18080`;
     browser=await launchBrowser({args:['--autoplay-policy=no-user-gesture-required']});
     const context=await browser.newContext();
@@ -72,7 +120,9 @@ async function command(message){
       }};
       new MutationObserver(observe).observe(document,{childList:true,subtree:true});observe();
     });
-    page=await context.newPage();await page.goto(url.href,{timeout:30000});
+    page=await context.newPage();
+    observeRequests();
+    await page.goto(url.href,{timeout:30000});
     const result=await waitMedia(message.address,1);initialPeerCount=result.peer_count;return result;
   }
   if(message.action==='recover')return waitMedia(message.address,initialPeerCount+1);
@@ -87,8 +137,24 @@ async function command(message){
       // Playwright exceptions may contain the capability URL. Retain only
       // public media counters, never raw errors, URL, cookies or page text.
       const state=page?await snapshot().catch(()=>null):null;
+      const reachability=page?await browserReachability().catch(()=>null):null;
       const reason=String(error.message).match(/net::ERR_[A-Z_]+/)?.[0]||(error.name==='TimeoutError'?'TimeoutError':'Media readiness failed');
-      process.stdout.write(JSON.stringify({id:message.id,error:'Browser '+message.action+' failed: '+reason,state})+'\n');
+      let reopened=null;
+      if(message.action==='recover'&&reachability?.status===200){
+        const previousPage=page;
+        try{
+          page=await previousPage.context().newPage();
+          await page.goto(watchURL,{timeout:10000});
+          reopened={passed:true,media:await waitMedia(message.address,1,35000)};
+        }catch{
+          reopened={passed:false,media:await snapshot().catch(()=>null)};
+        }finally{
+          if(page!==previousPage) await page.close().catch(()=>{});
+          page=previousPage;
+        }
+      }
+      process.stdout.write(JSON.stringify({id:message.id,error:'Browser '+message.action+' failed: '+reason,
+        state,reachability,transport_events:transportEvents,reopened})+'\n');
     }
   }
 })().finally(async()=>{await browser?.close();});

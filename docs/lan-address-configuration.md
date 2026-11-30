@@ -99,6 +99,8 @@ Windows 可用原生 DNS-SD 的按接口浏览与解析，分别核对 WLAN 和�
 
 ## 证据与维护边界
 
+正式版 `v0.1.8` 已通过 Windows 单方面更换同网段地址的测试。另一次将 Windows 和独立浏览器同时迁到不同网段，固定名称和原 CA 下的两路 HTTPS 在约 22 秒后验证通过，原浏览器页未恢复音视频。因此两端共同更换网段后的媒体自动恢复仍待关闭，展厅也需要实测一次。[同网段换址](evidence/windows11-startup-and-lan-66915e4b-20261130.json) · [双端跨网段证据](evidence/windows11-site-relocation-0.1.8-20261130.json)
+
 自动热更新的[隔离 Linux 实验](evidence/lan-autodiscovery-515b9918-20261119.json)实际移除旧地址并增加新地址，6.93 秒后两个 HTTPS 监听均通过新数字 IP 的原 CA 校验，旧 SAN 移除；控制端、网关及渲染端 PID、配置和私钥保持，浏览器无需重载即恢复到新媒体地址。该记录保留其真实运行源码，不代表共享 Windows 主机或 Android 真机已执行同样的网络切换。
 
 本机新 IP 入口状态及既有独立网络实验见[部署基线](release-status.md)。已有服务器 Running/Auto、原生预检、页面 200、组件重启、整机重启和完整媒体恢复分别证明，不可相互替代。

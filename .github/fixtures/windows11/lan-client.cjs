@@ -75,6 +75,9 @@ async function ask(message) {
   assert.equal(response.id, id);
   if (response.error) {
     report.browser_failure = response.state;
+    report.browser_reachability = response.reachability;
+    report.browser_transport_events = response.transport_events;
+    report.browser_new_page_same_link = response.reopened;
     throw Error(response.error);
   }
   return response.result;

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "release": "v0.1.8",
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "acceptance_commit": "a09fcf98ded2cc367f33cac1e1dcdc6aa43956c4",
+  "run_id": 46398796722,
+  "artifact_id": 15371815130,
+  "artifact_sha256": "eb4b57545b8ed2832a26fe16ca6237630c8f7109e429680c4808a97a29ac86d3",
+  "installer_sha256": "3c09453693590b5222d0b71af121a4a61632a8bd64a85f737ae8a3841c1287e9",
+  "guest_sha256": "28be8d230f23685784f576231bff5a2580eb5a6c9da38ff72c4528302c08040f",
+  "result_sha256": "68049781fe2d7ed02f004de439db44c4d3810739d4d3618a4ab14784624a34e6",
+  "lan_client_sha256": "f8d3a2bbdf09a4cc3a850fb33dfa9d850af64df27dc63fd0277b6fe8fc8f88e7",
+  "subnets": {
+    "before": "10.253.241.0/24",
+    "after": "10.253.242.0/24"
+  },
+  "network": {
+    "old_server": "10.253.241.10",
+    "new_server": "10.253.242.20",
+    "old_browser": "10.253.241.100",
+    "new_browser": "10.253.242.100",
+    "old_browser_address_removed": true,
+    "fixed_mdns_hostname_resolved_to_new_address": true,
+    "both_https_listeners_validated_on_new_address_with_original_ca": true,
+    "old_address_absent_from_both_served_certificates": true,
+    "mdns_and_https_observed_after_ms": 21733
+  },
+  "media": {
+    "before": {"decoded_frames": 41, "audio_packets": 99, "remote_udp_port": 51000},
+    "same_browser_page_recovered": false,
+    "last_peer_state": "closed",
+    "last_peer_advertised_host": "10.253.241.10"
+  },
+  "scope": "Isolated Windows 11 and an independent Chromium client were moved between private IPv4 subnets. Name discovery and TLS at the new site passed, but the existing browser page did not establish media at the new address. A real Android tablet and the exhibition access point were outside this fixture."
+}
