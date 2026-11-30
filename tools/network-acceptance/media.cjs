@@ -31,7 +31,14 @@ module.exports=async function startMedia({config,api,clientPID,network,report,sa
     let message;try{message=JSON.parse(line);}catch{return;}
     const request=requests.get(message.id);if(!request)return;
     requests.delete(message.id);clearTimeout(request.timer);
-    if(message.error){report.media_failure=message.state;save();request.reject(Error(message.error));}
+    if(message.error){
+      report.media_failure=message.state;
+      report.browser_reachability=message.reachability;
+      report.browser_transport_events=message.transport_events;
+      report.browser_new_page_same_link=message.reopened;
+      save();
+      request.reject(Error(message.error));
+    }
     else request.resolve(message.result);
   });
   const fail=()=>{for(const request of requests.values()){clearTimeout(request.timer);request.reject(Error('Independent browser exited'));}requests.clear();};
@@ -48,6 +55,6 @@ module.exports=async function startMedia({config,api,clientPID,network,report,sa
     report.media_before=await send({action:'start',url:new URL(watch.path,stableWatchOrigin?watch.stable_origin:'https://stream-kit-server.local:19000').href,address:network.old_address});
     const registered=await hosts();assert.equal(registered.length,1);assert.equal(registered[0].paired,'Paired');
     report.renderer_enrollment={automatic:true,host_count:registered.length,host_id:registered[0].host_id,paired:true,fixture_pairing_mutations:0};save();
-    return {watchPath:watch.path,recover:async()=>{report.media_after=await send({action:'recover',address:network.new_address});report.media_reconnected_without_reload=true;save();},close};
+    return {watchPath:watch.path,recover:async()=>{report.media_after=await send({action:'recover',address:network.new_address},185000);report.media_reconnected_without_reload=true;save();},close};
   }catch(error){await close().catch(()=>{});throw error;}
 };

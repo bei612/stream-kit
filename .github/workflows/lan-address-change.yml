@@ -19,6 +19,10 @@ on:
         description: 'Open the permanent watching link using its configured fixed hostname'
         type: boolean
         default: false
+      relocate_client:
+        description: 'Move both endpoints to a different IPv4 subnet and keep the original browser page'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -32,6 +36,7 @@ jobs:
       RUNTIME_PRODUCER_PROFILE: ${{ inputs.runtime_producer_profile }}
       REQUIRE_DIRECT_IPV4_MEDIA: ${{ inputs.require_direct_ipv4_media }}
       VERIFY_STABLE_WATCH_ORIGIN: ${{ inputs.verify_stable_watch_origin }}
+      RELOCATE_CLIENT: ${{ inputs.relocate_client }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

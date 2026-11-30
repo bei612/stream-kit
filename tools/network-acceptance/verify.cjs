@@ -15,11 +15,18 @@ const control=path.join(root,'orchestrator/orchestrator'),host='stream-kit-serve
 const network=JSON.parse(fs.readFileSync(path.join(scratch,'network.json')));
 assert.equal(network.prefix,24);
 for(const address of [network.old_address,network.new_address,network.client_address])assert.match(address,/^(10\.253\.|172\.29\.|192\.168\.)\d+\.\d+$/);
+const relocateClient=process.env.RELOCATE_CLIENT==='true';
+if(relocateClient){
+  assert.ok(!androidSerial,'Client subnet relocation requires a browser-only fixture');
+  assert.match(network.new_client_address,/^(10\.253\.|172\.29\.|192\.168\.)\d+\.\d+$/);
+  assert.notEqual(network.new_subnet,network.subnet);
+}
 const clientPID=fs.readFileSync(path.join(scratch,'client.pid'),'utf8').trim();assert.match(clientPID,/^[1-9][0-9]*$/);
 const report={schema_version:2,passed:false,scope:'Separate browser/Avahi network; native HTTPS and WebRTC recovery across a real private NIC address change.'+(androidSerial?' A signed Android APK uses a fixed unicast DNS entry on the same runtime.':' Browser participant only.'),acceptance_commit:process.env.GITHUB_SHA,network,observations:[]};
 const requireDirectIPv4Media=process.env.REQUIRE_DIRECT_IPV4_MEDIA==='true';
 report.require_direct_ipv4_media=requireDirectIPv4Media;
 const stableWatchOrigin=process.env.VERIFY_STABLE_WATCH_ORIGIN==='true'?`https://${host}:19000`:null;
+if(relocateClient)assert.ok(stableWatchOrigin && requireDirectIPv4Media,'Relocation requires the fixed watch origin and direct media');
 const save=()=>fs.writeFileSync('artifacts/network-address-evidence/result.json',JSON.stringify(report,null,2));
 function run(file,args){return execFileSync(file,args,{encoding:'utf8',timeout:15000,stdio:['ignore','pipe','pipe']}).trim();}
 const client=(...args)=>run('sudo',['nsenter','-t',clientPID,'-m','-n','--',...args]);
@@ -120,6 +127,16 @@ async function main(){
   run('sudo',['ip','address','del',`${network.old_address}/${network.prefix}`,'dev','sknet-server']);
   if(android)await android.disconnected();
   const changeStarted=Date.now();
+  if(relocateClient){
+    const clientIP=(...args)=>run('sudo',['-n','ip','-n','sknet-client',...args]);
+    const addresses=()=>JSON.parse(clientIP('-j','-4','address','show','dev','sknet-peer'))[0].addr_info.map(address=>address.local).sort();
+    assert.deepEqual(addresses(),[network.client_address]);
+    clientIP('address','del',`${network.client_address}/${network.prefix}`,'dev','sknet-peer');
+    clientIP('address','add',`${network.new_client_address}/${network.prefix}`,'dev','sknet-peer');
+    report.current_client_addresses=addresses();
+    assert.deepEqual(report.current_client_addresses,[network.new_client_address]);
+    save();
+  }
   run('sudo',['ip','address','add',`${network.new_address}/${network.prefix}`,'dev','sknet-server']);
   if(android)android.publishAddress(network.new_address);
   report.tls_after=await until(()=>liveTLS(network.new_address,network.old_address),'automatic leaf issuance and both live listener reloads',45000);

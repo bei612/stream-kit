@@ -29,7 +29,7 @@ cleanup() {
 trap cleanup EXIT
 # Select a private /24 disjoint from every existing non-default IPv4 route and
 # assigned network. The product intentionally does not discover 198.18/15.
-python3 - "$scratch/network.json" <<'PY'
+python3 - "$scratch/network.json" "${RELOCATE_CLIENT:-false}" <<'PY'
 import ipaddress, json, subprocess, sys
 routes = json.loads(subprocess.check_output(['ip', '-j', '-4', 'route', 'show', 'table', 'all']))
 addresses = json.loads(subprocess.check_output(['ip', '-j', '-4', 'address', 'show']))
@@ -37,11 +37,19 @@ occupied = [ipaddress.ip_network(r['dst'], strict=False) for r in routes if r.ge
 occupied += [ipaddress.ip_network(f"{a['local']}/{a['prefixlen']}", strict=False)
              for interface in addresses for a in interface.get('addr_info', []) if a['family'] == 'inet']
 candidates = [f'10.253.{n}.0/24' for n in range(16, 240)] + [f'172.29.{n}.0/24' for n in range(16, 240)] + [f'192.168.{n}.0/24' for n in range(240, 255)]
-network = next((ipaddress.ip_network(n) for n in candidates if not any(ipaddress.ip_network(n).overlaps(other) for other in occupied)), None)
-if network is None:
+networks = map(ipaddress.ip_network, candidates)
+free = [net for net in networks if not any(net.overlaps(other) for other in occupied)]
+if not free:
     raise SystemExit('No isolated RFC1918 fixture subnet available')
+network = free[0]
+fixture = {'subnet': str(network), 'prefix': network.prefixlen, 'old_address': str(network[1]), 'new_address': str(network[2]), 'client_address': str(network[100])}
+if sys.argv[2] == 'true':
+    if len(free) < 2:
+        raise SystemExit('Two isolated RFC1918 fixture subnets are required')
+    new_network = free[1]
+    fixture.update(new_subnet=str(new_network), new_address=str(new_network[2]), new_client_address=str(new_network[100]))
 with open(sys.argv[1], 'w') as output:
-    json.dump({'subnet': str(network), 'prefix': network.prefixlen, 'old_address': str(network[1]), 'new_address': str(network[2]), 'client_address': str(network[100])}, output)
+    json.dump(fixture, output)
 PY
 read -r old_address client_address prefix < <(python3 -c 'import json,sys; n=json.load(open(sys.argv[1])); print(n["old_address"],n["client_address"],n["prefix"])' "$scratch/network.json")
 sudo ip netns add "$client_ns"
