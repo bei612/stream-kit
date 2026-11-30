@@ -11,6 +11,14 @@
   "installer_bytes": 62925471,
   "installer_digest_verified_after_download": true,
   "runtime_requires_node": false,
+  "runtime_inventory": {
+    "debian_archive_sha256": "ce096f27d166ce61f6615303486ad2ebf5e1d1a61840a0f203639926191919af",
+    "platform_manifest_sha256": "bb12e2cbdf7b6e11558c76d934932c9a6794803f976778119e3953bfd03efd6c",
+    "verified_runtime_files": 158,
+    "test_or_example_paths": 0,
+    "controller_sha256": "0816d5ae44d18386dcd42bc63b922144110afcbe2daa14f6928c8023c0bf078f",
+    "controller_govulncheck_binary": "No vulnerabilities found."
+  },
   "installed_service": {
     "passed": true,
     "run_id": 46374052714,

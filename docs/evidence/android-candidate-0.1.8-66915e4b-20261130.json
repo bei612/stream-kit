@@ -12,5 +12,13 @@
   "pinned_certificate_verified_after_download": true,
   "apk_signature_v3_verified_after_download": true,
   "candidate_inventory_and_official_emulator_jni_smoke_passed": true,
+  "distribution_inventory": {
+    "sbom_sha256": "f8cfffe4f1e921e926bd54d1895b7f4cefc858b80c62a2ff459bb8cc771398e7",
+    "sbom_matches_candidate_apk_and_source": true,
+    "verified_download_checksums": 4,
+    "verified_distribution_checksums": 21,
+    "apk_archive_entries_reviewed": 61,
+    "apk_archive_test_or_example_paths": 0
+  },
   "scope": "Signed release candidate construction, native JNI smoke, archive and APK digests, and local verification with Android SDK apksigner. The local tablet and the public release were not updated. Joint audio, control transfer, LAN migration and Windows installation require separate acceptance."
 }
