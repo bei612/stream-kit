@@ -176,19 +176,7 @@ impl AudioTarget {
     /// decode/dispatch time in the remaining lifetime. Never refresh on retry.
     /// Reject expired/future timestamps without evicting valid queued audio.
     pub fn submit_captured(&self, samples: &[f32], captured: Instant) -> bool {
-        if self.shared.failed.load(Ordering::Acquire) {
-            return false;
-        }
-        let result = self
-            .shared
-            .queue
-            .try_lock()
-            .ok()
-            .and_then(|mut queue| queue.push(samples, captured, Instant::now()));
-        if result != Some(false) {
-            self.shared.dropped.fetch_add(1, Ordering::Relaxed);
-        }
-        result.is_some()
+        self.shared.submit_captured(samples, captured)
     }
     pub fn clear(&self) {
         if let Ok(mut queue) = self.shared.queue.lock() {
@@ -238,6 +226,24 @@ fn select_output_config(
 }
 
 impl Shared {
+    fn submit_captured(&self, samples: &[f32], captured: Instant) -> bool {
+        if self.failed.load(Ordering::Acquire) {
+            return false;
+        }
+        // The mixer, network receiver and endpoint diagnostic are producers
+        // outside the native callback. Let an in-progress device read finish
+        // before admitting the packet. The callback itself never waits.
+        let result = self
+            .queue
+            .lock()
+            .ok()
+            .and_then(|mut queue| queue.push(samples, captured, Instant::now()));
+        if result != Some(false) {
+            self.dropped.fetch_add(1, Ordering::Relaxed);
+        }
+        result.is_some()
+    }
+
     fn record_callback(&self) {
         self.last_callback_ms
             .store(self.clock.elapsed().as_millis() as u64, Ordering::Release);
@@ -330,6 +336,34 @@ fn record_error(shared: &Shared, error: cpal::Error) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pcm_submission_waits_for_the_callback_to_release_its_queue() {
+        let shared = Shared::default();
+        let queue = shared.queue.lock().unwrap();
+        std::thread::scope(|threads| {
+            let (started, start) = std::sync::mpsc::channel();
+            let (submitted, finish) = std::sync::mpsc::channel();
+            let target = &shared;
+            threads.spawn(move || {
+                let captured = Instant::now();
+                started.send(()).unwrap();
+                submitted
+                    .send(target.submit_captured(&[0.25; FRAME_SAMPLES], captured))
+                    .unwrap();
+            });
+            start.recv().unwrap();
+            let before_release = finish.recv_timeout(std::time::Duration::from_millis(5));
+            drop(queue);
+            assert!(matches!(
+                before_release,
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+            ));
+            assert!(finish.recv().unwrap());
+        });
+        assert_eq!(shared.dropped.load(Ordering::Relaxed), 0);
+    }
+
     #[test]
     fn callback_liveness_reports_silent_stalls_and_recovery() {
         let shared = Shared::default();

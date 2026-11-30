@@ -7,7 +7,7 @@
 | 对象 | 版本 | 核验结果 |
 | --- | --- | --- |
 | 公开正式版 | [v0.1.6](https://github.com/bei612/stream-kit/releases/tag/v0.1.6)，`cda75702` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000044`。14 个公开附件已匿名下载并核对 SHA-256。[发布记录](evidence/release-0.1.6-20261130.json) |
-| 下一候选 | `v0.1.7`，`090369d9` | Windows、Ubuntu 安装包及 Android 签名 APK `1000045` 已构建并核对。独立 Win11 整机重启验收仍在进行。[构建](https://github.com/bei612/stream-kit/actions/runs/46329954090) · [安装包和依赖核验](evidence/release-0.1.7-package-audit-090369d9-20261130.json) |
+| 下一候选 | `v0.1.7` | 原候选 `090369d9` 的 Win11 原位升级及重启已恢复三组件，但音频自检有一个 PCM 包未入队，发布保持暂停。已修复生产端的队列锁竞争丢包路径，替换产物须以新源码身份重新验收。[原候选包审核](evidence/release-0.1.7-package-audit-090369d9-20261130.json) · [重启及音频结果](evidence/windows11-upgrade-pcm-090369d9-20261130.json) |
 | 本机 Windows | `53c7385a` | 上次开机约 11 秒后主控自动运行，比首个交互登录早约 14 秒。现有服务在线。已启动的 `v0.1.5` 安装器仍在等待 Windows 授权，对应授权窗口处于最小化状态。[开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [原升级记录](evidence/windows-field-upgrade-attempt-0.1.5-20261130.json) · [授权窗口核验](evidence/windows-field-elevation-window-20261130.json) |
 | 本机 Android 平板 | `v0.1.6`，`1000044` | 从 `v0.1.5` 覆盖升级，已安装 APK 的 SHA-256 与正式包一致。连接现场 Wi-Fi 后，固定主机名的管理与媒体 HTTPS 均通过原 CA 校验。[覆盖升级](evidence/android-field-upgrade-0.1.6-20261130.json) · [当前局域网证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json) |
 
@@ -32,7 +32,7 @@
 | --- | --- |
 | 正式 `v0.1.6` Windows | 同一个发布 EXE 已通过独立 Win11 静默首装、原位升级、整机重启及主控意外退出恢复。原观看链接在升级重启后继续有效，首装环境实际切换 IPv4 后原观看页恢复。主控开机约 11.2 秒启动，Sunshine 与网关约 20 秒启动。[首装、自启动及换址](evidence/windows11-startup-and-lan-cda75702-20261130.json) · [图形升级](evidence/windows11-upgrade-cda75702-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.6.json) |
 | 正式 `v0.1.6` 跨端音频 | Windows 和同版签名 APK 使用独立 Example，验证 Android 与 Web 两个方向的麦克风同时抵达目标录音和观众端，两轮目标录音均零丢帧。撤权后麦克风回到背景水平，程序音保持。Ubuntu 另有 Web 到目标录音与观众端的验证。[Windows 双向音频](evidence/windows-android-packaged-audio-cda75702-20261130.json) · [Ubuntu Web 音频](evidence/linux-web-audio-cda75702-20261130.json) |
-| 候选 `v0.1.7` Windows | 托管 Windows 上的静默首装已通过。独立托管环境从现场同版 `53c7385a` 直接图形升级，经真实端口冲突回滚后保留原配置与固定观看链接，安装器恢复了开机启动。两轮原生录音目标均零丢帧。[首装与现场同版升级](evidence/windows-hosted-0.1.7-090369d9-20261130.json) · [独立 Win11 首装](https://github.com/bei612/stream-kit/actions/runs/46334060502) · [独立 Win11 原位升级](https://github.com/bei612/stream-kit/actions/runs/46334063861) |
+| 原候选 `090369d9` Windows | 托管 Windows 通过静默首装和从现场同版 `53c7385a` 图形升级。真实端口冲突回滚后保留原配置与固定观看链接，安装器恢复开机启动。独立 Win11 原位升级、整机重启和主控故障恢复均已验证，完整发布检查因一次音频入队丢包未通过。[首装与现场同版升级](evidence/windows-hosted-0.1.7-090369d9-20261130.json) · [独立 Win11 首装](https://github.com/bei612/stream-kit/actions/runs/46334060502) · [独立 Win11 原位升级](evidence/windows11-upgrade-pcm-090369d9-20261130.json) |
 | 候选 `v0.1.7` Android 与 Web | 签名 APK 从 `v0.1.6` 覆盖安装，原书签继续使用。共享渲染、控制交接、撤权、系统拒绝录音、前后台与客户端断网恢复均通过。隔离 Ubuntu 实际切换 IPv4 后，Android 原连接与 Web 原观看页均恢复视频和音频，两路 HTTPS 沿用原 CA，在约 14.8 秒内更新。[覆盖升级与权限](evidence/android-upgrade-input-090369d9-20261130.json) · [实际换址](evidence/android-network-090369d9-20261130.json) |
 | 安装包和依赖 | 候选 Windows 原生核验覆盖三个组件的 194 个文件。候选 Ubuntu 内嵌包通过摘要、初始化及用户服务启用检查。两个 Go 控制二进制扫描均未报告已知漏洞，发布 SBOM 的 Windows 升级引擎依赖与锁定清单一致。[候选包审核](evidence/release-0.1.7-package-audit-090369d9-20261130.json) |
 | 管理界面与大包上传 | Windows 使用 Playwright CLI 验证管理操作、固定链接、控制权交接及响应式布局。浏览器和原生客户端实传解压 26 GiB，默认上传与解压上限各 50 GiB。[管理页验收](evidence/management-live-cli-8bb57538-20261128.json) · [布局](evidence/management-layout-a616beba.json) · [大包验收](evidence/windows11-large-archive-20261127.json) |

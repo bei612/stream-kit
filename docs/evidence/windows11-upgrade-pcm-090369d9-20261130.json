@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "090369d9d3d92823963696b7634e8df2a0e9e2c0",
+  "product_run_id": 46329954090,
+  "run_id": 46334063861,
+  "artifact_id": 15340321871,
+  "artifact_sha256": "3091d1d9096aaf5cec0971fe0b9b10e59be209f44e03c0909d389723a0a69937",
+  "result_sha256": "d3eddfa33465250d5748c540b9da01e4f5900fdc6467ae09f00c364faf80e197",
+  "installer_sha256": "bcad20e41d15d3998136f33893919107612e4215c879f9523c10b6102a7e0ccd",
+  "upgrade": {
+    "baseline_commit": "cda7570265edd11ec861a8834b66f7476783791a",
+    "exit_code": 0,
+    "original_configuration_and_watch_link_preserved": true,
+    "automatic_startup_restored": true
+  },
+  "reboot": {
+    "before_utc": "2026-11-30T01:36:00.5000000Z",
+    "after_utc": "2026-11-30T01:47:37.5000000Z",
+    "automatic_processes": ["orchestrator", "sunshine", "web_server"],
+    "scm_crash_recovery_process_count": 3
+  },
+  "audio": {
+    "captured_samples": 144000,
+    "tone_packets_planned": 150,
+    "tone_packets_submitted": 149,
+    "output_drop_counter": 1,
+    "output_xruns": 0,
+    "capture_error_observed": false,
+    "playout_pacing_overruns": 0,
+    "maximum_pacing_lateness_us": 3429
+  },
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "scope": "Exact candidate installer upgrade, full Win11 reboot, automatic SCM recovery and cleanup succeeded. The strict release criterion rejected one output packet that was not admitted. The old production enqueue path could drop valid PCM if the output callback owned the mutex. Inspection and a focused contention regression cover that path. This run did not instrument the discarded packet to identify its precise rejection branch."
+}
