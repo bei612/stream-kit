@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "product_run_id": 46407168070,
+  "acceptance_commit": "e0cc0c62c58fe3c37137f157e3881985023a1151",
+  "run_id": 46419831346,
+  "artifact_id": 15380124097,
+  "artifact_sha256": "6f4c46160467eefaf19621707824f4ae123c96177dd5e3bc0ad29664f565ca4c",
+  "installer_sha256": "b5d584cf35c2936b6b19ab910c3cc546e021fdebb945eb7605a030a2d9472639",
+  "result_sha256": "5680dc4e23e6a38316d8063deb60088706df48526ac295acc2a1436d2f1ebe6a",
+  "guest_sha256": "1039f34c76296c5c58a12864aa5906988a04a6705e079e7c0811e7843c5b1c5a",
+  "lan_client_sha256": "12afb9a3e8383c6fe2d49f25fc18d8e74b9c9c89a92f6fcb3494004cc0b4786e",
+  "boot": {
+    "before_utc": "2026-11-30T12:57:48.5000000Z",
+    "after_utc": "2026-11-30T13:02:26.5000000Z",
+    "start_mode": "Auto",
+    "delayed_start": false,
+    "processes": [
+      {
+        "role": "orchestrator",
+        "pid": 3420,
+        "session": 0,
+        "ms_after_boot": 10988
+      },
+      {
+        "role": "sunshine",
+        "pid": 6356,
+        "session": 1,
+        "ms_after_boot": 19663
+      },
+      {
+        "role": "web_server",
+        "pid": 6636,
+        "session": 1,
+        "ms_after_boot": 20057
+      }
+    ],
+    "scm_crash_recovered": true,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "network": {
+    "subnet": "10.253.241.0/24",
+    "client_address": "10.253.241.100",
+    "old_address": "10.253.241.10",
+    "new_subnet": "10.253.242.0/24",
+    "new_client_address": "10.253.242.100",
+    "new_address": "10.253.242.20",
+    "mac": "52-54-00-53-4B-11",
+    "before": {
+      "server_ip": "10.253.241.10",
+      "udp_port": 51000,
+      "decoded_video_frames": 46,
+      "audio_packets": 120
+    },
+    "after": {
+      "server_ip": "10.253.242.20",
+      "udp_port": 51000,
+      "decoded_video_frames": 45,
+      "audio_packets": 125
+    },
+    "same_original_page_recovered": true,
+    "authority_recovery": {
+      "ticket_elapsed_ms": 161588,
+      "offer_elapsed_ms": 161937,
+      "offer_after_ticket_ms": 349
+    },
+    "ca_configuration_and_watch_preserved": true
+  },
+  "pcm": {
+    "passed": true,
+    "captured_frames": 144000,
+    "dropped_frames": 0
+  },
+  "scope": "Exact clean Windows 11 installer, automatic service lifecycle, true reboot and recovery after both endpoints changed IPv4 subnet."
+}

@@ -99,7 +99,7 @@ Windows 可用原生 DNS-SD 的按接口浏览与解析，分别核对 WLAN 和�
 
 ## 证据与维护边界
 
-正式版 `v0.1.8` 已通过 Windows 单方面更换同网段地址的测试。在 Windows 和独立浏览器同时换网段的测试中，固定名称和原 CA 下的两路 HTTPS 在约 22 至 31 秒后验证通过。原页面在验收时间内未自动恢复音视频，重新打开同一永久链接后已在新地址出画面和声音。同版本 Ubuntu 与独立浏览器的双端跨网段实验通过。断网持续到唯一观众的连接租约过期后，原观看页也在新网段恢复了音视频和观众身份。修订后 Windows 的自动恢复及实体平板的展厅联验仍待完成。[Windows 同网段换址](evidence/windows11-startup-and-lan-66915e4b-20261130.json) · [Windows 双端跨网段](evidence/windows11-site-relocation-0.1.8-20261130.json) · [Ubuntu 双端跨网段](evidence/ubuntu-site-relocation-0.1.8-20261130.json)
+在 `0.1.9` 的隔离验收中，Windows 11 与独立 Chromium 同时切换到新子网，原页面在新地址恢复实际画面与声音。原 CA、配置和观看链接保留。浏览器恢复名称解析和授权仍可能需要等待，测试中从开始追踪页面到取得新票据约 162 秒，取得票据后 349 毫秒完成新协商。Ubuntu 同版本跨网段且原观众租约失效后的自动恢复也已通过。展厅实体平板联验仍待完成。[Windows 双端跨网段](evidence/windows11-startup-and-lan-a830e5da-20261130.json) · [Ubuntu 双端跨网段](evidence/ubuntu-site-relocation-0.1.9-20261130.json) · [版本与验收边界](release-status.md)
 
 自动热更新的[隔离 Linux 实验](evidence/lan-autodiscovery-515b9918-20261119.json)实际移除旧地址并增加新地址，6.93 秒后两个 HTTPS 监听均通过新数字 IP 的原 CA 校验，旧 SAN 移除；控制端、网关及渲染端 PID、配置和私钥保持，浏览器无需重载即恢复到新媒体地址。该记录保留其真实运行源码，不代表共享 Windows 主机或 Android 真机已执行同样的网络切换。
 
