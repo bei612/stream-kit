@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "b6760f9aac5d4be9b44aab159b60a211f51fa8ee",
+  "product_run_id": 46338117968,
+  "run_id": 46342094883,
+  "artifact_id": 15344015857,
+  "artifact_sha256": "286c7824a3dc3f79e7b04e47787a07779667746550584b5358454c0804bfd83c",
+  "installer_sha256": "5d4e430fbd58dfbbf2b7069c4aec3d9045c9f7d86d018fa7ed3f7b3fc7ea485c",
+  "guest_sha256": "2410f05a1a3fdc206357eae50592520de1e83e69b69318f5fdae67623d6283a1",
+  "result_sha256": "a68356aa2dd44f43f004c7d1377dbedd27b733381788d7601dcf401cf516f813",
+  "guest_environment": {
+    "windows_build": 26300,
+    "secure_boot": true,
+    "tpm_present": true,
+    "cpu_profile": "windows-hyperv"
+  },
+  "install_exit": 0,
+  "windows11_boot": {
+    "before_utc": "2026-11-30T02:58:49.5000000Z",
+    "after_utc": "2026-11-30T03:02:44.5000000Z",
+    "service_start_mode": "Auto",
+    "delayed_start": false,
+    "service_account": "LocalSystem",
+    "automatic_processes": [
+      {"role": "orchestrator", "pid": 3160, "session": 0, "ms_after_boot": 8688},
+      {"role": "sunshine", "pid": 6600, "session": 1, "ms_after_boot": 17001},
+      {"role": "web_server", "pid": 6900, "session": 1, "ms_after_boot": 17368}
+    ]
+  },
+  "scm_crash_recovery": {
+    "terminated_pid": 3160,
+    "automatically_recovered_processes": [
+      {"role": "orchestrator", "pid": 4520, "session": 0, "created_utc": "2026-11-30T03:04:34.3495280Z"},
+      {"role": "sunshine", "pid": 748, "session": 1, "created_utc": "2026-11-30T03:04:35.2770900Z"},
+      {"role": "web_server", "pid": 3660, "session": 1, "created_utc": "2026-11-30T03:05:01.0663630Z"}
+    ]
+  },
+  "native_pcm": {"passed": true, "frames": 144000, "dropped_frames": 0},
+  "cleanup": {"uninstall_exit": 0, "service_removed": true, "data_preserved": true},
+  "scope": "A clean x64 Windows 11 guest installed the exact candidate and rebooted the entire operating system. The standard publication verifier confirmed service ownership, automatic startup, recovered process identities, native recording and uninstall with data retention. Upgrade, LAN address change and field host maintenance are separate."
+}
