@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "acceptance_commit": "945d73b027cbd7edd22d0982f5836884c681d777",
+  "product_run_id": 46372275647,
+  "run_id": 46381300636,
+  "artifact_id": 15357969740,
+  "artifact_sha256": "671497e2104de55e2cde0e333e61865c9210bc3551a1698870fda594b0ea2383",
+  "installer_sha256": "3c09453693590b5222d0b71af121a4a61632a8bd64a85f737ae8a3841c1287e9",
+  "result_sha256": "12e50cca8049ebe51364bbcf8c055a817c86f86f24d19ddb6fb81ae0920110b1",
+  "install_exit": 0,
+  "automatic_scm_service_running": true,
+  "native_audio_defaults_preserved": true,
+  "gateway_and_scm_restarted": true,
+  "uninstall_exit": 0,
+  "service_removed": true,
+  "data_preserved": true,
+  "finished_utc": "2026-11-30T08:25:56.335Z",
+  "scope": "Silent installation, native audio endpoints, service recovery and data-preserving uninstall of the frozen installer on the hosted Windows runner. The Windows 11 physical or virtual operating system reboot has separate acceptance."
+}
