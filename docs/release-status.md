@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.8](https://github.com/bei612/stream-kit/releases/tag/v0.1.8)，`66915e4b` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000047`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.8-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.8.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46389603806) |
 | 上一正式版 | [v0.1.7](https://github.com/bei612/stream-kit/releases/tag/v0.1.7)，`4fe02ea3` | 保留公开下载和该版本的验收证据。[v0.1.7 发布记录](evidence/release-0.1.7-20261130.json) |
-| 本机 Windows | `v0.1.8`，`66915e4b` | 已由正式安装器原位升级。主控、Sunshine 和媒体网关在运行，主控开机自启已注册，原 CA 下管理与媒体 HTTPS 均正常。此次升级后的实机重启及 Wi-Fi 换址联验待完成。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) |
+| 本机 Windows | `v0.1.8`，`66915e4b` | 已由正式安装器原位升级，三组件运行，主控开机自启已注册。本机使用当前 Wi-Fi 地址核验管理与媒体 HTTPS，原 CA 仍有效。Playwright CLI 在实际部署上验证了登录页中英文切换及桌面和移动布局。实机重启及 Wi-Fi 换址联验待完成。[本机升级记录](evidence/windows11-field-upgrade-0.1.8-20261130.json) |
 | 本机 Android 平板 | `v0.1.7`，`1000046` | 已从 `v0.1.6` 覆盖升级，实际安装 APK 的 SHA-256 与公开发行附件一致。独立探针已从平板收到现场主机的固定名称响应，并验证管理和媒体两路 HTTPS 及原 CA。[平板覆盖升级](evidence/android-field-upgrade-0.1.7-20261130.json) · [现场连接证据](evidence/windows11-field-maintenance-0.1.7-20261130.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。

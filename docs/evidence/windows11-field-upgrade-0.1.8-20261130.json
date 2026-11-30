@@ -49,5 +49,27 @@
   "host_rebooted_after_upgrade": false,
   "host_ip_changed_after_upgrade": false,
   "observed_utc": "2026-11-30T09:30:51.2803100Z",
-  "scope": "Successful field in-place maintenance. Live management commits and socket owners matched the deployment; installed binary hashes and SCM executable were independently checked. Physical reboot, network change and tablet stream are separate acceptance."
+  "wlan_listener_check": {
+    "observed_utc": "2026-11-30T09:35:52.059Z",
+    "measurement_sha256": "ec7c40471aed806c57fcf405f80f7cd8a345e1bb93c516552e1aa52f14338339",
+    "management_and_gateway_verified_at_wifi_address": true,
+    "existing_ca_valid_for_fixed_name_and_current_ipv4": true,
+    "local_resolver_returns_current_wifi_ipv4": true,
+    "own_interface_observed_unicast_mdns_response": false,
+    "independent_lan_client_used": false
+  },
+  "playwright_cli_field_login": {
+    "passed": true,
+    "route": "https://volcengine.local:9000/login",
+    "browser": "Chrome",
+    "chinese_desktop_viewport": [1440, 900],
+    "chinese_desktop_screenshot_sha256": "098e659b187b8b22eef2bb9c9d2ae17a178af32138692717f681522362f6469a",
+    "english_mobile_viewport": [390, 844],
+    "english_mobile_screenshot_sha256": "80dff40828d4823e5629c6be5ff129356684bb869ab1b9d45071f98c8cdb88f8",
+    "language_selection_and_page_title_updated": true,
+    "mobile_has_no_horizontal_overflow": true,
+    "empty_login_form_disabled": true,
+    "login_credentials_used": false
+  },
+  "scope": "Successful field in-place maintenance. Live management commits and socket owners matched the deployment. Installed binary hashes, SCM executable, the actual Wi-Fi listener address and the unauthenticated login UI were independently checked on this host. Physical reboot, a real address change and the tablet stream are separate acceptance."
 }
