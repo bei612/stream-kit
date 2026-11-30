@@ -372,9 +372,7 @@ public final class Observer extends Instrumentation {
     }
 
     private String denyMicrophone() {
-        String open = enableMicrophone();
-        if (!"clicked".equals(open)) return open;
-        String decision = useDenyButton();
+        String decision = requestMicrophoneDenial();
         if (!"clicked".equals(decision)) return decision;
         try {
             if (!openToolbar()) return "client_return_unavailable";
@@ -388,15 +386,16 @@ public final class Observer extends Instrumentation {
         } finally { closeToolbar(); }
     }
 
-    private String useDenyButton() {
-        // Use the ordinary active-window path for the app toolbar. Interactive
-        // system windows are only needed while handling the permission sheet.
+    private String requestMicrophoneDenial() {
+        // Register the window observer before the action that opens the system sheet.
         AccessibilityServiceInfo info = getUiAutomation().getServiceInfo();
         int originalFlags = info.flags;
         info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
         getUiAutomation().setServiceInfo(info);
-        try { return clickSystemDenial(); }
-        finally {
+        try {
+            String open = enableMicrophone();
+            return "clicked".equals(open) ? clickSystemDenial() : open;
+        } finally {
             info.flags = originalFlags;
             getUiAutomation().setServiceInfo(info);
         }
@@ -407,26 +406,43 @@ public final class Observer extends Instrumentation {
         long deadline = android.os.SystemClock.elapsedRealtime() + 5000;
         boolean dialogSeen = false;
         do {
+            AccessibilityNodeInfo active = getUiAutomation().getRootInActiveWindow();
+            if (active != null) {
+                try {
+                    if (isPermissionController(active, packages)) {
+                        dialogSeen = true;
+                        if (clickDenial(active, packages)) return "clicked";
+                    }
+                } finally { active.recycle(); }
+            }
             java.util.List<AccessibilityWindowInfo> windows = getUiAutomation().getWindows();
             try {
                 for (AccessibilityWindowInfo window : windows) {
                     AccessibilityNodeInfo root = window.getRoot();
                     if (root == null) continue;
                     try {
-                        String owner = String.valueOf(root.getPackageName());
-                        if (!owner.equals(packages[0]) && !owner.equals(packages[1])) continue;
+                        if (!isPermissionController(root, packages)) continue;
                         dialogSeen = true;
-                        for (String namespace : packages) {
-                            // The package owning a GMS window and the compiled AOSP
-                            // resource namespace can differ. Accept both official IDs.
-                            if (clickResource(root, namespace + ":id/permission_deny_button")) return "clicked";
-                        }
+                        if (clickDenial(root, packages)) return "clicked";
                     } finally { root.recycle(); }
                 }
             } finally { for (AccessibilityWindowInfo window : windows) window.recycle(); }
             android.os.SystemClock.sleep(50);
         } while (android.os.SystemClock.elapsedRealtime() < deadline);
         return dialogSeen ? "system_denial_button_unavailable" : "system_dialog_unavailable";
+    }
+
+    private boolean isPermissionController(AccessibilityNodeInfo root, String[] packages) {
+        String owner = String.valueOf(root.getPackageName());
+        return owner.equals(packages[0]) || owner.equals(packages[1]);
+    }
+
+    private boolean clickDenial(AccessibilityNodeInfo root, String[] packages) {
+        // A Google system image can use AOSP resource IDs in a Google-owned window.
+        for (String namespace : packages) {
+            if (clickResource(root, namespace + ":id/permission_deny_button")) return true;
+        }
+        return false;
     }
 
     private boolean clickResource(AccessibilityNodeInfo root, String resourceId) {

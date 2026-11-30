@@ -20,7 +20,7 @@ on:
         type: string
         required: false
       android_baseline_tag:
-        description: 'Optional previous stable Android release to upgrade in place before the acceptance'
+        description: 'Previous stable Android release to upgrade in place. Leave empty for server address-change acceptance.'
         type: string
         required: false
       verify_server_address_change:
@@ -43,6 +43,15 @@ jobs:
       ANDROID_BASELINE_TAG: ${{ inputs.android_baseline_tag }}
       VERIFY_SERVER_ADDRESS_CHANGE: ${{ inputs.verify_server_address_change }}
     steps:
+      - name: Validate acceptance mode
+        env:
+          BASELINE: ${{ inputs.android_baseline_tag }}
+          ADDRESS_CHANGE: ${{ inputs.verify_server_address_change }}
+        run: |
+          if [[ -n "$BASELINE" && "$ADDRESS_CHANGE" == true ]]; then
+            echo 'Dispatch APK upgrade and server address change as separate acceptance runs.' >&2
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

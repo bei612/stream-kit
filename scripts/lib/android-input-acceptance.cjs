@@ -164,9 +164,9 @@ function androidParticipant({adb,serial,report,save=()=>{},watchHostname='10.0.2
       report.client_root=output.match(/^INSTRUMENTATION_RESULT: mic_denial_client_root=(client|no_root|other_app)\s*$/m)?.[1] || 'unknown';
       report.toolbar_handle=output.match(/^INSTRUMENTATION_RESULT: mic_denial_toolbar_handle=(true|false)\s*$/m)?.[1] === 'true';
       report.toolbar_panel=output.match(/^INSTRUMENTATION_RESULT: mic_denial_toolbar_panel=(true|false)\s*$/m)?.[1] === 'true';
+      report.os_after=readPermission();
       save();
       assert.equal(report.ui,'denied','Android system microphone prompt did not complete with denial');
-      report.os_after=readPermission();save();
       assert.deepEqual(report.os_after,{granted:false,user_set:true});
     },
     async withoutGuestNetwork(action) {
