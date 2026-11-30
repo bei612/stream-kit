@@ -29,9 +29,38 @@ owner_created=false
 display_pid=''
 installed=false
 uid=''
+capture_bootstrap_diagnostic() {
+  local root="$home/.local/share/stream-kit"
+  local renderer=/opt/stream-kit/sunshine/bin/sunshine
+  local setup log version_rc credentials_rc class
+  setup=$(sudo find "$root" -mindepth 3 -maxdepth 3 -type f -name sunshine.conf -print -quit 2>/dev/null)
+  [[ -n $setup && -x $renderer ]] || return 0
+  log=$(mktemp "$RUNNER_TEMP/stream-kit-native-diagnostic.XXXXXXXX")
+  as_owner "$renderer" --version > "$log" 2>&1
+  version_rc=$?
+  openssl rand -hex 24 | jq -R -c '{name:"disposable-ci-diagnostic",password:.}' |
+    sudo runuser -u "$owner" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+      "$renderer" "$setup" --creds-stdin >> "$log" 2>&1
+  credentials_rc=$?
+  class=unclassified
+  if grep -Fq 'error while loading shared libraries' "$log"; then class=renderer_dependency_missing
+  elif grep -Fq 'Failed to sanitize the environment' "$log"; then class=renderer_environment
+  elif grep -Fq 'Failed to apply config' "$log"; then class=renderer_configuration
+  elif grep -Fq 'error writing to the credentials file' "$log"; then class=renderer_credential_write
+  elif grep -Fq 'Invalid credential lengths' "$log"; then class=diagnostic_input
+  elif grep -Fq 'Permission denied' "$log"; then class=renderer_permission
+  elif grep -Fq 'unrecognised option' "$log"; then class=renderer_option
+  elif (( credentials_rc == 0 )); then class=renderer_command_passed_in_replay
+  fi
+  jq -n --arg class "$class" --argjson version_exit "$version_rc" --argjson credentials_exit "$credentials_rc" \
+    '{classification:$class,version_exit:$version_exit,credentials_exit:$credentials_exit}' > "$evidence/bootstrap-diagnostic.json"
+  rm -f -- "$log"
+}
 cleanup() {
   local status=$?
   set +e
+  if [[ $stage == actual_install && $owner_created == true && -n $uid ]]; then capture_bootstrap_diagnostic; fi
   if [[ $installed == true ]] || { [[ $stage == actual_install ]] && dpkg-query -W stream-kit >/dev/null 2>&1; }; then
     sudo apt-get remove -y stream-kit > "$evidence/fallback-remove.log" 2>&1
   fi
