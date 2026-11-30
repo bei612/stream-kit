@@ -18,5 +18,20 @@
   "migrated_tls_leaf_observed_in_ms": 12686,
   "ca_private_keys_and_configuration_preserved": true,
   "components_not_restarted": true,
+  "after_original_viewer_lease_expiry": {
+    "passed": true,
+    "acceptance_commit": "c3f2f64842d8dcf36c8434234f49ddd1f0e4bb28",
+    "run_id": 46404716191,
+    "artifact_id": 15371248880,
+    "artifact_sha256": "49220c81fdc3c8b9b662ffd6d04038673f40b89ef9ebad18224d951fa74a2a0f",
+    "result_sha256": "d03413fb37ae227b0ad20d7c84ac7532cc2093f9f2ca687ae581bff3a3bedc3b",
+    "original_viewer_removed_while_disconnected": true,
+    "original_session_state_while_disconnected": "running",
+    "original_viewer_lease_resumed_as_viewer": true,
+    "same_browser_page_recovered": true,
+    "new_remote_address": "10.253.17.2",
+    "decoded_frames": 45,
+    "audio_packets": 74
+  },
   "scope": "Exact v0.1.8 Ubuntu runtime and independent Chromium on an isolated LAN. Both endpoints moved to a second IPv4 subnet. The browser negotiated a new media peer on the existing permanent viewing page. This is separate from the Windows and physical tablet installation and venue tests."
 }
