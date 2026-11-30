@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.7](https://github.com/bei612/stream-kit/releases/tag/v0.1.7)，`4fe02ea3` | Windows 和 Ubuntu 24.04 amd64 各一个安装器。签名 APK 为 `1000046`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.7-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.7.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46357922967) |
 | 上一正式版 | [v0.1.6](https://github.com/bei612/stream-kit/releases/tag/v0.1.6)，`cda75702` | 保留公开下载和该版本的验收证据。[v0.1.6 发布记录](evidence/release-0.1.6-20261130.json) |
-| 下一候选版 | `v0.1.8`，`66915e4b` | 原生签名 APK 为 `1000047`，通过官方模拟器 JNI 检查，下载后已复核 APK 摘要及签名证书。候选包验收与正式发布另行记录。[APK 证据](evidence/android-candidate-0.1.8-66915e4b-20261130.json) |
+| 下一候选版 | `v0.1.8`，`66915e4b` | Ubuntu 安装、自启恢复、Web 麦克风与管理端已通过。签名 APK `1000047` 已通过覆盖升级、真实输入、权限拒绝和断线恢复。Android 与 Web 已在隔离环境中使用原可信入口从服务端换址恢复。正式发布待 Windows 候选包验收。[签名 APK](evidence/android-candidate-0.1.8-66915e4b-20261130.json) · [Android 联验](evidence/android-integration-candidate-0.1.8-66915e4b-20261130.json) · [Ubuntu 证据](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json) |
 | 本机 Windows | `53c7385a` | 主控上次开机约 11 秒后自动运行，早于首个交互登录。目前服务在线。已迁走项目工具下载原包并增加 C 盘余量。自动审批拦截了正式安装器启动，现场原位升级与整机重启待完成。[本机开机证据](evidence/windows11-field-boot-53c7385a-20261130.json) · [现场升级条件](evidence/windows11-field-maintenance-0.1.7-20261130.json) |
 | 本机 Android 平板 | `v0.1.7`，`1000046` | 已从 `v0.1.6` 覆盖升级，实际安装 APK 的 SHA-256 与公开发行附件一致。独立探针已从平板收到现场主机的固定名称响应，并验证管理和媒体两路 HTTPS 及原 CA。[平板覆盖升级](evidence/android-field-upgrade-0.1.7-20261130.json) · [现场连接证据](evidence/windows11-field-maintenance-0.1.7-20261130.json) |
 
@@ -59,5 +59,5 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 
 - 现场 Windows 待完成新版原位安装及同一机器的重启验收。最近探测确认旧版主控仍以自动启动模式运行，9000 和 8080 在监听，健康接口确认 Sunshine 与网关运行，C 盘约有 1.21 GiB 可用。安装器启动时仍需检查临时空间和回退所需容量。自动审批以 `blocked by policy` 拒绝启动正式安装器。现场跨设备串流和换址恢复待新版部署后联验。[现场升级条件](evidence/windows11-field-maintenance-0.1.7-20261130.json) · [地址恢复条件](lan-address-configuration.md#服务器换-ip自动恢复和手动覆盖)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)
-- 本轮实体设备范围为 Windows 11 与 Android。Ubuntu 上 Android 双向音频仍缺完整证据，早先的托管模拟器未通过独立录音校准。正式 `v0.1.7` 的 Ubuntu Web 目标录音间歇缺失，修订预览已通过复验。下一正式版仍需验收对应安装包。[Android 校准](evidence/android-ubuntu-audio-cda75702-20261130.json) · [正式版复现](evidence/linux-web-audio-4fe02ea3-20261130.json) · [修订验收](evidence/linux-web-audio-5ec9115a-20261130.json)
+- 本轮实体设备范围为 Windows 11 与 Android。托管 Ubuntu 环境的 Android 独立录音校准未收到注入信号，产品 Android 播放也尚无实测通过证据。正式 `v0.1.7` 的 Ubuntu Web 目标录音间歇缺失，下一候选安装包已通过目标程序录音、广播、移交和撤权验收。[Android 联验](evidence/android-integration-candidate-0.1.8-66915e4b-20261130.json) · [正式版复现](evidence/linux-web-audio-4fe02ea3-20261130.json) · [Ubuntu 候选验收](evidence/ubuntu-candidate-0.1.8-66915e4b-20261130.json)
 - 已接受 20 客户端四小时和已有真人语音的原版本证据。完整 168 小时服务端、Web、Android 联合观测和独立安全评估仍是后续验证项。[四小时稳定性](evidence/goal-delivery-audit-20261101.json) · [真人语音](evidence/human-voice-installed-20261105.json) · [资源与释放](runtime-resources.md)

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "version": "0.1.8",
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "acceptance_commit": "c2ee3e118924595db487334055f0029e259dd1de",
+  "build_run_id": 46372275647,
+  "installer_artifact_id": 15354839591,
+  "installer_artifact_sha256": "7f17e44acec2e43101dd0f20f376e2308e690b43fb8a667a7065e8664a4f68cc",
+  "installer_sha256": "64bff2c6f318a96ab5db88aadbcad36a41d308c6344318eefe6777f2ca969fa6",
+  "installer_bytes": 62925471,
+  "installer_digest_verified_after_download": true,
+  "runtime_requires_node": false,
+  "installed_service": {
+    "passed": true,
+    "run_id": 46374052714,
+    "artifact_id": 15355189265,
+    "artifact_sha256": "cdc7f1c5a785d01908dbb7ec3a08d2991412162bdf486882e39efbc3bf20af64",
+    "result_sha256": "6499c9f0e8a3f75893ff28fcfebbd90a064cd0c2232053a85b463312d7b65cf9",
+    "startup_bind_failures": 4,
+    "automatic_start_pid": 4531,
+    "recovered_service_pid": 4756,
+    "configuration_preserved_after_uninstall": true
+  },
+  "web_audio": {
+    "passed": true,
+    "run_id": 46374048714,
+    "artifact_id": 15355134193,
+    "artifact_sha256": "afeb8faa4f4fbb5bafb313126f9423e951f18699e1d5906bcb3abbc246ef2396",
+    "browser_result_sha256": "b64ad147f676bb4ec56fd884affd3c65e9563781f2ab767d0162de58c17e8b7d",
+    "playing_viewers": 2,
+    "target_controller_mean_amplitude": 0.021047292779454316,
+    "target_new_controller_mean_amplitude": 0.020942585212675,
+    "target_viewer_previous_controller_and_revoked_mean_amplitude": [0, 0, 0],
+    "dropped_frames_in_all_five_target_measurements": 0,
+    "web_microphone_capture_released_after_revocation": true
+  },
+  "management_live_cli": {
+    "passed": true,
+    "run_id": 46374048531,
+    "artifact_id": 15355168997,
+    "artifact_sha256": "e982b3ece6664e0c1b77e2af96206800b222109eb54acf15fc8f29408488566d",
+    "result_sha256": "8aed8d3a81d86d028bb597b1e49bf752e735617b998e6c63a47c14548fc20910",
+    "desktop_screenshot_sha256": "ab3ea65d337094c14da22f9a4dec4bb1766b1c0512055dbeede1b5e356cb3a69",
+    "mobile_screenshot_sha256": "58e4f0b348f2f933f097df8e78e0955d00b64de5ac8fb9a973334ab034e82e15",
+    "trusted_https_and_permanent_link": true,
+    "two_real_viewers_and_control_transfer": true,
+    "argument_restoration_and_example_stop": true
+  },
+  "scope": "The exact release-built Ubuntu 24.04 candidate was verified after download, installed and exercised natively on a hosted Ubuntu machine. Browser microphone delivery, program audio and the management UI passed in separate deployments of the same payload. Android microphone capture and physical Windows installation are separate."
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "version": "0.1.8",
+  "source_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+  "acceptance_commit": "c2ee3e118924595db487334055f0029e259dd1de",
+  "apk_version_code": 1000047,
+  "apk_sha256": "a26b014636f34f3db8cf9e0381166a43f54532a092594adf2cbfc636409eb43e",
+  "ubuntu_installer_sha256": "64bff2c6f318a96ab5db88aadbcad36a41d308c6344318eefe6777f2ca969fa6",
+  "upgrade_input_and_resume": {
+    "passed": true,
+    "run_id": 46374048686,
+    "artifact_id": 15356086466,
+    "artifact_sha256": "0d49acfcb7903f611f89b7d98d987b31d2611806586289862b840fbc61c33109",
+    "browser_result_sha256": "2ff89877d21dc4d6c8838d5a33cf6d8c8a8fadedacbcb199fb8e2c96499ec714",
+    "baseline_version_code": 1000046,
+    "saved_bookmark_reopened": true,
+    "native_target_input_and_one_shared_upstream": true,
+    "microphone_permission_denial_kept_server_microphone_off": true,
+    "background_released_connection_and_foreground_restored_viewer": true,
+    "android_radios_reenabled_after_ms": 17412,
+    "resumed_video_packets": 59,
+    "resumed_audio_packets": 188
+  },
+  "server_lan_address_change": {
+    "passed": true,
+    "run_id": 46374047758,
+    "artifact_id": 15356660847,
+    "artifact_sha256": "b510afd83980946725df31b0a0f99a67355a9da137382fd67744f8eb8259ec1a",
+    "result_sha256": "258952bd046a9693c9ee76539882160a351a39c7e840ef058c99c2277320b846",
+    "old_address_unreachable": true,
+    "existing_trust_and_runtime_preserved": true,
+    "renewed_certificate_after_ms": 5456,
+    "web_recovered_without_page_reload": true,
+    "recovered_web_direct_video_frames": 81,
+    "recovered_web_direct_audio_frames": 85,
+    "native_android_recovered_through_existing_dns_name": true
+  },
+  "android_audio_on_hosted_ubuntu": {
+    "passed": false,
+    "run_id": 46374047885,
+    "artifact_id": 15356301042,
+    "artifact_sha256": "ccc38683e83eb311ee147e5b81ff3d536c1e58f9646ab80e98c686261d9a46d3",
+    "browser_result_sha256": "8f3f988bd6187318e1b9ab1797b7b760b17cef8745314c91bf887a306cfa2ce2",
+    "emulator_version": "37.3.10",
+    "android_api": 35,
+    "input_transport": "emulator-rpc",
+    "independent_guest_microphone": {
+      "passed": false,
+      "result_sha256": "6ede81632aaf29713ede6bf03c28bb08765e72f050983b2625514071ef9b0c71",
+      "status": "CONTROL_GUEST_MICROPHONE_SIGNAL_MISSING",
+      "injected_packets": 248,
+      "android_audio_record_frames": 240000,
+      "windows_above_signal_threshold": 0
+    },
+    "independent_guest_playout": {
+      "passed": true,
+      "result_sha256": "c9824e5bbce4ffc25e6679d99cae582aece739f3a909d5de1ce859128c48241e"
+    },
+    "product_android_playout_tone_confirmed": false,
+    "scoped_stop_acknowledged": true
+  },
+  "scope": "The exact signed candidate APK and Ubuntu installer were exercised on hosted guests. The address change used an isolated service interface and an unchanged, trusted service name. The independent Android recording control failed to detect the injected signal before product microphone testing, so the run cannot qualify Android microphone delivery on Ubuntu. The separate product-playout measurement also did not establish Android tone receipt. No physical host address or current field installation was changed."
+}
