@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "product_run_id": 46407168070,
+  "acceptance_commit": "0e0ab9db38826a41774152228f783f1b78b326e9",
+  "run_id": 46419496482,
+  "artifact_id": 15378773745,
+  "artifact_sha256": "bea534d58569fe766acd8933c899b4137278922041a64e3202b4ba7f23504cf9",
+  "installer_sha256": "b5d584cf35c2936b6b19ab910c3cc546e021fdebb945eb7605a030a2d9472639",
+  "result_sha256": "ded7fba75df05b71aa04972e5f739cc7b4e8b8e9aa2a9d5620b980f9ec066c74",
+  "guest_sha256": "f631cfc5558d0f5198c94712aef9a4fd64472e39cac9f7a19b3719d979eb2eef",
+  "boot": {
+    "before_utc": "2026-11-30T12:43:02.5000000Z",
+    "after_utc": "2026-11-30T12:50:14.5000000Z",
+    "start_mode": "Auto",
+    "delayed_start": false,
+    "ms_after_boot": {"orchestrator": 7303.122, "sunshine": 15691.286, "web_server": 16108.722},
+    "scm_crash_recovered": true,
+    "uninstall_exit": 0,
+    "service_removed": true,
+    "data_preserved": true
+  },
+  "upgrade": {
+    "baseline_release": "0.1.8",
+    "baseline_commit": "66915e4b26172354ea57b740704b4f2970711e69",
+    "baseline_installer_sha256": "3c09453693590b5222d0b71af121a4a61632a8bd64a85f737ae8a3841c1287e9",
+    "baseline_start_mode": "Manual",
+    "graphical_wizard_completed": true,
+    "real_listener_conflict_rolled_back": true,
+    "rollback_preserved_original_state": true,
+    "configuration_preserved": true,
+    "startup_policy_repaired": true,
+    "watch_preserved_after_reboot": true,
+    "upgrade_exit": 0,
+    "native_pcm_passed": true,
+    "native_pcm_captured_frames": 143520,
+    "native_pcm_dropped_frames": 0
+  },
+  "scope": "Exact graphical upgrade from v0.1.8 on isolated Windows 11, port-conflict rollback, full OS reboot, automatic components, native recording, recovery and uninstall. The first attempt's observer xrun remains in windows11-qualification-attempts-0.1.9-20261130.json."
+}
