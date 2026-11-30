@@ -91,7 +91,6 @@ cleanup() {
   fi
   if [[ $owner_created == true ]]; then
     if [[ -n $uid ]]; then
-      as_owner pulseaudio --kill >/dev/null 2>&1
       sudo systemctl stop "user@$uid.service" "user-runtime-dir@$uid.service" >/dev/null 2>&1
     fi
     if [[ -n "$display_pid" ]]; then kill "$display_pid" 2>/dev/null; wait "$display_pid" 2>/dev/null; fi
@@ -134,11 +133,18 @@ enabled_at_install=true
 
 stage=desktop_prerequisites
 sudo systemctl stop "user@$uid.service"
-sudo systemctl start "user-runtime-dir@$uid.service"
 display=:191
 as_owner install -d -m 700 "$home/.config/environment.d"
-printf 'DISPLAY=%s\nPULSE_SERVER=unix:/run/user/%s/pulse/native\n' "$display" "$uid" |
+printf 'DISPLAY=%s\n' "$display" |
   as_owner tee "$home/.config/environment.d/61-streamkit-fixture.conf" >/dev/null
+# Let the stock user service start PulseAudio with its own runtime directory.
+# The virtual desktop has no physical output device for the renderer to open.
+as_owner install -d -m 700 "$home/.config/pulse"
+as_owner tee "$home/.config/pulse/default.pa" >/dev/null <<'PULSE'
+.include /etc/pulse/default.pa
+load-module module-null-sink sink_name=streamkit_fixture_output
+set-default-sink streamkit_fixture_output
+PULSE
 as_owner Xvfb "$display" -screen 0 1280x720x24 -nolisten tcp > "$evidence/xvfb.log" 2>&1 &
 display_pid=$!
 for attempt in $(seq 1 25); do
@@ -147,9 +153,6 @@ for attempt in $(seq 1 25); do
   sleep 1
 done
 as_owner env DISPLAY="$display" xdpyinfo >/dev/null
-as_owner pulseaudio --start --exit-idle-time=-1
-as_owner pactl load-module module-null-sink sink_name=streamkit_fixture_output >/dev/null
-as_owner pactl set-default-sink streamkit_fixture_output
 
 ready() {
   user_service is-active --quiet "$service" &&
@@ -169,7 +172,8 @@ await_ready() {
     fi
     sleep 2
   done
-  user_service show --property=Result --property=ActiveState --property=SubState "$service" >&2
+  user_service show --property=Result --property=ActiveState --property=SubState \
+    --property=ExecMainStatus "$service" pulseaudio.service > "$evidence/unit-state.log" 2>&1
   return 1
 }
 stage=user_manager_start
