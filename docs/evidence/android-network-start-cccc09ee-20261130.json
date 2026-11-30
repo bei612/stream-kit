@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "51d8e278badf410c76de3a72ab1870a713e0746d",
+  "run_id": 46339464264,
+  "run_attempt": 1,
+  "artifact_id": 15341631773,
+  "artifact_sha256": "68be1f8c6b7021c96cfba450783e7fc468ad87cea7809cdc6c90c9cd2c2f9526",
+  "result_sha256": "a04ef1baf35a6c826e9ca5ebc2554097617d59899f0e1d2b5d8e815da8c23936",
+  "apk_sha256": "35b7e51d84a704649408f2b6b49622dd5a7891c0b2dab4264160bb9b6c1d22b7",
+  "linux_installer_sha256": "095fbe8f442a1192ade4ef466b04174f84b4359e306938cea451bf7673f26da9",
+  "initial_mdns_and_both_https_listeners_passed": true,
+  "initial_media": {
+    "stage": "start_remote_media",
+    "browser_peer_count": 5,
+    "last_peer_state": "closed",
+    "decoded_video_frames": 0,
+    "received_audio_packets": 0
+  },
+  "server_address_changed": false,
+  "finished_utc": "2026-11-30T02:18:37.292Z",
+  "scope": "The independent browser did not receive its initial LAN media. The address-change operation and Android LAN media steps were never reached. The retained counters do not identify the cause."
+}

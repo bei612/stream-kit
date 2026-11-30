@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "cccc09eed41ff04d40538e4b7c5f7a3aca07a980",
+  "acceptance_commit": "51d8e278badf410c76de3a72ab1870a713e0746d",
+  "run_id": 46339461287,
+  "artifact_id": 15340889644,
+  "artifact_sha256": "c29f58c04cd1c6be972a65dc306b010637ec62b977562504509cc6737c78c1d4",
+  "browser_result_sha256": "ad6ba8963a3ccc8a300232e5a784cacfa8e299181bce8d01c99fa46e884253f4",
+  "apk_sha256": "35b7e51d84a704649408f2b6b49622dd5a7891c0b2dab4264160bb9b6c1d22b7",
+  "linux_installer_sha256": "095fbe8f442a1192ade4ef466b04174f84b4359e306938cea451bf7673f26da9",
+  "upgrade": {
+    "baseline_version_code": 1000044,
+    "candidate_version_code": 1000045,
+    "installed_in_place": true,
+    "existing_saved_link_opened_without_reimport": true,
+    "resumed_as_viewer_without_microphone": true
+  },
+  "shared_target_input_passed": true,
+  "foreground_and_permission": {
+    "background_released_connection": true,
+    "foreground_recovered_media_and_preserved_upstream": true,
+    "system_dialog_denied_record_audio": true,
+    "server_microphone_off": true
+  },
+  "client_network_recovery": {
+    "lease_expired_while_guest_network_was_disabled": true,
+    "original_connection_resumed_as_viewer": true,
+    "microphone_remained_disabled": true,
+    "received_audio_packets_after_resume": 240,
+    "decoded_video_frames_after_resume": 76
+  },
+  "finished_utc": "2026-11-30T02:18:42.049Z",
+  "scope": "The exact release APK ran on an official Android emulator alongside Web and a shared source-built Ubuntu renderer. This covers a client network interruption and recovery. Host address rotation, target microphone capture and physical Android are separate."
+}
