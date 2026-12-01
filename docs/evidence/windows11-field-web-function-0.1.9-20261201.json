@@ -1,0 +1,70 @@
+{
+  "scope": "Current physical Windows with actual Example and two local Web viewers. No change to networking. Physical Android cannot reach this Windows host on its current network.",
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "observed_utc": "2026-12-01T03:34:45.931Z",
+  "cleanup": {
+    "stopped": true,
+    "temporary_registration_removed": true
+  },
+  "web": {
+    "passed": true,
+    "viewers": [
+      {
+        "decoded_frames": 14,
+        "video_bytes": 185114,
+        "audio_packets": 40,
+        "audio_energy": 0
+      },
+      {
+        "decoded_frames": 14,
+        "video_bytes": 185114,
+        "audio_packets": 40,
+        "audio_energy": 0
+      }
+    ],
+    "temporary_example_launch": true,
+    "shared_upstream_sessions": 1,
+    "role_initial_assignment": true,
+    "target_received_keyboard": 1,
+    "role_transfer": true,
+    "role_revoked": true,
+    "program_audio": [
+      {
+        "signal_present": true,
+        "observed_windows": 16,
+        "program_tone_peak_db": -35.5
+      },
+      {
+        "signal_present": true,
+        "observed_windows": 16,
+        "program_tone_peak_db": -35.5
+      }
+    ],
+    "final_viewers": [
+      {
+        "decoded_frames": 325,
+        "video_bytes": 1561972,
+        "audio_packets": 778,
+        "audio_energy": 0.07960863304488995
+      },
+      {
+        "decoded_frames": 325,
+        "video_bytes": 1561972,
+        "audio_packets": 778,
+        "audio_energy": 0
+      }
+    ]
+  },
+  "native_example_observer": true,
+  "example_audio_errors": 0,
+  "schema_version": 1,
+  "original_example_preserved": true,
+  "temporary_registration_absent": true,
+  "device_test": {
+    "android_version": "0.1.9",
+    "current_networks_use_distinct_ipv4_subnets": true,
+    "android_to_management_tls_timed_out": true,
+    "tablet_playback_exercised": false,
+    "wifi_changed_by_test": false
+  }
+}
