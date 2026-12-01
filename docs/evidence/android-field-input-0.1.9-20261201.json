@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "release_version": "0.1.9",
+  "physical_host_os": "Windows 11",
+  "physical_device_model": "ERAZER M10 4G",
+  "observed_utc": "2026-12-01T07:16:44.656Z",
+  "scope": "Physical Android App and Windows Example on the same LAN with no Wi-Fi change. The native Example was confirmed in the foreground before the authorized and revoked attempts.",
+  "passed": true,
+  "input_attempt": "Send A and tap the rendered Example canvas from the tablet. The target's own counters were read from the tablet's decoded video.",
+  "controller_touch_mode": "pointAndDrag",
+  "screenshots": {
+    "counter_panel": "android-field-input-0.1.9-20261201.png",
+    "counter_panel_description": "Four cropped Android screenshots in the order listed below. Each row shows the Windows Example title and its frame, keyboard, and click counters.",
+    "rows": [
+      {
+        "phase": "controller_before_input",
+        "frame_tick": 108955,
+        "keys": 1,
+        "clicks": 0,
+        "original_screenshot_sha256": "b5881a1d17a38e6834de7b9f1fd6d7ba86a71eee23645e425e326289d9d74858"
+      },
+      {
+        "phase": "controller_after_input",
+        "frame_tick": 108971,
+        "keys": 2,
+        "clicks": 1,
+        "original_screenshot_sha256": "08f53de28d523eae9db09b675000027c23bfb1abf5e07274db0b2438bada2658"
+      },
+      {
+        "phase": "viewer_before_input_after_revocation",
+        "frame_tick": 109942,
+        "keys": 2,
+        "clicks": 1,
+        "original_screenshot_sha256": "7a0ca3c0f3a2f08c6be7f4f80b43ece862413571ee724591f87af7f30030e15d"
+      },
+      {
+        "phase": "viewer_after_input",
+        "frame_tick": 109958,
+        "keys": 2,
+        "clicks": 1,
+        "original_screenshot_sha256": "76209ff3999eb5a40b0155fd0f89d0a4b8e2e95e913e56db42bbc2792580197a"
+      }
+    ]
+  },
+  "final_state": {
+    "controller_present": false,
+    "tablet_role": "viewer",
+    "tablet_microphone_live": false,
+    "original_touch_mode_restored": true,
+    "example_running": true
+  }
+}
