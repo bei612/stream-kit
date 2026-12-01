@@ -5,7 +5,7 @@
   "windows_display_version": "25H2",
   "windows_build": "26200.9974",
   "target": "Installed Example, captured with an independent native Windows Graphics Capture session",
-  "scope": "Windows capture API behavior and C++ compilation of the changed renderer objects. Full installer, Android selection, and browser playback are separate release checks.",
+  "scope": "Windows capture API behavior and two browser viewers connected to an isolated deployment of the source-built Windows renderer. Field installer upgrade and Android selection are separate release checks.",
   "tested_api": "IGraphicsCaptureSession6.IncludeSecondaryWindows",
   "same_window_capture_item_before_and_after": true,
   "native_comparison": [
@@ -26,5 +26,17 @@
     "src/platform/windows/display_wgc.cpp",
     "src/capture_target.cpp"
   ],
+  "isolated_browser_stream": {
+    "passed": true,
+    "open_and_close_visually_checked": true,
+    "source_built_renderer_sha256": "ec0d0ff762cf0329d7b8e1f116cebb62f2f2c0477b95f127f68dfbd4c478ddd1",
+    "shared_renderer_viewers": 2,
+    "decoded_width": 1280,
+    "decoded_height": 720,
+    "changed_color_components_in_dropdown_region_per_viewer": [11847, 11847],
+    "native_dropdown_hidden_after_close": true,
+    "isolated_example_stopped": true,
+    "dropdown_operation": "Opened and closed through the retained Win32 control. This check verifies the video path; it does not exercise a remote client selecting an option."
+  },
   "installed_pad_observation": "On the existing 0.1.9 installation, Windows displayed the Example dropdown while the Pad still displayed the underlying main window."
 }
