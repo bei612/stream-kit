@@ -60,6 +60,7 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 
 ## 持续边界
 
+- 当前 `v0.1.9` 指定程序串流在 Windows 能打开下拉框、Pad 看不到选项。修订源码 `8ef251c4` 的 Windows 原生采集对照验证了 Example 下拉和系统菜单的画面，且覆盖目标的无关测试弹窗未出现在帧中。现场覆盖安装和 Pad 实际选择仍待验收。[Windows 原生采集复核](evidence/windows11-wgc-secondary-windows-20261201.json)
 - 现场 Windows 与实体平板均已安装 `v0.1.9`。同一 Wi-Fi 上通过两路可信 HTTPS，Pad 从固定链接启动 Example 并播放画面和程序音。授予控制权后，Pad 发出的按键和触屏点击均到达 Windows Example；撤权后再次操作，目标程序的两项输入计数保持不变。Pad 成为控制者并开麦后，Windows 原生录音端点和另一 Web 观看端均收到测试音，撤权后回落至接近基线。Windows 本机升级后的首次整机重启仍单独验收。[本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [Pad 实机播放](evidence/android-field-playback-0.1.9-20261201.json) · [Pad 实机麦克风](evidence/android-field-audio-0.1.9-20261201.json) · [Pad 实机输入](evidence/android-field-input-0.1.9-20261201.json) · [输入计数截图](evidence/android-field-input-0.1.9-20261201.png)
 - 当前 Windows 已使用独立 Example 和两个实际 Web 观看端验证应用启动、同源画面、程序音、受权按键送达目标、控制权交接及撤销。两个 Web 观看端的临时测试应用已停止并移除。后续 Pad 在同一 Wi-Fi 上从既有固定链接打开已登记的 Example，实际解码及播放，现场验收未执行换网恢复测试。[Windows 实机功能记录](evidence/windows11-field-web-function-0.1.9-20261201.json) · [Pad 实机播放](evidence/android-field-playback-0.1.9-20261201.json)
 - 隔离 Windows 11 与独立 Chromium 同时更换子网后，`0.1.9` 的原观看页在新地址恢复画面和声音，保留原部署 CA 与原链接。实测从页面开始追踪到媒体票据恢复约 162 秒，取得票据后 349 毫秒收到新的 WebRTC 答复。旧版和首次修订版的未通过记录保留。[0.1.9 双端跨网段](evidence/windows11-startup-and-lan-a830e5da-20261130.json) · [此前 Windows 11 验收](evidence/windows11-qualification-attempts-0.1.9-20261130.json)

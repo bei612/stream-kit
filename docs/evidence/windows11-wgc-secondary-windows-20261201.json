@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "source_commit": "8ef251c4e91a5a0da3e49f79450e407d04ea2762",
+  "observed_date": "2026-12-01",
+  "windows_display_version": "25H2",
+  "windows_build": "26200.9974",
+  "target": "Installed Example, captured with an independent native Windows Graphics Capture session",
+  "scope": "Windows capture API behavior and C++ compilation of the changed renderer objects. Full installer, Android selection, and browser playback are separate release checks.",
+  "tested_api": "IGraphicsCaptureSession6.IncludeSecondaryWindows",
+  "same_window_capture_item_before_and_after": true,
+  "native_comparison": [
+    {
+      "case": "Example output device dropdown",
+      "pixels_changed_in_popup_region_when_enabled": 103040,
+      "unrelated_popup_visible_over_target": true,
+      "unrelated_popup_marker_pixels_in_capture": 0
+    },
+    {
+      "case": "Example Win32 system menu",
+      "pixels_changed_in_popup_region_when_enabled": 28371,
+      "unrelated_popup_visible_over_target": true,
+      "unrelated_popup_marker_pixels_in_capture": 0
+    }
+  ],
+  "renderer_objects_compiled": [
+    "src/platform/windows/display_wgc.cpp",
+    "src/capture_target.cpp"
+  ],
+  "installed_pad_observation": "On the existing 0.1.9 installation, Windows displayed the Example dropdown while the Pad still displayed the underlying main window."
+}
