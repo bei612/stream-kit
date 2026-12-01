@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "model": "ERAZER M10 4G",
+  "current_android_user": 0,
+  "tag": "v0.1.9",
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "package": "io.github.bei612.streamkit",
+  "prior_version_code": 1000047,
+  "installed_version_code": 1000048,
+  "installed_apk_sha256": "b64245bbc07edd0f56f91ecaeebdf95cffd8bb57e62f5b7558625be125b1455b",
+  "package_uid_preserved": true,
+  "package_manager_install_performed": true,
+  "ordinary_launcher_activity_present": true,
+  "launcher_started": true,
+  "verified_utc": "2026-12-01T02:21:40.430Z",
+  "scope": "Physical tablet package verification and launcher. Exhibit network and post-relocation playback not exercised.",
+  "launcher_label": "Stream Kit",
+  "foreground_application_verified": true,
+  "adb_usb_backend": "NATIVE"
+}
