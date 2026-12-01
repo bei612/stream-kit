@@ -61,7 +61,7 @@ export default function Components() {
                   <span className="text-lg font-medium capitalize text-card-foreground">
                     {componentDisplayName(c.name, t)}
                   </span>
-                  <span className="ml-3"><StatusBadge status={c.status} /></span>
+                  <span className="ml-3"><StatusBadge status={c.status} subject="component" /></span>
                 </div>
                 <div className="action-row">
                   <Button size="sm" onClick={() => void command.run(c.name, 'start', () => api.startComponent(c.name))} disabled={!!pending || ['running','starting','unhealthy'].includes(c.status) || c.pid > 0}>

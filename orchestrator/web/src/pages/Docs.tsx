@@ -1,5 +1,5 @@
-import { Link } from 'react-router'
-import type { ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
+import { useEffect, type ReactNode } from 'react'
 import { ArrowUp, CheckCircle2, CircleHelp } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Page } from '@/components/layout/Page'
@@ -8,21 +8,30 @@ import { useManagementLocale } from '@/i18n'
 const sections = [
   ['overview', 'docs.overviewTitle'],
   ['quick-start', 'docs.quickStartTitle'],
+  ['dashboard', 'docs.dashboardTitle'],
+  ['components', 'docs.componentsTitle'],
   ['apps', 'docs.appsTitle'],
   ['sessions', 'docs.sessionsTitle'],
+  ['input', 'docs.inputTitle'],
   ['audio', 'docs.audioTitle'],
+  ['settings', 'docs.settingsTitle'],
   ['operations', 'docs.troubleshootTitle'],
 ] as const
 
 export default function Docs() {
   const { t } = useManagementLocale()
+  const { hash } = useLocation()
+  useEffect(() => {
+    const anchor = hash.slice(1)
+    if (sections.some(([id]) => id === anchor)) document.getElementById(anchor)?.scrollIntoView()
+  }, [hash])
   return (
     <Page title={t('docs.title')} eyebrow={t('docs.eyebrow')} description={t('docs.description')}>
       <div className="docs-layout">
         <aside className="docs-toc panel" aria-label={t('docs.toc')}>
           <h2 className="panel-title">{t('docs.toc')}</h2>
           <nav>
-            {sections.map(([id, key]) => <a key={id} href={`#${id}`}>{t(key)}</a>)}
+            {sections.map(([id, key]) => <Link key={id} to={`#${id}`}>{t(key)}</Link>)}
           </nav>
         </aside>
         <div className="docs-content">
@@ -44,20 +53,41 @@ export default function Docs() {
               <li><b>2</b><span>{t('docs.stepStart')}</span></li>
               <li><b>3</b><span>{t('docs.stepShare')}</span></li>
             </ol>
+          </DocSection>
+
+          <DocSection id="dashboard" title={t('docs.dashboardTitle')}>
+            <p>{t('docs.dashboardBody')}</p>
             <GuideFigure src="/docs/screenshots/dashboard.png" alt={t('docs.dashboardFigure')} caption={t('docs.dashboardFigure')} />
+          </DocSection>
+
+          <DocSection id="components" title={t('docs.componentsTitle')}>
+            <p>{t('docs.componentsBody')}</p>
+            <GuideFigure src="/docs/screenshots/components.png" alt={t('docs.componentsFigure')} caption={t('docs.componentsFigure')} />
           </DocSection>
 
           <DocSection id="apps" title={t('docs.appsTitle')}>
             <p>{t('docs.appsBody')}</p>
+            <p>{t('docs.applicationWindows')}</p>
             <GuideFigure src="/docs/screenshots/apps.png" alt={t('docs.appsFigure')} caption={t('docs.appsFigure')} />
             <GuideFigure src="/docs/screenshots/upload.png" alt={t('docs.uploadFigure')} caption={t('docs.uploadFigure')} />
             <p>{t('docs.uploadStorage')}</p>
-            <GuideFigure src="/docs/screenshots/components.png" alt={t('docs.componentsFigure')} caption={t('docs.componentsFigure')} />
           </DocSection>
 
           <DocSection id="sessions" title={t('docs.sessionsTitle')}>
             <p>{t('docs.sessionsBody')}</p>
+            <ol className="docs-steps">
+              <li><b>1</b><span>{t('docs.controlStepFind')}</span></li>
+              <li><b>2</b><span>{t('docs.controlStepAssign')}</span></li>
+              <li><b>3</b><span>{t('docs.controlStepConfirm')}</span></li>
+            </ol>
+            <div className="docs-links"><Link to="/stream-sessions">{t('nav.sessions')} →</Link></div>
             <GuideFigure src="/docs/screenshots/sessions.png" alt={t('docs.sessionsFigure')} caption={t('docs.sessionsFigure')} />
+          </DocSection>
+
+          <DocSection id="input" title={t('docs.inputTitle')}>
+            <p>{t('docs.touchMode')}</p>
+            <p>{t('docs.inputForeground')}</p>
+            <p>{t('docs.exampleBorder')}</p>
           </DocSection>
 
           <DocSection id="audio" title={t('docs.audioTitle')}>
@@ -69,8 +99,12 @@ export default function Docs() {
               <li><b>2</b><span>{t('docs.clientStepPermission')}</span></li>
               <li><b>3</b><span>{t('docs.clientStepControl')}</span></li>
             </ol>
-            <GuideFigure src="/docs/screenshots/client.png" alt={t('docs.clientFigure')} caption={t('docs.clientFigure')} />
+            <GuideFigure src="/docs/screenshots/client.png" height={900} alt={t('docs.clientFigure')} caption={t('docs.clientFigure')} />
             <div className="docs-note"><CircleHelp size={17} /><span>{t('docs.audioNote')}</span></div>
+          </DocSection>
+
+          <DocSection id="settings" title={t('docs.settingsTitle')}>
+            <p>{t('docs.settingsBody')}</p>
           </DocSection>
 
           <DocSection id="operations" title={t('docs.troubleshootTitle')}>
@@ -82,7 +116,7 @@ export default function Docs() {
               <Link to="/logs">{t('nav.logs')}</Link>
             </div>
           </DocSection>
-          <a className="docs-top-link" href="#overview"><ArrowUp size={14} /> {t('docs.backToTop')}</a>
+          <Link className="docs-top-link" to="#overview"><ArrowUp size={14} /> {t('docs.backToTop')}</Link>
         </div>
       </div>
     </Page>
@@ -93,6 +127,6 @@ function DocSection({ id, title, children }: { id: string; title: string; childr
   return <section id={id} className="docs-section"><h2>{title}</h2>{children}</section>
 }
 
-function GuideFigure({ src, alt, caption }: { src: string; alt: string; caption: string }) {
-  return <figure className="docs-figure"><img src={src} alt={alt} loading="lazy" /><figcaption>{caption}</figcaption></figure>
+function GuideFigure({ src, height = 1000, alt, caption }: { src: string; height?: number; alt: string; caption: string }) {
+  return <figure className="docs-figure"><a href={src} target="_blank" rel="noreferrer"><img src={src} width={1440} height={height} alt={alt} loading="lazy" /></a><figcaption>{caption}</figcaption></figure>
 }

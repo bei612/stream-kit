@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '@/api/client'
 import { Label, Select } from '@/components/ui/input'
 import { useManagementLocale } from '@/i18n'
@@ -31,6 +32,7 @@ export default function CaptureModeField({value,onChange,disabled=false}:{value:
     <p id="capture-mode-help" className="text-xs leading-relaxed text-muted-foreground">
       {value==='application'?t('captureMode.applicationHelp'):t('captureMode.desktopHelp')}
       {' '}{t('captureMode.stopBeforeChange')}
+      {' '}<Link to="/docs#apps" className="text-primary underline underline-offset-2">{t('common.readGuide')}</Link>
     </p>
     {(loading||failed||!supported)&&<p className="text-xs text-muted-foreground" role="status">{t(loading?'captureMode.checking':failed?'captureMode.capabilityError':'captureMode.unsupported')}</p>}
   </div>

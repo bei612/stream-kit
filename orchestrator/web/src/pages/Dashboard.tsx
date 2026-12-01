@@ -55,7 +55,7 @@ export default function Dashboard() {
             <Card key={c.name}>
               <div className="flex items-center justify-between mb-2">
                 <span className="font-medium text-card-foreground">{componentDisplayName(c.name, t)}</span>
-                <StatusBadge status={c.status} />
+                <StatusBadge status={c.status} subject="component" />
               </div>
               <div className="text-xs text-muted-foreground">PID: {c.pid || '-'}</div>
             <Link to={`/components#${encodeURIComponent(c.name)}`} className="mt-3 inline-flex min-h-9 items-center gap-1 text-xs text-primary hover:underline">{t('dashboard.manageComponent')} <ExternalLink className="h-3 w-3" /></Link>

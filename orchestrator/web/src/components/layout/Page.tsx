@@ -56,5 +56,6 @@ export function EmptyState({ title, description, action }: {
 }
 
 export function Metric({ label, value, className, description }: { label: string; value: ReactNode; className?: string; description?: ReactNode }) {
-  return <Card className="metric-card"><span className="metric-label">{label}{description && <InfoTooltip label={`${label} ${typeof description === 'string' ? description : '说明'}`} side="right">{description}</InfoTooltip>}</span><strong className={className}>{value}</strong></Card>
+  const { t } = useManagementLocale()
+  return <Card className="metric-card"><span className="metric-label">{label}{description && <InfoTooltip label={`${t('common.explain')} ${label}`} side="right">{description}</InfoTooltip>}</span><strong className={className}>{value}</strong></Card>
 }
