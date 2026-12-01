@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "device_model": "ERAZER M10 4G",
+  "release_version": "0.1.9",
+  "observed_utc": "2026-12-01T04:16:55.953Z",
+  "passed": true,
+  "physical_pad_capture": true,
+  "stimulus": "Independent Windows process emitted a 997 Hz tone through the physical audio endpoint for the Pad to capture acoustically. Native target capture was the Stream Kit virtual recording input.",
+  "target_capture": [
+    {
+      "phase": "baseline",
+      "signal_997hz": {
+        "frames": 172800,
+        "mean": 7.183975717533015e-8,
+        "peak": 1.1829231870974274e-7
+      },
+      "captured_frames": 172800,
+      "dropped_frames": 0
+    },
+    {
+      "phase": "authorized",
+      "signal_997hz": {
+        "frames": 168000,
+        "mean": 0.00016063661175843173,
+        "peak": 0.00250960220390926
+      },
+      "captured_frames": 172320,
+      "dropped_frames": 0
+    },
+    {
+      "phase": "revoked",
+      "signal_997hz": {
+        "frames": 168000,
+        "mean": 2.761216186050687e-7,
+        "peak": 3.1590714809630056e-7
+      },
+      "captured_frames": 172320,
+      "dropped_frames": 0
+    }
+  ],
+  "other_web_viewer": {
+    "shared_renderer": true,
+    "baseline": {
+      "peak": -140,
+      "median": -140,
+      "windows": 15
+    },
+    "authorized": {
+      "peak": -72.55984497070312,
+      "median": -84.82260131835938,
+      "windows": 15
+    },
+    "revoked": {
+      "peak": -140,
+      "median": -140,
+      "windows": 15
+    }
+  },
+  "cleanup": {
+    "controller_restored_to_viewer": true,
+    "pad_microphone_off": true,
+    "original_audio_mode_restored": true,
+    "independent_web_viewer_closed": true
+  },
+  "privacy": {
+    "recorded_files_written": false,
+    "aggregate_measurements_only": true
+  }
+}
