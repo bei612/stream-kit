@@ -60,8 +60,8 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 
 ## 持续边界
 
-- 现场 Windows 与实体平板均已安装 `v0.1.9`。原可信入口和两路 HTTPS 已在此前用实体平板验证。现场还需完成 Windows 升级后的首次整机重启，以及两台设备一起接入展厅网络后的串流联验。[本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [平板正式安装](evidence/android-field-install-0.1.9-20261201.json) · [展厅搬迁](lan-address-configuration.md#主机和平板一起搬到展厅)
-- 当前 Windows 已使用独立 Example 和两个实际 Web 观看端验证应用启动、同源画面、程序音、受权按键送达目标、控制权交接及撤销。测试应用已停止并移除。实机测试开始时两端处于不同 Wi-Fi，平板到管理端口超时。12 月 1 日已将平板接入 Windows 所在 Wi-Fi，核实两端在同一子网，Windows 能 ping 通平板。平板应用的实际串流联验仍待完成。[Windows 实机功能记录](evidence/windows11-field-web-function-0.1.9-20261201.json)
+- 现场 Windows 与实体平板均已安装 `v0.1.9`。已在当前同一 Wi-Fi 上验证两路可信 HTTPS、Pad 从固定观看链接启动 Example、解码画面、接收并播放程序音，以及旁观者按键被拦截。Pad 成为控制者后的操作及麦克风回传、Windows 本机升级后的首次整机重启需各自验收。[本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [平板正式安装](evidence/android-field-install-0.1.9-20261201.json) · [Pad 实机播放](evidence/android-field-playback-0.1.9-20261201.json)
+- 当前 Windows 已使用独立 Example 和两个实际 Web 观看端验证应用启动、同源画面、程序音、受权按键送达目标、控制权交接及撤销。两个 Web 观看端的临时测试应用已停止并移除。后续 Pad 在同一 Wi-Fi 上从既有固定链接打开已登记的 Example，实际解码及播放，现场验收未执行换网恢复测试。[Windows 实机功能记录](evidence/windows11-field-web-function-0.1.9-20261201.json) · [Pad 实机播放](evidence/android-field-playback-0.1.9-20261201.json)
 - 隔离 Windows 11 与独立 Chromium 同时更换子网后，`0.1.9` 的原观看页在新地址恢复画面和声音，保留原部署 CA 与原链接。实测从页面开始追踪到媒体票据恢复约 162 秒，取得票据后 349 毫秒收到新的 WebRTC 答复。旧版和首次修订版的未通过记录保留。[0.1.9 双端跨网段](evidence/windows11-startup-and-lan-a830e5da-20261130.json) · [此前 Windows 11 验收](evidence/windows11-qualification-attempts-0.1.9-20261130.json)
 - 隔离 Linux 的 WebKit 原页面在两端跨网段后未恢复到控制入口。重新启动 WebKit 后，同一永久链接在新网段恢复音视频。实体 iPad Safari 的原页恢复待联验。[WebKit 串流证据](evidence/webkit-site-relocation-0.1.9-20261130.json)
 - 现场固定主机名依赖可达的网络路径与 DNS/mDNS。旧数字 IP 书签在地址变更后须更新地址，永久应用密钥可沿用。平板当前固定入口与 TLS 验证已通过。[现场平板证据](evidence/windows11-tablet-current-lan-0.1.6-20261130.json)

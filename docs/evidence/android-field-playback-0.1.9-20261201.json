@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "source_commit": "a830e5daf43a85cc134483772bcc81fad4143bf9",
+  "release_version": "0.1.9",
+  "device_model": "ERAZER M10 4G",
+  "observed_utc": "2026-12-01T03:58:18.883Z",
+  "wireless_debugging_paired": true,
+  "wireless_shell_verified": true,
+  "https_management_and_media": [
+    {
+      "port": 9000,
+      "status": 200
+    },
+    {
+      "port": 8080,
+      "status": 200
+    }
+  ],
+  "existing_watch_link_launched_example": true,
+  "visual_review": {
+    "checkerboard_tick_before": 40,
+    "checkerboard_tick_after": 1362,
+    "frames_decoded": 4863,
+    "audio_packets_received": 7444,
+    "native_audio_playback_track_started": true,
+    "audio_total_energy": 0.0202,
+    "example_program_tone_playback_frames": 144000,
+    "viewer_keypress_target_keys_before": 0,
+    "viewer_keypress_target_keys_after": 0
+  },
+  "before_and_after_screenshot_sha256": [
+    "a4886795d448488703d2d8167da994cc6cee925b5bd93a58eb1bf91cc1b6aa1d",
+    "bd74a6b17bf9397a4f1bd6f5b918f8467fcb90f25d27e8671d1b52ed331c7cd1"
+  ],
+  "exercised": {
+    "viewer_video": true,
+    "viewer_program_audio": true,
+    "viewer_keyboard_denial": true,
+    "passwordless_existing_watch_link": true
+  },
+  "pending": [
+    "Android after control grant",
+    "Android microphone return"
+  ],
+  "scope": "Physical Windows host and ERAZER M10 on the same current LAN. Wireless ADB was paired through Android Settings. Pad audio statistics and native playback activity were checked. No Wi-Fi migration test or subjective speaker quality rating."
+}
