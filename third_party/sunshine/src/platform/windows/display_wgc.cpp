@@ -201,6 +201,17 @@ namespace platf::dxgi {
       BOOST_LOG(error) << "Screen capture is not supported on this device for this release of Windows: failed to create capture session: [0x"sv << util::hex(e.code()).to_string_view() << ']';
       return -1;
     }
+    if (application_target) {
+      try {
+        // Windows 11 24H2 can composite secondary windows into the window's capture item.
+        // Keep the same item and frame bounds so video and absolute input use one viewport.
+        if (const auto secondary_windows = capture_session.try_as<winrt::IGraphicsCaptureSession6>()) {
+          secondary_windows.IncludeSecondaryWindows(true);
+        }
+      } catch (const winrt::hresult_error &e) {
+        BOOST_LOG(warning) << "Failed to include application secondary windows [0x" << util::hex(e.code()).to_string_view() << ']';
+      }
+    }
     try {
       if (winrt::ApiInformation::IsPropertyPresent(L"Windows.Graphics.Capture.GraphicsCaptureSession", L"IsBorderRequired")) {
         capture_session.IsBorderRequired(false);

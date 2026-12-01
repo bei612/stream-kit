@@ -40,6 +40,8 @@
 
 选择桌面或指定程序采集。桌面模式可能包含服务器其他窗口；程序模式只按已确认的目标身份采集，目标失效不会回退桌面。支持能力以当前编码器返回结果为准。
 
+Windows 11 24H2 及更新系统的指定程序采集支持把与主窗口相交且符合系统捕获条件的下拉列表、菜单和工具窗口合入画面。画面尺寸由主窗口决定，超出主窗口的部分会被裁剪。使用下拉列表时可将应用窗口最大化，让选项尽量留在串流画面内。控制输入要求服务器当前前台窗口属于所选应用。可在[发布与部署基线](release-status.md)核对现场版本。[Windows 次级窗口采集规则](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.capture.graphicscapturesession.includesecondarywindows?view=winrt-26100)
+
 修改参数时：
 
 1. 在后台停止该应用，等待观看会话及原生实例终止。

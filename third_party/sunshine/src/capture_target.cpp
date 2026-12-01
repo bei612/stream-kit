@@ -18,9 +18,18 @@ namespace capture {
     }
     const auto renderer = target->renderer();
     const auto foreground = GetForegroundWindow();
-    return renderer && foreground && renderer->alive() && target->alive() &&
-           target->contains(renderer->process_id()) &&
-           reinterpret_cast<HWND>(renderer->window_handle()) == GetAncestor(foreground, GA_ROOT);
+    if (!renderer || !foreground || !renderer->alive() || !target->alive() || !target->contains(renderer->process_id())) {
+      return false;
+    }
+    const auto window = reinterpret_cast<HWND>(renderer->window_handle());
+    if (window == GetAncestor(foreground, GA_ROOT)) {
+      return true;
+    }
+    // Some menus and dialogs become the foreground window. Keep the same capture
+    // owner and process-tree checks when input moves to an owned popup.
+    DWORD foreground_pid = 0;
+    return window == GetAncestor(foreground, GA_ROOTOWNER) &&
+           GetWindowThreadProcessId(foreground, &foreground_pid) != 0 && target->contains(foreground_pid);
   }
 
   std::optional<std::pair<int, int>> input_origin(const target_ptr &target, const input_viewport_t *viewport) {
