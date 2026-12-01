@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "source_commit": "8ef251c4e91a5a0da3e49f79450e407d04ea2762",
+  "windows_version": "0.1.10",
+  "android_version": "0.1.9",
+  "android_version_code": 1000048,
+  "device_model": "ERAZER M10 4G",
+  "installer": {
+    "workflow_run_id": "46602399978",
+    "sha256": "bcf5a305cdc1553ab3835112a36f872d531e7886689d18b2e04f7e667d506600",
+    "size_bytes": 70604675,
+    "install_exit": 0,
+    "completed_utc": "2026-12-01T08:39:35.9036444Z",
+    "original_permalink_reused": true,
+    "windows_service_running": true,
+    "windows_service_start_type": "Automatic"
+  },
+  "native_touch_dropdown": {
+    "passed": true,
+    "observed_utc": "2026-12-01T08:45:24.541Z",
+    "method": "ADB touchscreen input on the physical tablet in its native Touch mode, through the existing deployed permalink. The controller opened the Windows Example dropdown and touched a visible item. The native combo box was queried for the actual selected index.",
+    "example_window_focused": true,
+    "available_options": 6,
+    "initial_selection_index": -1,
+    "selected_index": 3,
+    "list_opened_and_visible_on_tablet": true,
+    "list_closed_after_selection": true,
+    "screenshot_sha256": {
+      "closed_before": "3a52f26abe9b0f7a4c7425771b541ad239968bb73d481b2dac2bdfed6e1c81e4",
+      "open": "29b1248b8539ba025f165d76f385359174f4a3dc33750046b20d6cba7eef0dbe",
+      "after_selection": "5d8c02f8da22cb69834059306d3fbf8f888b0b92348737bd7c696a04e69af5bb"
+    }
+  },
+  "native_touch_drag": {
+    "passed": true,
+    "observed_utc": "2026-12-01T08:46:30.055Z",
+    "example_window_position_changed": true,
+    "original_position_restored": true
+  },
+  "scope": "Windows 11 25H2 and the physical Android tablet on the existing LAN, using the standalone Example. UE5 and a full Windows reboot were outside this check."
+}

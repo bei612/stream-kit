@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000048`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.9-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.9.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46426612182) |
 | 上一正式版 | [v0.1.8](https://github.com/bei612/stream-kit/releases/tag/v0.1.8)，`66915e4b` | 保留公开下载和该版本的验收证据。[v0.1.8 发布记录](evidence/release-0.1.8-20261130.json) |
-| 本机 Windows | `v0.1.9`，`a830e5da` | 已由正式安装器原位升级，三组件运行。已核验主控开机自启和失败重启的系统配置，以及允许当前公用 Wi-Fi 配置和新本地子网的防火墙规则。本机通过原 CA 核验管理与媒体 HTTPS。Playwright CLI 在实际部署上验证了登录页中英文切换及桌面和移动布局。实机重启及 Wi-Fi 换址联验待完成。[本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) |
+| 本机 Windows | `0.1.10` 候选，`8ef251c4` | 已使用同源安装器从 `v0.1.9` 静默原位升级。主控运行并设为自动启动，编码器和网关随原固定链接恢复串流。同一局域网内，实体 Pad 的原生触摸可展开并选择 Example 的下拉选项，也可拖动 Example 窗口。该候选的本机整机重启另行验收。[本机升级与原生触摸](evidence/windows11-android-dropdown-0.1.10-20261201.json) |
 | 本机 Android 平板 | `v0.1.9`，`1000048` | 已将公开签名 APK 覆盖安装到平板当前用户，包身份与原安装一致，安装后的文件摘要匹配 GitHub 产物。已从 Android 启动入口打开并确认在前台，应用列表显示 `Stream Kit`。[平板覆盖安装](evidence/android-field-install-0.1.9-20261201.json) · [此前固定入口实测](evidence/android-field-install-0.1.8-20261130.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
@@ -60,8 +60,8 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 
 ## 持续边界
 
-- 当前 `v0.1.9` 指定程序串流在 Windows 能打开下拉框、Pad 看不到选项。修订源码 `8ef251c4` 的 Windows 原生采集对照验证了 Example 下拉和系统菜单的画面，且覆盖目标的无关测试弹窗未出现在帧中。独立运行的新版编码器已向两个浏览器传送下拉打开与关闭的画面。现场覆盖安装和 Pad 实际选择仍待验收。[Windows 原生采集及浏览器串流复核](evidence/windows11-wgc-secondary-windows-20261201.json)
-- 现场 Windows 与实体平板均已安装 `v0.1.9`。同一 Wi-Fi 上通过两路可信 HTTPS，Pad 从固定链接启动 Example 并播放画面和程序音。授予控制权后，Pad 发出的按键和触屏点击均到达 Windows Example；撤权后再次操作，目标程序的两项输入计数保持不变。Pad 成为控制者并开麦后，Windows 原生录音端点和另一 Web 观看端均收到测试音，撤权后回落至接近基线。Windows 本机升级后的首次整机重启仍单独验收。[本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [Pad 实机播放](evidence/android-field-playback-0.1.9-20261201.json) · [Pad 实机麦克风](evidence/android-field-audio-0.1.9-20261201.json) · [Pad 实机输入](evidence/android-field-input-0.1.9-20261201.json) · [输入计数截图](evidence/android-field-input-0.1.9-20261201.png)
+- `v0.1.9` 指定程序串流曾在 Windows 能打开下拉框、Pad 看不到选项。`0.1.10` Windows 候选已在原生采集、双浏览器串流和实体 Pad 上验证列表可见。Windows 原生测试也验证了系统菜单可见、无关测试窗口被排除。下拉选择和拖动使用 Example，实际 UE5 窗口及应用内界面需按各自交互验收。[Windows 原生采集及浏览器串流](evidence/windows11-wgc-secondary-windows-20261201.json) · [现场覆盖安装与 Pad 原生触摸](evidence/windows11-android-dropdown-0.1.10-20261201.json)
+- Windows 与实体平板均使用 `v0.1.9` 时，同一 Wi-Fi 上通过两路可信 HTTPS，Pad 从固定链接启动 Example 并播放画面和程序音。授予控制权后，Pad 的按键和「点击并拖动」操作均到达 Windows Example，撤权后两项计数保持不变。Pad 成为控制者并开麦后，Windows 原生录音端点和另一 Web 观看端均收到测试音，撤权后回落至接近基线。[v0.1.9 本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [Pad 实机播放](evidence/android-field-playback-0.1.9-20261201.json) · [Pad 实机麦克风](evidence/android-field-audio-0.1.9-20261201.json) · [Pad 实机输入](evidence/android-field-input-0.1.9-20261201.json) · [输入计数截图](evidence/android-field-input-0.1.9-20261201.png)
 - 当前 Windows 已使用独立 Example 和两个实际 Web 观看端验证应用启动、同源画面、程序音、受权按键送达目标、控制权交接及撤销。两个 Web 观看端的临时测试应用已停止并移除。后续 Pad 在同一 Wi-Fi 上从既有固定链接打开已登记的 Example，实际解码及播放，现场验收未执行换网恢复测试。[Windows 实机功能记录](evidence/windows11-field-web-function-0.1.9-20261201.json) · [Pad 实机播放](evidence/android-field-playback-0.1.9-20261201.json)
 - 隔离 Windows 11 与独立 Chromium 同时更换子网后，`0.1.9` 的原观看页在新地址恢复画面和声音，保留原部署 CA 与原链接。实测从页面开始追踪到媒体票据恢复约 162 秒，取得票据后 349 毫秒收到新的 WebRTC 答复。旧版和首次修订版的未通过记录保留。[0.1.9 双端跨网段](evidence/windows11-startup-and-lan-a830e5da-20261130.json) · [此前 Windows 11 验收](evidence/windows11-qualification-attempts-0.1.9-20261130.json)
 - 隔离 Linux 的 WebKit 原页面在两端跨网段后未恢复到控制入口。重新启动 WebKit 后，同一永久链接在新网段恢复音视频。实体 iPad Safari 的原页恢复待联验。[WebKit 串流证据](evidence/webkit-site-relocation-0.1.9-20261130.json)
