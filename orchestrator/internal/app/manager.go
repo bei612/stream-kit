@@ -745,9 +745,18 @@ func sleepSeconds(seconds int) {
 	time.Sleep(time.Duration(seconds) * time.Second)
 }
 
-// UpdateApp updates app configuration. Pointer fields: nil=no change, non-nil=set value.
-// If args or name change, Sunshine registration is automatically synced.
-func (m *Manager) UpdateApp(appID string, name, args, argsTemplate *string, captureMode *model.CaptureMode) error {
+// AppUpdate contains the requested configuration changes. An omitted field retains its saved value.
+type AppUpdate struct {
+	Name         *string            `json:"name"`
+	Args         *string            `json:"args"`
+	ArgsTemplate *string            `json:"args_template"`
+	CaptureMode  *model.CaptureMode `json:"capture_mode"`
+	ExePath      *string            `json:"exe_path"`
+	WorkingDir   *string            `json:"working_dir"`
+}
+
+// UpdateApp saves the application's desired configuration and synchronizes the same encoder registration.
+func (m *Manager) UpdateApp(appID string, req AppUpdate) error {
 	m.runtimeMu.Lock()
 	defer m.runtimeMu.Unlock()
 	unlock, err := m.TryLock(appID)
@@ -791,6 +800,35 @@ func (m *Manager) UpdateApp(appID string, name, args, argsTemplate *string, capt
 
 	fields := map[string]interface{}{}
 	needsReRegister := false
+	if req.ExePath != nil || req.WorkingDir != nil {
+		if app.Source != model.AppSourceLocal {
+			return fmt.Errorf("%w：仅本机程序可修改入口和工作目录", ErrInvalidLocalApp)
+		}
+		exe, working := app.ExePath, app.WorkingDir
+		if req.ExePath != nil {
+			exe = *req.ExePath
+			if working == filepath.Dir(app.ExePath) {
+				working = ""
+			}
+		}
+		if req.WorkingDir != nil {
+			working = *req.WorkingDir
+		}
+		storage, err := m.localStorageRoot()
+		if err != nil {
+			return err
+		}
+		exe, working, err = resolveLocalProgram(exe, working, storage)
+		if err != nil {
+			return err
+		}
+		if exe != app.ExePath || working != app.WorkingDir {
+			fields["exe_path"] = exe
+			fields["working_dir"] = working
+			needsReRegister = true
+		}
+	}
+	name, args, argsTemplate, captureMode := req.Name, req.Args, req.ArgsTemplate, req.CaptureMode
 	if captureMode != nil {
 		if *captureMode == "" {
 			return fmt.Errorf("采集模式不能为空")

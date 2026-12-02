@@ -32,7 +32,7 @@ func TestLaunchArgumentsRejectInvalidTemplatesAcrossEntryPoints(t *testing.T) {
 			if _, err := manager.RegisterLocal(req); !errors.Is(err, ErrInvalidLocalApp) {
 				t.Fatal("local registration accepted invalid arguments", err)
 			}
-			if err := manager.UpdateApp(record.ID, nil, &tc.args, &tc.template, nil); !errors.Is(err, ErrInvalidLaunchArguments) {
+			if err := manager.UpdateApp(record.ID, AppUpdate{Args: &tc.args, ArgsTemplate: &tc.template}); !errors.Is(err, ErrInvalidLaunchArguments) {
 				t.Fatal("edit accepted invalid arguments", err)
 			}
 			after, err := st.GetApp(record.ID)
@@ -60,7 +60,7 @@ func TestLaunchTemplateResolutionAndClearing(t *testing.T) {
 		t.Fatal(err)
 	}
 	empty, replacement := "", "--quality high"
-	if err := manager.UpdateApp(record.ID, nil, &replacement, &empty, nil); err != nil {
+	if err := manager.UpdateApp(record.ID, AppUpdate{Args: &replacement, ArgsTemplate: &empty}); err != nil {
 		t.Fatal(err)
 	}
 	after, err := st.GetApp(record.ID)

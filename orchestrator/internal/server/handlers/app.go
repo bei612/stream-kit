@@ -8,7 +8,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stream-kit/orchestrator/internal/app"
 	"github.com/stream-kit/orchestrator/internal/component"
-	"github.com/stream-kit/orchestrator/internal/model"
 	"github.com/stream-kit/orchestrator/internal/store"
 )
 
@@ -73,18 +72,13 @@ func (h *AppHandler) Get(c *gin.Context) {
 func (h *AppHandler) Update(c *gin.Context) {
 	id := c.Param("app_id")
 
-	var req struct {
-		CaptureMode  *model.CaptureMode `json:"capture_mode"`
-		Name         *string            `json:"name"`
-		Args         *string            `json:"args"`
-		ArgsTemplate *string            `json:"args_template"`
-	}
+	var req app.AppUpdate
 	if err := decodeRequestJSON(c, &req, 16384, true); err != nil {
 		requestError(c, err, "CONFIG_INVALID", "请求格式错误")
 		return
 	}
 
-	if err := h.Manager.UpdateApp(id, req.Name, req.Args, req.ArgsTemplate, req.CaptureMode); err != nil {
+	if err := h.Manager.UpdateApp(id, req); err != nil {
 		if errors.Is(err, app.ErrOperationConflict) {
 			errResponse(c, http.StatusConflict, "APP_OPERATION_CONFLICT", err.Error())
 			return

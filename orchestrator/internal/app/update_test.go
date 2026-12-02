@@ -77,7 +77,7 @@ func TestRestartRequiredSettingsRespectAuthoritativeLifecycle(t *testing.T) {
 			defer fixture.Close()
 			m.sunClient = sunshine.NewClient(config.SunshineAPIConfig{BaseURL: fixture.URL}, zap.NewNop())
 			args := "--new-settings"
-			err = m.UpdateApp(a.ID, nil, &args, nil, nil)
+			err = m.UpdateApp(a.ID, AppUpdate{Args: &args})
 			if (err == nil) != (scenario == "idle") {
 				t.Fatalf("unexpected update outcome: %v", err)
 			}

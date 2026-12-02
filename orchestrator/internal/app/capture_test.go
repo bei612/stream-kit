@@ -26,7 +26,7 @@ func TestCaptureModeRejectedBeforeLocalPersistence(t *testing.T) {
 		t.Fatalf("legacy default %s", record.CaptureMode)
 	}
 	mode := model.CaptureApplication
-	if err = manager.UpdateApp(record.ID, nil, nil, nil, &mode); err == nil {
+	if err = manager.UpdateApp(record.ID, AppUpdate{CaptureMode: &mode}); err == nil {
 		t.Fatal("unsupported update accepted")
 	}
 	saved, err := st.GetApp(record.ID)

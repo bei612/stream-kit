@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -93,6 +94,44 @@ func nativeTestProgram() []byte {
 		return []byte("#!/bin/sh\n# original program bytes\nexit 0\n")
 	}
 	return []byte("MZoriginal program bytes")
+}
+
+func TestUpdatingLocalProgramKeepsViewingLinkAndArguments(t *testing.T) {
+	manager, st, req := localFixture(t)
+	req.Args = "-windowed"
+	original, err := manager.RegisterLocal(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	watchKey, err := st.PublishWatchLink(original.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newPath := filepath.Join(t.TempDir(), "New program.exe")
+	if err := os.WriteFile(newPath, nativeTestProgram(), 0755); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(t.TempDir(), "Missing.exe")
+	if err := manager.UpdateApp(original.ID, AppUpdate{ExePath: &missing}); !errors.Is(err, ErrInvalidLocalApp) {
+		t.Fatalf("expected invalid program error, got %v", err)
+	}
+	unchanged, err := st.AppForWatchToken(watchKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireSameLocalFile(t, unchanged.ExePath, req.ExePath)
+	if err := manager.UpdateApp(original.ID, AppUpdate{ExePath: &newPath}); err != nil {
+		t.Fatal(err)
+	}
+	updated, err := st.AppForWatchToken(watchKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.ID != original.ID || updated.Args != original.Args || updated.AppDir != original.AppDir {
+		t.Fatalf("replacement changed the application identity or launch arguments: %+v", updated)
+	}
+	requireSameLocalFile(t, updated.ExePath, newPath)
+	requireSameLocalFile(t, updated.WorkingDir, filepath.Dir(newPath))
 }
 func TestLocalApplicationRejectsInvalidReferencesAndOwnedStorage(t *testing.T) {
 	manager, st, req := localFixture(t)
@@ -223,7 +262,7 @@ func TestLocalRegistrationProjectsProgramAndOwnedPathsToSunshine(t *testing.T) {
 		t.Fatal("wrote icon into externally owned program directory")
 	}
 	name := "Renamed local program"
-	if err := manager.UpdateApp(record.ID, &name, nil, nil, nil); err != nil {
+	if err := manager.UpdateApp(record.ID, AppUpdate{Name: &name}); err != nil {
 		t.Fatal(err)
 	}
 	renamed, err := manager.store.GetApp(record.ID)

@@ -69,6 +69,37 @@ func canonicalLocalPath(name string, directory bool) (string, error) {
 	return resolved, nil
 }
 
+func (m *Manager) localStorageRoot() (string, error) {
+	storage, err := filepath.Abs(m.config.Storage.AppsDir)
+	if err != nil {
+		return "", err
+	}
+	if err = os.MkdirAll(storage, 0755); err != nil {
+		return "", err
+	}
+	return filepath.EvalSymlinks(storage)
+}
+
+func resolveLocalProgram(executable, working, storage string) (string, string, error) {
+	exe, err := canonicalLocalPath(executable, false)
+	if err != nil {
+		return "", "", err
+	}
+	if working == "" {
+		working = filepath.Dir(exe)
+	}
+	working, err = canonicalLocalPath(working, true)
+	if err != nil {
+		return "", "", err
+	}
+	for _, reference := range []string{exe, working} {
+		if rel, err := filepath.Rel(storage, reference); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+			return "", "", fmt.Errorf("%w：本机程序及工作目录不能位于平台托管的应用数据目录内", ErrInvalidLocalApp)
+		}
+	}
+	return exe, working, nil
+}
+
 func (m *Manager) RegisterLocal(req LocalAppRequest) (*model.App, error) {
 	if err := m.validateCaptureMode(req.CaptureMode); err != nil {
 		return nil, fmt.Errorf("%w：%s", ErrInvalidLocalApp, err)
@@ -82,33 +113,13 @@ func (m *Manager) RegisterLocal(req LocalAppRequest) (*model.App, error) {
 		return nil, fmt.Errorf("%w：%w", ErrInvalidLocalApp, err)
 	}
 	req.Args = resolvedArgs
-	exe, err := canonicalLocalPath(req.ExePath, false)
+	storage, err := m.localStorageRoot()
 	if err != nil {
 		return nil, err
 	}
-	working := req.WorkingDir
-	if working == "" {
-		working = filepath.Dir(exe)
-	}
-	working, err = canonicalLocalPath(working, true)
+	exe, working, err := resolveLocalProgram(req.ExePath, req.WorkingDir, storage)
 	if err != nil {
 		return nil, err
-	}
-	storage, err := filepath.Abs(m.config.Storage.AppsDir)
-	if err != nil {
-		return nil, err
-	}
-	if err = os.MkdirAll(storage, 0755); err != nil {
-		return nil, err
-	}
-	storage, err = filepath.EvalSymlinks(storage)
-	if err != nil {
-		return nil, err
-	}
-	for _, reference := range []string{exe, working} {
-		if rel, err := filepath.Rel(storage, reference); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
-			return nil, fmt.Errorf("%w：本机程序及工作目录不能位于平台托管的应用数据目录内", ErrInvalidLocalApp)
-		}
 	}
 	var template *string
 	if req.ArgsTemplate != "" {

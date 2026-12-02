@@ -32,6 +32,8 @@ export interface ApplicationUpdate {
   args?: string
   args_template?: string
   capture_mode?: ApplicationRecord['capture_mode']
+  exe_path?: string
+  working_dir?: string
 }
 export interface ExecutableCandidate { relative_path: string; full_path: string; size_bytes: number }
 export interface ArchiveUpload { app_id: string; name: string; message: string }

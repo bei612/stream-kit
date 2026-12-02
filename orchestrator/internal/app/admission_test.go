@@ -104,7 +104,7 @@ func testPersistedStopRecovery(t *testing.T, updateSettings bool) {
 		var fresh *session.RenderSession
 		args := "--updated-after-stop"
 		if updateSettings {
-			err = m.UpdateApp(a.ID, nil, &args, nil, nil)
+			err = m.UpdateApp(a.ID, AppUpdate{Args: &args})
 		} else {
 			fresh, err = m.EnsureViewingSession(context.Background(), 1, 771, time.Time{})
 		}

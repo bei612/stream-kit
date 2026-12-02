@@ -6,13 +6,14 @@ import { useConfigurationDraft } from '@/hooks/useConfigurationDraft'
 import { ContentGrid, Page } from '@/components/layout/Page'
 import QueryWrapper from '@/components/QueryWrapper'
 import { api } from '@/api/client'
+import type { ApplicationUpdate } from '@/api/management'
 import { managementKeys } from '@/api/query-client'
 import { openViewingStream } from '@/lib/stream-access'
 import AppWatchLink from '@/components/AppWatchLink'
 import StatusBadge from '@/components/StatusBadge'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button, LinkButton } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/input'
+import { Input, Label, Textarea } from '@/components/ui/input'
 import { Alert } from '@/components/ui/alert'
 import { formatBytes, formatTime, argsToLines, linesToArgs } from '@/lib/utils'
 import { ArrowLeft, Trash2, Save, RotateCcw, Play, Square, Users, ArrowUpRight } from 'lucide-react'
@@ -32,12 +33,12 @@ function AppDetailContent({id}: {id: string | undefined}) {
     queryFn: useCallback((signal: AbortSignal) => api.getApp(id!, signal), [id]), enabled: !!id, pollInterval: 5000,
     wsInvalidateEvents: ['app_status', 'stream_session_state_changed', 'stream_session_created'],
   })
-  const settingsDraft = useConfigurationDraft<{args: string; captureMode: CaptureMode}>(
-    { args: argsToLines(app?.args ?? ''), captureMode: app?.capture_mode ?? 'desktop' },
-    (a, b) => a.args === b.args && a.captureMode === b.captureMode,
+  const settingsDraft = useConfigurationDraft<{args: string; captureMode: CaptureMode; exePath: string; workingDir: string}>(
+    { args: argsToLines(app?.args ?? ''), captureMode: app?.capture_mode ?? 'desktop', exePath: app?.exe_path ?? '', workingDir: app?.working_dir ?? '' },
+    (a, b) => a.args === b.args && a.captureMode === b.captureMode && a.exePath === b.exePath && a.workingDir === b.workingDir,
   )
-  const {args, captureMode} = settingsDraft.value
-  const argsDirty = settingsDraft.dirty
+  const {args, captureMode, exePath, workingDir} = settingsDraft.value
+  const settingsDirty = settingsDraft.dirty
   const command = useAppCommand(refresh)
   const pending = id ? command.pending[id] : undefined
   const saving = pending === 'save'
@@ -54,7 +55,15 @@ function AppDetailContent({id}: {id: string | undefined}) {
     return command.run(id, kind, async () => { setSaveNotice(null); await task() })
   }
   const handleSave = async () => {
-    const confirmed = await execute('save', async () => { await api.updateApp(id!, {args:linesToArgs(args), capture_mode:captureMode}) })
+    if (!app || settingsDraft.stale) return
+    const params: ApplicationUpdate = {}
+    if (args !== settingsDraft.baseline.args) params.args = linesToArgs(args)
+    if (captureMode !== app.capture_mode) params.capture_mode = captureMode
+    if (app.source === 'local') {
+      if (exePath !== app.exe_path) params.exe_path = exePath
+      if (workingDir !== app.working_dir) params.working_dir = workingDir
+    }
+    const confirmed = await execute('save', async () => { await api.updateApp(id!, params) })
     if (confirmed) {
       settingsDraft.reset()
       setSaveNotice({kind:'success',message:t('appDetail.savedNotice')})
@@ -77,7 +86,7 @@ function AppDetailContent({id}: {id: string | undefined}) {
   </Page>
 
   const settingsEditable = app.lifecycle?.can_edit === true
-  const settingsDisabled = !!pending || !!loadError || !settingsEditable
+  const settingsDisabled = !!pending || !!loadError || !settingsEditable || settingsDraft.stale
 
   return (
     <Page title={app.name} eyebrow={t('appDetail.eyebrow')} description={t('appDetail.description')} badge={<StatusBadge status={app.status} />} back={back}>
@@ -158,11 +167,26 @@ function AppDetailContent({id}: {id: string | undefined}) {
       )}
 
       {/* Args editing */}
-      <details open={settingsEditable || argsDirty} className="rounded-xl border border-border bg-card p-5">
+      <details open={settingsEditable || settingsDirty} className="rounded-xl border border-border bg-card p-5">
         <summary className="cursor-pointer text-sm font-medium">{t('appDetail.captureAndLaunch')} <span className="ml-2 text-xs font-normal text-muted-foreground">{settingsEditable ? t('appDetail.appliesNextLaunch') : t('appDetail.editAfterStop')}</span></summary>
         <div className="mt-4 space-y-3">
           {!settingsEditable && <Alert variant="info" role="status">{app.status==='running'?t('appDetail.stopBeforeEdit'):t('appDetail.waitBeforeEdit')}</Alert>}
+          {settingsDraft.stale && <Alert variant="warning" role="status">{t('appDetail.staleDraft')}</Alert>}
           <CaptureModeField value={captureMode} disabled={settingsDisabled} onChange={mode=>{settingsDraft.edit({...settingsDraft.value,captureMode:mode});setSaveNotice(null)}} />
+          {app.source === 'local' && <>
+            <div className="space-y-2">
+              <Label htmlFor="application-executable">{t('upload.executablePath')}</Label>
+              <Input id="application-executable" value={exePath} disabled={settingsDisabled} autoComplete="off"
+                onChange={e => { settingsDraft.edit({...settingsDraft.value,exePath:e.target.value});setSaveNotice(null) }} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="application-working-dir">{t('upload.workingDir')}</Label>
+              <Input id="application-working-dir" value={workingDir} disabled={settingsDisabled} autoComplete="off"
+                aria-describedby="application-working-dir-help" placeholder={t('upload.workingDirPlaceholder')}
+                onChange={e => { settingsDraft.edit({...settingsDraft.value,workingDir:e.target.value});setSaveNotice(null) }} />
+              <p id="application-working-dir-help" className="text-xs text-muted-foreground">{t('appDetail.workingDirHelp')}</p>
+            </div>
+          </>}
           <label htmlFor="application-args" className="block text-sm font-medium">{t('appDetail.launchArgs')}</label>
           <p id="application-args-help" className="text-xs text-muted-foreground">{t('appDetail.launchArgsHelp')}</p>
           <Textarea
@@ -178,11 +202,11 @@ function AppDetailContent({id}: {id: string | undefined}) {
           {saveNotice && <Alert variant={saveNotice.kind} role={saveNotice.kind==='error'?'alert':'status'}>{saveNotice.message}</Alert>}
           <div className="flex flex-wrap items-center gap-3"><Button
             onClick={handleSave}
-            disabled={settingsDisabled || (linesToArgs(args) === (app.args || '') && captureMode===(app.capture_mode||'desktop'))}
+            disabled={settingsDisabled || !settingsDirty || (app.source === 'local' && !exePath.trim())}
             size="sm"
           >
             <Save className="w-3 h-3" /> {saving ? t('appDetail.saving') : t('appDetail.save')}
-          </Button>{argsDirty && <><Button variant="outline" size="sm" disabled={!!pending} onClick={settingsDraft.reset}>{t('appDetail.reloadServerConfig')}</Button><span className="text-xs text-muted-foreground">{t('appDetail.draftNotice')}</span></>}</div>
+          </Button>{settingsDirty && <><Button variant="outline" size="sm" disabled={!!pending} onClick={settingsDraft.reset}>{t('appDetail.reloadServerConfig')}</Button><span className="text-xs text-muted-foreground">{t('appDetail.draftNotice')}</span></>}</div>
         </div>
       </details>
 
