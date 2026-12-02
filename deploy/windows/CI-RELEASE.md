@@ -1,5 +1,7 @@
 # Unified product build and release
 
+After publishing a stable release, upgrade the field Windows host and the designated Android tablet in place. From the Windows host run `scripts/verify-field-release.ps1` with the Android SDK's `adb` on PATH, or pass `-Adb <path-to-adb.exe>`. The default is the single connected USB device and the management endpoint at `https://127.0.0.1:9000`. Use `-DeviceSerial` or `-ManagementOrigin` to select another device or local listener. The read-only check compares both installations with the public Latest release, verifies the Windows service startup policy and reads the installed APK digest from Android. A successful exit and its JSON output establish version alignment for the deployment record in `docs/release-status.md`.
+
 The build produces one runtime installer each for Windows x64 and Ubuntu 24.04 amd64. They package the control service, management Web UI, Sunshine and Web/PWA media gateway. Product installers exclude audio/video examples, UE SDK probes, Playwright and acceptance tooling. Deployments require no system Node.js, npm or compiler. The Windows setup EXE carries its own temporary upgrade engine.
 
 Run the downloaded setup EXE with `/VERYSILENT /SUPPRESSMSGBOXES /SP- /NORESTART` for silent installation. Windows UAC still applies. See the source archive's `deploy/windows/README.md` for credentials, listener configuration, data retention and deployment boundaries.
