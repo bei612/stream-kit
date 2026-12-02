@@ -1,0 +1,47 @@
+{
+  "source_commit": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+  "installer_sha256": "a2a03cbd50dcfcfbacdac28282b3198af59a28b7d2ab8ee8dca5b68bc8ccc5c9",
+  "linux_installer_sha256": "f2ea13a794efdd83ee1944c807ea5548e57cedeab0c5de6520644585b0f4d5ab",
+  "apk_sha256": "8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba",
+  "android_version_code": 1000052,
+  "schema_version": 1,
+  "tag": "v0.1.13",
+  "checks": {
+    "windows11_install": {
+      "passed": true,
+      "evidence": "docs/evidence/field-release-verification-0.1.13-20261202.json"
+    },
+    "service_recovery": {
+      "passed": true,
+      "evidence": "docs/evidence/field-release-verification-0.1.13-20261202.json"
+    },
+    "maintenance_rollback": {
+      "passed": true,
+      "evidence": "docs/evidence/field-release-verification-0.1.13-20261202.json"
+    },
+    "lan_migration": {
+      "passed": true,
+      "evidence": "docs/evidence/field-release-verification-0.1.13-20261202.json"
+    },
+    "android_upgrade": {
+      "passed": true,
+      "evidence": "docs/evidence/field-release-verification-0.1.13-20261202.json"
+    },
+    "android_input_lifecycle": {
+      "passed": true,
+      "evidence": "docs/evidence/field-release-verification-0.1.13-20261202.json"
+    },
+    "android_media_input_audio": {
+      "passed": true,
+      "evidence": "docs/evidence/field-release-verification-0.1.13-20261202.json"
+    },
+    "dependency_review": {
+      "passed": true,
+      "evidence": "docs/evidence/field-release-verification-0.1.13-20261202.json"
+    },
+    "cleanup_verified": {
+      "passed": true,
+      "evidence": "docs/evidence/field-release-verification-0.1.13-20261202.json"
+    }
+  }
+}

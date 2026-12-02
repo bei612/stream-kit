@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+  "release": "v0.1.13",
+  "windows": {
+    "clean": {
+      "workflow_run": "46853763516",
+      "artifact_digest": "sha256:17f536b8f0d9bef02f4718f8bca465da2c6abfdab5ddfeec6e45ad56caa0f96d",
+      "result_sha256": "b2f55d68de1f484a4d7b0f91645e9d6c705b0dfe97f3bd0eb425df3e0f17a92c",
+      "installer_sha256": "a2a03cbd50dcfcfbacdac28282b3198af59a28b7d2ab8ee8dca5b68bc8ccc5c9"
+    },
+    "upgrade": {
+      "workflow_run": "46853792955",
+      "artifact_digest": "sha256:499d5d0c1c36df2986d35455c6973954978b61c993ea458a24990fc442cd6e4b",
+      "result_sha256": "205510258413cf9b1602adbc2cd5fed9cd1635c94958907d821bca705ac1f776",
+      "installer_sha256": "a2a03cbd50dcfcfbacdac28282b3198af59a28b7d2ab8ee8dca5b68bc8ccc5c9"
+    }
+  },
+  "physical_android": {
+    "schema_version": 1,
+    "passed": true,
+    "source_commit": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "model": "ERAZER M10 4G",
+    "package": "io.github.bei612.streamkit",
+    "prior_version_code": 1000051,
+    "installed_version_code": 1000052,
+    "installed_version": "0.1.13",
+    "installed_apk_sha256": "8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba",
+    "package_uid_preserved": true,
+    "ordinary_launcher_activity": "io.github.bei612.streamkit/com.limelight.streamkit.ManagedActivity",
+    "build_run_id": 46844591413,
+    "scope": "USB in-place upgrade on the physical exhibit tablet with verified installed bytes."
+  },
+  "android_upgrade_and_input": {
+    "signed_apk_sha256": "8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba",
+    "workflow_run": "46849285184",
+    "artifact_digest": "sha256:8b87a38b5cb408dc6acbe353b9de3f710d9afbc424b1e793f4ba783b728bad6d",
+    "report_sha256": "d250fb97c0d5f08e97db7980ed022b717158283e991935639aa38358acd0c1f0"
+  },
+  "android_microphone": {
+    "passed": true,
+    "source_commit": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "scope": "Exact signed APK on an isolated Windows-hosted Android emulator, packaged Windows server, actual native target and Web viewer. Synthetic sound.",
+    "report_sha256": "98bfb122861edeb7c6b2779177cd9d71903760424e0111b4301bf09d47996c97",
+    "browser_report_sha256": "d3be9d75d7ebc6176d333b66ce52195721ccc0108dc2cb129dff06a20906f416",
+    "authorized_web_1499_db": -25.135055541992188,
+    "revoked_web_1499_db": -126.34392547607422,
+    "first_attempt_error": "Persistent Web observer must hear the real program before injection"
+  },
+  "dependency_review": {
+    "schema_version": 1,
+    "passed": true,
+    "source_commit": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "product_run_id": 46844591605,
+    "android_run_id": 46844591413,
+    "installer_sha256": "a2a03cbd50dcfcfbacdac28282b3198af59a28b7d2ab8ee8dca5b68bc8ccc5c9",
+    "linux_installer_sha256": "f2ea13a794efdd83ee1944c807ea5548e57cedeab0c5de6520644585b0f4d5ab",
+    "apk_sha256": "8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba",
+    "android_version_code": 1000052,
+    "source_sbom_sha256": "3fcfb3d975b8fc3c8b7b97c2143a88119283f43c33e0ebdc209d25c1f1ec177b",
+    "source_sbom_package_count": 3503,
+    "dependency_coordinate_changes": {
+      "react-router": [
+        "7.13.2",
+        "7.18.5"
+      ]
+    },
+    "android_inventory_unchanged_from": "v0.1.9",
+    "management_and_gateway_runtime_npm_advisories": 0,
+    "windows_audio_kernel_signature_verified": true,
+    "windows_embedded_upgrade_runtime_matches_pin": true
+  },
+  "other_observations": [
+    {
+      "run": 46847347430,
+      "result": "cancelled during Android fixture provisioning, before the product input test",
+      "completed_run": 46849285184
+    },
+    {
+      "run": 46854306282,
+      "result": "Linux Android emulator system playout and microphone stimulus controls failed",
+      "scope": "This runner did not qualify Android audio. The independent Windows-hosted signed APK measurement above exercised the product path."
+    }
+  ]
+}
