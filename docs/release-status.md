@@ -1,15 +1,15 @@
 # 发布与部署基线
 
-核对日期 2026-12-01。版本以实际运行进程、GitHub Release 和构建清单各自的源码标识为准。部署方法见 [Windows 安装](../deploy/windows/README.md)、[Ubuntu 安装](../deploy/linux/README.md)和[局域网地址与证书](lan-address-configuration.md)。
+核对日期 2026-12-02。版本以实际运行进程、GitHub Release 和构建清单各自的源码标识为准。部署方法见 [Windows 安装](../deploy/windows/README.md)、[Ubuntu 安装](../deploy/linux/README.md)和[局域网地址与证书](lan-address-configuration.md)。
 
 ## 当前版本
 
 | 对象 | 版本 | 核验结果 |
 | --- | --- | --- |
-| 公开正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | Windows 和 Ubuntu 24.04 amd64 各一个安装器，Android 签名 APK 为 `1000048`。14 个公开附件已匿名下载并核对 SHA-256。[下载核验](evidence/release-0.1.9-20261130.json) · [发布验收总表](evidence/windows11-android-release-0.1.9.json) · [GitHub 发布任务](https://github.com/bei612/stream-kit/actions/runs/46426612182) |
-| 上一正式版 | [v0.1.8](https://github.com/bei612/stream-kit/releases/tag/v0.1.8)，`66915e4b` | 保留公开下载和该版本的验收证据。[v0.1.8 发布记录](evidence/release-0.1.8-20261130.json) |
-| 本机 Windows | `0.1.10` 候选，`8ef251c4` | 已使用同源安装器从 `v0.1.9` 静默原位升级。主控运行并设为自动启动，编码器和网关随原固定链接恢复串流。同一局域网内，实体 Pad 的原生触摸可展开并选择 Example 的下拉选项，也可拖动 Example 窗口。该候选的本机整机重启另行验收。[本机升级与原生触摸](evidence/windows11-android-dropdown-0.1.10-20261201.json) |
-| 本机 Android 平板 | `v0.1.9`，`1000048` | 已将公开签名 APK 覆盖安装到平板当前用户，包身份与原安装一致，安装后的文件摘要匹配 GitHub 产物。已从 Android 启动入口打开并确认在前台，应用列表显示 `Stream Kit`。[平板覆盖安装](evidence/android-field-install-0.1.9-20261201.json) · [此前固定入口实测](evidence/android-field-install-0.1.8-20261130.json) |
+| 公开正式版 | [v0.1.13](https://github.com/bei612/stream-kit/releases/tag/v0.1.13)，`b9251ee2` | 已核对 14 个公开附件的摘要，并匿名下载 Windows、Ubuntu 安装器和 Android APK（`1000052`）逐一验证。[下载核验](evidence/release-0.1.13-20261202.json) · [发布验收](evidence/windows11-android-release-0.1.13.json) |
+| 上一正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | [公开下载核验](evidence/release-0.1.9-20261130.json) |
+| 本机 Windows | `0.1.10`，`8ef251c4` | 实际管理服务正在运行，启动方式为自动。`0.1.13` 安装器已在本机启动，等待 Windows UAC 确认。安装结束后核对健康接口的提交号、运行清单和原观看链接。[当前安装基线](evidence/windows11-android-dropdown-0.1.10-20261201.json) |
+| 本机 Android 平板 | `v0.1.13`，`1000052` | ERAZER M10 4G 已通过 USB 原位升级。实体设备回读的 APK 摘要与 Release 一致，包 UID 保留，系统桌面可解析启动入口。[平板安装核验](evidence/android-field-install-0.1.13-20261202.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
 
