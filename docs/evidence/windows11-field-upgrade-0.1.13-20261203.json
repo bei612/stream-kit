@@ -1,0 +1,17 @@
+﻿{
+    "schema_version":  1,
+    "passed":  true,
+    "verified_at":  "2026-12-03T06:01:04.4387331Z",
+    "release_version":  "0.1.13",
+    "source_commit":  "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "installer_sha256":  "a2a03cbd50dcfcfbacdac28282b3198af59a28b7d2ab8ee8dca5b68bc8ccc5c9",
+    "installed_payload_manifest_sha256":  "8b559716334992b3333ea0d93fc7c3aef864903cca0057ceb3a3d9c992abfb38",
+    "service":  "StreamKitOrchestrator",
+    "service_state":  "Running",
+    "start_mode":  "Auto",
+    "sunshine":  "running",
+    "media_gateway":  "running",
+    "registrations_preserved":  3,
+    "permanent_links_preserved":  3,
+    "setup_completed_without_reboot":  true
+}
