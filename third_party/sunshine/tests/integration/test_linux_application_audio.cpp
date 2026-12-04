@@ -19,6 +19,7 @@
 #include <string>
 #include <string_view>
 #include <sys/wait.h>
+#include <thread>
 #include <unistd.h>
 
 extern char **environ;  ///< Inherited environment containing the isolated PulseAudio socket.
@@ -224,6 +225,22 @@ namespace {
     EXPECT_GT(energy / (100 * samples.size()), 0.001)
       << "audible packets=" << audible_packets << ", first audible packet=" << first_audible_packet;
     EXPECT_GT(owned_amplitude, 0.05);
+
+    // A scheduling pause can retire a monitor while its recording stream is
+    // still closing. Capture must reopen the owned stream and keep excluding
+    // other playback on the same sink.
+    std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    const auto reopened_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    bool reopened = false;
+    while (std::chrono::steady_clock::now() < reopened_deadline) {
+      ASSERT_EQ(mic->sample(samples), platf::capture_e::ok);
+      ASSERT_LT(tone_amplitude(samples, 1477.0), 0.02) << "Foreign audio leaked after reopening the monitor";
+      if (tone_amplitude(samples, 997.0) > 0.05) {
+        reopened = true;
+        break;
+      }
+    }
+    ASSERT_TRUE(reopened) << "The selected application's audio did not resume after reopening the monitor";
     target->retire();
     EXPECT_EQ(mic->sample(samples), platf::capture_e::error);
     for (float value : samples) {

@@ -31,13 +31,15 @@ namespace platf {
         std::deque<float> samples;  ///< At most 60 ms of recent PCM.
         bool seen {};  ///< Present in the latest completed enumeration.
 
-        /** @brief Cancel callbacks before releasing their userdata and recording stream. */
+        /** @brief Detach callbacks before releasing their userdata and requesting stream disconnection. */
         ~track_t() {
           if (query) {
             pa_operation_cancel(query);
             pa_operation_unref(query);
           }
           if (stream) {
+            // PulseAudio reports the disconnect asynchronously and may still dispatch reads before it completes.
+            pa_stream_set_read_callback(stream, nullptr, nullptr);
             pa_stream_disconnect(stream);
             pa_stream_unref(stream);
           }
@@ -241,14 +243,15 @@ namespace platf {
         pa_buffer_attr attr {self.spec_.rate * self.spec_.channels * static_cast<std::uint32_t>(sizeof(float)) * 60 / 1000,
                              UINT32_MAX, UINT32_MAX, UINT32_MAX,
                              self.frames_ * self.spec_.channels * static_cast<std::uint32_t>(sizeof(float))};
-        pa_stream_set_read_callback(track.stream, read, &track);
         if (pa_stream_set_monitor_stream(track.stream, track.index) < 0 ||
             pa_stream_connect_record(track.stream, info->monitor_source_name, &attr, PA_STREAM_ADJUST_LATENCY) < 0) {
           pa_stream_disconnect(track.stream);
           pa_stream_unref(track.stream);
           track.stream = nullptr;
           track.seen = false;
+          return;
         }
+        pa_stream_set_read_callback(track.stream, read, &track);
       }
 
       /** @brief Drain the ready PCM fragments into a bounded queue; holes become silence. */
