@@ -13,6 +13,7 @@
 #include <pulse/pulseaudio.h>
 #include <string_view>
 #include <thread>
+#include <vector>
 
 namespace platf {
   namespace {
@@ -20,6 +21,14 @@ namespace platf {
 
     /** @brief One capture owner; all PulseAudio callbacks run on the sampling thread. */
     class application_audio_t final: public mic_t {
+      static constexpr std::size_t max_tracks = 64;
+
+      struct retiring_stream_t {
+        pa_stream *stream;
+        clock_t::time_point deadline;
+        bool disconnect_requested {};
+      };
+
       /** @brief One explicitly selected playback stream and its bounded PCM queue. */
       struct track_t {
         application_audio_t *owner {};  ///< Owning capture session.
@@ -38,10 +47,7 @@ namespace platf {
             pa_operation_unref(query);
           }
           if (stream) {
-            // PulseAudio reports the disconnect asynchronously and may still dispatch reads before it completes.
-            pa_stream_set_read_callback(stream, nullptr, nullptr);
-            pa_stream_disconnect(stream);
-            pa_stream_unref(stream);
+            owner->retire_stream(stream);
           }
         }
       };
@@ -59,7 +65,9 @@ namespace platf {
           target_(std::move(target)),
           spec_ {PA_SAMPLE_FLOAT32NE, rate, static_cast<std::uint8_t>(channels)},
           frames_(frames),
-          continuous_(continuous) {}
+          continuous_(continuous) {
+        retiring_.reserve(max_tracks);
+      }
 
       /** @brief Release streams before their context and event loop. */
       ~application_audio_t() override {
@@ -70,6 +78,9 @@ namespace platf {
         tracks_.clear();
         if (context_) {
           pa_context_disconnect(context_);
+          for (const auto &retiring : retiring_) {
+            pa_stream_unref(retiring.stream);
+          }
           pa_context_unref(context_);
         }
         if (loop_) {
@@ -116,7 +127,7 @@ namespace platf {
           next_scan_ = now;
         }
         next_frame_ = std::max(next_frame_, now) + std::chrono::nanoseconds(1000000000ULL * frames_ / spec_.rate);
-        if (!pump() || pa_context_get_state(context_) != PA_CONTEXT_READY || !target_->alive()) {
+        if (!pump() || pa_context_get_state(context_) != PA_CONTEXT_READY || !target_->alive() || !reap_streams(now)) {
           tracks_.clear();
           return capture_e::error;
         }
@@ -162,6 +173,43 @@ namespace platf {
       }
 
     private:
+      /** @brief Retire userdata immediately and retain the stream through its asynchronous teardown. */
+      void retire_stream(pa_stream *stream) {
+        pa_stream_set_read_callback(stream, nullptr, nullptr);
+        const auto state = pa_stream_get_state(stream);
+        if (state == PA_STREAM_CREATING || state == PA_STREAM_READY) {
+          // A creating stream has no server channel yet. Disconnecting now
+          // fails, and dropping our reference would leave the server stream live.
+          retiring_.push_back({stream, clock_t::now() + std::chrono::seconds(2)});
+        } else {
+          pa_stream_unref(stream);
+        }
+      }
+
+      /** @brief Disconnect newly ready retired streams and wait for their acknowledgement without blocking. */
+      bool reap_streams(clock_t::time_point now) {
+        for (auto it = retiring_.begin(); it != retiring_.end();) {
+          const auto state = pa_stream_get_state(it->stream);
+          if (state != PA_STREAM_CREATING && state != PA_STREAM_READY) {
+            pa_stream_unref(it->stream);
+            it = retiring_.erase(it);
+            continue;
+          }
+          if (now >= it->deadline) {
+            // The caller will close this capture context and its remaining streams.
+            return false;
+          }
+          if (state == PA_STREAM_READY && !it->disconnect_requested) {
+            if (pa_stream_disconnect(it->stream) < 0) {
+              return false;
+            }
+            it->disconnect_requested = true;
+          }
+          ++it;
+        }
+        return true;
+      }
+
       /** @brief Service ready callbacks without waiting on audio-server IO. @return False on loop failure. */
       bool pump() {
         // A callback can queue deferred work or a protocol reply. Do not add a
@@ -210,7 +258,7 @@ namespace platf {
           }
           self.tracks_.erase(previous);
         }
-        if (self.tracks_.size() >= 64) {
+        if (self.tracks_.size() + self.retiring_.size() >= max_tracks) {
           return;
         }
         auto track = std::make_unique<track_t>();
@@ -245,8 +293,7 @@ namespace platf {
                              self.frames_ * self.spec_.channels * static_cast<std::uint32_t>(sizeof(float))};
         if (pa_stream_set_monitor_stream(track.stream, track.index) < 0 ||
             pa_stream_connect_record(track.stream, info->monitor_source_name, &attr, PA_STREAM_ADJUST_LATENCY) < 0) {
-          pa_stream_disconnect(track.stream);
-          pa_stream_unref(track.stream);
+          self.retire_stream(track.stream);
           track.stream = nullptr;
           track.seen = false;
           return;
@@ -294,6 +341,7 @@ namespace platf {
       pa_context *context_ {};  ///< User-session connection.
       pa_operation *enumeration_ {};  ///< At most one in-flight playback enumeration.
       std::map<std::uint32_t, std::unique_ptr<track_t>> tracks_;  ///< Bounded active playback monitors.
+      std::vector<retiring_stream_t> retiring_;  ///< Retired monitors still owned by this context.
       clock_t::time_point next_frame_ {};  ///< Capture pacing deadline.
       clock_t::time_point next_scan_ {};  ///< Playback discovery deadline.
     };

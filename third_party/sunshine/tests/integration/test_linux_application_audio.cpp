@@ -62,7 +62,7 @@ namespace {
       if (!file) {
         return false;
       }
-      for (int frame = 0; frame < 48000 * 10; ++frame) {
+      for (int frame = 0; frame < 48000 * 15; ++frame) {
         const float value = 0.1f * std::sin(frame * 6.283185307179586 * hz / 48000.0);
         const float samples[] {value, value};
         if (std::fwrite(samples, sizeof(float), 2, file.get()) != 2) {
@@ -241,6 +241,35 @@ namespace {
       }
     }
     ASSERT_TRUE(reopened) << "The selected application's audio did not resume after reopening the monitor";
+
+    // Stalls can retire monitors after a connect request has been sent but
+    // before its reply is dispatched. Repeated stalls must not leave the
+    // server recording into retired monitors.
+    for (int attempt = 0; attempt < 15; ++attempt) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(90));
+      for (int packet = 0; packet <= attempt % 3; ++packet) {
+        ASSERT_EQ(mic->sample(samples), platf::capture_e::ok);
+        ASSERT_LT(tone_amplitude(samples, 1477.0), 0.02);
+      }
+    }
+    bool audio_after_stalls = false;
+    for (int packet = 0; packet < 30; ++packet) {
+      ASSERT_EQ(mic->sample(samples), platf::capture_e::ok);
+      audio_after_stalls = audio_after_stalls || tone_amplitude(samples, 997.0) > 0.05;
+    }
+    EXPECT_TRUE(audio_after_stalls);
+    FILE *outputs = popen("pactl list source-outputs", "r");
+    ASSERT_NE(outputs, nullptr);
+    int application_monitors = 0;
+    char line[256];
+    while (std::fgets(line, sizeof(line), outputs)) {
+      if (std::string_view(line).find("application.name = \"stream-kit-application-audio\"") != std::string_view::npos) {
+        ++application_monitors;
+      }
+    }
+    ASSERT_EQ(pclose(outputs), 0);
+    EXPECT_LE(application_monitors, 1) << "The PulseAudio server kept retired application monitors open";
+
     target->retire();
     EXPECT_EQ(mic->sample(samples), platf::capture_e::error);
     for (float value : samples) {
