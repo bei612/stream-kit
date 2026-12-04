@@ -2,7 +2,7 @@ name: linux-sunshine-build
 
 on:
   push:
-    branches: [main]
+    branches: [main, ubuntu]
     paths:
       - 'third_party/sunshine/**'
       - 'third_party-manifests/sunshine-dependencies.json'
