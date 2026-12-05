@@ -20,8 +20,12 @@ func (s *Store) GetApp(id string) (*model.App, error) {
 }
 
 func (s *Store) ListApps() ([]model.App, error) {
+	reader := s.inventoryDB
+	if reader == nil {
+		reader = s.DB
+	}
 	var apps []model.App
-	if err := s.DB.Order("created_at DESC").Find(&apps).Error; err != nil {
+	if err := reader.Order("created_at DESC").Find(&apps).Error; err != nil {
 		return nil, err
 	}
 	return apps, nil

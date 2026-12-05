@@ -1,7 +1,9 @@
 package store
 
 import (
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stream-kit/orchestrator/internal/model"
 	"gorm.io/gorm"
@@ -63,6 +65,58 @@ func TestListApps(t *testing.T) {
 	}
 	if len(apps) != 3 {
 		t.Errorf("expected 3, got %d", len(apps))
+	}
+}
+
+func TestListAppsReadsCommittedInventoryWhileWriterIsBusy(t *testing.T) {
+	st, err := New(filepath.Join(t.TempDir(), "field state #1.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := st.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	app := makeApp("field", "Saved")
+	if err := st.CreateApp(app); err != nil {
+		t.Fatal(err)
+	}
+	writer := st.DB.Begin()
+	if writer.Error != nil {
+		t.Fatal(writer.Error)
+	}
+	defer writer.Rollback()
+	if err := writer.Model(app).Update("name", "Pending").Error; err != nil {
+		t.Fatal(err)
+	}
+
+	type inventory struct {
+		apps []model.App
+		err  error
+	}
+	done := make(chan inventory, 1)
+	go func() {
+		apps, err := st.ListApps()
+		done <- inventory{apps: apps, err: err}
+	}()
+	select {
+	case result := <-done:
+		if result.err != nil || len(result.apps) != 1 || result.apps[0].Name != "Saved" {
+			t.Fatal("expected the last committed application", result)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("application inventory waited for the writer")
+	}
+	if err := writer.Commit().Error; err != nil {
+		t.Fatal(err)
+	}
+	apps, err := st.ListApps()
+	if err != nil || len(apps) != 1 || apps[0].Name != "Pending" {
+		t.Fatal("application inventory missed the committed change", apps, err)
+	}
+	if err := st.inventoryDB.Model(app).Update("name", "Read-only").Error; err == nil {
+		t.Fatal("inventory connection allowed a write")
 	}
 }
 

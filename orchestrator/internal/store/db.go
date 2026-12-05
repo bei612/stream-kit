@@ -1,9 +1,12 @@
 package store
 
 import (
+	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/glebarez/sqlite"
 	"github.com/stream-kit/orchestrator/internal/model"
@@ -12,7 +15,8 @@ import (
 )
 
 type Store struct {
-	DB *gorm.DB
+	DB          *gorm.DB
+	inventoryDB *gorm.DB
 }
 
 func New(dbPath string) (*Store, error) {
@@ -57,12 +61,69 @@ func New(dbPath string) (*Store, error) {
 		return nil, fmt.Errorf("migrate control epoch: %w", err)
 	}
 
+	inventory, err := openInventoryReader(dbPath)
+	if err != nil {
+		return nil, fmt.Errorf("open application inventory reader: %w", err)
+	}
 	initialized = true
-	return &Store{DB: db}, nil
+	return &Store{DB: db, inventoryDB: inventory}, nil
+}
+
+// Inventory reads observe committed WAL snapshots without queuing behind
+// writes. In-memory databases use the original connection.
+func openInventoryReader(dbPath string) (*gorm.DB, error) {
+	if dbPath == "" || dbPath == ":memory:" {
+		return nil, nil
+	}
+	var source *url.URL
+	if strings.HasPrefix(dbPath, "file:") {
+		var err error
+		source, err = url.Parse(dbPath)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		absolute, err := filepath.Abs(dbPath)
+		if err != nil {
+			return nil, err
+		}
+		path := filepath.ToSlash(absolute)
+		if !strings.HasPrefix(path, "/") {
+			path = "/" + path
+		}
+		source = &url.URL{Scheme: "file", Path: path}
+	}
+	query := source.Query()
+	if source.Opaque == ":memory:" || query.Get("mode") == "memory" {
+		return nil, nil
+	}
+	query.Set("mode", "ro")
+	query.Set("cache", "private")
+	source.RawQuery = query.Encode()
+	reader, err := gorm.Open(sqlite.Open(source.String()), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		return nil, err
+	}
+	pool, err := reader.DB()
+	if err != nil {
+		return nil, err
+	}
+	pool.SetMaxOpenConns(1)
+	return reader, nil
 }
 
 func (s *Store) Close() error {
-	sqlDB, err := s.DB.DB()
+	var readErr error
+	if s.inventoryDB != nil {
+		readErr = closeDB(s.inventoryDB)
+	}
+	return errors.Join(readErr, closeDB(s.DB))
+}
+
+func closeDB(db *gorm.DB) error {
+	sqlDB, err := db.DB()
 	if err != nil {
 		return err
 	}
