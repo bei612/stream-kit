@@ -162,6 +162,8 @@ Ubuntu 与 Pad 均使用正式 `v0.1.13` 复测。临时关闭 Pad 的回声消�
 
 已下载 GitHub Actions 构建的 `78aefaf2` Ubuntu 整包，核对 ZIP、安装器、Debian 负载及三个组件的摘要和源码身份。使用该包和现场运行数据副本复验现有数字人大屏。首轮执行会话提前终止，记录约 `366 s` 连续观看；第二轮完整覆盖 `390 s` 目标。首末采样相隔 `391.53 s`，Web 50 次采样均解码 `1920×1080`，新增 `6,235` 帧及 `5` 个丢帧计数，WebRTC 未重建，实体 Lenovo Pad 与 Web 保持原观看连接。独立 ASR/TTS 并载三轮均成功，ASR 为 `2.25–2.39 s`，TTS 首段为 `260–421 ms`。已保存两端起始和结束截图，恢复已安装的 `b9251ee2` 与大屏原停止状态。GDM 及 ASR/TTS 容器的启动状态保持原样。该修订仍为候选，正式版持续运行与整机冷启动仍待验收。[完整复验](evidence/ubuntu-ci-78aefaf2-exhibit-coload-completed-20261206.json) · [首轮观察](evidence/ubuntu-ci-78aefaf2-exhibit-coload-20261206.json) · [Ubuntu 构建](https://github.com/bei612/stream-kit/actions/runs/47545221973)
 
+现场 SHARP HDMI 大屏已作为数字人大屏的本地显示。X11 将其识别为 `DP-1-0`，工作在 `1920×1080 @ 60 Hz`。现场启动器保存输出选择，随受管数字人大屏启动和退出投影，虚拟屏保留同一个应用实例，Pad 沿用原观看入口。独立 Example 的实体 Pad 从观看者获权后点击一次，大屏画面与虚拟屏一起更新，应用点击计数从 `0` 变为 `1`，撤权后计数保持。随后用已安装正式版启动真实数字人大屏，现场物理输出与虚拟源的主要画面采样一致，经过原入口的 Lenovo Pad 为该串流唯一控制者。交付时大屏仍在运行，GDM 和 ASR/TTS 容器启动状态保持。实体屏热插拔和整机冷启动仍待验收。[SHARP 大屏与实体 Pad 联验](evidence/ubuntu-sharp-hdmi-pad-projection-20261206.json)
+
 ## 修复与验收
 
 | 范围 | 可核验结果 |

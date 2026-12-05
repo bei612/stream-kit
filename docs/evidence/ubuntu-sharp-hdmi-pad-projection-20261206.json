@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06T01:53:26+08:00",
+  "scope": "Actual Ubuntu X11 desktop and connected SHARP HDMI field panel. The X11 output is DP-1-0 and its EDID identifies the panel as SHARP HDMI. The official release remained installed.",
+  "lenovo_pad_version": "0.1.13",
+  "lenovo_pad_version_code": 1000052,
+  "independent_example_field_test": {
+    "display_connector": "DP-1-0",
+    "edid_monitor_name": "SHARP HDMI",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "ubuntu_formal_commit": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "same_source_and_sharp_picture_before_pad_input": true,
+    "spectator_input_blocked": true,
+    "example_click_count_before": 0,
+    "example_click_count_after_pad_tap": 1,
+    "same_source_and_sharp_picture_after_pad_input": true,
+    "sharp_picture_changed_after_pad_input": true,
+    "revoked_pad_input_blocked": true,
+    "passed": true
+  },
+  "managed_exhibit_running_after_installation": {
+    "ubuntu_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "same_application_session_established": true,
+    "screen_to_source_mean_absolute_channel_difference": [
+      0.0
+    ],
+    "same_visual_exhibit_presented_at_1920x1080": true,
+    "pad_active_as_unique_controller": true,
+    "projector_window_foreground": true,
+    "exhibit_left_running": true,
+    "passed": true
+  },
+  "installed_launcher_sha256": {
+    "project-to-display.py": "e2d95385730f7cdf7174712ed1a927d8ed27b7ac4fe912f0377cacbb22031907",
+    "run-owned-browser.py": "fd88d212be90e180bff26e2bd853df5ca4da03ab814dd2e60f46cef5ce0581eb",
+    "presentation-output": "513c6e6aef73766973f6614b4c9fe242ac071fa9bfbee462e4bd0432b50ff459"
+  },
+  "projection_configuration_persistent": true,
+  "host_cold_boot_tested": false,
+  "hdmi_hotplug_tested_on_physical_panel": false,
+  "projection_audio_routing_changed": false,
+  "gdm_unchanged": true,
+  "asr_tts_start_times_and_restart_counts_unchanged": true,
+  "pad_is_current_unique_controller": true,
+  "screenshot_sha256": {
+    "source-before.png": "a87f3d9b823454ddd4f32dc17831689789492b218658c4515cd88c214c9ebc72",
+    "sharp-before.png": "25b59652d4b149f0f2c37322fd2592f346d7c28eed68cba972af0010d60b1582",
+    "source-after.png": "e860d8997f98d68978c13755113c1c4f7dc6b3c9079427f53e15b13dddb69755",
+    "sharp-after.png": "5b0bf7edc266aa7e27dfeddb4d80b34c32375fa34aaa64ddbedb94ad1ea567dc",
+    "pad-after.png": "81d21b84d9c039df276cc966065b365b95af262d257c73560bfe8a6c205e3cf9",
+    "example-web-1080.png": "d3b20cc5d125f1e922a419c07561a2b2eb0813985b47931c19baa176be073073",
+    "exhibit-source.png": "8c16160dcdb66384b83b13e7e8d5c8465bc47b9d10be3d9fb52c727e4a16f89f",
+    "exhibit-sharp.png": "c7f0e234b0b20f0d28b646c8bb31701c37bafd390fe434f1c012658cfcd144d2",
+    "exhibit-pad.png": "69a9423fc596e9dcf6c8b816a170b2ce2e3bd659c981eef954b30f60329b5c7f"
+  }
+}
