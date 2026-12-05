@@ -185,5 +185,82 @@
         "tls_handshake_ms_for_failed_requests": []
       }
     }
+  },
+  "ci_preview_release_verification": {
+    "source": "ec9d6bcd8190ed03930c04ce6ea48862d8b2beba",
+    "github_artifact_id": 15952556376,
+    "zip_sha256": "4980a59156358c28e61972baec322c5fe15cc054872f8f41672888d8a61dee19",
+    "installer_sha256": "60163aaf9711cc26b1530ee19842b75dd7b7dbe0cf4c966a06ece6585983014e",
+    "payload_sha256": "38bcccba8a6521af44455cd22678d8d218622282e1960df682652aa5550c3398",
+    "debian_version": "0.1.0~preview.1796502619.ec9d6bcd8190",
+    "scope": "uninstalled CI preview",
+    "three_component_platform_inventory_validated": true
+  },
+  "ci_preview_runtime_under_same_lock": {
+    "source": "ec9d6bcd8190ed03930c04ce6ea48862d8b2beba",
+    "simulated_storage_write_contention_only_inside_a_private_copy": true,
+    "reproduction": "SQLite BEGIN IMMEDIATE delayed an actual management update and occupied the orchestrator writer connection",
+    "measurements": [
+      {
+        "inventory": {
+          "ms": 8,
+          "status": 200
+        },
+        "health": {
+          "ms": 8,
+          "status": 200
+        },
+        "components_only": {
+          "ms": 6,
+          "status": 200
+        },
+        "routing_only": {
+          "ms": 5,
+          "status": 404
+        },
+        "independent_read_ms": 1,
+        "hold_after_starting_reads_ms": 650,
+        "blocked_update": {
+          "ms": 941,
+          "status": 200
+        },
+        "reads_returned_before_writer_unlocked": true
+      },
+      {
+        "inventory": {
+          "ms": 6,
+          "status": 200
+        },
+        "health": {
+          "ms": 6,
+          "status": 200
+        },
+        "components_only": {
+          "ms": 4,
+          "status": 200
+        },
+        "routing_only": {
+          "ms": 4,
+          "status": 404
+        },
+        "independent_read_ms": 0,
+        "hold_after_starting_reads_ms": 1250,
+        "blocked_update": {
+          "ms": 1545,
+          "status": 200
+        },
+        "reads_returned_before_writer_unlocked": true
+      }
+    ]
+  },
+  "media_publish_wait_cancellation_followup": {
+    "source": "840c5f25",
+    "ci": "https://github.com/bei612/stream-kit/actions/runs/47566935882",
+    "prior_source_exceeded_1s_test_wait_after_caller_deadline": true,
+    "canceled_wait_does_not_replace_last_gateway_acknowledgement": true,
+    "actual_gateway_rejection_still_recorded": true,
+    "go_media_control_and_server_tests_passed": true,
+    "relevant_race_tests_passed_three_times": true,
+    "installed_to_field": false
   }
 }
