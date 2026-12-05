@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "installed_ubuntu_commit": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+  "physical_pad": {
+    "model": "Lenovo TB335FC",
+    "version": "v0.1.13",
+    "version_code": 1000052
+  },
+  "started_at": "2026-12-06T03:09:10+08:00",
+  "ended_at": "2026-12-06T03:24:38+08:00",
+  "observer": "Playwright CLI joined the live Digital Human stream in the role of viewer",
+  "planned_seconds": 900,
+  "actual_elapsed_seconds": 906.816,
+  "sample_interval_coverage_seconds": 905.632,
+  "samples": 71,
+  "picture": [
+    [
+      1920,
+      1080
+    ]
+  ],
+  "same_render_generation": true,
+  "physical_projection_present_in_all_samples": true,
+  "same_pad_and_browser_memberships": true,
+  "continuous_transport_check_passed": false,
+  "browser_rebuilt_peer_at_epoch_ms": [
+    1796498489496
+  ],
+  "browser_frame_counter_resets_seconds": [
+    730.936
+  ],
+  "browser_observed_decoded_frames_lower_bound": 35368,
+  "pad_last_original_control_sample_seconds": 670.984,
+  "pad_first_missing_original_control_sample_seconds": 718.015,
+  "pad_after_observation": {
+    "had_controller": false,
+    "pad_controller_restored": true,
+    "pad_microphone_live": false,
+    "controller_generation_advanced": true
+  },
+  "gateway_observation": {
+    "administration_polls": 226,
+    "administration_read_errors": [
+      {
+        "epoch_ms": 1796498454313,
+        "duration_ms": 2394,
+        "error": "URLError"
+      },
+      {
+        "epoch_ms": 1796498460881,
+        "duration_ms": 2234,
+        "error": "URLError"
+      },
+      {
+        "epoch_ms": 1796498467245,
+        "duration_ms": 2418,
+        "error": "URLError"
+      },
+      {
+        "epoch_ms": 1796498473772,
+        "duration_ms": 1920,
+        "error": "URLError"
+      }
+    ],
+    "loopback_state_post_header_timeout_timestamps": [
+      "2026-12-06T03:20:58.474+0800",
+      "2026-12-06T03:21:03.806+0800",
+      "2026-12-06T03:21:13.699+0800"
+    ],
+    "sunshine_upstream_closed_locally_at": "2026-12-06T03:20:56.812+08:00",
+    "sunshine_upstream_connected_locally_at": "2026-12-06T03:21:28.718+08:00",
+    "host_sysstat_before_incident": {
+      "sample_time_local": "03:20:00",
+      "cpu_pressure_avg10_percent": 42.5,
+      "io_pressure_avg10_percent": 12.28
+    },
+    "gateway_timeout_primary_cause_confirmed": false
+  },
+  "kernel_sunshine_faults": [],
+  "same_gdm_process": true,
+  "same_asr_tts_container_start_and_restart_state": true,
+  "independent_asr_tts_probes": [
+    {
+      "offset_seconds": 135.554,
+      "asr_ms": 4003,
+      "asr_expected_phrase_matched": true,
+      "tts_first_audio_ms": 2041,
+      "tts_duration_seconds": 2.16
+    },
+    {
+      "offset_seconds": 442.005,
+      "asr_ms": 2872,
+      "asr_expected_phrase_matched": true,
+      "tts_first_audio_ms": 670,
+      "tts_duration_seconds": 2.0
+    },
+    {
+      "offset_seconds": 741.977,
+      "asr_ms": 3561,
+      "asr_expected_phrase_matched": true,
+      "tts_first_audio_ms": 1545,
+      "tts_duration_seconds": 2.08
+    }
+  ],
+  "screenshots_sha256": {
+    "ubuntu-endurance-hdmi-pad-final.png": "8492df6a0aecf04d3381393fc050afcb50fa6995e6d6ace20bd51dc6c04f9dbe",
+    "ubuntu-endurance-hdmi-pad-initial.png": "2cedfd6da0cbf43c26b752c4867edc6ff9864efd0291c38d1d56d7ba9a86f49a",
+    "ubuntu-endurance-hdmi-sharp-final.png": "f06be24236673304a8b4ea74d203966d1e1d0de902fc3c1409b50f31f7804f19",
+    "ubuntu-endurance-hdmi-sharp-initial.png": "be67a42aa7ced15183852470d9f5b97da824f3661abf05052c2e221ae5dc165c",
+    "ubuntu-endurance-hdmi-web-final.png": "36ca74ddfd812495e8f2e299e2a2162859d14d8e6a88769204bb79d462e5c8ab",
+    "ubuntu-endurance-hdmi-web-initial.png": "477b7cfded53083a007811c1bcbdc03f81a49777bd1645e90be220f8224f6303"
+  }
+}
