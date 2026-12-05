@@ -70,3 +70,9 @@ jobs:
           name: android-unit-test-reports
           path: third_party/moonlight-android/app/build/test-results/testNonRootReleaseUnitTest/
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stream-kit-exhibition-android-debug
+          path: third_party/moonlight-android/app/build/outputs/apk/nonRoot/debug/*.apk
+          if-no-files-found: error
+          retention-days: 3
