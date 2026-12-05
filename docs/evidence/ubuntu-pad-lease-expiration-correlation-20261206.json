@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "observed_field_control_source": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+  "date": "2026-12-06",
+  "historical_wal_described_in": "https://sqlite.org/fileformat2.html#walformat",
+  "evidence_scope": "Read-only recovery of checksummed committed frames from the previous WAL generation in a private memory snapshot, followed by a live WebSocket and API observation of the original physical Lenovo Pad.",
+  "history_verification": {
+    "checked_consecutive_frame_checksum_links": 978,
+    "committed_transaction_frames_in_recovered_tail": 326,
+    "attributable_render_session_revisions": 323,
+    "earliest_row_committed_at": "2026-12-06 05:29:49.784102744+08:00",
+    "latest_row_committed_at": "2026-12-06 05:55:51.719528555+08:00"
+  },
+  "role_transition": {
+    "last_committed_before": "2026-12-06 05:36:35.464827226+08:00",
+    "first_recovered_as_viewer": "2026-12-06 05:37:07.860519767+08:00",
+    "commit_gap_seconds": 32.396,
+    "same_android_connection_id_and_join_time": true,
+    "control_epochs": [
+      2247,
+      2394
+    ],
+    "revisions": [
+      2393,
+      2394
+    ],
+    "previous_persisted_deadline_utc": "2026-12-05T21:36:45.997504311Z",
+    "maximum_possible_accepted_deadline_utc": "2026-12-05T21:37:00.997504+00:00",
+    "resume_authority_timestamp_utc": "2026-12-05T21:37:07.853943198Z",
+    "resume_exceeded_maximum_deadline_by_seconds": 6.856,
+    "manual_release_excluded_by_same_transition_renewing_the_android_heartbeat": true,
+    "diagnosis": "The session took the expired-resume path. The original connection resumed as a viewer with a new control epoch and microphone closed.",
+    "underlying_heartbeat_interruption_cause_identified": false
+  },
+  "regrant_and_observation": {
+    "schema_version": 1,
+    "started_at": "2026-12-05T21:54:35.178Z",
+    "observer_window_requested_s": 270,
+    "phase": "finished",
+    "ubuntu_runtime_source": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+    "original_pad_role": "viewer",
+    "original_control_epoch": 2394,
+    "initial_gateway_lease_valid": true,
+    "real_management_websocket_connected": true,
+    "restored_pad_only_with_compare_and_set": true,
+    "control_epoch_under_observation": 2618,
+    "observation_started_at": "2026-12-05T21:54:35.641Z",
+    "observed_seconds": 271.2,
+    "original_field_process_not_restarted": true,
+    "sample_count": 159,
+    "management_failures": 0,
+    "event_socket_errors": 0,
+    "event_socket_disconnections": 0,
+    "controller_change_event_count": 1,
+    "malformed_media_status_reads": 0,
+    "expiration_events": 1,
+    "resume_events": 0,
+    "reported_microphone_live_count": 0,
+    "longest_reported_heartbeat_interval_ms": 5757,
+    "largest_observed_heartbeat_age_ms": 5744,
+    "largest_valid_gateway_acknowledgement_age_ms": 1042,
+    "role_changes": [
+      {
+        "at": "2026-12-05T21:54:35.421Z",
+        "from": null,
+        "to": "viewer",
+        "kind": "first_read",
+        "revision": 2617,
+        "epoch": 2394
+      },
+      {
+        "at": "2026-12-05T21:54:35.640Z",
+        "from": "viewer",
+        "to": "controller",
+        "kind": "stream_controller_changed",
+        "revision": 2618,
+        "epoch": 2618
+      }
+    ],
+    "roles_observed": [
+      "viewer",
+      "controller"
+    ],
+    "end_role": "controller",
+    "original_pad_connection_always_present": true,
+    "observed_revocation_after_regrant": false,
+    "types_observed": {
+      "stream_controller_changed": 1,
+      "stream_connection_changed": 54,
+      "stream_connection_expired": 1
+    },
+    "finished_at": "2026-12-05T21:59:07.089Z",
+    "lease_cleanup_event_preserved_observed_pad_control": true,
+    "heartbeat_event_count": 54
+  },
+  "watcher_records_private_sha256": "998772789293159b6bccad8db45e30b9a3781f2ccee64c590ab7a58649ba4354",
+  "confirmed_no_new_nvme_or_kernel_crash_messages_in_incident_window": true,
+  "live_services_restarted_for_investigation": false
+}
