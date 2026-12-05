@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06T02:10:08+08:00",
+  "production_ubuntu_version": "0.1.13",
+  "physical_hdmi_audio_calibration": {
+    "play_started_epoch_ms": 1796494028084,
+    "play_finished_epoch_ms": 1796494031263,
+    "host_output": "idle SHARP HDMI through its PipeWire sink",
+    "pad_input": "mic-unprocessed via USB",
+    "host_markers": [
+      {
+        "hz": 863,
+        "peak_dbfs": -8.37,
+        "offset_s": 0.3,
+        "above_median_db": 131.63
+      },
+      {
+        "hz": 1709,
+        "peak_dbfs": -8.37,
+        "offset_s": 3.2,
+        "above_median_db": 131.63
+      }
+    ],
+    "pad_markers": [
+      {
+        "hz": 863,
+        "peak_dbfs": -84.7,
+        "offset_s": 5.5,
+        "above_median_db": 9.45
+      },
+      {
+        "hz": 1709,
+        "peak_dbfs": -81.98,
+        "offset_s": 2.45,
+        "above_median_db": 6.64
+      }
+    ],
+    "host_pattern_detected": true,
+    "pad_pattern_detected": false,
+    "audio_route_and_sink_settings_preserved": true,
+    "raw_audio_retained": false
+  },
+  "go_candidate_concurrency": {
+    "source_commit": "2a053ca9bca5524221689040f29c72ec8a563a15",
+    "toolchain": "go1.27.4 linux/amd64",
+    "vendor_mode": true,
+    "parallelism": 2,
+    "race_detector": true,
+    "repetitions": 3,
+    "passed_cases": [
+      "TestExhibitionPreferencesPersistAndApplyOnAdmission",
+      "TestExpiredResumePersistsAndNeverRestoresControl",
+      "TestRenewalCannotRestoreControlAfterItsCheckpointMissesTheLease",
+      "TestPublisherRenewsCommittedLeaseWhileTransferWaitsForPersistence"
+    ],
+    "log_sha256": "e40862e654cf863986e2a423f322f0894d87b640b05ef2bc8ecb2eaaf16dba52"
+  },
+  "verified_ubuntu_preview_packaging": {
+    "source_commit": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+    "product_release_version": "0.1.0-preview.78aefaf2fdc0",
+    "release_channel": "preview",
+    "candidate_debian_version": "0.1.0~preview.1796489908.78aefaf2fdc0",
+    "installed_debian_version": "0.1.13",
+    "candidate_debian_version_less_than_installed": true,
+    "preview_used_for_isolated_rehearsal": true,
+    "preview_promoted_or_installed_in_place": false
+  },
+  "host_cold_boot_tested": false
+}
