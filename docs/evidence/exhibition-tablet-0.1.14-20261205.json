@@ -33,5 +33,15 @@
         "native_tone_frames": 143520,
         "submitted_packets": 150,
         "playback_pacing_overruns": 0
+    },
+    "windows11_clean_install_attempt_2": {
+        "run": "https://github.com/bei612/stream-kit/actions/runs/47520205761/attempts/2",
+        "release_gate_passed": false,
+        "guest_lifecycle_passed": true,
+        "native_pair_passed": true,
+        "native_tone_frames": 142080,
+        "dropped_frames_reported": 1,
+        "required_dropped_frames": 0,
+        "lan_change_passed": true
     }
 }
