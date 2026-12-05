@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "scope": "Systemd 255 lifecycle rehearsal using Stream Kit project-specific transient fixture units and separate harmless processes. Actual persistent field unit files and tested recovery drop-ins were parsed together, then staged without touching active field units.",
+  "systemd_version": 255,
+  "isolated_baseline": {
+    "baseline_display": {
+      "failed_dependency_restarted": true,
+      "manager_stayed_down": true
+    },
+    "baseline_audio": {
+      "failed_dependency_restarted": true,
+      "manager_stayed_down": true
+    }
+  },
+  "isolated_recovery": {
+    "candidate_display": {
+      "recovered_ms": 635,
+      "operator_stop_anchor_holds": true,
+      "service_recovered_with_new_pid": true
+    },
+    "candidate_audio": {
+      "recovered_ms": 616,
+      "operator_stop_anchor_holds": true,
+      "service_recovered_with_new_pid": true
+    },
+    "candidate_wm": {
+      "recovered_ms": 464,
+      "operator_stop_anchor_holds": true,
+      "service_recovered_with_new_pid": true
+    },
+    "candidate_simultaneous": {
+      "recovered_ms": 627,
+      "operator_stop_anchor_holds": true,
+      "service_recovered_with_new_pid": true
+    },
+    "candidate_operator_stop_mid_recovery": {
+      "all_units_stayed_down_after_operator_stop": true
+    }
+  },
+  "authoritative_site_persistence": {
+    "staged_at": "2026-12-06T05:31:30+08:00",
+    "live_service_display_window_manager_audio_and_gdm_pids_and_states_preserved": true,
+    "host_default_sink_and_source_preserved": true,
+    "target_enabled_without_reloading_or_starting_live_units": true,
+    "target_planned_activation": "next fresh user manager at boot or during the approved maintenance window",
+    "new_files_sha256": {
+      "stream-kit-field-session.target": "e2674a1ff86f27c024074ebf703acd9606fcf2892fff5393bdf698e976e867c1",
+      "stream-kit.service.d/field-session.conf": "037fed2aa7bfa32726743b878d20af9d862c5ea30060a25585dedc982871acfd",
+      "stream-kit-field-display.service.d/field-dependency-recovery.conf": "ba83eebb332d762e571ac8ad89c5d1e6f2d1b59e984bc147c3a4acfe89d1d1c7",
+      "stream-kit-field-wm.service.d/field-dependency-recovery.conf": "ba83eebb332d762e571ac8ad89c5d1e6f2d1b59e984bc147c3a4acfe89d1d1c7",
+      "stream-kit-field-audio.service.d/field-dependency-recovery.conf": "ba83eebb332d762e571ac8ad89c5d1e6f2d1b59e984bc147c3a4acfe89d1d1c7"
+    },
+    "temporary_daemons_left_running": false
+  },
+  "combined_persistent_unit_graph_verified": true,
+  "physical_ubuntu_cold_boot_performed": false,
+  "live_field_services_fault_injected": false
+}

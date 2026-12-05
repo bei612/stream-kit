@@ -47,6 +47,8 @@ sudo bash INSTALLER.run --user RENDER_USER
 
 展厅的 HDMI 投影接入使用 [现场启动器](exhibit/run-owned-browser.py) 和 [X11 投影程序](exhibit/project-to-display.py)。两者放在同一私有目录，`presentation-output` 保存目标 X11 输出名称。启动器接收预期 Sunshine 可执行文件及浏览器命令，沿用受管应用的独立 X11 会话。投影使用 `xauth`、GTK 3 和 GStreamer，将同一幅 `1920×1080` 画面显示在选定的物理输出上。桌面登录较晚或会话重建时只重试投影，浏览器与投影随启动它们的 Sunshine 退出。
 
+使用 `stream-kit-field-display.service`、`stream-kit-field-wm.service` 和 `stream-kit-field-audio.service` 的展厅可启用 [现场会话目标](exhibit/systemd/stream-kit-field-session.target)。保留原有 `BindsTo=`、`After=`、依赖就绪检查和失败重试。将 [会话成员配置](exhibit/systemd/field-session.conf) 放入 `stream-kit.service.d/`，将 [依赖恢复配置](exhibit/systemd/field-dependency-recovery.conf) 放入三个私有依赖对应的 `.service.d/`，并将目标放在渲染用户的 systemd 用户单元目录启用。私有依赖退出时，主控先随依赖关闭并释放原串流。依赖重新就绪后，只有仍处于运行状态的会话目标会重新拉起主控。整套展厅维护使用 `systemctl --user stop stream-kit-field-session.target` 和 `systemctl --user start stream-kit-field-session.target`。
+
 ## 网络与更新
 
 默认 loopback HTTP 管理 9000、网关 8080、Sunshine 原生 47989。LAN 需开放对应监听、可信 HTTPS 和实际媒体 UDP。依赖包括 Avahi client、daemon 和名称解析模块，复用 Sunshine 发布，不另加发现服务；是否在客户网络可解析仍须实查。

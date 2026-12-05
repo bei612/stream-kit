@@ -1,0 +1,6 @@
+[Unit]
+Description=Stream Kit field session with private display and audio
+Wants=stream-kit.service stream-kit-field-display.service stream-kit-field-wm.service stream-kit-field-audio.service
+
+[Install]
+WantedBy=default.target
