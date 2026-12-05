@@ -121,5 +121,20 @@
       "preview_deb_sorts_before_installed_0_1_14": true,
       "installed": false
     }
+  },
+  "additional_link_interruption_after_nvme_window": {
+    "checked_at": "2026-12-06T04:18:43+08:00",
+    "source": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+    "gateway_sync_warned_local": "04:09:25.630",
+    "upstream_reconnected_local": [
+      "04:09:27.739",
+      "04:09:33.228"
+    ],
+    "pad_returned_as_viewer_before_admin_restore": true,
+    "control_restored_with_fresh_epoch": true,
+    "microphone_live_after_restore": false,
+    "nvme_read_errors_in_same_kernel_log_window": 0,
+    "primary_cause_confirmed": false,
+    "phase_timing_observer_started_after_interruption": true
   }
 }
