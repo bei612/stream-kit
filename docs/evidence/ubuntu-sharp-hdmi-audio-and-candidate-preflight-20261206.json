@@ -65,5 +65,56 @@
     "preview_used_for_isolated_rehearsal": true,
     "preview_promoted_or_installed_in_place": false
   },
-  "host_cold_boot_tested": false
+  "host_cold_boot_tested": false,
+  "physical_hdmi_direct_pcm_followup": {
+    "play_started_epoch_ms": 1796506427301,
+    "play_finished_epoch_ms": 1796506430471,
+    "host_output": "idle SHARP HDMI direct PCM while its PipeWire sink stayed idle",
+    "pad_input": "mic-unprocessed via USB",
+    "generated_stimulus_markers": [
+      {
+        "hz": 863,
+        "peak_dbfs": -11.69,
+        "offset_s": 0.1,
+        "above_median_db": 43.2
+      },
+      {
+        "hz": 1709,
+        "peak_dbfs": -11.69,
+        "offset_s": 2.85,
+        "above_median_db": 51.31
+      }
+    ],
+    "pad_markers": [
+      {
+        "hz": 863,
+        "peak_dbfs": -86.49,
+        "offset_s": 1.8,
+        "above_median_db": 7.12
+      },
+      {
+        "hz": 1709,
+        "peak_dbfs": -80.16,
+        "offset_s": 3.85,
+        "above_median_db": 6.45
+      }
+    ],
+    "generated_stimulus_contains_ordered_pattern": true,
+    "pad_pattern_detected": false,
+    "audio_route_and_sink_settings_preserved": true,
+    "raw_audio_retained": false,
+    "scope": "Short readback on the installed Ubuntu field candidate with the signed physical Pad v0.1.13. ALSA played the bounded fixture only through the idle SHARP HDMI PCM device. The temporary raw-mic observer measured source quality before testing the production speech path.",
+    "default_processing_question_attempted": false,
+    "need_near_end_independent_voice_source": true,
+    "tablet_preferences_after_reboot": {
+      "sampled_at": "2026-12-06T05:34:54+08:00",
+      "default_android_preferences_visible_on_formal_pad": {
+        "回声消除": true,
+        "噪声抑制": true,
+        "自动增益": true
+      },
+      "app_settings_only_read_and_closed": true,
+      "original_session_and_control_generation_preserved_mic_off": true
+    }
+  }
 }
