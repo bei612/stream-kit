@@ -91,6 +91,8 @@ Windows 可用原生 DNS-SD 的按接口浏览与解析，分别核对 WLAN 和�
 
 ## 主机和平板一起搬到展厅
 
+Ubuntu 与 Lenovo Pad 的现场前提是两台设备始终接入同一个局域网子网。更换场地、Wi-Fi 或 IP 时，两台设备一起接入新局域网中的同一子网，并沿用同一固定观看主机名、部署 CA 与应用观看密钥。这里的换址验收指两台设备在新子网内恢复管理和媒体连接。现场 Ubuntu 的 Stream Kit 访问规则跟随指定有线和 Wi-Fi 网卡当前直连的 IPv4 私有子网。规则随开机、连接及 DHCP 地址变化刷新，实际搬迁验收见[部署基线](release-status.md)。
+
 同一台 Windows 主机和平板接入展厅局域网后，继续使用已保存的固定观看入口。当前部署的固定主机名为 `volcengine.local`，应用的观看密钥和原 CA 随原部署保留。两台设备可以从展厅 DHCP 分别取得新地址。管理服务仍使用原端口，网关的新连接按展厅网卡地址协商媒体。更换 Wi-Fi 期间的连接会断开，设备连入新网后重新进入同一个应用即可。
 
 当前 Windows 主机的防火墙允许各网络配置文件上的 `LocalSubnet` 访问，规则绑定现有程序及管理 TCP `9000`、媒体信令 TCP `8080`、媒体 UDP `51000–52000` 和 mDNS UDP `5353`，随系统路由识别本地子网。若展厅主动限制设备互通，数值 IP 和固定名称都需要先恢复可达性。若设备可直连但展厅屏蔽 mDNS，可用展厅 DNS 解析固定主机名，或在 Android 客户端选择「修改服务器地址」填入新 IP，沿用原观看密钥和 CA。[本机 v0.1.9 防火墙与入口核验](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [Windows 防火墙的 LocalSubnet 规则](https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule?view=windowsdefender#-remoteaddress)
