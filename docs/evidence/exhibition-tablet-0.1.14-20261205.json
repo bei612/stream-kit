@@ -14,5 +14,24 @@
                           },
     "management_cli_run":  "https://github.com/bei612/stream-kit/actions/runs/47516089293",
     "management_report_sha256":  "58fda85e9149775f9ba7ac890f150034db01229ea12432135d322a923d58b51f",
-    "scope":  "Signed Android release APK on an official emulator, packaged Linux renderer and a second Web viewer. Reopened the existing bookmark after a cold process start. Physical field workstation commissioning is tracked separately."
+    "scope":  "Signed Android release APK on an official emulator, packaged Linux renderer and a second Web viewer. Reopened the existing bookmark after a cold process start. Physical field workstation commissioning is tracked separately.",
+    "windows_installer_sha256": "17aa959f68a8c5f0544091d0e603d7fae2c3304e1e3754f097a142c70ded7479",
+    "windows_android_audio": {
+        "scope": "Same-source Windows runtime with the signed APK on a Windows-hosted Android emulator, a native recorder and Web viewer. Synthetic microphone stimulus.",
+        "passed": true,
+        "authorized_web_1499_db": -39.94212341308594,
+        "revoked_web_1499_db": -128.74925231933594
+    },
+    "windows_installer_service_run": "https://github.com/bei612/stream-kit/actions/runs/47520200479",
+    "windows11_upgrade_and_rollback_run": "https://github.com/bei612/stream-kit/actions/runs/47520210248",
+    "windows11_clean_install_attempt_1": {
+        "run": "https://github.com/bei612/stream-kit/actions/runs/47520205761/attempts/1",
+        "passed": false,
+        "error": "Installed native pair failed PCM verification",
+        "capture_error_kind": "xrun",
+        "first_error_after_frames": 20160,
+        "native_tone_frames": 143520,
+        "submitted_packets": 150,
+        "playback_pacing_overruns": 0
+    }
 }
