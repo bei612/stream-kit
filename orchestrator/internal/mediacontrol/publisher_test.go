@@ -11,11 +11,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/stream-kit/orchestrator/internal/session"
+	"github.com/stream-kit/orchestrator/internal/store"
 	"go.uber.org/zap"
+	"gorm.io/gorm"
 )
 
 func TestCrossLanguageContract(t *testing.T) {
@@ -40,6 +44,88 @@ func TestCrossLanguageContract(t *testing.T) {
 	mac.Write(body)
 	if hex.EncodeToString(mac.Sum(nil)) != "991a4d11393246627842e9516d16bf92f5ab33b7ebadea711a6f553363575978" {
 		t.Fatal("wire signature changed")
+	}
+}
+
+func TestPublisherStartsLeaseAfterPendingSessionWrite(t *testing.T) {
+	st, err := store.New(filepath.Join(t.TempDir(), "orchestrator.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	manager, err := session.NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial, err := manager.Ensure(1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entered, release := make(chan struct{}), make(chan struct{})
+	var releaseOnce sync.Once
+	releaseWrite := func() { releaseOnce.Do(func() { close(release) }) }
+	defer releaseWrite()
+	err = st.DB.Callback().Update().Before("gorm:update").Register("test:pause_session_write", func(tx *gorm.DB) {
+		if tx.Statement.Table == "stream_sessions" {
+			close(entered)
+			<-release
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeDone := make(chan error, 1)
+	go func() { writeDone <- manager.SetState(initial.ID, session.StateRunning) }()
+	select {
+	case <-entered:
+	case err := <-writeDone:
+		t.Fatalf("session mutation ended before reaching the database: %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("session mutation did not reach the database")
+	}
+
+	received := make(chan Envelope, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var envelope Envelope
+		if err := json.NewDecoder(r.Body).Decode(&envelope); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		received <- envelope
+		writeAcknowledgement(t, w, envelope, "secret")
+	}))
+	defer server.Close()
+	publisher := New(manager, server.URL, "secret")
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	syncDone := make(chan error, 1)
+	go func() { syncDone <- publisher.Sync(ctx) }()
+	for publisher.mu.TryLock() {
+		publisher.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			t.Fatal("publisher did not start while the database write was pending")
+		case <-time.After(time.Millisecond):
+		}
+	}
+	// Separate publication entry and the blocked write release at millisecond precision.
+	time.Sleep(25 * time.Millisecond)
+	releasedAt := time.Now().UnixMilli()
+	releaseWrite()
+	if err := <-writeDone; err != nil {
+		t.Fatal(err)
+	}
+	if err := <-syncDone; err != nil {
+		t.Fatal(err)
+	}
+	got := <-received
+	if got.IssuedAt < releasedAt || got.ExpiresAt-got.IssuedAt != 10_000 {
+		t.Fatalf("lease was minted while persistence was blocked: issued=%d released=%d expires=%d", got.IssuedAt, releasedAt, got.ExpiresAt)
+	}
+	if len(got.Sessions) != 1 || got.Sessions[0].Revision != initial.Revision+1 {
+		t.Fatalf("snapshot did not include the committed revision: %+v", got.Sessions)
 	}
 }
 

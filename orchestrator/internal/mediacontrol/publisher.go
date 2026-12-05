@@ -150,13 +150,15 @@ func (p *Publisher) Sync(ctx context.Context) (err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	defer func() { p.status.Reachable = err == nil }()
+	// The snapshot can wait for a durable session write. Start its lease after that wait.
+	sessions := p.manager.List()
 	now := time.Now().UnixMilli()
 	if now <= p.lastIssued {
 		now = p.lastIssued + 1
 	}
 	p.lastIssued = now
 	envelope := Envelope{SchemaVersion: 3, IssuedAt: now, ExpiresAt: now + 10000, Sessions: []Session{}}
-	for _, s := range p.manager.List() {
+	for _, s := range sessions {
 		if s.State == session.StateStopped || s.State == session.StateStopping {
 			continue
 		}
