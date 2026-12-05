@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-06T05:22:37+08:00",
+  "source_installed_on_ubuntu": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+  "android_version": "0.1.13",
+  "android_version_code": 1000052,
+  "tablet_base_apk_sha256": "8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba",
+  "reboot_at": "2026-12-06T05:22:45+08:00",
+  "android_reboot_confirmed_boot_id_changed": true,
+  "android_boot_completed_after_seconds": 85.33,
+  "android_loaded_existing_bookmark_without_link_intent_or_edit": true,
+  "saved_bookmark_click_to_confirmed_player_seconds": 10.88,
+  "android_reboot_to_confirmed_player_seconds": 102.18,
+  "old_connection_expired_and_new_android_started_view_only_mic_off": true,
+  "web_through_pad_reboot": {
+    "samples": 108,
+    "all_samples": [
+      1920,
+      1080
+    ],
+    "additional_frames": 6112,
+    "additional_dropped": 88,
+    "same_browser_track_and_server_connection": true,
+    "seconds": 107.024
+  },
+  "ubuntu_service_gdm_physical_projection_host_default_audio_and_asr_tts_unchanged": true,
+  "original_pad_controller_role_restored_by_admin_and_mic_kept_off": true,
+  "signed_tablet_apk_unchanged": true,
+  "screenshots_private_sha256": {
+    "web-before-pad-reboot.png": "b87e347835b0389c2a3ab9fb56d897ace0d64b3023c2e0c3973bd880adb71954",
+    "pad-before-reboot.png": "09cf1523dfd648f69ff9c4e36566c0b4ca13ab9a9553a2d7de544e42c30e5353",
+    "pad-restored-bookmark-hint.png": "d935c815eceec14b3056a1581e7a823aa4bae773cf52f41de0f12c1def625f1f",
+    "pad-restored-as-viewer.png": "f91af8c54f658e5b38ea6058c0cc12fc0029be20811f40c9f1cf48dd9d6adf82",
+    "web-after-pad-reboot.png": "a1e3d84335016614120a35d0dbe4b237c81a608f364a89633fba32b6236824aa",
+    "pad-restored-controller.png": "f91af8c54f658e5b38ea6058c0cc12fc0029be20811f40c9f1cf48dd9d6adf82"
+  },
+  "completed": true,
+  "scope": "Only the physical Lenovo Pad rebooted. The existing Ubuntu digital-human render generation remained running and was watched by an independent, CA-trusting Playwright Chromium profile during the reboot.",
+  "browser_tls_validation": "The isolated Chromium profile trusted the existing deployment CA through its private NSS store. TLS verification was enabled.",
+  "usb_observation": "During startup the tablet briefly enumerated under a temporary USB identity. Diagnostic access used a temporary per-user ACL on that device node and a restart of Stream Kit’s dedicated local ADB server. The temporary node and ACL disappeared on normal re-enumeration. No permanent USB rule was changed.",
+  "prior_controller_restored_after_web_observation": true,
+  "tablet_automatically_launched_stream_without_a_user_click": false,
+  "host_reboot_or_network_change_exercised": false,
+  "speech_exercised_during_this_reboot_check": false,
+  "temporary_web_viewer_closed_and_pad_was_sole_controller_at_cleanup": true,
+  "screenshot_png_dimensions": {
+    "web-before-pad-reboot.png": [
+      1920,
+      1080
+    ],
+    "pad-before-reboot.png": [
+      2560,
+      1600
+    ],
+    "pad-restored-bookmark-hint.png": [
+      2560,
+      1600
+    ],
+    "pad-restored-as-viewer.png": [
+      2560,
+      1600
+    ],
+    "web-after-pad-reboot.png": [
+      1920,
+      1080
+    ],
+    "pad-restored-controller.png": [
+      2560,
+      1600
+    ]
+  }
+}
