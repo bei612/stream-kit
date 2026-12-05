@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "scope": "Official Ubuntu 0.1.13 installed service and official physical Lenovo Pad on the actual digital-human exhibit with the deployed SHARP HDMI projection. Playwright joined the existing render as a viewer. Independent simultaneous ASR and TTS probes were sent without microphone interaction.",
+  "started_at": "2026-12-06T01:55:48+08:00",
+  "saved_at": "2026-12-06T02:04:35.513+08:00",
+  "ubuntu_official_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+  "android_installed_release": "0.1.13",
+  "requested_observation_seconds": 390,
+  "observed_duration_seconds": 394.102,
+  "finished_requested_observation": true,
+  "terminal_runner_reason": null,
+  "browser_playback_continuous": false,
+  "sharp_fullscreen_foreground_in_all_observations": false,
+  "original_render_preserved_in_all_observations": true,
+  "original_pad_connections_preserved_in_all_observations": true,
+  "original_web_admission_preserved_in_all_observations": true,
+  "pad_retained_control_in_all_observations": false,
+  "all_web_observed_dimensions": [
+    [
+      1920,
+      1080
+    ]
+  ],
+  "browser_webrtc_failed_and_recreated": [
+    {
+      "failed_at_utc_ms": 1796493416990,
+      "peer_id": 1,
+      "new_peer_recovery_ms": 1999,
+      "invalid_lease_polls_within_8s": 0,
+      "last_valid_observation_before_failure_ms": 1924,
+      "next_valid_observation_after_failure_ms": 280,
+      "disconnected_at_utc_ms": 1796493406993,
+      "disconnect_to_failure_ms": 9997,
+      "media_status_timeouts_in_14s_before_disconnect": 4,
+      "last_observed_lease_expiry_relative_to_failure_ms": 7439
+    },
+    {
+      "failed_at_utc_ms": 1796493519631,
+      "peer_id": 2,
+      "new_peer_recovery_ms": 251,
+      "invalid_lease_polls_within_8s": 0,
+      "last_valid_observation_before_failure_ms": 557,
+      "next_valid_observation_after_failure_ms": 1647,
+      "disconnected_at_utc_ms": 1796493509630,
+      "disconnect_to_failure_ms": 10001,
+      "media_status_timeouts_in_14s_before_disconnect": 3,
+      "last_observed_lease_expiry_relative_to_failure_ms": 8797
+    },
+    {
+      "failed_at_utc_ms": 1796493623194,
+      "peer_id": 3,
+      "new_peer_recovery_ms": 6766,
+      "invalid_lease_polls_within_8s": 0,
+      "last_valid_observation_before_failure_ms": 4216,
+      "next_valid_observation_after_failure_ms": 8375,
+      "disconnected_at_utc_ms": 1796493613193,
+      "disconnect_to_failure_ms": 10001,
+      "media_status_timeouts_in_14s_before_disconnect": 4,
+      "last_observed_lease_expiry_relative_to_failure_ms": 5234
+    }
+  ],
+  "pad_controller_manual_restoration": {
+    "restored_at": "2026-12-06T01:58:49.418+08:00",
+    "control_epoch_before": 63,
+    "control_epoch_after": 116,
+    "same_pad_restored": true,
+    "mic_open": false
+  },
+  "official_deployed_pad_is_final_controller": true,
+  "application_left_running": true,
+  "samples": 49,
+  "first_epoch_frames": 105,
+  "last_epoch_frames": 3509,
+  "media_status_poll_count": 168,
+  "media_status_read_errors": 20,
+  "media_status_invalid_lease_polls": 0,
+  "max_gap_between_observed_publications_ms": 22968,
+  "independent_asr_tts_probes": [
+    {
+      "at_s": 49.399,
+      "asr_ms": 2310,
+      "asr_expected_phrase_matched": true,
+      "tts_first_ms": 827,
+      "tts_audio_seconds": 2.08,
+      "overlap_ms": 1658
+    },
+    {
+      "at_s": 165.129,
+      "asr_ms": 1943,
+      "asr_expected_phrase_matched": true,
+      "tts_first_ms": 217,
+      "tts_audio_seconds": 2.0,
+      "overlap_ms": 1084
+    },
+    {
+      "at_s": 292.671,
+      "asr_ms": 1825,
+      "asr_expected_phrase_matched": true,
+      "tts_first_ms": 120,
+      "tts_audio_seconds": 2.0,
+      "overlap_ms": 966
+    }
+  ],
+  "same_host_asr_and_tts_services_not_restarted": true,
+  "physical_output_pixel_postcheck": {
+    "measured_at": "2026-12-06T02:03:20.017+08:00",
+    "projector_topmost_client_window": false,
+    "sharp_matches_managed_source": true,
+    "mean_absolute_channel_difference": 0.0
+  },
+  "gdm_preserved": true,
+  "host_cold_boot_tested": false,
+  "screenshot_sha256": {
+    "formal-hdmi-pad-final.png": "6d65d9871e15ab09eee4c086de42b7fc9679054271f4205bdd45b4db709e48ed",
+    "formal-hdmi-pad-initial.png": "63d41734dc82f7297609b510aa8dfda4e835e3c08ee15e4f18bb991023d2e047",
+    "formal-hdmi-sharp-initial.png": "57529fa9335bb77ac73647b18404b11f8962ec9789d5dc9a8ec9794c06dd8d3d",
+    "formal-hdmi-web-final.png": "9f6bf9fa7894556b54d7f982334fccb97fac3e5f1ed235cdd36411e39c4e537b",
+    "formal-hdmi-web-initial.png": "434b6929acf4916cfe3f8c13a760dcb117e378345b9562ab20930d0b350f0620"
+  }
+}
