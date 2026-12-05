@@ -17,6 +17,16 @@ import (
 
 // Only this child executable exits; no deployed service is involved.
 func TestComponentCrashChild(t *testing.T) {
+	if path := os.Getenv("STREAM_KIT_COMPONENT_EXIT_FILE"); path != "" {
+		deadline := time.Now().Add(10 * time.Second)
+		for time.Now().Before(deadline) {
+			if _, err := os.Stat(path); err == nil {
+				os.Exit(0)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		os.Exit(6)
+	}
 	if os.Getenv("STREAM_KIT_CRASH_CHILD") == "wait" {
 		time.Sleep(30 * time.Second)
 		os.Exit(0)
@@ -115,6 +125,44 @@ func TestStopInvalidatesPendingAutomaticRestart(t *testing.T) {
 	info, _ := m.Get("test")
 	if info.Status != StatusStopped || info.CrashCount != 1 || info.PID != 0 {
 		t.Fatalf("stopped component restarted: %+v", info)
+	}
+}
+
+func TestComponentExitingDuringShutdownDrainDoesNotCountAsCrash(t *testing.T) {
+	m := crashManager(t, 2)
+	exitFile := filepath.Join(t.TempDir(), "exit")
+	m.configs["test"].Env["STREAM_KIT_COMPONENT_EXIT_FILE"] = exitFile
+	events := make(chan Status, 8)
+	m.onEvent = func(_ string, status Status) { events <- status }
+	if err := m.Start("test"); err != nil {
+		t.Fatal(err)
+	}
+
+	// The child can exit after shutdown is requested and before StopAll runs.
+	m.BeginShutdown()
+	if err := m.Start("test"); err == nil {
+		t.Fatal("accepted a new start while draining requests for shutdown")
+	}
+	if err := os.WriteFile(exitFile, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.After(3 * time.Second)
+	for {
+		select {
+		case status := <-events:
+			switch status {
+			case StatusStopped:
+				info, _ := m.Get("test")
+				if info.PID != 0 || info.CrashCount != 0 {
+					t.Fatalf("unexpected state after shutdown: %+v", info)
+				}
+				return
+			case StatusCrashed, StatusError:
+				t.Fatalf("shutdown published unexpected component status: %s", status)
+			}
+		case <-deadline:
+			t.Fatal("component exit did not publish stopped status")
+		}
 	}
 }
 

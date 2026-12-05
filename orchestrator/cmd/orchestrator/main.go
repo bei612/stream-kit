@@ -316,6 +316,7 @@ func run(ctx context.Context, ready func()) error {
 		case <-serveDone:
 			return
 		}
+		compMgr.BeginShutdown()
 		logger.Info("收到关闭请求，正在停止...")
 		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer shutdownCancel()
@@ -436,7 +437,7 @@ func setupLogger(cfg *config.Config) *zap.Logger {
 		))
 	}
 
-	return zap.New(zapcore.NewTee(cores...), zap.AddCaller())
+	return zap.New(zapcore.NewTee(cores...), zap.AddCaller(), zap.Fields(zap.Int("orchestrator_pid", os.Getpid())))
 }
 
 // fatalError reports startup failure without blocking unattended service recovery.

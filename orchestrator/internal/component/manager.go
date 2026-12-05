@@ -2,8 +2,8 @@ package component
 
 import (
 	"context"
-	"errors"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -416,9 +416,15 @@ func (m *Manager) StopAll() {
 	}
 }
 
-func (m *Manager) Shutdown() {
+// BeginShutdown prevents new starts and marks exits during request draining as
+// part of shutdown. Shutdown still stops and joins any remaining components.
+func (m *Manager) BeginShutdown() {
 	m.closing.Store(true)
 	m.cancel()
+}
+
+func (m *Manager) Shutdown() {
+	m.BeginShutdown()
 	m.StopAll()
 }
 
@@ -447,6 +453,14 @@ func (m *Manager) waitForExit(name string, cs *ComponentState, proc *ManagedProc
 	}
 	cs.PID = 0
 	cs.process = nil
+	if m.closing.Load() {
+		cs.Status = StatusStopped
+		cs.mu.Unlock()
+		m.emitEvent(name, StatusStopped)
+		cs.opMu.Unlock()
+		m.savePIDs()
+		return
+	}
 	if cfg.AutoStart && errors.Is(proc.waitErr, errSessionUnavailable) {
 		m.waitForSession(name, cs)
 		cs.opMu.Unlock()
