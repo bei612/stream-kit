@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "example": {
+    "ubuntu_source": "60e7136a79b4d0a3a322a1544238607a488a976a",
+    "android_debug_source": "a3e11a0580e4daf10a49677d433dd13a2bef2ca2",
+    "web_initial_1920x1080_frames": 15,
+    "bound_device_obtained_exclusive_control_microphone_live_playback_muted": true,
+    "outage_started_at": "2026-12-06T07:00:24.540+08:00",
+    "planned_pad_control_request_hold_seconds": 24,
+    "held_resume_attempted_at": "2026-12-06T07:00:39.700+08:00",
+    "expired_controller_epoch": 26,
+    "isolated_microphone_before_outage_dbfs": -51.32,
+    "isolated_microphone_samples_all_zero_after_expiry": 58344,
+    "web_still_viewer_at_expiry": true,
+    "automatic_recovery_observed": false,
+    "resume_requests_forwarded_by_test_proxy_after_hold": 0,
+    "browser_video_continuity_across_recovery_verified": false,
+    "formal_signed_pad_application_and_source_unchanged": true,
+    "private_screenshot_sha256": {
+      "example-before-fault-web.png": "aec60f5f3d2ec8f171dda02e01b7cc95c1314ff0e235c3b7808b7d4bbbfc5672",
+      "pad-bound-before-long-outage.png": "10a3b6ac58e4ab770fc5f5ee5aa7994c54264c7c9db1b0e3289abd4939898584",
+      "pad-during-long-outage.png": "93dde26e9d81cb9c1a816653a3611593e24cc145d00a33df95910fe56cabc944"
+    }
+  },
+  "production": {
+    "installed_ubuntu_source": "78aefaf2",
+    "watchdog_events": [
+      {
+        "last_disconnect_at": "2026-12-06T07:03:44.503+08:00",
+        "watchdog_fatal_at": "2026-12-06T07:03:55.333+08:00",
+        "child_exit_observed_at": "2026-12-06T07:04:18.037+08:00",
+        "replacement_started_at": "2026-12-06T07:04:23.139+08:00"
+      },
+      {
+        "last_disconnect_at": "2026-12-06T07:17:34.687+08:00",
+        "watchdog_fatal_at": "2026-12-06T07:17:45.446+08:00",
+        "child_exit_observed_at": "2026-12-06T07:18:37.430+08:00",
+        "replacement_started_at": "2026-12-06T07:18:43.126+08:00"
+      }
+    ],
+    "watchdog_reason": "Session workers or cleanup did not complete within 10 seconds.",
+    "blocked_worker_identified": false,
+    "kernel_new_nvme_read_or_reset_error_logged_between_063930_and_072029": false,
+    "field_pad_original_link_and_exclusive_control_mic_off_reverified_after_first_watchdog": true,
+    "field_pad_unattended_recovery_verified_after_second_watchdog": false,
+    "field_pad_manually_restored_with_original_link_after_second_watchdog_at": "2026-12-06T07:22:13+08:00",
+    "field_pad_sole_controller_and_microphone_off_after_second_restore": true,
+    "orchestrator_main_pid_unchanged": true
+  },
+  "memory_at_072029": {
+    "host_available_mib": 1509,
+    "host_swap_used_mib": 8191,
+    "whole_host_io_full_stall_percent_five_minutes": 57.45,
+    "stream_kit_cgroup_current_memory_bytes": 411066368,
+    "asr_container_swap_mib": 2903,
+    "tts_container_swap_mib": 3077,
+    "observed_kernel_oom_kill_after_0700": false,
+    "memory_proven_to_cause_watchdog": false
+  }
+}
