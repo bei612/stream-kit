@@ -2,7 +2,7 @@ name: android-client
 
 on:
   push:
-    branches: [main]
+    branches: [main, ubuntu]
     paths:
       - 'third_party/moonlight-android/**'
       - 'third_party-manifests/moonlight-android.json'
@@ -59,7 +59,17 @@ jobs:
         run: android --sdk="$ANDROID_HOME" sdk install 'platforms;android-37' 'build-tools;37.0.0' 'ndk;29.0.14206865'
       - name: Build native client and test managed HTTP boundaries
         working-directory: third_party/moonlight-android
-        run: ./gradlew :app:testNonRootReleaseUnitTest :app:assembleNonRootDebug --no-daemon --max-workers=2 --console=plain
+        run: >-
+          ./gradlew :app:testNonRootReleaseUnitTest :app:assembleNonRootDebug
+          -PstreamKitSourceCommit="$GITHUB_SHA" -PstreamKitSourceDirty=false
+          --no-daemon --max-workers=2 --console=plain
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref_name == 'ubuntu'
+        with:
+          name: android-field-debug-${{ github.sha }}
+          path: third_party/moonlight-android/app/build/outputs/apk/nonRoot/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:

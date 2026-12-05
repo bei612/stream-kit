@@ -3,6 +3,7 @@ package com.limelight.streamkit;
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -175,9 +176,15 @@ public final class NativePeer implements AutoCloseable {
         initialized = true;
       }
     }
+    AudioManager audioManager = (AudioManager) this.context.getSystemService(Context.AUDIO_SERVICE);
+    boolean supportsUnprocessed = Build.VERSION.SDK_INT >= 24 && audioManager != null
+        && "true".equals(
+            audioManager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED));
     audio =
         JavaAudioDeviceModule.builder(this.context)
             .setAudioAttributes(AndroidAudioRenderer.createAudioAttributes(false))
+            .setAudioSource(
+                ViewerSettings.microphoneAudioSource(microphoneSettings, supportsUnprocessed))
             .setOutputSampleRate(MediaProfile.PLAYBACK_SAMPLE_RATE_HZ)
             .setUseStereoOutput(mediaSettings.getAudioConfiguration().channelCount == 2)
             .setUseHardwareAcousticEchoCanceler(
@@ -250,12 +257,10 @@ public final class NativePeer implements AutoCloseable {
             })
             .createAudioDeviceModule();
     audio.setAudioRecordEnabled(false);
-    if (Build.VERSION.SDK_INT >= 23) {
+    if (Build.VERSION.SDK_INT >= 23 && audioManager != null) {
       String device = microphoneSettings.optString("deviceId", "");
-      android.media.AudioManager manager =
-          (android.media.AudioManager) this.context.getSystemService(Context.AUDIO_SERVICE);
       for (android.media.AudioDeviceInfo candidate :
-          manager.getDevices(android.media.AudioManager.GET_DEVICES_INPUTS)) {
+          audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
         if (device.equals(String.valueOf(candidate.getId())))
           audio.setPreferredInputDevice(candidate);
       }

@@ -2,6 +2,7 @@ package com.limelight.streamkit;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.MediaRecorder;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -47,6 +48,18 @@ final class ViewerSettings {
     } catch (JSONException error) {
       throw new IllegalStateException("Invalid viewer preferences");
     }
+  }
+
+  static int microphoneAudioSource(JSONObject preferences, boolean supportsUnprocessed) {
+    if (preferences.optBoolean("echoCancellation", true)
+        || preferences.optBoolean("noiseSuppression", true)
+        || preferences.optBoolean("autoGainControl", true)) {
+      return MediaRecorder.AudioSource.VOICE_COMMUNICATION;
+    }
+    // The platform may apply voice-call processing independently of WebRTC's
+    // effects. Use the capture path intended for unprocessed speech when available.
+    return supportsUnprocessed ? MediaRecorder.AudioSource.UNPROCESSED
+                               : MediaRecorder.AudioSource.VOICE_RECOGNITION;
   }
 
   /** Merge only native media options; UI/input preferences never enter media negotiation. */

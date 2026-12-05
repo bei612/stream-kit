@@ -2,10 +2,29 @@ package com.limelight.streamkit;
 
 import static org.junit.Assert.*;
 
+import android.media.MediaRecorder;
 import org.json.JSONObject;
 import org.junit.Test;
 
 public class ViewerSettingsTest {
+  @Test
+  public void disablingAllEffectsSelectsAnUnprocessedCapturePath() throws Exception {
+    JSONObject preferences = new JSONObject();
+    assertEquals(MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+        ViewerSettings.microphoneAudioSource(preferences, true));
+
+    preferences.put("echoCancellation", false);
+    preferences.put("noiseSuppression", false);
+    assertEquals(MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+        ViewerSettings.microphoneAudioSource(preferences, true));
+
+    preferences.put("autoGainControl", false);
+    assertEquals(MediaRecorder.AudioSource.UNPROCESSED,
+        ViewerSettings.microphoneAudioSource(preferences, true));
+    assertEquals(MediaRecorder.AudioSource.VOICE_RECOGNITION,
+        ViewerSettings.microphoneAudioSource(preferences, false));
+  }
+
   @Test
   public void mediaOverridesCannotReplaceServerPermissionsOrLeakUiPreferences() throws Exception {
     JSONObject profile = new JSONObject("{\"default_settings\":{\"fps\":60,\"bitrate\":10000},"
