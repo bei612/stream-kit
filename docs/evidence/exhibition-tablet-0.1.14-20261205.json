@@ -1,0 +1,18 @@
+{
+    "schema_version":  1,
+    "runtime_source":  "ce1c7c5bad9429d32e8c8473f06533be12fbdd02",
+    "android_version_code":  1000053,
+    "apk_sha256":  "64a361b6c212f4a87f569b8cd18fec7a63f7e53ddf1a7ad1b26cd00e5f3caa5e",
+    "android_input_run":  "https://github.com/bei612/stream-kit/actions/runs/47516139615",
+    "android_input_report_sha256":  "1dbf1f9b020173d4fd015982577f3d03de5511c415962704e126c3e936a02751",
+    "exhibition_tablet":  {
+                              "passed":  true,
+                              "reopened_bookmark":  true,
+                              "new_exclusive_connection":  true,
+                              "automatic_live_microphone":  true,
+                              "tablet_playback_muted":  true
+                          },
+    "management_cli_run":  "https://github.com/bei612/stream-kit/actions/runs/47516089293",
+    "management_report_sha256":  "58fda85e9149775f9ba7ac890f150034db01229ea12432135d322a923d58b51f",
+    "scope":  "Signed Android release APK on an official emulator, packaged Linux renderer and a second Web viewer. Reopened the existing bookmark after a cold process start. Physical field workstation commissioning is tracked separately."
+}
