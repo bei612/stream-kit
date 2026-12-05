@@ -93,6 +93,8 @@
     "microphone_revoked": true,
     "audio_effects_restored": true,
     "tablet_viewer_connected_with_microphone_off_after_test": true,
+    "later_viewer_only_segfault_timestamp": "2026-12-05T22:46:36+08:00",
+    "later_viewer_only_segfault_elf_offset": "0x3e28ef",
     "raw_recording_retained": false
   },
   "screenshots_sha256": {
