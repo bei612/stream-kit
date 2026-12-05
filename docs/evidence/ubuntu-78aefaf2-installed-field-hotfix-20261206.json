@@ -1,0 +1,293 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T03:06:02+08:00",
+  "release_scope": "Locally assembled Ubuntu field upgrade candidate using the verified GitHub CI native components. This asset is not a publicly promoted GitHub Release.",
+  "installed_ubuntu_debian_version": "0.1.14",
+  "installed_commit": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+  "same_ci_bundle_component_manifest_sha256": {
+    "orchestrator": "656269359bb3426eb83c4279141a720cfe9c05c038c2177c23c1eff6a37a767e",
+    "media-gateway": "812a7aa4013052d2697fc5df816d70bcdfa89b1ae22c3d5f6c47388fc1cc2cf5",
+    "sunshine": "fc246c7672a19f5e883a49819e58b9bbef1da4e8b370af53e55cdc7ef23f9350"
+  },
+  "installer_sha256": "8b2ebfe2bd299e9bc6b4e6d1d8fa2905f1971b032b5dbfce5f4a09ff93151d25",
+  "installer_payload_sha256": "a463ead822cad73df5812aa6e9650570832eda5f904eaedbb1bec41cf4a2386f",
+  "active_android_pad_release": "v0.1.13",
+  "installer_native_acceptance_and_apt_only_streamkit": true,
+  "original_ubuntu_installer_sha256": "f2ea13a794efdd83ee1944c807ea5548e57cedeab0c5de6520644585b0f4d5ab",
+  "original_runtime_backup_integrity": "ok",
+  "deployment_ready_at": "2026-12-06T02:50:15+08:00",
+  "desktop_manager_unchanged": true,
+  "existing_docker_start_times_preserved_during_upgrade": true,
+  "machine_rebooted": false,
+  "installed_autostart_enabled": true,
+  "verified_previous_sunshine_segfaults_elf_0x3e28ef": [
+    "2026-12-06T02:38:44+08:00",
+    "2026-12-06T02:40:29+08:00"
+  ],
+  "verified_previous_native_symbol": "application_audio_t::read, application_audio.cpp:261",
+  "patched_native_frames_observation": {
+    "web_full_hd": true,
+    "duration_s": 396.084,
+    "samples": 50,
+    "new_frames": 18779,
+    "new_dropped_frames": 190,
+    "same_web_transport": true,
+    "no_frame_reset": true,
+    "pad_kept_control": true,
+    "physical_projection_present": true,
+    "publisher_polls": 186,
+    "publisher_read_errors": 0,
+    "invalid_leases": 0,
+    "same_host_asr_tts_probes": [
+      {
+        "asr_ms": 2766,
+        "asr_expected_phrase_matched": true,
+        "tts_ms": 573
+      },
+      {
+        "asr_ms": 2645,
+        "asr_expected_phrase_matched": true,
+        "tts_ms": 203
+      },
+      {
+        "asr_ms": 2605,
+        "asr_expected_phrase_matched": true,
+        "tts_ms": 329
+      }
+    ]
+  },
+  "sunshine_segfaults_after_install": [],
+  "fixed_local_exhibit_https_origin": true,
+  "original_fixed_pad_bookmark_preserved": true,
+  "dedicated_loopback_origin_microphone_permission": {
+    "previously_authorized_microphone_origin_present": true,
+    "loopback_https_already_verified": true,
+    "loopback_origin_permission_persisted": true,
+    "pad_original_bookmark_restored": true,
+    "pad_is_unique_controller": true,
+    "pad_mic_closed": true,
+    "loopback_permission_retained_after_kiosk_start": true
+  },
+  "official_pad_saved_processing_voice_observation": {
+    "server_commit": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+    "client": "v0.1.13",
+    "physical_pad_question": true,
+    "synthesized_question": true,
+    "question": "请问，当前入驻企业有多少家？请告诉我入驻企业的总数。",
+    "ptt_trigger": "ADB touch event through the Pad local-cursor control",
+    "retained_recording": false,
+    "android_source": "VOICE_COMMUNICATION",
+    "ubuntu_evidence_epoch_ms": 1796496900372,
+    "pointer_target": [
+      536,
+      808
+    ],
+    "touch_down_command_epoch_ms": 1796496902926,
+    "mouse_button_held_at_record_start": true,
+    "kiosk_recording_opened": true,
+    "question_start_epoch_ms": 1796496909079,
+    "independent_requests_during_physical_question": false,
+    "question_end_epoch_ms": 1796496914039,
+    "microphone_still_open_after_question": true,
+    "touch_command_completed_epoch_ms": 1796496916024,
+    "mouse_button_released_when_adb_returned": false,
+    "ptt_release_epoch_ms": 1796496916231,
+    "mouse_button_released": true,
+    "release_observation_delay_ms": 207,
+    "pad_microphone_disabled_again": true,
+    "pad_capture_ready_epoch_ms": 1796496926026,
+    "pad_capture_duration_s": 33.83,
+    "concurrent_probes": [
+      {
+        "phase": "dashboard_answer_pending",
+        "asr": {
+          "start_epoch_ms": 1796496926028,
+          "end_epoch_ms": 1796496929735,
+          "transcription": "请问，当前入驻企业有多少家？请告诉我入驻企业的总数。"
+        },
+        "tts": {
+          "start_epoch_ms": 1796496926027,
+          "end_epoch_ms": 1796496928122,
+          "first_ms": 208,
+          "duration_s": 2.0,
+          "level_dbfs": -10.95,
+          "rate": 24000
+        }
+      }
+    ],
+    "input_level_dbfs": -40.61,
+    "input_transcription": "",
+    "normalized_input_transcription": "",
+    "dashboard_answer": {
+      "active_50ms_windows": 0,
+      "peak_dbfs": -103.07
+    },
+    "pad_answer": {
+      "active_50ms_windows": 0,
+      "peak_dbfs": -95.43
+    },
+    "restored_device_volume": 8
+  },
+  "official_pad_temporary_processing_voice_observations": [
+    {
+      "tablet_effect_settings": {
+        "original_effects": {
+          "回声消除": true,
+          "噪声抑制": true,
+          "自动增益": true
+        },
+        "test_effects": {
+          "回声消除": false,
+          "噪声抑制": false,
+          "自动增益": false
+        },
+        "started_at": "2026-12-06T03:00:03+08:00",
+        "test_return_code": 1,
+        "restored_effects": {
+          "回声消除": true,
+          "噪声抑制": true,
+          "自动增益": true
+        },
+        "original_pad_control_restored": true
+      },
+      "observations": {
+        "server_commit": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+        "client": "v0.1.13",
+        "physical_pad_question": true,
+        "synthesized_question": true,
+        "question": "请问，当前入驻企业有多少家？请告诉我入驻企业的总数。",
+        "ptt_trigger": "ADB touch event through the Pad local-cursor control",
+        "retained_recording": false,
+        "android_source": "VOICE_COMMUNICATION",
+        "ubuntu_evidence_epoch_ms": 1796497241329,
+        "pointer_target": [
+          533,
+          819
+        ],
+        "touch_down_command_epoch_ms": 1796497245078,
+        "mouse_button_held_at_record_start": true,
+        "kiosk_recording_opened": true,
+        "question_start_epoch_ms": 1796497250532,
+        "independent_requests_during_physical_question": false,
+        "question_end_epoch_ms": 1796497255509,
+        "microphone_still_open_after_question": false
+      }
+    },
+    {
+      "tablet_effect_settings": {
+        "original_effects": {
+          "回声消除": true,
+          "噪声抑制": true,
+          "自动增益": true
+        },
+        "test_effects": {
+          "回声消除": false,
+          "噪声抑制": false,
+          "自动增益": false
+        },
+        "started_at": "2026-12-06T03:02:43+08:00",
+        "test_return_code": 0,
+        "restored_effects": {
+          "回声消除": true,
+          "噪声抑制": true,
+          "自动增益": true
+        },
+        "original_pad_control_restored": true
+      },
+      "observations": {
+        "server_commit": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+        "client": "v0.1.13",
+        "physical_pad_question": true,
+        "synthesized_question": true,
+        "question": "请问，当前入驻企业有多少家？请告诉我入驻企业的总数。",
+        "ptt_trigger": "ADB touch event through the Pad local-cursor control",
+        "retained_recording": false,
+        "android_source": "VOICE_COMMUNICATION",
+        "ubuntu_evidence_epoch_ms": 1796497401142,
+        "pointer_target": [
+          533,
+          820
+        ],
+        "touch_down_command_epoch_ms": 1796497404889,
+        "mouse_button_held_at_record_start": true,
+        "kiosk_recording_opened": true,
+        "question_start_epoch_ms": 1796497410644,
+        "independent_requests_during_physical_question": false,
+        "question_end_epoch_ms": 1796497415564,
+        "microphone_still_open_after_question": true,
+        "touch_command_completed_epoch_ms": 1796497417965,
+        "mouse_button_released_when_adb_returned": true,
+        "ptt_release_epoch_ms": 1796497417969,
+        "mouse_button_released": true,
+        "release_observation_delay_ms": 4,
+        "pad_microphone_disabled_again": true,
+        "pad_capture_ready_epoch_ms": 1796497428104,
+        "actual_speech_detected_epoch_ms": 1796497430093,
+        "actual_speech_onset_capture_seconds": 24.28,
+        "pad_capture_duration_s": 33.86,
+        "concurrent_probes": [
+          {
+            "phase": "dashboard_answer_pending",
+            "asr": {
+              "start_epoch_ms": 1796497428108,
+              "end_epoch_ms": 1796497432146,
+              "transcription": "请问，当前入驻企业有多少家？请告诉我入驻企业的总数。"
+            },
+            "tts": {
+              "start_epoch_ms": 1796497428106,
+              "end_epoch_ms": 1796497432450,
+              "first_ms": 2544,
+              "duration_s": 2.08,
+              "level_dbfs": -13.53,
+              "rate": 24000
+            }
+          },
+          {
+            "phase": "actual_dashboard_reply_playback",
+            "asr": {
+              "start_epoch_ms": 1796497432450,
+              "end_epoch_ms": 1796497435888,
+              "transcription": "请问，当前入驻企业有多少家？请告诉我入驻企业的总数。"
+            },
+            "tts": {
+              "start_epoch_ms": 1796497432450,
+              "end_epoch_ms": 1796497434172,
+              "first_ms": 171,
+              "duration_s": 1.84,
+              "level_dbfs": -11.85,
+              "rate": 24000
+            }
+          }
+        ],
+        "input_level_dbfs": -25.41,
+        "input_transcription": "请问，当前入驻企业有多少家？请告诉我入驻企业的总数。",
+        "dashboard_answer": {
+          "active_50ms_windows": 160,
+          "peak_dbfs": -17.0,
+          "first_sound_s": 24.23,
+          "transcription": "无锡慢剧园区每日运行数据截至二零二六年十二点二，查询得到五条结果，详细数据请看屏幕。"
+        },
+        "pad_answer": {
+          "active_50ms_windows": 117,
+          "peak_dbfs": -19.26,
+          "first_sound_s": 1.45,
+          "transcription": "数据截至二零二六年十二月二日，查询得到五条结果，详细数据请看屏幕。"
+        },
+        "restored_device_volume": 8
+      }
+    }
+  ],
+  "pad_remained_unique_controller_after_tests": true,
+  "retained_raw_voice_recordings": false,
+  "screenshots_sha256": {
+    "installed-hotfix-hdmi-pad-final.png": "b3e8f4d8ed4436325daaa993f80abcd9e51a06e6c84f20f7fa02fb8d1b14a399",
+    "installed-hotfix-hdmi-pad-initial.png": "12ea4b2eb0accb60fcb0f0143c530c32f58d870e4eda9e25e5fae339d65dd1ce",
+    "installed-hotfix-hdmi-sharp-final.png": "3cee75cb33fde5da15a2e408896f34f1d582a69a2252261896e4b814d4fd6ed6",
+    "installed-hotfix-hdmi-sharp-initial.png": "9f0baed2bb695a034a1825c1a3dea0c7f4962b7cb8a81d52bc4dda9c57f7b1fc",
+    "installed-hotfix-hdmi-web-final.png": "14cf817e14412cc4e2e96b561387fe1e3b2cbb6f69c45471ad23f5ae8b42753c",
+    "installed-hotfix-hdmi-web-initial.png": "f25eae750277851e365b738b296a699086fcd17b12bfa48846cb59c5c382b1fa"
+  },
+  "host_cold_boot_verified": false,
+  "deployed_signed_pad_advertises_device_identity": false,
+  "deployed_signed_pad_advertises_startup_preferences": false
+}
