@@ -133,11 +133,11 @@ function androidParticipant({adb,serial,report,save=()=>{},watchHostname='10.0.2
       launch('resume_activity','-a','android.intent.action.MAIN');
       await role(false);
     },
-    async reopenBookmark() {
+    async reopenBookmark(controller = false) {
       launch('open_saved_bookmark','-a','android.intent.action.MAIN');
       const output = run('shell','am','instrument','-w','-e','action','open-bookmark','io.github.bei612.streamkit.inputobserver/.Observer');
       assert.match(output.trim(),/^INSTRUMENTATION_RESULT: bookmark_action=true\s*\r?\nINSTRUMENTATION_CODE: -1$/m,'Saved bookmark was not available through the regular UI');
-      await role(false);
+      await role(controller);
     },
     installedPackage() {
       const result=run('shell','dumpsys','package','io.github.bei612.streamkit');
@@ -168,6 +168,12 @@ function androidParticipant({adb,serial,report,save=()=>{},watchHostname='10.0.2
       save();
       assert.equal(report.ui,'denied','Android system microphone prompt did not complete with denial');
       assert.deepEqual(report.os_after,{granted:false,user_set:true});
+    },
+    async prepareExhibitColdStart() {
+      assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
+      assert.equal(process.env.GITHUB_ACTIONS,'true');
+      await runDiagnostic('shell','am','force-stop','io.github.bei612.streamkit');
+      await runDiagnostic('shell','pm','grant','io.github.bei612.streamkit','android.permission.RECORD_AUDIO');
     },
     async withoutGuestNetwork(action) {
       assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
@@ -369,6 +375,36 @@ async function verifyAndroidInput({android,page,api,sessionId,app,example,report
       assert.ok(!resumed.controller_connection_id);
       Object.assign(reconnect,await recoveredNativeMedia('guest network recovery'),{passed:true,original_connection_resumed_as_viewer:true,microphone_disabled:true});
       save();
+
+      // Older runtime artifacts predate device enrollment. Only exercise the
+      // feature when both participants implement its credential protocol.
+      const deviceId=resumed.connections[restoredId].device_id;
+      if (deviceId) {
+        const binding=report.exhibition_tablet={passed:false};
+        assert.match(deviceId,/^[0-9a-f]{64}$/);
+        const previous=await api('/stream-sessions/overview');
+        assert.equal(previous.exhibition_device,'','Expected an isolated, unbound workstation');
+        await api('/exhibition-device','PUT',{expected_device_id:'',session_id:sessionId,connection_id:restoredId});
+        try {
+          // The earlier denial test has finished. Simulate the one-time Android
+          // permission granted at commissioning, then use only the saved bookmark.
+          android.close();
+          await until(async()=>!(await api(route)).connections[restoredId],'Bound tablet leaves',20000);
+          await android.prepareExhibitColdStart();
+          await android.reopenBookmark(true);
+          const reopened=await until(async()=>{
+            const session=await api(route);
+            const pad=session.connections[session.controller_connection_id];
+            return pad?.device_id===deviceId && pad.exhibition && pad.microphone_live ? {session,pad} : false;
+          },'Bound controller opens microphone without a toolbar action',30000);
+          assert.notEqual(reopened.pad.connection_id,restoredId);
+          assert.equal(reopened.session.connections[web].role,'viewer');
+          const playback=await android.mediaStatistics(35000);
+          assert.equal(playback.sound,'off','Expected silent tablet playback on exhibit admission');
+          Object.assign(binding,{passed:true,reopened_bookmark:true,new_exclusive_connection:true,automatic_live_microphone:true,tablet_playback_muted:true});
+          save();
+        } finally { await api('/exhibition-device','PUT',{expected_device_id:deviceId}); }
+      }
     }
     state.passed=true;save();
   } finally {await api(route+'/controller','DELETE');}

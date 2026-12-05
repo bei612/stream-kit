@@ -9,9 +9,11 @@
 | 公开正式版 | [v0.1.13](https://github.com/bei612/stream-kit/releases/tag/v0.1.13)，`b9251ee2` | 已核对 14 个公开附件的摘要，并匿名下载 Windows、Ubuntu 安装器和 Android APK（`1000052`）逐一验证。[下载核验](evidence/release-0.1.13-20261202.json) · [发布验收](evidence/windows11-android-release-0.1.13.json) |
 | 上一正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | [公开下载核验](evidence/release-0.1.9-20261130.json) |
 | 本机 Windows | `v0.1.13`，`b9251ee2` | 已原位升级，安装器报告无需重启。管理服务运行且开机自启，Sunshine 和媒体网关均在运行。运行提交号、安装清单摘要与正式版一致。升级前后的三项应用配置及三条永久观看链接摘要逐一匹配。[本机安装核验](evidence/windows11-field-upgrade-0.1.13-20261203.json) |
-| 本机 Android 平板 | `v0.1.13`，`1000052` | ERAZER M10 4G 已通过 USB 原位升级。实体设备回读的 APK 摘要与 Release 一致，包 UID 保留，系统桌面可解析启动入口。[平板安装核验](evidence/android-field-install-0.1.13-20261202.json) |
+| 本机 Android 平板 | `0.1.14` 签名候选，`1000053`，`ce1c7c5b` | ERAZER M10 4G 已原位升级，回读 APK 摘要与签名构建一致，UID 和系统录音授权保留。USB 和已配对的无线 TLS 调试均可执行命令。平板打开现场 Example 后，Windows 0.1.13 观测到编码与订阅，已恢复原书签。自动控制、自动开麦需要同版本服务端。[平板安装与兼容核验](evidence/android-field-install-0.1.14-20261205.json) |
 | 大屏 Ubuntu 主机 | 已安装 `v0.1.13`，`b9251ee2` | 已在独立虚拟显示中验收。浏览器实解码大屏 `1920×1080`，Sunshine 使用 NVIDIA H.264 硬件编码。试运行到期后 Pad 曾退回链接入口，已恢复画面并移除当前会话的自动停止计时。虚拟显示与音频的无屏开机自启仍待验收。 |
 | 大屏配套新 Pad | `v0.1.13`，`1000052` | Lenovo TB335FC 已通过 USB 安装并启动正式应用。回读安装 APK 的 SHA-256 为 `8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba`，与 Release 一致。Ubuntu 部署 CA 已在 Android 用户可信凭据中核实，Pad 已通过可信 HTTPS 加入 Ubuntu 的共享串流。 |
+
+`0.1.14` 候选已在签名 Android 客户端与真实渲染运行时验证展厅平板一次绑定。冷启动后打开已保存书签，服务端确认新连接独占控制并发送麦克风，客户端播放静音，第二个 Web 客户端保持观看。此项使用官方模拟器和隔离部署；现场 Windows 仍需升级并绑定实体平板。[展厅平板验收](evidence/exhibition-tablet-0.1.14-20261205.json)
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
 

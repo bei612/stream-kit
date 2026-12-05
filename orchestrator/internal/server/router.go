@@ -195,7 +195,7 @@ func (s *Server) setupRoutes() {
 			}
 			// A missing gateway does not hide durable sessions or imply readiness.
 			c.JSON(http.StatusOK, gin.H{"status": "ok", "data": mediacontrol.Overview{
-				SampledAt: time.Now().UnixMilli(), Sessions: s.SessionMgr.List(),
+				ExhibitionDevice: s.SessionMgr.ExhibitionDevice(), SampledAt: time.Now().UnixMilli(), Sessions: s.SessionMgr.List(),
 				Media: mediacontrol.Status{Revisions: map[string]uint64{}, Observations: map[string]mediacontrol.SessionObservation{}},
 			}})
 		})
@@ -226,6 +226,7 @@ func (s *Server) setupRoutes() {
 		clients.POST("/heartbeat", clientHandler.Heartbeat)
 		clients.POST("/ticket", sh.MediaTicket)
 		clients.DELETE("", sh.Disconnect)
+		authed.PUT("/exhibition-device", sh.ExhibitionDevice)
 		sessions := authed.Group("/stream-sessions")
 		sessions.GET("", sh.List)
 		sessions.POST("", sh.Ensure)

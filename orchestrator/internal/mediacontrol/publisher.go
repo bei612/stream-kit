@@ -84,20 +84,23 @@ type Status struct {
 // acknowledgement. A mismatch represents reconciliation in flight, rather than
 // separately cached HTTP responses. Reading this projection grants no authority.
 type Overview struct {
-	SampledAt int64                    `json:"sampled_at_ms"`
-	Sessions  []*session.RenderSession `json:"sessions"`
-	Media     Status                   `json:"media"`
+	ExhibitionDevice string                   `json:"exhibition_device"`
+	SampledAt        int64                    `json:"sampled_at_ms"`
+	Sessions         []*session.RenderSession `json:"sessions"`
+	Media            Status                   `json:"media"`
 }
 
 func (p *Publisher) Overview() Overview {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	device := ""
 	sessions := []*session.RenderSession{}
 	if p.manager != nil {
 		sessions = p.manager.List()
+		device = p.manager.ExhibitionDevice()
 	}
 	now := time.Now().UnixMilli()
-	return Overview{SampledAt: now, Sessions: sessions, Media: p.statusLocked(now, sessions)}
+	return Overview{ExhibitionDevice: device, SampledAt: now, Sessions: sessions, Media: p.statusLocked(now, sessions)}
 }
 
 func (p *Publisher) Status() Status {

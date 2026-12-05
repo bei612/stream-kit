@@ -48,7 +48,7 @@ func New(dbPath string) (*Store, error) {
 	}
 
 	// Auto-migrate
-	if err := db.AutoMigrate(&model.App{}, &model.OperationLog{}, &model.StreamSession{}, &model.UploadArchive{}); err != nil {
+	if err := db.AutoMigrate(&model.App{}, &model.OperationLog{}, &model.StreamSession{}, &model.UploadArchive{}, &model.ExhibitionBinding{}); err != nil {
 		return nil, fmt.Errorf("auto migrate: %w", err)
 	}
 	// Backfill the pre-generation schema exactly once. Subsequent ownership

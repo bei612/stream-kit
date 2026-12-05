@@ -21,11 +21,15 @@ public final class ManagedSession implements AutoCloseable {
   /** One immutable projection prevents UI from inventing authority or capture state. */
   public static final class ViewState {
     public final String status;
+    public final String exhibitionConnection;
+    public final String connectionId;
     public final boolean running, control, microphoneAllowed, microphoneRequested, microphoneLive,
         videoReady;
-    ViewState(String status, boolean running, boolean control, boolean microphoneAllowed,
+    ViewState(String status, String connectionId, String exhibitionConnection, boolean running, boolean control, boolean microphoneAllowed,
         boolean microphoneRequested, boolean microphoneLive, boolean videoReady) {
       this.status = status;
+      this.connectionId = connectionId;
+      this.exhibitionConnection = exhibitionConnection;
       this.running = running;
       this.control = control;
       this.microphoneAllowed = microphoneAllowed;
@@ -113,6 +117,7 @@ public final class ManagedSession implements AutoCloseable {
           }
           admission = joined;
           authority.apply(authority.generation(), joined.authority);
+          publish();
           lastAuthority = SystemClock.elapsedRealtime();
           nextHeartbeat = 0;
           main.post(pulse);
@@ -523,7 +528,7 @@ public final class ManagedSession implements AutoCloseable {
   private void publish() {
     ConnectionAuthority current = authority.snapshot();
     boolean control = authority.canSendInput();
-    listener.changed(new ViewState(status, running, control,
+    listener.changed(new ViewState(status, current == null ? null : current.connectionId, current != null && current.exhibition ? current.connectionId : null, running, control,
         control && current != null && current.microphoneEnabled, authority.canSendMicrophone(),
         microphoneLive, videoReady));
   }

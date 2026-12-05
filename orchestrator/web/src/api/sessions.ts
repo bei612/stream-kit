@@ -34,6 +34,8 @@ export interface SessionPolicy {
 }
 
 export interface SessionConnection {
+  device_id?: string
+  exhibition?: boolean
   connection_id: string
   user_id?: string
   client_type?: 'unknown' | 'web' | 'android'
@@ -75,6 +77,7 @@ export interface MediaControlStatus {
 }
 
 export interface StreamSessionOverview {
+  exhibition_device?: string
   sampled_at_ms: number
   sessions: RenderSession[]
   media: MediaControlStatus
