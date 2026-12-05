@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "source_installed_on_ubuntu": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+  "pad_client": "signed v0.1.13",
+  "actual_hdmi_and_pad_watched_existing_digital_human": true,
+  "started_at": "2026-12-06T04:44:31+08:00",
+  "ended_at": "2026-12-06T04:59:51+08:00",
+  "requested_seconds": 900,
+  "observed_through_seconds": 906.132,
+  "between_frame_samples_seconds": 905.266,
+  "browser_samples": 76,
+  "decoded_pixel_sizes": [
+    [
+      1920,
+      1080
+    ]
+  ],
+  "new_frames_minimum_observed": 53311,
+  "new_dropped_frames_no_reset_basis": 1115,
+  "browser_peer_replacements": 0,
+  "reset_or_no_new_frame_at_seconds": [],
+  "original_pad_role_both_memberships_and_projection_preserved_in_every_sample": true,
+  "gateway_publisher_polls": 229,
+  "gateway_publisher_poll_read_errors": 0,
+  "gateway_publisher_reported_invalid_leases": 0,
+  "gateway_publication_log_failures": 0,
+  "sunshine_kernel_errors": 0,
+  "nvme_kernel_read_errors": 0,
+  "colocated_asr_tts_probes": [
+    {
+      "offset_seconds": 131.165,
+      "asr_ms": 2939,
+      "asr_expected_phrase_matched": true,
+      "tts_first_audio_ms": 985
+    },
+    {
+      "offset_seconds": 433.661,
+      "asr_ms": 2579,
+      "asr_expected_phrase_matched": true,
+      "tts_first_audio_ms": 588
+    },
+    {
+      "offset_seconds": 745.063,
+      "asr_ms": 2645,
+      "asr_expected_phrase_matched": true,
+      "tts_first_audio_ms": 598
+    }
+  ],
+  "same_colocated_asr_and_tts_container_start_times_and_restart_counts": true,
+  "chrome_trusted_the_deployment_ca_in_an_independent_profile": true,
+  "acoustic_question_in_this_observation": false,
+  "screenshots_kept_private": [
+    {
+      "filename": "ubuntu-endurance-hdmi-pad-final.png",
+      "pixel_size": [
+        2560,
+        1600
+      ],
+      "sha256": "45aaea89626ba50c1b138dcc85f86d6c74822e42110357fe91f909fd9efeab2c"
+    },
+    {
+      "filename": "ubuntu-endurance-hdmi-pad-initial.png",
+      "pixel_size": [
+        2560,
+        1600
+      ],
+      "sha256": "ecc03b4da638fa9f4fa7e9c1c87da1461701a2a476cbe34d518a9eb375c7d4c1"
+    },
+    {
+      "filename": "ubuntu-endurance-hdmi-sharp-final.png",
+      "pixel_size": [
+        1920,
+        1080
+      ],
+      "sha256": "b0ded192fb8e963814875a7cefabcf868e3995d115fed8a65344fd838ddec190"
+    },
+    {
+      "filename": "ubuntu-endurance-hdmi-sharp-initial.png",
+      "pixel_size": [
+        1920,
+        1080
+      ],
+      "sha256": "2379bb4ac22888f45052e19199731d5af92b569b3457aa7c5ecf2767c96b6bc4"
+    },
+    {
+      "filename": "ubuntu-endurance-hdmi-web-final.png",
+      "pixel_size": [
+        1920,
+        1080
+      ],
+      "sha256": "cb763675e9b206808af929e4110c080914f49d35be77ce27da668ae9e40d0ce2"
+    },
+    {
+      "filename": "ubuntu-endurance-hdmi-web-initial.png",
+      "pixel_size": [
+        1920,
+        1080
+      ],
+      "sha256": "5743e97fba68a48dd1ac3e4a22d722e39898f45c36af0ae2ef7a7f9a1526a40d"
+    }
+  ],
+  "passed_observation_of_video_authority_and_coload": true,
+  "six_screenshots_saved_in_private_persistent_field_directory": true
+}

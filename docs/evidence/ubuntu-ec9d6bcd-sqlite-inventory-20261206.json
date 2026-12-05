@@ -261,6 +261,73 @@
     "actual_gateway_rejection_still_recorded": true,
     "go_media_control_and_server_tests_passed": true,
     "relevant_race_tests_passed_three_times": true,
-    "installed_to_field": false
+    "installed_to_field": false,
+    "verified_ci_preview_package": {
+      "source": "840c5f25c187e510b10f62c692e56b9cda1d4318",
+      "github_artifact_id": 15952518399,
+      "zip_sha256": "5f3925b17c66ad93c61db56cdd292102493eeedacba02279ad015a3123ca5f69",
+      "installer_sha256": "5c96bc88a1bf7fb3751ecb98e69b9725f051bcea53b7e37f5b16464872c2b93a",
+      "payload_sha256": "e29533eb37880f590a814b3af719bbd916fad460a63312bc5fe706112b87d3a3",
+      "debian_version": "0.1.0~preview.1796503317.840c5f25c187",
+      "scope": "uninstalled CI preview"
+    },
+    "three_component_platform_inventory_validated": true,
+    "same_package_inventory_lock_replay": {
+      "source": "840c5f25c187e510b10f62c692e56b9cda1d4318",
+      "simulated_storage_write_contention_only_inside_a_private_copy": true,
+      "reproduction": "SQLite BEGIN IMMEDIATE delayed an actual management update and occupied the orchestrator writer connection",
+      "measurements": [
+        {
+          "inventory": {
+            "ms": 6,
+            "status": 200
+          },
+          "health": {
+            "ms": 6,
+            "status": 200
+          },
+          "components_only": {
+            "ms": 5,
+            "status": 200
+          },
+          "routing_only": {
+            "ms": 4,
+            "status": 404
+          },
+          "independent_read_ms": 1,
+          "hold_after_starting_reads_ms": 650,
+          "blocked_update": {
+            "ms": 943,
+            "status": 200
+          },
+          "reads_returned_before_writer_unlocked": true
+        },
+        {
+          "inventory": {
+            "ms": 5,
+            "status": 200
+          },
+          "health": {
+            "ms": 5,
+            "status": 200
+          },
+          "components_only": {
+            "ms": 4,
+            "status": 200
+          },
+          "routing_only": {
+            "ms": 4,
+            "status": 404
+          },
+          "independent_read_ms": 0,
+          "hold_after_starting_reads_ms": 1250,
+          "blocked_update": {
+            "ms": 1546,
+            "status": 200
+          },
+          "reads_returned_before_writer_unlocked": true
+        }
+      ]
+    }
   }
 }
