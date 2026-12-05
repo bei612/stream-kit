@@ -95,5 +95,25 @@
   },
   "watcher_records_private_sha256": "998772789293159b6bccad8db45e30b9a3781f2ccee64c590ab7a58649ba4354",
   "confirmed_no_new_nvme_or_kernel_crash_messages_in_incident_window": true,
-  "live_services_restarted_for_investigation": false
+  "live_services_restarted_for_investigation": false,
+  "recurrence": {
+    "checked_frame_checksum_links": 713,
+    "attributable_render_session_revisions": 237,
+    "last_committed_controller_state": "2026-12-06 06:14:28.354886791+08:00",
+    "resume_committed_as_viewer": "2026-12-06 06:16:00.139805152+08:00",
+    "missing_commits_gap_seconds": 91.785,
+    "same_android_connection_and_join_time": true,
+    "control_epochs": [
+      2618,
+      2859
+    ],
+    "host_nvme_read_command_first_timeout_at": "2026-12-06T06:15:00+08:00",
+    "host_nvme_controller_reset_and_block_read_failure_at": "2026-12-06T06:15:57+08:00",
+    "loopback_gateway_post_media_state_timeout_at": "2026-12-06T06:15:57.156+08:00",
+    "loopback_gateway_get_hosts_timeout_at": "2026-12-06T06:15:57.198+08:00",
+    "root_cause_of_storage_controller_fault_identified": false,
+    "pad_restored_with_compare_and_set_epoch": 2886,
+    "tablet_mic_off_after_restore": true,
+    "live_service_restarted": false
+  }
 }
