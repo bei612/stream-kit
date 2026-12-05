@@ -1,0 +1,33 @@
+{
+  "ubuntu_runtime_source": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+  "public_https_connect_from_restricted_unit_denied": true,
+  "browser_process_in_same_ip_filtered_cgroup": true,
+  "browser_used_deployment_ca": true,
+  "decoded_resolution": [
+    1920,
+    1080
+  ],
+  "observed_seconds_lower_bound": 12,
+  "new_decoded_frames": 751,
+  "new_dropped_frames": 11,
+  "incoming_audio_bytes_increment": 1935,
+  "incoming_video_bytes_increment": 128967,
+  "ice_candidate_pair": "host UDP on both ends",
+  "remote_candidate_is_lan_or_loopback": true,
+  "render_and_pad_connection_and_role_preserved_mic_off": true,
+  "pad_role_during_observation": "viewer",
+  "screenshots_private_sha256": {
+    "connected-viewer.png": "f1bd8db0ab6af01c663ae61d92615ba41aef3fe7257a2a1da0b258abd22bafa3",
+    "same-session-physical-pad.png": "465614efaa9766848db3633b713dc4ee9ded15dcfc7f88e457b876a04d58f57f"
+  },
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "egress_and_ingress_bpf_filters_confirmed": true,
+  "permitted_destinations": "loopback and the one Ubuntu wired LAN address",
+  "restricted_browser_resolution": "test-profile hostname mapped to wired IPv4 while preserving the original HTTPS hostname and CA. Navigation in this deliberately narrow cgroup did not finish before the test-profile hostname mapping was added.",
+  "actual_pad_normal_name_resolution_matched_wired_ipv4": true,
+  "public_host_reachable_outside_filter_before_test": true,
+  "only_the_temporary_web_process_had_a_restricted_network": true,
+  "physical_network_or_ubuntu_server_wan_disconnected": false,
+  "client_cleaned_up_and_original_pad_viewing": true
+}

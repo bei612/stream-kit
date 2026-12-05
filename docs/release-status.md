@@ -22,6 +22,8 @@
 
 Ubuntu 集成最新 `main` 的展厅平板绑定。管理员可命名已绑定设备，分别保存下次自动获得控制时的开麦、本机静音偏好。隔离部署使用实际主控与 SQLite，已通过 Playwright CLI 核对旧绑定迁移、离线配置、移动布局、保存后刷新和过期草稿保护。该次浏览器核验使用临时设备记录，尚未验证本批 APK 的实体 Android 开麦和静音。公开正式版及上表现场安装版本继续以已核验的发布与设备回读为准。
 
+设备功能分支的 `bc5f7cf7` 已用独立调试 APK 在实体 Lenovo 上验证设备识别、未绑定只读、绑定后唯一控制、默认开麦与静音状态、相反偏好在下一次授权时生效，以及解绑后撤权并继续观看。该轮录音只有零值，后续合并版本的正式签名 APK 仍需实机安装和声学验收。Lenovo 现场正式版保持 `v0.1.13`。[功能分支实体 Pad 验收](https://github.com/bei612/stream-kit/blob/6c022cbc37bf0732243b2f06846f694f1661fe89/docs/evidence/exhibition-device-startup-ubuntu-lenovo-20261206.json)
+
 提交 `3a60ec97` 的 Ubuntu 安装包构建及 Android 调试 APK 构建通过。Ubuntu CI 预览安装包已下载，ZIP、安装器、Debian 负载及三组件清单均通过摘要和源码身份校验。已用旁路目录初始化，并核对现有运行配置。[Ubuntu 构建](https://github.com/bei612/stream-kit/actions/runs/47522265080) · [Android 构建](https://github.com/bei612/stream-kit/actions/runs/47522265169)
 
 使用同一 Ubuntu 预览包的只读程序目录和运行数据副本启动独立 Example。实体 Lenovo Pad 沿用正式 `v0.1.13` APK，与 Web 共享同一串流及各自原连接。Playwright CLI 约 `95 s` 的观察中十二次采样均为 `1920×1080`，首末采样间新增 `2,619` 解码帧，丢帧未增加。已停止预览服务、恢复 Ubuntu 正式版 `b9251ee2`，并确认 Pad 用原书签重连大屏。随后正式版 Sunshine 在同一采音回调地址再次崩溃。预览运行结果覆盖独立 Example 的共享观看。正式版持续观看、Pad 实际语音问答及整机冷启动仍待验收。[预览包实机证据](evidence/ubuntu-preview-3a60ec97-physical-example-20261205.json)
@@ -204,6 +206,8 @@ SHARP 实体屏已连接后，使用空闲 HDMI 音频端点播放两段声学�
 实体 Lenovo Pad 的单端重启验收通过。正式签名 `v0.1.13` 重启后保留原应用入口和 HTTPS 信任，打开 App 后点一次「连接应用」，约 `10.88 s` 恢复可见画面。旧控制连接失效，Pad 以新观众连接加入同一大屏，麦克风关闭；验收结束后由管理员恢复 Pad 的独占控制权。使用部署 CA 的 Playwright CLI 在整个重启窗口保持同一 Web 观众连接，约 `107 s` 的 `108` 次采样均解码 `1920×1080`，新增 `6,112` 帧，丢帧计数增加 `88`。两张 Web 与四张平板截图已归档。Ubuntu、GDM、实体投影进程、宿主默认音频和 ASR/TTS 容器保持运行。Ubuntu 整机重启、两端换子网和默认录音处理下的独立声源问答仍待现场验收。[实体 Pad 重启及原入口恢复](evidence/ubuntu-78aefaf2-physical-pad-reboot-20261206.json)
 
 重启后的 Pad 设置回读确认回声消除、噪声抑制和自动增益均开启。另用空闲的 SHARP HDMI 音频设备直接播放三秒校准信号，系统音量和默认设备保持原样。Pad 的原始麦克风录音未检出可辨认的双频标记。该输出目前无法作为默认录音问答的有效声源，验收仍需 Pad 附近的独立声源。原串流和控制代次保留，麦克风仍关闭，临时录音已删除。[独立声源校准与 Pad 设置回读](evidence/ubuntu-sharp-hdmi-audio-and-candidate-preflight-20261206.json)
+
+用真实部署核对 Web 观看的公网依赖。只限制临时 Playwright Chromium 单元的流量，允许回环和 Ubuntu 当前有线地址，回读到内核已加载出入站过滤。公网 HTTPS 对照从临时单元无法连接。测试浏览器保留固定 HTTPS 名称和部署 CA，在私有测试配置中选择当前有线地址。浏览器与实体 Pad 加入同一现有大屏串流，两端 ICE 候选是直连 UDP，至少 `12 s` 新增 `751` 个 `1920×1080` 解码帧，并持续收到音频数据。Pad 用真实局域网解析得到同一有线地址，原观看连接与角色保留。临时单元及浏览器已清理，Ubuntu 和 Pad 的实际网络连通性未改动。本次覆盖 Web 端无法访问公网时的局域网媒体；整网断外网及实际换子网另待验收。[Web 限制公网访问与实体 Pad 共享观看](evidence/ubuntu-field-lan-without-observer-wan-20261206.json)
 
 使用独立 systemd 用户单元复现展厅依赖故障。沿用现场的 `BindsTo` 和启动顺序，虚拟屏或专用音频进程重新启动后，主控仍保持停止。增加展厅会话目标后，依赖就绪时重新拉起主控。已在独立单元验证显示、窗口管理器和音频分别故障、窗口管理器与音频同时故障，以及恢复途中主动停机。均按预期恢复或保持停止。systemd 已校验现场持久单元与新配置的组合。配置已保存到现场渲染用户目录并登记下次启动，本轮未重载用户管理器或重启服务。正式主控、三项私有依赖、GDM 和宿主默认音频的状态保持。实体冷启动及实际现场故障切换仍待维护窗口。[自启依赖故障与恢复演练](evidence/ubuntu-field-systemd-dependency-recovery-20261206.json)
 
