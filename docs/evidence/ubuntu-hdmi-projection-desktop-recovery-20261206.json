@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-06T05:15:21+08:00",
+  "launcher_sha256_previous": "fd88d212be90e180bff26e2bd853df5ca4da03ab814dd2e60f46cef5ce0581eb",
+  "launcher_sha256_staged": "7f8e082f6b1eba82b2316101b7250f7a0a6632c1bc60ca8b8ab7ab18c15fdff6",
+  "projector_sha256": "6183cae454cc018d2fd919068ca8a21ed1b808e8c5b38c7995240c840ae30ab8",
+  "activation": "next managed application launch",
+  "field_launcher_code_staged_atomically": true,
+  "live_encoder_browser_projector_and_stream_kit_preserved": true,
+  "gdm_and_host_default_audio_input_preserved": true,
+  "field_connector_browser_launcher_and_site_address_retained": true,
+  "private_original_recovery_copy_verified": true,
+  "cold_start_physically_verified": false,
+  "original": {
+    "initial_no_desktop_failure_proven": true,
+    "projection_still_missing_after_login": true,
+    "browser_alive": true
+  },
+  "isolated_launcher_termination": {
+    "desktop_resolution": [
+      1920,
+      1080
+    ],
+    "primary_browser_survived_late_login_and_desktop_replacement": true,
+    "pixel_matched_after_late_login_ms": 1666,
+    "changed_source_pixel_matched_after_desktop_replacement_ms": 2127,
+    "projection_and_browser_terminated_with_owner": true
+  },
+  "isolated_encoder_termination": {
+    "termination_path": "encoder",
+    "desktop_resolution": [
+      1920,
+      1080
+    ],
+    "primary_browser_survived_late_login_and_desktop_replacement": true,
+    "pixel_matched_after_late_login_ms": 2122,
+    "changed_source_pixel_matched_after_desktop_replacement_ms": 2195,
+    "projection_and_browser_terminated_with_owner": true
+  }
+}

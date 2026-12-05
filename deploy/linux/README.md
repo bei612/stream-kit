@@ -45,6 +45,8 @@ sudo bash INSTALLER.run --user RENDER_USER
 
 音频服务重启后，可在该用户环境运行 `/opt/stream-kit/orchestrator/orchestrator prepare-audio`，或重启平台服务；`release-audio` 使用同一归属检查释放。生产包不包含原生录音 probe。
 
+展厅的 HDMI 投影接入使用 [现场启动器](exhibit/run-owned-browser.py) 和 [X11 投影程序](exhibit/project-to-display.py)。两者放在同一私有目录，`presentation-output` 保存目标 X11 输出名称。启动器接收预期 Sunshine 可执行文件及浏览器命令，沿用受管应用的独立 X11 会话。投影使用 `xauth`、GTK 3 和 GStreamer，将同一幅 `1920×1080` 画面显示在选定的物理输出上。桌面登录较晚或会话重建时只重试投影，浏览器与投影随启动它们的 Sunshine 退出。
+
 ## 网络与更新
 
 默认 loopback HTTP 管理 9000、网关 8080、Sunshine 原生 47989。LAN 需开放对应监听、可信 HTTPS 和实际媒体 UDP。依赖包括 Avahi client、daemon 和名称解析模块，复用 Sunshine 发布，不另加发现服务；是否在客户网络可解析仍须实查。
