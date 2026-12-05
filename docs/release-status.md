@@ -134,7 +134,9 @@ GDM 自动登录后，渲染用户获得了 `/dev/uinput` 和 `/dev/uhid` 的写
 
 12 月 5 日晚，大屏网关改用现场数字人 CA 后，Pad 仍能连接 Stream Kit，但收到的是专用 Chromium 渲染的证书错误页。核对网关证书和主机现有 CA 后，只更新 Stream Kit 专用 Chromium 的独立信任库。通过后台结束大屏会话，再在 Pad 使用原书签接入，恢复了真实大屏。Playwright CLI 以可信 HTTPS 验证大屏源页面，并在实际观看端解码到 `1920×1080`。并载请求的独立 ASR 匹配预期关键词，耗时 `3.34 s`，TTS 首段为 `679 ms`。
 
-该轮共享观看中，正式版 Sunshine 再次在应用录音回调 `application_audio.cpp:261` 崩溃，Web 的 `18.43 s` 观测包含七段无新增帧，Pad 也退回入口。主控自动拉起 Sunshine 后，Pad 再次从原书签恢复观看。随后正式 Pad 的语音试验确认其启用 `VOICE_COMMUNICATION`，大屏未打开目标录音输入，本轮未获得语音问答结果。已撤回试验控制权。正式版的持续稳定性、Pad 实际语音问答及整机冷启动仍待验收。[本轮现场证据](evidence/ubuntu-pad-v0.1.13-exhibit-tls-and-stream-20261205.json)
+该轮共享观看中，正式版 Sunshine 再次在应用录音回调 `application_audio.cpp:261` 崩溃，Web 的 `18.43 s` 观测包含七段无新增帧，Pad 也退回入口。主控自动拉起 Sunshine 后，Pad 再次从原书签恢复观看。首轮语音尝试时，独立 Chromium 中的数字人角色不可见，大屏未打开录音输入。
+
+刷新独立 Chromium 后角色恢复。用正式版 Pad 再次长按并播放校准问句，确认大屏打开专用录音输入，问句播放结束时录音仍开启。随后验证松手、录音关闭和麦克风撤权。松手约 `16 s` 后，Sunshine 在同一个应用采音回调地址再次崩溃，回复内容与 Pad 回放未得到证实。主控自动恢复 Sunshine，Pad 用原书签可以重连。随后两轮仅观看均在同一地址崩溃，最后一次发生在新会话确认运行约 `24 s` 后，Pad 回到连接入口。正式版的持续稳定性、Pad 实际语音问答及整机冷启动仍待验收。[本轮现场证据](evidence/ubuntu-pad-v0.1.13-exhibit-tls-and-stream-20261205.json)
 
 ## 修复与验收
 

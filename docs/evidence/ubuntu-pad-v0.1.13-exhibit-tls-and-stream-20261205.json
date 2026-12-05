@@ -39,10 +39,33 @@
     "control_returned_to_viewer": true,
     "raw_recording_retained": false
   },
+  "physical_tablet_voice_retry": {
+    "avatar_restored_after_scoped_page_reload": true,
+    "android_input_source": "VOICE_COMMUNICATION",
+    "pad_push_to_talk_mouse_button_held": true,
+    "target_recording_opened": true,
+    "acoustic_fixture_played": true,
+    "target_recording_still_open_after_fixture": true,
+    "pad_release_observed_timestamp": "2026-12-05T21:31:59.997+08:00",
+    "target_recording_closed_after_release": true,
+    "pad_microphone_revoked": true,
+    "sunshine_segfault_timestamp": "2026-12-05T21:32:16+08:00",
+    "sunshine_elf_offset": "0x3e28ef",
+    "dashboard_voice_answer_verified": false,
+    "tablet_playback_answer_verified": false,
+    "tablet_resumed_viewer_with_microphone_off": true,
+    "subsequent_viewer_only_segfaults": [
+      { "timestamp": "2026-12-05T21:36:33+08:00", "sunshine_elf_offset": "0x3e28ef" },
+      { "timestamp": "2026-12-05T21:40:03+08:00", "sunshine_elf_offset": "0x3e28ef" }
+    ],
+    "raw_recording_retained": false
+  },
   "screenshots_sha256": {
     "tablet_certificate_failure": "6fe4463244158071ed120efb6df3054cc8016f173b880ab34ad3d4fc6ab63fb4",
     "tablet_dashboard_after_reopen": "098fac5d6233986a53e66d3b1a97ea62effc0d498abc0a6d349fdda1cb052228",
     "playwright_cli_dashboard_stream": "4477052f21ff047033cbee87d89b66d4ee122204987fdaab63a0ef1691656e46",
-    "tablet_dashboard_after_voice_attempt": "6298066d1101f80fcb868b319cbb5308d59e6afb53fabf7677a0eba2c84fa504"
+    "tablet_dashboard_after_voice_attempt": "6298066d1101f80fcb868b319cbb5308d59e6afb53fabf7677a0eba2c84fa504",
+    "exhibit_recording_during_retry": "96c3fe2c5eb6249ad77191439ba5476ceb3ba62c173fd243a3f508daba3d2e8b",
+    "tablet_connection_ended_after_retry_crash": "90d64f2e5fff00d38f54dae7c1ab074c4af5142531fe4abbe5cdc22d3088790d"
   }
 }
