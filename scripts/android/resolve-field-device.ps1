@@ -41,6 +41,23 @@ $transports = @(Get-Transports)
 $selector = Find-Tablet $transports
 if ($selector) { return $selector }
 
+if ($RecoverHostTransport) {
+    # A paired tablet can advertise a new address/port before adb lists it.
+    # Use its TLS connect service, which authenticates with the existing host key.
+    $services = & $Adb mdns services
+    if ($LASTEXITCODE -eq 0) {
+        foreach ($service in $services) {
+            if ($service -notmatch '^(\S+)\s+_adb-tls-connect\._tcp\.?\s+(\S+:\d+)\s*$') { continue }
+            if (!$Matches[1].StartsWith("adb-$HardwareSerial-", [StringComparison]::Ordinal)) { continue }
+            $endpoint = $Matches[2]
+            $null = & $Adb connect $endpoint
+            $transports = @(Get-Transports)
+            $selector = Find-Tablet $transports
+            if ($selector) { return $selector }
+        }
+    }
+}
+
 # A server restart interrupts every transport. Only recover a single known
 # stalled USB device with no other clients attached; keep host keys and pairing.
 if ($RecoverHostTransport -and $transports.Count -eq 1 -and
