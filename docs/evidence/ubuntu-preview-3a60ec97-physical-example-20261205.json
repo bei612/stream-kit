@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-05",
+  "candidate": {
+    "source_commit": "3a60ec97f545c49d8769c79b068cd60722063800",
+    "channel": "preview",
+    "github_actions_run": "https://github.com/bei612/stream-kit/actions/runs/47522265080",
+    "github_artifact_id": 15934076023,
+    "github_artifact_sha256": "b7519e39d1c9d5ea3efbe7f5cb7d48789829da4cf1166b9bc4c654d58de5ad59",
+    "installer_sha256": "a8cbf68430e138f2f47d1121fdc5578a0e04951ca8e669c4ea5997816cb5a8d1",
+    "three_component_inventories_verified": true,
+    "isolated_native_initialization_verified": true,
+    "existing_field_configuration_verified": true
+  },
+  "tablet": {
+    "model": "Lenovo TB335FC",
+    "android_version": "0.1.13",
+    "android_version_code": 1000052,
+    "apk_sha256": "8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba"
+  },
+  "example_shared_viewing": {
+    "width": 1920,
+    "height": 1080,
+    "web_observer": "playwright-cli",
+    "duration_seconds": 95.28,
+    "sample_count": 12,
+    "windows_with_increasing_frame_count": 11,
+    "decoded_frames_added_between_first_and_last_samples": 2619,
+    "dropped_frames_added": 0,
+    "same_render_session_and_connections": true,
+    "tablet_and_web_viewer_roles_retained": true,
+    "independent_example_launched_from_isolated_runtime": true
+  },
+  "restoration": {
+    "installed_ubuntu_commit": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "verified_public_rollback_installer_sha256": "f2ea13a794efdd83ee1944c807ea5548e57cedeab0c5de6520644585b0f4d5ab",
+    "runtime_database_backup_integrity_verified": true,
+    "preview_mounted_over_local_runtime_copy": true,
+    "formal_service_restored": true,
+    "tablet_original_bookmark_reopened_and_viewer_connected": true,
+    "host_display_manager_pid_unchanged": true
+  },
+  "screenshots_sha256": {
+    "example_web_final": "cc5c83318139f8d33d4143f40b8dd92c2a291383bb3a491a95e74fd636160d9b",
+    "example_pad_final": "54aa63cebd8da8390e2273c3c270cf825233b66cf4ac34a3dd482468839a3988"
+  }
+}

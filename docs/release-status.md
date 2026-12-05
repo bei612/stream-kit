@@ -21,7 +21,9 @@
 
 Ubuntu 集成最新 `main` 的展厅平板绑定。管理员可命名已绑定设备，分别保存下次自动获得控制时的开麦、本机静音偏好。隔离部署使用实际主控与 SQLite，已通过 Playwright CLI 核对旧绑定迁移、离线配置、移动布局、保存后刷新和过期草稿保护。该次浏览器核验使用临时设备记录，尚未验证本批 APK 的实体 Android 开麦和静音。公开正式版及上表现场安装版本继续以已核验的发布与设备回读为准。
 
-提交 `3a60ec97` 的 Ubuntu 安装包构建及 Android 调试 APK 构建通过。候选包仍待下载核验和现场更新。[Ubuntu 构建](https://github.com/bei612/stream-kit/actions/runs/47522265080) · [Android 构建](https://github.com/bei612/stream-kit/actions/runs/47522265169)
+提交 `3a60ec97` 的 Ubuntu 安装包构建及 Android 调试 APK 构建通过。Ubuntu CI 预览安装包已下载，ZIP、安装器、Debian 负载及三组件清单均通过摘要和源码身份校验。已用旁路目录初始化，并核对现有运行配置。[Ubuntu 构建](https://github.com/bei612/stream-kit/actions/runs/47522265080) · [Android 构建](https://github.com/bei612/stream-kit/actions/runs/47522265169)
+
+使用同一 Ubuntu 预览包的只读程序目录和运行数据副本启动独立 Example。实体 Lenovo Pad 沿用正式 `v0.1.13` APK，与 Web 共享同一串流及各自原连接。Playwright CLI 约 `95 s` 的观察中十二次采样均为 `1920×1080`，首末采样间新增 `2,619` 解码帧，丢帧未增加。已停止预览服务、恢复 Ubuntu 正式版 `b9251ee2`，并确认 Pad 用原书签重连大屏。预览运行结果覆盖独立 Example 的共享观看。正式版持续观看、Pad 实际语音问答及整机冷启动仍待验收。[预览包实机证据](evidence/ubuntu-preview-3a60ec97-physical-example-20261205.json)
 
 ## 本机 Windows
 
