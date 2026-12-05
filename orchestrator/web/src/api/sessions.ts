@@ -7,12 +7,24 @@ export interface SessionAudio {
   controller_monitor: boolean
 }
 
-export interface AudioTarget {
-  epoch: number
+export interface AudioEndpointSelection {
   mode: 'disabled' | 'upstream' | 'local' | 'remote'
   node_id?: string
   render_device_id: string
   capture_device_id: string
+}
+
+export interface AudioTarget extends AudioEndpointSelection {
+  epoch: number
+}
+
+export function sameAudioEndpointSelection(a: AudioEndpointSelection, b: AudioEndpointSelection) {
+  return a.mode === b.mode && a.node_id === b.node_id && a.render_device_id === b.render_device_id && a.capture_device_id === b.capture_device_id
+}
+
+export function hasCompleteAudioEndpointSelection(target: AudioEndpointSelection) {
+  if (target.mode === 'upstream' || target.mode === 'disabled') return true
+  return (target.mode === 'local' || !!target.node_id) && !!target.render_device_id && !!target.capture_device_id && target.render_device_id !== target.capture_device_id
 }
 
 export interface SessionPolicy {

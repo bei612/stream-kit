@@ -89,7 +89,7 @@ func (m *Manager) EnsureViewingSession(ctx context.Context, hostID, appID int64,
 	if err := m.completePendingStop(target); err != nil {
 		return nil, err
 	}
-	return m.sessions.EnsureAdmission(hostID, appID, invitationUntil)
+	return m.sessions.EnsureAdmissionWithAudioTarget(hostID, appID, invitationUntil, target.DefaultAudioTarget)
 }
 
 // completePendingStop requires runtimeMu. Finish an already requested stop at

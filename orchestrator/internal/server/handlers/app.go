@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -8,13 +9,15 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stream-kit/orchestrator/internal/app"
 	"github.com/stream-kit/orchestrator/internal/component"
+	"github.com/stream-kit/orchestrator/internal/session"
 	"github.com/stream-kit/orchestrator/internal/store"
 )
 
 type AppHandler struct {
-	Manager *app.Manager
-	Store   *store.Store
-	CompMgr *component.Manager
+	ValidateAudioTarget func(context.Context, session.AudioTarget) error
+	Manager             *app.Manager
+	Store               *store.Store
+	CompMgr             *component.Manager
 }
 
 func NewAppHandler(mgr *app.Manager, st *store.Store, compMgr *component.Manager) *AppHandler {
@@ -76,6 +79,15 @@ func (h *AppHandler) Update(c *gin.Context) {
 	if err := decodeRequestJSON(c, &req, 16384, true); err != nil {
 		requestError(c, err, "CONFIG_INVALID", "请求格式错误")
 		return
+	}
+	if target := req.DefaultAudioTarget; target != nil {
+		if !target.Valid() {
+			errResponse(c, 400, "AUDIO_TARGET_INVALID", "请选择有效的默认音频目标和端点")
+			return
+		}
+		if (target.Mode == "local" || target.Mode == "remote") && !validateAudioDevices(c, h.ValidateAudioTarget, session.AudioTargetFromSelection(*target)) {
+			return
+		}
 	}
 
 	if err := h.Manager.UpdateApp(id, req); err != nil {

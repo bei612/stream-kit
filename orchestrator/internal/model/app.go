@@ -63,4 +63,6 @@ type App struct {
 	ErrorMessage       string      `json:"error_message" gorm:"size:4096"`
 	CreatedAt          time.Time   `json:"created_at"`
 	UpdatedAt          time.Time   `json:"updated_at"`
+
+	DefaultAudioTarget *AudioEndpointSelection `json:"default_audio_target,omitempty" gorm:"serializer:json"`
 }

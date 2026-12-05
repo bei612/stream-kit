@@ -1,4 +1,5 @@
 import type { ConfigValue } from './configuration'
+import type { AudioEndpointSelection } from './sessions'
 
 // Management projections mirror the Go producers. A stored application and its
 // lifecycle view are distinct: command responses do not add lifecycle grants.
@@ -13,6 +14,7 @@ export interface ApplicationRecord {
   exe_relative_path: string
   args: string
   args_template: string | null
+  default_audio_target?: AudioEndpointSelection
   app_dir: string
   working_dir: string
   sunshine_app_name: string
@@ -28,6 +30,7 @@ export interface ApplicationView extends ApplicationRecord {
   lifecycle: { session_state: string; can_launch: boolean; can_stop: boolean; can_edit: boolean }
 }
 export interface ApplicationUpdate {
+  default_audio_target?: AudioEndpointSelection
   name?: string
   args?: string
   args_template?: string

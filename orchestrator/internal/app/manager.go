@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -753,6 +754,8 @@ type AppUpdate struct {
 	CaptureMode  *model.CaptureMode `json:"capture_mode"`
 	ExePath      *string            `json:"exe_path"`
 	WorkingDir   *string            `json:"working_dir"`
+
+	DefaultAudioTarget *model.AudioEndpointSelection `json:"default_audio_target"`
 }
 
 // UpdateApp saves the application's desired configuration and synchronizes the same encoder registration.
@@ -799,6 +802,18 @@ func (m *Manager) UpdateApp(appID string, req AppUpdate) error {
 	}
 
 	fields := map[string]interface{}{}
+	if target := req.DefaultAudioTarget; target != nil {
+		if !target.Valid() {
+			return fmt.Errorf("请选择有效的默认音频目标和端点")
+		}
+		if app.DefaultAudioTarget == nil || *target != *app.DefaultAudioTarget {
+			encoded, err := json.Marshal(target)
+			if err != nil {
+				return err
+			}
+			fields["default_audio_target"] = string(encoded)
+		}
+	}
 	needsReRegister := false
 	if req.ExePath != nil || req.WorkingDir != nil {
 		if app.Source != model.AppSourceLocal {

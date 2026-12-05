@@ -40,6 +40,12 @@ func testPersistedStopRecovery(t *testing.T, updateSettings bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !updateSettings {
+		target := model.AudioEndpointSelection{Mode: "local", RenderDeviceID: "render", CaptureDeviceID: "capture"}
+		if err := m.UpdateApp(a.ID, AppUpdate{DefaultAudioTarget: &target}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	old, _ := sessions.Ensure(1, 771)
 	sessions.BeginStop(1, 771)
 	sessions, err = session.NewManagerWithStore(nil, st)
@@ -125,8 +131,8 @@ func testPersistedStopRecovery(t *testing.T, updateSettings bool) {
 				if saved.Args != args || writes.Load() != 1 || len(sessions.List()) != 1 {
 					t.Fatal("settings recovery did not apply once or unexpectedly created a viewer")
 				}
-			} else if fresh.ID == old.ID {
-				t.Fatal("old authority reused")
+			} else if fresh.ID == old.ID || fresh.Audio.Target.Mode != "local" || len(fresh.Connections) != 0 || fresh.ControllerConnectionID != "" {
+				t.Fatal("new admission did not start with the saved route and fresh authority")
 			}
 		}
 	}
@@ -176,16 +182,38 @@ func TestViewingAdmissionAndDeletionShareLifecycle(t *testing.T) {
 	defer close(release)
 	m.moonClient = moonlight.NewClient(config.MoonlightWebConfig{BaseURL: fixture.URL}, zap.NewNop())
 	m.sunClient = sunshine.NewClient(config.SunshineAPIConfig{BaseURL: fixture.URL}, zap.NewNop())
-	sessions := session.NewManager(nil)
+	sessions, err := session.NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
 	m.ConfigureSessionLifecycle(sessions, func(context.Context) error { return nil })
+	defaultAudio := model.AudioEndpointSelection{Mode: "local", RenderDeviceID: "render", CaptureDeviceID: "capture"}
+	if err = m.UpdateApp(a.ID, AppUpdate{DefaultAudioTarget: &defaultAudio}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := m.EnsureViewingSession(context.Background(), 2, 771, time.Time{}); !errors.Is(err, session.ErrInvalidState) {
 		t.Fatalf("wrong host admitted: %v", err)
 	}
 	if _, err := m.EnsureViewingSession(context.Background(), 1, 772, time.Time{}); !errors.Is(err, session.ErrNotFound) {
 		t.Fatalf("unregistered app admitted: %v", err)
 	}
-	if _, err := m.EnsureViewingSession(context.Background(), 1, 771, time.Time{}); err != nil {
+	first, err := m.EnsureViewingSession(context.Background(), 1, 771, time.Time{})
+	if err != nil {
 		t.Fatal(err)
+	}
+	if target := first.Audio.Target; target.Mode != "local" || target.Epoch != 1 || target.RenderDeviceID != defaultAudio.RenderDeviceID || target.CaptureDeviceID != defaultAudio.CaptureDeviceID {
+		t.Fatalf("saved route was not applied at creation: %+v", target)
+	}
+	if err := sessions.UpdateAudioTarget(first.ID, first.Audio.Target.Epoch, session.AudioTarget{Mode: "disabled"}); err != nil {
+		t.Fatal(err)
+	}
+	reused, err := m.EnsureViewingSession(context.Background(), 1, 771, time.Now().Add(time.Minute))
+	if err != nil || reused.ID != first.ID || reused.Audio.Target.Mode != "disabled" {
+		t.Fatalf("admission replaced live routing: %+v, %v", reused, err)
+	}
+	saved, err := st.GetApp(a.ID)
+	if err != nil || saved.DefaultAudioTarget == nil || *saved.DefaultAudioTarget != defaultAudio {
+		t.Fatalf("live change overwrote the application configuration: %+v, %v", saved, err)
 	}
 	deleted := make(chan error, 1)
 	go func() { deleted <- m.DeleteApp(a.ID) }()
