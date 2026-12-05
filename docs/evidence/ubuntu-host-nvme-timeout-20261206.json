@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T03:51:59+08:00",
+  "component_source_running": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+  "monitor": {
+    "first_sample": "2026-12-06T03:29:21.875+08:00",
+    "last_sample": "2026-12-06T03:38:46.268+08:00",
+    "samples": 278,
+    "control_request": "Loopback TLS GET /api/v1/health, returns 200 on success and reads application inventory",
+    "gateway_request": "Loopback TLS GET /watch, returns the baseline 404 and probes the HTTP listener",
+    "control_read_failures": 49,
+    "gateway_read_failures": 8,
+    "largest_gateway_delay": {
+      "at": "2026-12-06T03:38:46.268+08:00",
+      "request_timings": {
+        "control": {
+          "outcome": "TimeoutError",
+          "ms": 9540
+        },
+        "gateway": {
+          "outcome": "TimeoutError",
+          "ms": 10242
+        }
+      },
+      "system_cpu_pressure_avg10_percent": {
+        "some": 1.92,
+        "full": 0.0
+      },
+      "system_io_pressure_avg10_percent": {
+        "some": 92.27,
+        "full": 76.18
+      },
+      "system_memory_pressure_avg10_percent": {
+        "some": 14.2,
+        "full": 12.48
+      }
+    },
+    "streamkit_cpu_quota_cores": 2,
+    "streamkit_quota_periods_observed": 5658,
+    "streamkit_throttled_periods_observed": 2058
+  },
+  "host_fault": {
+    "kernel": "7.0.0-44-generic",
+    "device": "nvme0n1",
+    "system_partition": "nvme0n1p3",
+    "kernel_read_command_timeout_timestamps": [
+      "2026-12-06T03:46:44+08:00",
+      "2026-12-06T03:47:08+08:00",
+      "2026-12-06T03:47:41+08:00",
+      "2026-12-06T03:47:42+08:00",
+      "2026-12-06T03:47:42+08:00",
+      "2026-12-06T03:47:42+08:00"
+    ],
+    "kernel_block_read_failure_timestamps": [
+      "2026-12-06T03:47:42+08:00",
+      "2026-12-06T03:47:42+08:00",
+      "2026-12-06T03:47:42+08:00",
+      "2026-12-06T03:47:42+08:00",
+      "2026-12-06T03:47:42+08:00",
+      "2026-12-06T03:47:42+08:00"
+    ],
+    "sunshine_faults_in_same_kernel_window": 0,
+    "nvme_health_log": {
+      "smart_passed": true,
+      "media_errors": 0,
+      "error_log_entries": 0,
+      "temperature_celsius_after": 45
+    },
+    "originating_workload_identified": false,
+    "underlying_storage_fault_mechanism_confirmed": false
+  },
+  "pad_after_incident": {
+    "observed_at": "2026-12-06T03:50:04+08:00",
+    "had_controller": false,
+    "pad_controller_restored": true,
+    "pad_microphone_live": false,
+    "controller_generation_advanced": true
+  },
+  "candidate_build": {
+    "source": "260a55fd600bb1c41b2e2e0dfe12c0ffaeea1f92",
+    "ci": "https://github.com/bei612/stream-kit/actions/runs/47559723381",
+    "conclusion": "success",
+    "archive_sha256_announced_by_ci": "ce217dd093b73af8210bfa40b2838a298d7e1790d91e5255945090185a64ddef",
+    "locally_installed": false
+  }
+}
