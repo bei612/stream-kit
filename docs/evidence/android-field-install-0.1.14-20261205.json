@@ -1,0 +1,28 @@
+{
+    "schema_version":  1,
+    "passed":  true,
+    "source_commit":  "ce1c7c5bad9429d32e8c8473f06533be12fbdd02",
+    "model":  "ERAZER M10 4G",
+    "package":  "io.github.bei612.streamkit",
+    "prior_version_code":  1000052,
+    "installed_version_code":  1000053,
+    "installed_version":  "0.1.14",
+    "installed_apk_sha256":  "64a361b6c212f4a87f569b8cd18fec7a63f7e53ddf1a7ad1b26cd00e5f3caa5e",
+    "package_uid_preserved":  true,
+    "ordinary_launcher_activity":  "io.github.bei612.streamkit/com.limelight.streamkit.ManagedActivity",
+    "build_run_id":  47514683970,
+    "scope":  "USB in-place upgrade on the physical exhibit tablet with verified installed bytes.",
+    "compatibility_with_installed_windows":  {
+                                                 "windows_commit":  "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+                                                 "pad_version":  "0.1.14",
+                                                 "example_joined":  true,
+                                                 "upstream_active":  true,
+                                                 "initial_role":  "viewer",
+                                                 "bookmark_restored":  true
+                                             },
+    "verified_debug_transports":  [
+                                      "usb",
+                                      "paired-wireless-tls"
+                                  ],
+    "android_record_audio_granted":  true
+}

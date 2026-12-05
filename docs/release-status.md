@@ -1,6 +1,6 @@
 # 发布与部署基线
 
-核对日期 2026-12-03。版本以实际运行进程、GitHub Release 和构建清单各自的源码标识为准。部署方法见 [Windows 安装](../deploy/windows/README.md)、[Ubuntu 安装](../deploy/linux/README.md)和[局域网地址与证书](lan-address-configuration.md)。
+核对日期 2026-12-05。版本以实际运行进程、GitHub Release 和构建清单各自的源码标识为准。部署方法见 [Windows 安装](../deploy/windows/README.md)、[Ubuntu 安装](../deploy/linux/README.md)和[局域网地址与证书](lan-address-configuration.md)。
 
 ## 当前版本
 
@@ -9,7 +9,7 @@
 | 公开正式版 | [v0.1.13](https://github.com/bei612/stream-kit/releases/tag/v0.1.13)，`b9251ee2` | 已核对 14 个公开附件的摘要，并匿名下载 Windows、Ubuntu 安装器和 Android APK（`1000052`）逐一验证。[下载核验](evidence/release-0.1.13-20261202.json) · [发布验收](evidence/windows11-android-release-0.1.13.json) |
 | 上一正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | [公开下载核验](evidence/release-0.1.9-20261130.json) |
 | 本机 Windows | `v0.1.13`，`b9251ee2` | 已原位升级，安装器报告无需重启。管理服务运行且开机自启，Sunshine 和媒体网关均在运行。运行提交号、安装清单摘要与正式版一致。升级前后的三项应用配置及三条永久观看链接摘要逐一匹配。[本机安装核验](evidence/windows11-field-upgrade-0.1.13-20261203.json) |
-| 本机 Android 平板 | `v0.1.13`，`1000052` | ERAZER M10 4G 已通过 USB 原位升级。实体设备回读的 APK 摘要与 Release 一致，包 UID 保留，系统桌面可解析启动入口。[平板安装核验](evidence/android-field-install-0.1.13-20261202.json) |
+| 本机 Android 平板 | `0.1.14` 签名候选，`1000053`，`ce1c7c5b` | ERAZER M10 4G 已原位升级，回读 APK 摘要与签名构建一致，UID 和系统录音授权保留。USB 和已配对的无线 TLS 调试均可执行命令。平板打开现场 Example 后，Windows 0.1.13 观测到编码与订阅，已恢复原书签。自动控制、自动开麦需要同版本服务端。[平板安装与兼容核验](evidence/android-field-install-0.1.14-20261205.json) |
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
 
