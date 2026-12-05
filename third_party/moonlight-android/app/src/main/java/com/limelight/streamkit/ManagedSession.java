@@ -15,6 +15,8 @@ import org.webrtc.VideoSink;
 
 /** Main-thread session owner; network calls never block capture revocation or UI lifecycle. */
 public final class ManagedSession implements AutoCloseable {
+  private static final long MAX_AUTHORITY_AGE_MS = 12000;
+
   public interface Listener {
     void changed(ViewState state);
   }
@@ -26,10 +28,11 @@ public final class ManagedSession implements AutoCloseable {
     public final boolean exhibitionAutoMicrophone, exhibitionMutePlayback;
     public final String connectionId;
     public final boolean running, control, microphoneAllowed, microphoneRequested, microphoneLive,
-        videoReady;
+        videoReady, awaitingAuthority;
     ViewState(String status, String connectionId, String exhibitionConnection, long exhibitionEpoch,
         boolean exhibitionAutoMicrophone, boolean exhibitionMutePlayback, boolean running, boolean control,
-        boolean microphoneAllowed, boolean microphoneRequested, boolean microphoneLive, boolean videoReady) {
+        boolean microphoneAllowed, boolean microphoneRequested, boolean microphoneLive, boolean videoReady,
+        boolean awaitingAuthority) {
       this.status = status;
       this.connectionId = connectionId;
       this.exhibitionConnection = exhibitionConnection;
@@ -42,6 +45,7 @@ public final class ManagedSession implements AutoCloseable {
       this.microphoneRequested = microphoneRequested;
       this.microphoneLive = microphoneLive;
       this.videoReady = videoReady;
+      this.awaitingAuthority = awaitingAuthority;
     }
   }
   private final Handler main = new Handler(Looper.getMainLooper());
@@ -248,7 +252,7 @@ public final class ManagedSession implements AutoCloseable {
     public void run() {
       if (!running || admission == null || recovering)
         return;
-      if (SystemClock.elapsedRealtime() - lastAuthority >= 12000) {
+      if (SystemClock.elapsedRealtime() - lastAuthority >= MAX_AUTHORITY_AGE_MS) {
         recover();
         return;
       }
@@ -290,12 +294,30 @@ public final class ManagedSession implements AutoCloseable {
         });
       } catch (Exception error) {
         main.post(() -> {
-          if (valid(op))
+          if (valid(op)) {
             heartbeatPending = false;
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastAuthority < MAX_AUTHORITY_AGE_MS && retryableHeartbeat(error)) {
+              authority.pauseForAuthorityRefresh();
+              if (status.startsWith("已连接"))
+                status = "已连接 · 正在确认权限";
+              synchronizeMicrophone();
+              nextHeartbeat = now + 500;
+              return;
+            }
+          }
           connectionFailure(op, owner, error);
         });
       }
     });
+  }
+
+  private static boolean retryableHeartbeat(Exception error) {
+    if (error instanceof ManagedApi.Failure) {
+      ManagedApi.Failure failure = (ManagedApi.Failure) error;
+      return failure.status == 0 || failure.status == 503;
+    }
+    return error instanceof IOException;
   }
 
   private void recover() {
@@ -540,7 +562,7 @@ public final class ManagedSession implements AutoCloseable {
         current != null && current.exhibitionAutoMicrophone,
         current != null && current.exhibitionMutePlayback, running, control,
         control && current != null && current.microphoneEnabled, authority.canSendMicrophone(),
-        microphoneLive, videoReady));
+        microphoneLive, videoReady, authority.isAwaitingRefresh()));
   }
   private void submit(Runnable task) {
     checkThread();

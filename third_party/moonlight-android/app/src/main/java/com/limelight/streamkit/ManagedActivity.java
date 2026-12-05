@@ -121,16 +121,18 @@ public final class ManagedActivity extends Activity {
           }
           if (!stateView.running && audioFocusOwner != null)
             releaseAudioFocus();
-          if (stateView.running && stateView.videoReady && previousControl != null
-              && previousControl != stateView.control) {
-            Toast
-                .makeText(this,
-                    stateView.control ? "已获得控制权，可操作应用和主动开启麦克风"
-                                      : "控制权已收回，已停止输入和麦克风，仅可观看",
-                    Toast.LENGTH_LONG)
-                .show();
+          if (!stateView.awaitingAuthority) {
+            if (stateView.running && stateView.videoReady && previousControl != null
+                && previousControl != stateView.control) {
+              Toast
+                  .makeText(this,
+                      stateView.control ? "已获得控制权，可操作应用和主动开启麦克风"
+                                        : "控制权已收回，已停止输入和麦克风，仅可观看",
+                      Toast.LENGTH_LONG)
+                  .show();
+            }
+            previousControl = stateView.running && stateView.videoReady ? stateView.control : null;
           }
-          previousControl = stateView.running && stateView.videoReady ? stateView.control : null;
           chrome.changeServer.setEnabled(!stateView.running && currentLink != null);
           if (firstVideo && preferences.enabled("enterFullscreenOnStreamStart", false))
             setFullscreen(true);

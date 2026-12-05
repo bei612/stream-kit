@@ -96,7 +96,32 @@ public final class ManagedProtocolTest {
         check(!state.apply(run, authority(9, 4, Role.CONTROLLER)) && state.snapshot() == null,
                 "Late response revived stopped session");
         permissionResultRaces();
+        refreshPausesControlWithoutLosingTransport();
         System.out.println("Android managed protocol: " + checks + " checks passed");
+    }
+
+    private static void refreshPausesControlWithoutLosingTransport() {
+        AuthorityState state = new AuthorityState();
+        long generation = state.begin();
+        state.setForeground(true);
+        state.apply(generation, authority(1, 1, Role.CONTROLLER));
+        state.setTransportReady(generation, true);
+        check(state.requestMicrophone(true), "Initial microphone consent failed");
+        AuthorityState.MicrophoneRequest pending = state.beginMicrophoneRequest();
+
+        state.pauseForAuthorityRefresh();
+        check(state.isAwaitingRefresh() && !state.canSendInput() && !state.canSendMicrophone(),
+                "Control or microphone was usable while authority was unconfirmed");
+        check(!state.apply(generation, authority(2, 1, Role.CONTROLLER)), "Old response restored control");
+        check(!state.completeMicrophoneRequest(pending, true), "Old permission result enabled capture");
+        state.apply(state.generation(), authority(3, 1, Role.CONTROLLER));
+        check(!state.isAwaitingRefresh() && state.canSendInput() && !state.canSendMicrophone(),
+                "Confirmed grant did not resume input or restored old microphone consent");
+
+        state.pauseForAuthorityRefresh();
+        state.apply(state.generation(), authority(4, 2, Role.VIEWER));
+        check(!state.isAwaitingRefresh() && !state.canSendInput() && !state.canSendMicrophone(),
+                "Refresh ignored a server-side revocation");
     }
 
     private static void permissionResultRaces() {

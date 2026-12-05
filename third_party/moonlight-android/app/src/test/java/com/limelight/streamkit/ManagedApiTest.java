@@ -20,6 +20,7 @@ public class ManagedApiTest {
     private String base;
     private boolean redirect;
     private boolean slowStartup;
+    private volatile boolean slowAuthority;
     private String mediaLocation = "/api/host/stream/webrtc/42";
     private String joinedHost = "17";
     private String revision = "2";
@@ -65,7 +66,12 @@ public class ManagedApiTest {
         } else if (path.startsWith("/api/v1/client-sessions/session-1/connections/connection-1")) {
             if (!"Bearer connection-secret".equals(exchange.getHeader("Authorization"))) code = 401;
             if (path.endsWith("/ticket")) response = "{\"ticket\":\"media-secret\",\"expires_at\":\"2026-11-06T12:00:00Z\",\"role\":\"controller\"}";
-            else response = state();
+            else {
+                if (slowAuthority && (path.endsWith("/heartbeat") || path.endsWith("/resume"))) {
+                    result.setHeadersDelay(6, TimeUnit.SECONDS);
+                }
+                response = state();
+            }
         } else if (path.startsWith("/api/host/stream/")) {
             if (!"media-secret".equals(exchange.getHeader("X-Stream-Media-Ticket")) ||
                     exchange.getHeader("Authorization") != null) code = 401;
@@ -103,6 +109,23 @@ public class ManagedApiTest {
         try { new ManagedApi(link(), true).open(link()); fail("Redirect accepted"); }
         catch (ManagedApi.Failure error) { assertEquals(302, error.status); }
         assertEquals(List.of("POST /api/v1/watch/open"), requests);
+    }
+
+    @Test public void authorityCallsTimeOutBeforeTheNormalRequestBudget() throws Exception {
+        ManagedApi api = new ManagedApi(link(), true);
+        ConnectionAuthority original = api.open(link()).authority;
+        slowAuthority = true;
+        ManagedApi.Failure heartbeat = assertThrows(ManagedApi.Failure.class,
+                () -> api.heartbeat(original, false, false));
+        assertEquals("TRANSPORT_UNAVAILABLE", heartbeat.code);
+        ManagedApi.Failure resume = assertThrows(ManagedApi.Failure.class, () -> api.resume(original));
+        assertEquals("TRANSPORT_UNAVAILABLE", resume.code);
+        slowAuthority = false;
+        assertEquals(original.connectionId, api.heartbeat(original, false, false).connectionId);
+        synchronized (requests) {
+            assertEquals(2, requests.stream().filter(request -> request.endsWith("/heartbeat")).count());
+            assertEquals(1, requests.stream().filter(request -> request.endsWith("/resume")).count());
+        }
     }
 
     @Test public void firstLaunchCanWaitForRendererEnrollment() throws Exception {

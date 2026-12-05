@@ -79,11 +79,20 @@ public final class AuthorityState {
     /** Called on permission denial, authority failure, lease loss or network interruption. */
     public synchronized void suspend() {
         transportReady = false;
+        pauseForAuthorityRefresh();
+    }
+
+    /** Stop local input and capture while keeping an otherwise working media transport. */
+    public synchronized void pauseForAuthorityRefresh() {
         microphoneConsent = false;
         authorityFresh = false;
         ++microphoneRequestSequence;
         // Late successes from before interruption cannot reactivate capture or input.
         ++generation;
+    }
+
+    public synchronized boolean isAwaitingRefresh() {
+        return foreground && transportReady && current != null && !authorityFresh;
     }
 
     /** Only an explicit UI action with RECORD_AUDIO granted may call this method. */

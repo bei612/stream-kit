@@ -25,6 +25,7 @@ public final class ManagedApi {
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
     private static final MediaType SDP = MediaType.get("application/sdp");
     private final OkHttpClient http;
+    private final OkHttpClient authorityHttp;
     private final OkHttpClient startupHttp;
     private final HttpUrl control;
     private final boolean developmentHttp;
@@ -89,6 +90,8 @@ public final class ManagedApi {
                 .connectTimeout(8, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS)
                 .callTimeout(15, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false)
                 .retryOnConnectionFailure(false).build();
+        // Leave time for another authority request before the 15-second lease expires.
+        this.authorityHttp = http.newBuilder().callTimeout(5, TimeUnit.SECONDS).build();
         // First launch may enroll the configured renderer (40 seconds), then
         // admit the viewer. Heartbeats retain the short authority deadline.
         this.startupHttp = http.newBuilder().readTimeout(60, TimeUnit.SECONDS)
@@ -153,9 +156,10 @@ public final class ManagedApi {
     }
 
     private ConnectionAuthority update(ConnectionAuthority current, String operation, String body) throws IOException {
-        try {
-            ConnectionAuthority next = authority(controlJson(connectionPath(current) + operation,
-                    current.authorization(), "POST", body));
+        try (Response response = execute(authorityHttp,
+                controlRequest(connectionPath(current) + operation, current.authorization())
+                        .post(RequestBody.create(body, JSON)).build())) {
+            ConnectionAuthority next = authority(data(response));
             if (!next.sessionId.equals(current.sessionId) || !next.connectionId.equals(current.connectionId)) throw protocol();
             return next;
         } catch (JSONException | IllegalArgumentException exception) { throw protocol(); }
