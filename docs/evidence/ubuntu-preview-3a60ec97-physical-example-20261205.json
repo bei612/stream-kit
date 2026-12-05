@@ -38,6 +38,8 @@
     "preview_mounted_over_local_runtime_copy": true,
     "formal_service_restored": true,
     "tablet_original_bookmark_reopened_and_viewer_connected": true,
+    "formal_renderer_segfault_after_reopen_timestamp": "2026-12-05T22:10:11+08:00",
+    "formal_renderer_segfault_after_reopen_elf_offset": "0x3e28ef",
     "host_display_manager_pid_unchanged": true
   },
   "screenshots_sha256": {

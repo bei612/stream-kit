@@ -23,7 +23,7 @@ Ubuntu 集成最新 `main` 的展厅平板绑定。管理员可命名已绑定�
 
 提交 `3a60ec97` 的 Ubuntu 安装包构建及 Android 调试 APK 构建通过。Ubuntu CI 预览安装包已下载，ZIP、安装器、Debian 负载及三组件清单均通过摘要和源码身份校验。已用旁路目录初始化，并核对现有运行配置。[Ubuntu 构建](https://github.com/bei612/stream-kit/actions/runs/47522265080) · [Android 构建](https://github.com/bei612/stream-kit/actions/runs/47522265169)
 
-使用同一 Ubuntu 预览包的只读程序目录和运行数据副本启动独立 Example。实体 Lenovo Pad 沿用正式 `v0.1.13` APK，与 Web 共享同一串流及各自原连接。Playwright CLI 约 `95 s` 的观察中十二次采样均为 `1920×1080`，首末采样间新增 `2,619` 解码帧，丢帧未增加。已停止预览服务、恢复 Ubuntu 正式版 `b9251ee2`，并确认 Pad 用原书签重连大屏。预览运行结果覆盖独立 Example 的共享观看。正式版持续观看、Pad 实际语音问答及整机冷启动仍待验收。[预览包实机证据](evidence/ubuntu-preview-3a60ec97-physical-example-20261205.json)
+使用同一 Ubuntu 预览包的只读程序目录和运行数据副本启动独立 Example。实体 Lenovo Pad 沿用正式 `v0.1.13` APK，与 Web 共享同一串流及各自原连接。Playwright CLI 约 `95 s` 的观察中十二次采样均为 `1920×1080`，首末采样间新增 `2,619` 解码帧，丢帧未增加。已停止预览服务、恢复 Ubuntu 正式版 `b9251ee2`，并确认 Pad 用原书签重连大屏。随后正式版 Sunshine 在同一采音回调地址再次崩溃。预览运行结果覆盖独立 Example 的共享观看。正式版持续观看、Pad 实际语音问答及整机冷启动仍待验收。[预览包实机证据](evidence/ubuntu-preview-3a60ec97-physical-example-20261205.json)
 
 ## 本机 Windows
 
