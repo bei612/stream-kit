@@ -1,0 +1,725 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "scope": "Real native gateway, physical Lenovo Pad with the official v0.1.13 Android APK and Playwright CLI on an independent Example. The SQLite writer lock was taken on a private runtime copy only.",
+  "field_runs": [
+    {
+      "started_at": "2026-12-06T00:50:42+08:00",
+      "ubuntu_control_candidate_source": "93dfa2917bfe492c96a42db1a2a297d34cecbe38",
+      "native_sunshine_and_gateway_source": "3a60ec97f545c49d8769c79b068cd60722063800",
+      "pad_release": "v0.1.13",
+      "sqlite_writer_used_copy_only": true,
+      "samples": [
+        {
+          "phase": "before_lock",
+          "utc_ms": 1796489468115,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489467649,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489468123,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489467649,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489468707,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489468650,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489469291,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489468650,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489469875,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489469648,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489470458,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489469648,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489471044,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489470656,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489471627,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489470656,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489472212,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489471649,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489472797,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489472651,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489473381,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489472651,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489473966,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489473649,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489474549,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489473649,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489475133,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489474650,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489475718,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489475650,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489476302,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489475650,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489476887,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489476648,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489477472,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489476648,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489478056,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489477649,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489478643,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489477649,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489479229,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489478654,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489479812,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489479649,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489480395,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489479649,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489480979,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489480648,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489481564,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489480648,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489482148,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489481649,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489482731,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489482649,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489483314,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489482649,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489483899,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489483649,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489484482,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489483649,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489485066,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489484649,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489485649,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489485648,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489486232,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489485648,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489486817,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489486648,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489487400,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489486648,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489487985,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489487648,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "both_old_leases_elapsed_while_write_locked",
+          "utc_ms": 1796489488569,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489487648,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        }
+      ],
+      "previous_control_epoch": 11,
+      "old_pad_lease_expiry_utc_ms": 1796489480297,
+      "latest_old_client_expiry_utc_ms": 1796489482483,
+      "first_lock_utc_ms": 1796489468121,
+      "zero_gateway_subscribers_before_any_new_commit": true,
+      "sqlite_write_lock_held_s": 20.454,
+      "pad_recovery_method": "automatic",
+      "recovered_same_render_generation": true,
+      "recovered_same_connection_id": true,
+      "recovered_control_epoch": 16,
+      "pad_viewer_input_and_microphone_disabled": true,
+      "passed": true,
+      "screenshot_sha256": {
+        "expiry-pad-microphone-active.png": "e8cb5817fc640c8049ebfdb5f7e54d3dacbba4afcc2bbcaf16dae7d9c8a54b6c",
+        "expiry-pad-viewer-recovered.png": "6a0eda3edde1922beb69d43c952e2b681013b301f72cee9355aeb94a2b9449b2",
+        "expiry-web-before.png": "971bb71678092e701557ae5da89293ed92b2bf7cf4a1cf8d4e0c636a0c70d772"
+      }
+    },
+    {
+      "started_at": "2026-12-06T00:59:31+08:00",
+      "ubuntu_control_candidate_source": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+      "native_sunshine_and_gateway_source": "3a60ec97f545c49d8769c79b068cd60722063800",
+      "pad_release": "v0.1.13",
+      "sqlite_writer_used_copy_only": true,
+      "samples": [
+        {
+          "phase": "before_lock",
+          "utc_ms": 1796489999166,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489998672,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489999176,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489998672,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796489999761,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489999670,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490000346,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796489999670,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490000931,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490000671,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490001515,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490000671,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490002098,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490001670,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490002682,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490002670,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490003268,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490002670,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490003853,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490003673,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490004439,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490003673,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490005026,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490004670,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490005614,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490004670,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490006199,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490005671,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490006785,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490006672,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490007369,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490006672,
+          "subscribers": 2,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490007953,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490007671,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490008538,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490007671,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490009125,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490008670,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490009708,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490009670,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490010292,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490009670,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490010876,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490010669,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490011461,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490010669,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490012048,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490011670,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490012632,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490011670,
+          "subscribers": 1,
+          "microphone_target_state": "device_open"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490013217,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490012671,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490013800,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490013670,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490014383,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490013670,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490014968,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490014672,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490015553,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490014672,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490016137,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490015670,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490016722,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490016669,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490017306,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490016669,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "sqlite_write_locked",
+          "utc_ms": 1796490017893,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490017671,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        },
+        {
+          "phase": "both_old_leases_elapsed_while_write_locked",
+          "utc_ms": 1796490018480,
+          "media_lease_valid": true,
+          "observations_valid": true,
+          "gateway_ack_utc_ms": 1796490017671,
+          "subscribers": 0,
+          "microphone_target_state": "idle"
+        }
+      ],
+      "previous_control_epoch": 11,
+      "old_pad_lease_expiry_utc_ms": 1796490011778,
+      "latest_old_client_expiry_utc_ms": 1796490011990,
+      "first_lock_utc_ms": 1796489999172,
+      "zero_gateway_subscribers_before_any_new_commit": true,
+      "sqlite_write_lock_held_s": 19.317,
+      "pad_recovery_method": "automatic",
+      "recovered_same_render_generation": true,
+      "recovered_same_connection_id": true,
+      "recovered_control_epoch": 16,
+      "pad_viewer_input_and_microphone_disabled": true,
+      "passed": true,
+      "screenshot_sha256": {
+        "expiry-pad-microphone-active.png": "3a823e3b1949668dcc5da1b3fd0b752960debb3927fde361e40855422c3b6406",
+        "expiry-pad-viewer-recovered.png": "1c8c135b048cb49cce87e67a7d009c5226a1b374527d851f92a35b745c8aae6c",
+        "expiry-web-before.png": "fdf6b5d9278074d38ec9a3d0fa25c4f891d5da98a56dd10a9c8ceb152065285d"
+      }
+    }
+  ],
+  "field_restoration_verified": {
+    "official_service_restored": true,
+    "pad_original_bookmark_restored": true,
+    "official_pad_viewer_rejoined": true,
+    "original_exhibit_initial_stop_state_restored": true
+  },
+  "late_commit_regression": {
+    "test": "TestRenewalCannotRestoreControlAfterItsCheckpointMissesTheLease",
+    "prior_failure_reproduced_in_isolated_db": "A heartbeat checkpoint completed after the old deadline and renewed the same expired controller epoch.",
+    "fixed_expectations": [
+      "A late heartbeat returns lease expiry without reviving the controller.",
+      "A late active resume follows expired-connection admission.",
+      "Restart cannot recover an unpublished renewed controller lease."
+    ],
+    "passed": true
+  },
+  "revised_control_bundle_manifest_sha256": "b26468ca0712fb3ecb84f6122b1bad59003baa225d3ac5acd197c675f80e88b9",
+  "production_installed_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c"
+}
