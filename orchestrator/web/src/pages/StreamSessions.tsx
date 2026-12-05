@@ -136,6 +136,10 @@ export default function StreamSessions() {
     <Button variant="outline" onClick={() => { void refresh(); void apps.refresh() }} disabled={busy}><RefreshCw className="w-4 h-4" />{t('common.refresh')}</Button>
   }>
     <QueryWrapper loading={loading} error={error} onRetry={refresh}>
+      {snapshot?.exhibition_device && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+        <span>{t('sessions.boundTablet')} · {snapshot.exhibition_device.slice(0, 12).toUpperCase()}</span>
+        <Button variant="outline" disabled={busy} onClick={() => void action(() => api.setExhibitionDevice(snapshot.exhibition_device!))}>{t('sessions.forgetTablet')}</Button>
+      </div>}
       <ContentGrid variant="metrics">
         <Metric label={t('sessions.current')} value={overview.current.length} description={t('sessions.currentHelp')} />
         <Metric label={t('sessions.onlineClients')} value={overview.clients} description={t('sessions.onlineClientsHelp')} />
@@ -220,6 +224,8 @@ export default function StreamSessions() {
                     <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="font-medium text-card-foreground">{connection.client_type === 'android' ? 'Android' : connection.client_type === 'web' ? 'Web' : t('sessions.client')} {connection.connection_id.slice(0, 6).toUpperCase()}</div><div className="mt-1 text-xs text-muted-foreground">{t('sessions.connectedAt')} {formatTime(connection.connected_at)}</div></div>{isController && <Badge variant="info"><Crown className="h-3 w-3" />{t('sessions.uniqueController')}</Badge>}</div>
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><span>{!live ? t('sessions.expired') : isController ? t('sessions.controllerOnline') : t('sessions.viewerOnline')}</span><span className="inline-flex items-center gap-1">{live && connection.microphone_live ? <Mic className="w-3 h-3 text-green-400" /> : <MicOff className="w-3 h-3" />}{live && connection.microphone_live ? t('sessions.micSending') : t('sessions.micOff')}</span></div>
                     <div className="flex flex-wrap gap-2">
+                      {live && connection.device_id && connection.device_id !== snapshot?.exhibition_device &&
+                        <Button variant="outline" disabled={busy || stopping} onClick={() => void action(() => api.setExhibitionDevice(snapshot?.exhibition_device ?? '', session.session_id, connection.connection_id))}>{t('sessions.bindTablet')}</Button>}
                       {isController
                         ? <Button size="sm" variant="outline" disabled={busy || stopping} onClick={() => void action(() => api.releaseStreamController(session.session_id))}><Unlock className="w-3 h-3" />{t('sessions.releaseControl')}</Button>
                         : <Button size="sm" disabled={busy || !live || stopping} onClick={() => void action(() => api.transferStreamController(session.session_id, connection.connection_id, session.controller_connection_id ?? '', session.control_epoch))}><Crown className="w-3 h-3" />{controller ? t('sessions.transferControl') : t('sessions.grantControl')}</Button>}

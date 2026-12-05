@@ -1,6 +1,9 @@
 package handlers
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"io"
 	"net/http"
@@ -116,7 +119,17 @@ func (h *ClientSessionHandler) Join(c *gin.Context) {
 		requestError(c, err, "CONFIG_INVALID", "invalid client metadata")
 		return
 	}
-	connection, err := h.sessions.Manager.AddClientConnection(claims.SessionID, "guest:"+uuid.NewString(), req.ClientType)
+	deviceID := ""
+	if proof := c.GetHeader("X-StreamKit-Device"); proof != "" {
+		raw, err := base64.RawURLEncoding.Strict().DecodeString(proof)
+		if err != nil || len(raw) != sha256.Size || req.ClientType != "android" {
+			errResponse(c, 400, "CONFIG_INVALID", "invalid device credential")
+			return
+		}
+		digest := sha256.Sum256(raw)
+		deviceID = hex.EncodeToString(digest[:])
+	}
+	connection, err := h.sessions.Manager.JoinDevice(claims.SessionID, "guest:"+uuid.NewString(), req.ClientType, deviceID)
 	if err != nil {
 		respondSessionError(c, err)
 		return
@@ -223,6 +236,11 @@ func (h *ClientSessionHandler) Resume(c *gin.Context) {
 }
 
 func (h *ClientSessionHandler) respondConnection(c *gin.Context, s *session.RenderSession, conn *session.Connection) {
+	conn = s.Connections[conn.ID]
+	if conn == nil {
+		respondSessionError(c, session.ErrNotFound)
+		return
+	}
 	now := time.Now().UTC()
 	token := identity.Sign(identity.Connection, identity.Claims{Subject: conn.UserID, SessionID: s.ID, ConnectionID: conn.ID, IssuedAt: now.Unix(), ExpiresAt: now.Add(15 * time.Minute).Unix()}, h.connectionKey)
 	c.Header("Cache-Control", "no-store")

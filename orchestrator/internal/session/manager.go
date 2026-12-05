@@ -50,6 +50,8 @@ type Policy struct {
 }
 
 type Connection struct {
+	DeviceID        string    `json:"device_id,omitempty"`
+	Exhibition      bool      `json:"exhibition,omitempty"`
 	ID              string    `json:"connection_id"`
 	UserID          string    `json:"user_id,omitempty"`
 	ClientType      string    `json:"client_type"`
@@ -82,11 +84,12 @@ type RenderSession struct {
 }
 
 type Manager struct {
-	mu       sync.RWMutex
-	sessions map[string]*RenderSession
-	hub      *ws.Hub
-	store    *store.Store
-	changed  chan struct{}
+	exhibitionDevice string
+	mu               sync.RWMutex
+	sessions         map[string]*RenderSession
+	hub              *ws.Hub
+	store            *store.Store
+	changed          chan struct{}
 }
 
 func NewManager(hub *ws.Hub) *Manager {
@@ -99,6 +102,11 @@ func NewManagerWithStore(hub *ws.Hub, st *store.Store) (*Manager, error) {
 	if st == nil {
 		return m, nil
 	}
+	device, err := st.ExhibitionDevice()
+	if err != nil {
+		return nil, err
+	}
+	m.exhibitionDevice = device
 	records, err := st.ListStreamSessions()
 	if err != nil {
 		return nil, err
@@ -236,6 +244,10 @@ func (m *Manager) AddConnection(id, userID string) (*Connection, error) {
 
 // Client type is bounded, untrusted presentation metadata, never authorization.
 func (m *Manager) AddClientConnection(id, userID, clientType string) (*Connection, error) {
+	return m.JoinDevice(id, userID, clientType, "")
+}
+
+func (m *Manager) JoinDevice(id, userID, clientType, deviceID string) (*Connection, error) {
 	if clientType == "" {
 		clientType = "unknown"
 	}
@@ -247,11 +259,30 @@ func (m *Manager) AddClientConnection(id, userID, clientType string) (*Connectio
 		if s.State == StateStopped || s.State == StateStopping {
 			return ErrInvalidState
 		}
+		if deviceID != "" && deviceID == m.exhibitionDevice {
+			// A new open supersedes this tablet's old media and resumable tokens,
+			// including when the old peer still occupies the last viewer slot.
+			for key, peer := range s.Connections {
+				if peer.DeviceID == deviceID {
+					delete(s.Connections, key)
+					if s.ControllerConnectionID == key {
+						s.ControllerConnectionID = ""
+					}
+				}
+			}
+			for key, peer := range s.Resumable {
+				if peer.DeviceID == deviceID {
+					delete(s.Resumable, key)
+				}
+			}
+		}
 		if s.Policy.MaxViewers > 0 && len(s.Connections) >= s.Policy.MaxViewers {
 			return ErrCapacity
 		}
 		now := time.Now().UTC()
 		c := &Connection{ID: uuid.NewString(), UserID: userID, ClientType: clientType, Role: "viewer", State: "connected", ConnectedAt: now, LastHeartbeatAt: now, ExpiresAt: now.Add(15 * time.Second)}
+		c.DeviceID = deviceID
+		m.admitExhibition(s, c, now)
 		s.Connections[c.ID] = c
 		result = copyConnection(c)
 		return nil
@@ -276,6 +307,7 @@ func (m *Manager) Claim(id, connectionID string) error {
 		}
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
+			peer.Exhibition = false
 		}
 		c.Role = "controller"
 		s.ControllerConnectionID = connectionID
@@ -286,6 +318,7 @@ func (m *Manager) Release(id string) error {
 	return m.mutate(id, "stream_controller_changed", func(s *RenderSession) error {
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
+			peer.Exhibition = false
 			peer.MicrophoneLive = false
 		}
 		s.ControllerConnectionID = ""
@@ -309,6 +342,7 @@ func (m *Manager) Transfer(id, connectionID, expectedControllerID string, expect
 		}
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
+			peer.Exhibition = false
 			peer.MicrophoneLive = false
 		}
 		c.Role = "controller"

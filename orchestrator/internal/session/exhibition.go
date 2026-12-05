@@ -1,0 +1,63 @@
+package session
+
+import (
+	"fmt"
+	"time"
+)
+
+// SetExhibitionDevice configures admission on subsequent opens. Active grants
+// continue to be managed by Transfer/Release. Clearing also works while offline.
+func (m *Manager) SetExhibitionDevice(expected, sessionID, connectionID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.exhibitionDevice != expected {
+		return ErrControllerChanged
+	}
+	target := ""
+	if connectionID != "" || sessionID != "" {
+		s := m.sessions[sessionID]
+		if s == nil || s.State == StateStopping || s.State == StateStopped {
+			return ErrNotFound
+		}
+		c := s.Connections[connectionID]
+		if c == nil || c.DeviceID == "" || !time.Now().Before(c.ExpiresAt) {
+			return ErrNotFound
+		}
+		target = c.DeviceID
+	}
+	if m.store == nil {
+		return ErrPersistence
+	}
+	if err := m.store.SaveExhibitionDevice(target); err != nil {
+		return fmt.Errorf("%w: %v", ErrPersistence, err)
+	}
+	m.exhibitionDevice = target
+	return nil
+}
+
+func (m *Manager) ExhibitionDevice() string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.exhibitionDevice
+}
+
+// Called under the session mutation lock. An active controller always has priority.
+func (m *Manager) admitExhibition(s *RenderSession, c *Connection, now time.Time) {
+	c.Exhibition = false
+	if c.DeviceID == "" || c.DeviceID != m.exhibitionDevice {
+		return
+	}
+	previous := s.Connections[s.ControllerConnectionID]
+	if previous != nil && previous.ID != c.ID {
+		if now.Before(previous.ExpiresAt) {
+			return
+		}
+		previous.Role = "viewer"
+		previous.Exhibition = false
+		previous.Microphone = false
+		previous.MicrophoneLive = false
+	}
+	c.Role = "controller"
+	c.Exhibition = true
+	s.ControllerConnectionID = c.ID
+}

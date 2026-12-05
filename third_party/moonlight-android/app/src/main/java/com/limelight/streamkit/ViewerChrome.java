@@ -158,7 +158,7 @@ final class ViewerChrome {
 
   void state(ManagedSession.ViewState state) {
     status.setText(state.status);
-    sidebarStatus.setText(state.status);
+    sidebarStatus.setText(state.connectionId == null ? state.status : state.status + " · " + state.connectionId.substring(0, Math.min(6, state.connectionId.length())).toUpperCase(java.util.Locale.ROOT));
     connect.setEnabled(!state.running);
     cancel.setVisibility(state.running ? View.VISIBLE : View.GONE);
     boolean firstFrame = !connected && state.videoReady;
@@ -167,6 +167,7 @@ final class ViewerChrome {
     authorityBadge.setText(state.control ? "控制者" : "仅观看");
     authorityBadge.setTextColor(state.control ? Color.rgb(140, 231, 182) : MUTED);
     authorityDetail.setText(!state.control ? "仅观看 · 键盘、鼠标、触控和麦克风由管理员授权后可用。"
+            : state.exhibitionConnection != null && state.microphoneAllowed ? "展厅平板 · 已自动获得控制，可在工具栏开关麦克风和声音。"
             : state.microphoneAllowed      ? "控制者 · 可操作应用。麦克风需主动开启。"
                                            : "控制者 · 可操作应用，管理员已关闭麦克风权限。");
     entry.setVisibility(connected ? View.GONE : View.VISIBLE);

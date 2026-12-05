@@ -72,13 +72,19 @@ public final class ManagedApi {
     }
 
     ManagedApi(Context context, WatchLink link, boolean developmentHttp) {
-        this(link, developmentHttp, new ManagedLanDns(context, HttpUrl.get(link.origin()).host()));
+        this(link, developmentHttp, new ManagedLanDns(context, HttpUrl.get(link.origin()).host()), true);
     }
 
     ManagedApi(WatchLink link, boolean developmentHttp, Dns dns) {
+        this(link, developmentHttp, dns, false);
+    }
+
+    private ManagedApi(WatchLink link, boolean developmentHttp, Dns dns, boolean identifyDevice) {
         this.control = HttpUrl.get(link.origin());
         this.developmentHttp = developmentHttp;
-        this.http = new OkHttpClient.Builder()
+        OkHttpClient.Builder builder = new OkHttpClient.Builder();
+        if (identifyDevice) builder.addNetworkInterceptor(new ExhibitionIdentity());
+        this.http = builder
                 .dns(dns)
                 .connectTimeout(8, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS)
                 .callTimeout(15, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false)
@@ -315,7 +321,7 @@ public final class ManagedApi {
         return new ConnectionAuthority(data.getString("session_id"), connection.getString("connection_id"),
                 credential(data, "connection_token"), integer(data, "revision"), integer(data, "control_epoch"),
                 "controller".equals(role) ? ConnectionAuthority.Role.CONTROLLER : ConnectionAuthority.Role.VIEWER,
-                (Boolean) microphone);
+                (Boolean) microphone, connection.optBoolean("exhibition", false));
     }
 
     private static long integer(JSONObject object, String name) throws JSONException, IOException {

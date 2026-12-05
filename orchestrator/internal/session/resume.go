@@ -36,6 +36,7 @@ func rememberExpired(s *RenderSession, c *Connection, now time.Time) {
 	}
 	copy := copyConnection(c)
 	copy.Role = "viewer"
+	copy.Exhibition = false
 	copy.State = "expired"
 	copy.Microphone = false
 	copy.MicrophoneLive = false
@@ -75,6 +76,7 @@ func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connectio
 			c.Role = "viewer"
 			c.Microphone = false
 			c.MicrophoneLive = false
+			m.admitExhibition(s, c, now)
 		}
 		c.State = "connected"
 		c.LastHeartbeatAt = now

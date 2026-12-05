@@ -140,6 +140,8 @@ export const api = {
   checkAudioPair: (render_device_id: string, capture_device_id: string) => request<AudioPairCheckResult>('/audio-devices/check-pair', { method: 'POST', body: JSON.stringify({render_device_id, capture_device_id}) }),
   updateAudioTarget: (id: string, expectedEpoch: number, target: Omit<AudioTarget, 'epoch'>) =>
     request<RenderSession>(`/stream-sessions/${id}/audio-target`, { method:'PATCH', body:JSON.stringify({expected_epoch:expectedEpoch,target}) }),
+  setExhibitionDevice: (expected: string, sessionId = '', connectionId = '') =>
+    request<{device_id:string}>('/exhibition-device', { method: 'PUT', body: JSON.stringify({expected_device_id:expected, session_id:sessionId, connection_id:connectionId}) }),
   transferStreamController: (sessionId: string, connectionId: string, expectedControllerId: string, expectedControlEpoch: number) =>
     request<RenderSession>(`/stream-sessions/${sessionId}/controller/${connectionId}`, {
       method: 'PUT', body: JSON.stringify({ expected_controller_connection_id: expectedControllerId, expected_control_epoch: expectedControlEpoch }),

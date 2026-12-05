@@ -110,6 +110,12 @@ public final class ManagedActivity extends Activity {
         this, egl.getEglBaseContext(), video, width, height, BuildConfig.DEBUG, stateView -> {
           boolean firstVideo = entry.getVisibility() != View.GONE && stateView.videoReady;
           chrome.state(stateView);
+          if (!java.util.Objects.equals(exhibitionConnection, stateView.exhibitionConnection)) {
+            exhibitionConnection = stateView.exhibitionConnection;
+            exhibitionMicAttempted = false;
+            exhibitionMicMuted = false;
+            applyPlayback(exhibitionConnection == null && preferences.enabled("audioEnabled", true));
+          }
           if (!stateView.running && audioFocusOwner != null)
             releaseAudioFocus();
           if (stateView.running && stateView.videoReady && previousControl != null
@@ -143,6 +149,12 @@ public final class ManagedActivity extends Activity {
                   : stateView.microphoneRequested ? "正在开启麦克风…"
                                                   : "麦克风已关闭");
           connect.setEnabled(!stateView.running);
+          if (!stateView.microphoneAllowed) exhibitionMicAttempted = false;
+          if (exhibitionConnection != null && !exhibitionMicMuted && resumed && stateView.microphoneAllowed &&
+              !exhibitionMicAttempted && !stateView.microphoneRequested) {
+            exhibitionMicAttempted = true;
+            microphone.performClick();
+          }
         });
     audio = (AudioManager) getSystemService(AUDIO_SERVICE);
     bookmarks = new WatchLinkStore(this, BuildConfig.DEBUG);
@@ -199,9 +211,11 @@ public final class ManagedActivity extends Activity {
     microphone.setEnabled(false);
     microphone.setOnClickListener(view -> {
       if (session.microphoneRequested()) {
+        exhibitionMicMuted = true;
         session.muteMicrophone();
         return;
       }
+      exhibitionMicMuted = false;
       AuthorityState.MicrophoneRequest request = session.beginMicrophoneRequest();
       if (request == null)
         return;
@@ -309,6 +323,17 @@ public final class ManagedActivity extends Activity {
     }));
     dialog.show();
   }
+  private String exhibitionConnection;
+  private boolean exhibitionMicAttempted;
+  private boolean exhibitionMicMuted;
+  private boolean soundEnabled;
+
+  private void applyPlayback(boolean enabled) {
+    soundEnabled = enabled;
+    session.playback(enabled);
+    chrome.sound.setText(enabled ? "声音已开启" : "声音已关闭");
+  }
+
   private void enableMicrophone(AuthorityState.MicrophoneRequest request) {
     if (!session.canControl()) {
       session.microphone(request, false);
@@ -484,13 +509,11 @@ public final class ManagedActivity extends Activity {
     });
     chrome.fullscreen.setOnClickListener(view -> setFullscreen(!fullscreen));
     chrome.sound.setOnClickListener(view -> {
-      boolean enabled = !preferences.enabled("audioEnabled", true);
-      preferences.set("audioEnabled", enabled);
-      session.playback(enabled);
-      chrome.sound.setText(enabled ? "声音已开启" : "声音已关闭");
+      boolean enabled = !soundEnabled;
+      if (exhibitionConnection == null) preferences.set("audioEnabled", enabled);
+      applyPlayback(enabled);
     });
-    session.playback(preferences.enabled("audioEnabled", true));
-    chrome.sound.setText(preferences.enabled("audioEnabled", true) ? "声音已开启" : "声音已关闭");
+    applyPlayback(preferences.enabled("audioEnabled", true));
     statistics = label("", 12, Color.WHITE);
     statistics.setTypeface(Typeface.MONOSPACE);
     statistics.setPadding(dp(10), dp(8), dp(10), dp(8));

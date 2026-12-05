@@ -219,6 +219,23 @@ func (h *SessionHandler) MediaTicket(c *gin.Context) {
 	}, h.TicketSecret)
 	okResponse(c, gin.H{"ticket": ticket, "expires_at": expires.Format(time.RFC3339), "role": connection.Role})
 }
+func (h *SessionHandler) ExhibitionDevice(c *gin.Context) {
+	var req struct {
+		Expected     *string `json:"expected_device_id"`
+		SessionID    string  `json:"session_id"`
+		ConnectionID string  `json:"connection_id"`
+	}
+	if err := decodeRequestJSON(c, &req, 4096, true); err != nil || req.Expected == nil {
+		requestError(c, err, "CONFIG_INVALID", "expected device is required")
+		return
+	}
+	if err := h.Manager.SetExhibitionDevice(*req.Expected, req.SessionID, req.ConnectionID); err != nil {
+		respondSessionError(c, err)
+		return
+	}
+	okResponse(c, gin.H{"device_id": h.Manager.ExhibitionDevice()})
+}
+
 func (h *SessionHandler) Claim(c *gin.Context) {
 	if err := h.Manager.Claim(c.Param("session_id"), c.Param("connection_id")); err != nil {
 		respondSessionError(c, err)
