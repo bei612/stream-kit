@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "source_commit": "ce1c7c5bad9429d32e8c8473f06533be12fbdd02",
+  "passed": true,
+  "tag": "v0.1.14-rc.1",
+  "scope": "Public candidate qualification",
+  "checks": {
+    "hosted_maintenance_rollback": {
+      "run": 47520210248,
+      "sha256": "1127e620c793d7a418bc46b53032fe183f11a0fe139d4c74a2693dcaa5c634a7"
+    },
+    "isolated_lan_migration": {
+      "run": 47520205761,
+      "attempt": 1,
+      "lan_report_sha256": "6fc83afa3b0c48fb2bf36d7e115180ef99faccbc295f649a43105652f2704f07"
+    },
+    "android_upgrade": {
+      "run": 47516139615,
+      "sha256": "1dbf1f9b020173d4fd015982577f3d03de5511c415962704e126c3e936a02751"
+    },
+    "android_input_lifecycle": {
+      "run": 47516139615,
+      "exhibition": {
+        "passed": true,
+        "reopened_bookmark": true,
+        "new_exclusive_connection": true,
+        "automatic_live_microphone": true,
+        "tablet_playback_muted": true
+      }
+    },
+    "android_media_input_audio": {
+      "scope": "Signed Android APK on Windows-hosted emulator, native recorder and Web viewer with synthetic audio",
+      "sha256": "834367625b4ac7a758e1e28979c0b11a391c99df7b02fd07f2b2df3c69fec735",
+      "authorized_db": -39.94212341308594,
+      "revoked_db": -128.74925231933594
+    },
+    "dependency_review": {
+      "prior_release": "v0.1.13",
+      "source_sbom_sha256": "76e55134bf4a661a63fde8aa6fc9ea78ed11cb78f71735a4226a7d912958caab",
+      "coordinate_changes": [],
+      "management_runtime_advisories": 0,
+      "media_web_runtime_advisories": 0,
+      "verified_kernel_signature": true
+    },
+    "cleanup_verified": {
+      "windows_installer_service": 47520200479,
+      "upgrade_and_uninstall": 47520210248,
+      "private_emulator_removed": true
+    }
+  },
+  "clean_install_first_attempt": {
+    "passed": false,
+    "run": 47520205761,
+    "attempt": 1,
+    "failure": "Installed native pair failed PCM verification\n\nfalse !== true\n",
+    "kind": "xrun"
+  }
+}
