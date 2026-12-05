@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "packaged_runtime_authority": {
+    "checked_at": "2026-12-06T04:16:13+08:00",
+    "source": "260a55fd600bb1c41b2e2e0dfe12c0ffaeea1f92",
+    "only_loopback": true,
+    "components_running": [
+      "sunshine",
+      "web_server"
+    ],
+    "registered_independent_x11_example": true,
+    "real_fixed_link_admitted_clients": true,
+    "identity_registered_initially_view_only": true,
+    "original_tablet_granted_unique_control": true,
+    "legacy_peer_with_same_device_credential_cannot_remove_controller": true,
+    "preferences_applied_on_supported_new_admission": true,
+    "viewer_microphone_denied": true,
+    "automatic_unbind_revoked_input_and_microphone_authority_in_new_epoch": true,
+    "observer_connection_preserved": true,
+    "same_gateway_acknowledged_new_epoch_revision": true,
+    "keyboard_and_acoustic_acceptance_claimed": false,
+    "used_physical_tablet": false,
+    "playwright_cli_used_on_runtime_management_ui": true,
+    "screenshots_sha256": {
+      "ubuntu-260a55fd-unbind-desktop.png": "291233d8cb5c084a0d46996981fd5fd9ce1654b2d88f3a2e2d54be53d5378d13",
+      "ubuntu-260a55fd-unbind-mobile.png": "910eee8df0af186813e085cc1be90a660d88d8ee7d209a3f841a64f3163b33d2"
+    }
+  },
+  "cold_free_backup_migration": {
+    "checked_at": "2026-12-06T04:15:36+08:00",
+    "loopback_namespace_only": true,
+    "candidate": {
+      "commit": "260a55fd600bb1c41b2e2e0dfe12c0ffaeea1f92",
+      "same_admin_login": true,
+      "same_fixed_hostname_https": true,
+      "application_configuration_count": 1,
+      "same_fixed_viewing_links": 1,
+      "copied_configuration_only": true,
+      "media_processes_intentionally_not_started": true
+    },
+    "current_deployed_binary_reopens_the_candidate_checkpoint": {
+      "commit": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+      "same_admin_login": true,
+      "same_fixed_hostname_https": true,
+      "application_configuration_count": 1,
+      "same_fixed_viewing_links": 1,
+      "copied_configuration_only": true,
+      "media_processes_intentionally_not_started": true
+    },
+    "database_quick_check_after_rollback": "ok",
+    "ca_bytes_unchanged": true
+  },
+  "live_GDM_Stream_Kit_and_default_audio_unchanged": true,
+  "isolation_runtime_cleaned": true,
+  "management_copy_revision": "95757775f83e7b8b219e685ca0750f3c37ff47fc",
+  "management_copy_verified_with_tsc": true,
+  "management_copy_build": "https://github.com/bei612/stream-kit/actions/runs/47564250704",
+  "updated_management_copy_used_in_screenshots": false
+}
