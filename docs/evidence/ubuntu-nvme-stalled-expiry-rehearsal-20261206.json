@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "scope": "Parallel physical Lenovo Pad binding and deliberately planned long-outage Example test. The host malfunction occurred before the planned fault was armed.",
+  "isolated_ubuntu_source": "60e7136a79b4d0a3a322a1544238607a488a976a",
+  "android_debug_source": "a3e11a0580e4daf10a49677d433dd13a2bef2ca2",
+  "initial_isolated_example_web_resolution": [
+    1920,
+    1080
+  ],
+  "pad_link_admitted_and_device_bound": true,
+  "planned_long_outage_injection_started": false,
+  "automatic_control_after_planned_long_outage_verified": false,
+  "active_production_loopback_media_state_request_timed_out_at": "2026-12-06T06:36:54.969+08:00",
+  "first_observed_isolated_loopback_media_state_request_timeout_at": "2026-12-06T06:37:44.457+08:00",
+  "host_nvme_read_timeouts_starting_at": "2026-12-06T06:38:58+08:00",
+  "block_device_read_failures_reported_through": "2026-12-06T06:39:21+08:00",
+  "root_cause_of_storage_fault_identified": false,
+  "smart_read_after_event": {
+    "device_model": "Lecoo E651T 512GB",
+    "firmware": "V1.0.0",
+    "self_reported_pass": true,
+    "critical_warning": 0,
+    "temperature": 46,
+    "available_spare": 100,
+    "percentage_used": 2,
+    "media_errors": 0,
+    "num_err_log_entries": 0
+  },
+  "isolated_scope_cleaned_up_and_temporary_apk_removed": true,
+  "official_pad_resumed_saved_watch_link_and_exclusive_control_mic_off": true,
+  "ubuntu_or_gdm_restarted": false,
+  "independent_cohost_speech_recovery_probe": {
+    "asr_elapsed_ms": 2141,
+    "asr_expected_phrase_matched": true,
+    "tts_first_audio_ms": 141,
+    "cohost_probe_during_restored_pad_viewing": true
+  },
+  "web_fixture_screenshot_private_sha256": "68379da85c1f652947e033f3c00f083f82c20a96b1203f480b435d3454e07a32"
+}
