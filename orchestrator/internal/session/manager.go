@@ -50,18 +50,20 @@ type Policy struct {
 }
 
 type Connection struct {
-	DeviceID        string    `json:"device_id,omitempty"`
-	Exhibition      bool      `json:"exhibition,omitempty"`
-	ID              string    `json:"connection_id"`
-	UserID          string    `json:"user_id,omitempty"`
-	ClientType      string    `json:"client_type"`
-	Role            string    `json:"role"`
-	State           string    `json:"state"`
-	Microphone      bool      `json:"microphone"`
-	MicrophoneLive  bool      `json:"microphone_live"`
-	ConnectedAt     time.Time `json:"connected_at"`
-	LastHeartbeatAt time.Time `json:"last_heartbeat_at"`
-	ExpiresAt       time.Time `json:"expires_at"`
+	DeviceID                   string                   `json:"device_id,omitempty"`
+	Exhibition                 bool                     `json:"exhibition,omitempty"`
+	ExhibitionStartup          *model.ExhibitionStartup `json:"exhibition_startup,omitempty"`
+	SupportsStartupPreferences bool                     `json:"supports_startup_preferences,omitempty"`
+	ID                         string                   `json:"connection_id"`
+	UserID                     string                   `json:"user_id,omitempty"`
+	ClientType                 string                   `json:"client_type"`
+	Role                       string                   `json:"role"`
+	State                      string                   `json:"state"`
+	Microphone                 bool                     `json:"microphone"`
+	MicrophoneLive             bool                     `json:"microphone_live"`
+	ConnectedAt                time.Time                `json:"connected_at"`
+	LastHeartbeatAt            time.Time                `json:"last_heartbeat_at"`
+	ExpiresAt                  time.Time                `json:"expires_at"`
 }
 
 type RenderSession struct {
@@ -84,12 +86,12 @@ type RenderSession struct {
 }
 
 type Manager struct {
-	exhibitionDevice string
-	mu               sync.RWMutex
-	sessions         map[string]*RenderSession
-	hub              *ws.Hub
-	store            *store.Store
-	changed          chan struct{}
+	exhibition model.ExhibitionConfiguration
+	mu         sync.RWMutex
+	sessions   map[string]*RenderSession
+	hub        *ws.Hub
+	store      *store.Store
+	changed    chan struct{}
 }
 
 func NewManager(hub *ws.Hub) *Manager {
@@ -102,11 +104,11 @@ func NewManagerWithStore(hub *ws.Hub, st *store.Store) (*Manager, error) {
 	if st == nil {
 		return m, nil
 	}
-	device, err := st.ExhibitionDevice()
+	exhibition, err := st.ExhibitionConfiguration()
 	if err != nil {
 		return nil, err
 	}
-	m.exhibitionDevice = device
+	m.exhibition = exhibition
 	records, err := st.ListStreamSessions()
 	if err != nil {
 		return nil, err
@@ -128,6 +130,11 @@ func NewManagerWithStore(hub *ws.Hub, st *store.Store) (*Manager, error) {
 }
 
 func (m *Manager) List() []*RenderSession {
+	sessions, _ := m.Snapshot()
+	return sessions
+}
+
+func (m *Manager) Snapshot() ([]*RenderSession, model.ExhibitionConfiguration) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	out := make([]*RenderSession, 0, len(m.sessions))
@@ -135,7 +142,7 @@ func (m *Manager) List() []*RenderSession {
 		out = append(out, clone(s))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
-	return out
+	return out, m.exhibition
 }
 
 func (m *Manager) Get(id string) (*RenderSession, error) {
@@ -203,6 +210,17 @@ func (m *Manager) mutate(id, event string, change func(*RenderSession) error) er
 }
 
 func (m *Manager) commitLocked(next *RenderSession, event string) error {
+	if err := m.prepareCommitLocked(next); err != nil {
+		return err
+	}
+	if err := m.persist(next); err != nil {
+		return fmt.Errorf("%w: %v", ErrPersistence, err)
+	}
+	m.publishCommitLocked(next, event)
+	return nil
+}
+
+func (m *Manager) prepareCommitLocked(next *RenderSession) error {
 	if next.Revision == math.MaxUint64 {
 		return ErrInvalidState
 	}
@@ -218,16 +236,16 @@ func (m *Manager) commitLocked(next *RenderSession, event string) error {
 		((previous.State == StateStopping || previous.State == StateStopped) != (next.State == StateStopping || next.State == StateStopped)) {
 		next.ControlEpoch = next.Revision
 	}
-	if err := m.persist(next); err != nil {
-		return fmt.Errorf("%w: %v", ErrPersistence, err)
-	}
+	return nil
+}
+
+func (m *Manager) publishCommitLocked(next *RenderSession, event string) {
 	m.sessions[next.ID] = next
 	m.emit(event, next)
 	select {
 	case m.changed <- struct{}{}:
 	default:
 	}
-	return nil
 }
 
 // Changes coalesces committed mutations for the single media reconciler. The
@@ -248,6 +266,10 @@ func (m *Manager) AddClientConnection(id, userID, clientType string) (*Connectio
 }
 
 func (m *Manager) JoinDevice(id, userID, clientType, deviceID string) (*Connection, error) {
+	return m.JoinDeviceWithStartup(id, userID, clientType, deviceID, false)
+}
+
+func (m *Manager) JoinDeviceWithStartup(id, userID, clientType, deviceID string, supportsStartup bool) (*Connection, error) {
 	if clientType == "" {
 		clientType = "unknown"
 	}
@@ -259,7 +281,7 @@ func (m *Manager) JoinDevice(id, userID, clientType, deviceID string) (*Connecti
 		if s.State == StateStopped || s.State == StateStopping {
 			return ErrInvalidState
 		}
-		if deviceID != "" && deviceID == m.exhibitionDevice {
+		if m.matchesExhibition(deviceID, supportsStartup) {
 			// A new open supersedes this tablet's old media and resumable tokens,
 			// including when the old peer still occupies the last viewer slot.
 			for key, peer := range s.Connections {
@@ -282,6 +304,7 @@ func (m *Manager) JoinDevice(id, userID, clientType, deviceID string) (*Connecti
 		now := time.Now().UTC()
 		c := &Connection{ID: uuid.NewString(), UserID: userID, ClientType: clientType, Role: "viewer", State: "connected", ConnectedAt: now, LastHeartbeatAt: now, ExpiresAt: now.Add(15 * time.Second)}
 		c.DeviceID = deviceID
+		c.SupportsStartupPreferences = supportsStartup
 		m.admitExhibition(s, c, now)
 		s.Connections[c.ID] = c
 		result = copyConnection(c)
@@ -307,7 +330,7 @@ func (m *Manager) Claim(id, connectionID string) error {
 		}
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
-			peer.Exhibition = false
+			clearExhibition(peer)
 		}
 		c.Role = "controller"
 		s.ControllerConnectionID = connectionID
@@ -318,7 +341,7 @@ func (m *Manager) Release(id string) error {
 	return m.mutate(id, "stream_controller_changed", func(s *RenderSession) error {
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
-			peer.Exhibition = false
+			clearExhibition(peer)
 			peer.MicrophoneLive = false
 		}
 		s.ControllerConnectionID = ""
@@ -342,7 +365,7 @@ func (m *Manager) Transfer(id, connectionID, expectedControllerID string, expect
 		}
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
-			peer.Exhibition = false
+			clearExhibition(peer)
 			peer.MicrophoneLive = false
 		}
 		c.Role = "controller"
@@ -490,15 +513,23 @@ func (m *Manager) persist(s *RenderSession) error {
 	if m.store == nil {
 		return nil
 	}
-	audio, policy, connections, err := store.EncodeStreamSessionSnapshot(s.Audio, s.Policy, s.Connections)
+	record, err := sessionRecord(s)
 	if err != nil {
 		return err
+	}
+	return m.store.UpsertStreamSession(record)
+}
+
+func sessionRecord(s *RenderSession) (*model.StreamSession, error) {
+	audio, policy, connections, err := store.EncodeStreamSessionSnapshot(s.Audio, s.Policy, s.Connections)
+	if err != nil {
+		return nil, err
 	}
 	resumable, err := json.Marshal(s.Resumable)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return m.store.UpsertStreamSession(&model.StreamSession{ID: s.ID, Revision: s.Revision, ControlEpoch: s.ControlEpoch, HostID: s.HostID, AppID: s.AppID, State: s.State, ControllerConnectionID: s.ControllerConnectionID, AudioJSON: audio, PolicyJSON: policy, ConnectionsJSON: connections, ResumableJSON: string(resumable), CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt, AdmissionUntil: s.AdmissionUntil, NativeInstanceID: s.NativeInstanceID, ObservedStop: s.ObservedStop})
+	return &model.StreamSession{ID: s.ID, Revision: s.Revision, ControlEpoch: s.ControlEpoch, HostID: s.HostID, AppID: s.AppID, State: s.State, ControllerConnectionID: s.ControllerConnectionID, AudioJSON: audio, PolicyJSON: policy, ConnectionsJSON: connections, ResumableJSON: string(resumable), CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt, AdmissionUntil: s.AdmissionUntil, NativeInstanceID: s.NativeInstanceID, ObservedStop: s.ObservedStop}, nil
 }
 
 func fromRecord(record model.StreamSession) (*RenderSession, error) {
@@ -559,5 +590,9 @@ func copyConnection(c *Connection) *Connection {
 		return nil
 	}
 	x := *c
+	if c.ExhibitionStartup != nil {
+		startup := *c.ExhibitionStartup
+		x.ExhibitionStartup = &startup
+	}
 	return &x
 }

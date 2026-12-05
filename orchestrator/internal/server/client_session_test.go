@@ -55,7 +55,11 @@ func TestManagedClientAdmissionAndAuthorityBoundaries(t *testing.T) {
 	request := func(method, path, token string, body any, status int, deviceProof ...string) map[string]any {
 		t.Helper()
 		encoded, _ := json.Marshal(body)
-		req := httptest.NewRequest(method, path, bytes.NewReader(encoded))
+		target := "https://stream-kit.test" + path
+		if len(deviceProof) > 1 {
+			target = "http://stream-kit.test" + path
+		}
+		req := httptest.NewRequest(method, target, bytes.NewReader(encoded))
 		req.Header.Set("Content-Type", "application/json")
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
@@ -96,6 +100,7 @@ func TestManagedClientAdmissionAndAuthorityBoundaries(t *testing.T) {
 	raw := sha256.Sum256([]byte(t.Name()))
 	proof := base64.RawURLEncoding.EncodeToString(raw[:])
 	body := map[string]string{"client_type": "android"}
+	request("POST", "/api/v1/client-sessions/join", invitation, body, 400, proof, "cleartext")
 	join := func(credential string) map[string]any {
 		return request("POST", "/api/v1/client-sessions/join", invitation, body, 200, credential)["connection"].(map[string]any)
 	}
@@ -104,13 +109,48 @@ func TestManagedClientAdmissionAndAuthorityBoundaries(t *testing.T) {
 	if device["device_id"] != hex.EncodeToString(digest[:]) || device["role"] != "viewer" {
 		t.Fatal("unexpected device admission")
 	}
-	request("PUT", "/api/v1/exhibition-device", admin, map[string]string{"expected_device_id": "", "session_id": managed.ID, "connection_id": device["connection_id"].(string)}, 200)
+	bound := request("PUT", "/api/v1/exhibition-device", admin, map[string]string{"expected_device_id": "", "session_id": managed.ID, "connection_id": device["connection_id"].(string)}, 200)
 	if c := join(base64.RawURLEncoding.EncodeToString(digest[:])); c["role"] != "viewer" {
 		t.Fatal("public fingerprint granted control")
 	}
 	auto := join(proof)
 	if auto["role"] != "controller" || auto["exhibition"] != true {
 		t.Fatal("bound device not restored")
+	}
+	settings := map[string]any{
+		"expected_device_id": bound["device_id"], "expected_revision": bound["revision"],
+		"settings": map[string]any{"name": " Lenovo Pad ", "auto_microphone": false, "mute_playback": true},
+	}
+	configured := request("PUT", "/api/v1/exhibition-device", admin, settings, 200)
+	if configured["name"] != "Lenovo Pad" {
+		t.Fatal(configured)
+	}
+	request("PUT", "/api/v1/exhibition-device", admin, settings, 409)
+	if c := join(proof); c["role"] != "viewer" || c["exhibition"] != nil || c["exhibition_startup"] != nil {
+		t.Fatal("legacy client received an unsupported startup policy", c)
+	}
+	options := map[string]any{"client_type": "android", "supports_startup_preferences": true}
+	admitted := request("POST", "/api/v1/client-sessions/join", invitation, options, 200, proof)
+	controller := admitted["connection"].(map[string]any)
+	startup, found := controller["exhibition_startup"].(map[string]any)
+	if controller["role"] != "controller" || !found || startup["auto_microphone"] != false || startup["mute_playback"] != true {
+		t.Fatal(controller)
+	}
+	guest := request("POST", "/api/v1/client-sessions/join", invitation, options, 200)["connection"].(map[string]any)
+	if guest["role"] != "viewer" || guest["exhibition_startup"] != nil {
+		t.Fatal(guest)
+	}
+	currentControl, err := manager.Get(managed.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.Transfer(managed.ID, guest["connection_id"].(string), controller["connection_id"].(string), currentControl.ControlEpoch); err != nil {
+		t.Fatal(err)
+	}
+	previous := request("POST", "/api/v1/client-sessions/"+managed.ID+"/connections/"+controller["connection_id"].(string)+"/heartbeat",
+		admitted["connection_token"].(string), map[string]bool{"microphone": true, "microphone_live": true}, 200)["connection"].(map[string]any)
+	if previous["role"] != "viewer" || previous["exhibition_startup"] != nil || previous["microphone_live"] != false {
+		t.Fatal("previous controller kept startup or microphone authority", previous)
 	}
 	request("PUT", "/api/v1/exhibition-device", admin, map[string]string{"expected_device_id": device["device_id"].(string)}, 200)
 	if err := manager.Release(managed.ID); err != nil {

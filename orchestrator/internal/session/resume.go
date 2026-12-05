@@ -36,7 +36,7 @@ func rememberExpired(s *RenderSession, c *Connection, now time.Time) {
 	}
 	copy := copyConnection(c)
 	copy.Role = "viewer"
-	copy.Exhibition = false
+	clearExhibition(copy)
 	copy.State = "expired"
 	copy.Microphone = false
 	copy.MicrophoneLive = false

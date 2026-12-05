@@ -51,6 +51,22 @@ public final class ManagedProtocolTest {
         rejects(() -> new ConnectionAuthority("s", "c", "token", -1, 0, Role.VIEWER, true), "Negative version");
         check(!authority(1, 0, Role.VIEWER).toString().contains("private-token"), "Token leaked");
 
+        ConnectionAuthority mutedViewer = new ConnectionAuthority("s", "c", "token", 1, 0,
+                Role.VIEWER, true, true, true, true);
+        check(!mutedViewer.exhibitionAutoMicrophone && !mutedViewer.exhibitionMutePlayback,
+                "Viewer inherited exhibition preferences");
+        AuthorityState exhibition = new AuthorityState();
+        long exhibitionRun = exhibition.begin();
+        exhibition.setForeground(true);
+        ConnectionAuthority exhibitionGrant = new ConnectionAuthority("s", "c", "token", 3, 3,
+                Role.CONTROLLER, true, true, true, false);
+        exhibition.apply(exhibitionRun, exhibitionGrant);
+        exhibition.setTransportReady(exhibitionRun, true);
+        check(exhibitionGrant.exhibitionAutoMicrophone && !exhibitionGrant.exhibitionMutePlayback &&
+                exhibition.requestMicrophone(true), "Independent preferences were not honored");
+        exhibition.apply(exhibitionRun, new ConnectionAuthority("s", "c", "token", 4, 3, Role.CONTROLLER, true));
+        check(exhibition.canSendInput() && !exhibition.canSendMicrophone(), "Automatic consent survived a manual grant");
+
         AuthorityState state = new AuthorityState();
         long run = state.begin();
         state.setForeground(true);
@@ -100,6 +116,22 @@ public final class ManagedProtocolTest {
     }
 
     private static void permissionResultRaces() {
+        ConnectionAuthority mutedViewer = new ConnectionAuthority("s", "c", "token", 1, 0,
+                Role.VIEWER, true, true, true, true);
+        check(!mutedViewer.exhibitionAutoMicrophone && !mutedViewer.exhibitionMutePlayback,
+                "Viewer inherited exhibition preferences");
+        AuthorityState exhibition = new AuthorityState();
+        long exhibitionRun = exhibition.begin();
+        exhibition.setForeground(true);
+        ConnectionAuthority exhibitionGrant = new ConnectionAuthority("s", "c", "token", 3, 3,
+                Role.CONTROLLER, true, true, true, false);
+        exhibition.apply(exhibitionRun, exhibitionGrant);
+        exhibition.setTransportReady(exhibitionRun, true);
+        check(exhibitionGrant.exhibitionAutoMicrophone && !exhibitionGrant.exhibitionMutePlayback &&
+                exhibition.requestMicrophone(true), "Independent preferences were not honored");
+        exhibition.apply(exhibitionRun, new ConnectionAuthority("s", "c", "token", 4, 3, Role.CONTROLLER, true));
+        check(exhibition.canSendInput() && !exhibition.canSendMicrophone(), "Automatic consent survived a manual grant");
+
         AuthorityState state = new AuthorityState();
         long run = state.begin();
         state.setForeground(true);

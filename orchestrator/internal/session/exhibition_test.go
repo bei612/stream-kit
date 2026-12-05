@@ -4,7 +4,54 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/stream-kit/orchestrator/internal/model"
 )
+
+func TestExhibitionPreferencesPersistAndApplyOnAdmission(t *testing.T) {
+	st := historyStore(t)
+	if err := st.DB.Create(&model.ExhibitionBinding{ID: 1, DeviceID: "pad"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	m, err := NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := m.ExhibitionConfiguration()
+	if before.Startup != model.DefaultExhibitionStartup() {
+		t.Fatal("existing binding lost its defaults", before)
+	}
+	settings := model.ExhibitionSettings{Name: "Lenovo Pad", Startup: model.ExhibitionStartup{AutoMicrophone: true}}
+	saved, err := m.ConfigureExhibitionDevice(before.DeviceID, &before.Revision, "", "", &settings)
+	if err != nil || saved.ExhibitionSettings != settings || saved.Revision != before.Revision+1 {
+		t.Fatal(saved, err)
+	}
+	m, err = NewManagerWithStore(nil, st)
+	if err != nil || m.ExhibitionConfiguration() != saved {
+		t.Fatal("offline preferences did not survive restart", err)
+	}
+	s, err := m.Ensure(1, 42)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pad, err := m.JoinDeviceWithStartup(s.ID, "guest", "android", "pad", true)
+	if err != nil || pad.ExhibitionStartup == nil || *pad.ExhibitionStartup != settings.Startup {
+		t.Fatal(pad, err)
+	}
+	settings.Startup = model.ExhibitionStartup{MutePlayback: true}
+	if _, err := m.ConfigureExhibitionDevice(saved.DeviceID, &saved.Revision, "", "", &settings); err != nil {
+		t.Fatal(err)
+	}
+	active, err := m.Get(s.ID)
+	if err != nil || active.Connections[pad.ID].ExhibitionStartup == nil ||
+		*active.Connections[pad.ID].ExhibitionStartup != saved.Startup {
+		t.Fatal("editing startup settings changed an active grant", err)
+	}
+	rejoined, err := m.JoinDeviceWithStartup(s.ID, "guest", "android", "pad", true)
+	if err != nil || rejoined.ID == pad.ID || rejoined.ExhibitionStartup == nil || *rejoined.ExhibitionStartup != settings.Startup {
+		t.Fatal(rejoined, err)
+	}
+}
 
 func TestExhibitionTabletAdmissionAndRebinding(t *testing.T) {
 	st := historyStore(t)
@@ -134,5 +181,94 @@ func TestExhibitionResumeAndCapacity(t *testing.T) {
 	resumed, err := m.ResumeConnection(s.ID, next.ID, next.UserID)
 	if err != nil || !resumed.Exhibition || resumed.Role != "controller" {
 		t.Fatal(resumed, err)
+	}
+}
+
+func TestExhibitionUnbindRevokesOnlyAutomaticControlAtomically(t *testing.T) {
+	st := historyStore(t)
+	m, err := NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := m.Ensure(1, 71)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manual, err := m.Ensure(1, 72)
+	if err != nil {
+		t.Fatal(err)
+	}
+	join := func(id string) *Connection {
+		t.Helper()
+		c, err := m.JoinDeviceWithStartup(id, "guest", "android", "pad", true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	candidate := join(first.ID)
+	if err := m.SetExhibitionDevice("", first.ID, candidate.ID); err != nil {
+		t.Fatal(err)
+	}
+	automatic := join(first.ID)
+	operator := join(manual.ID)
+	session, err := m.Get(manual.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Transfer(manual.ID, operator.ID, operator.ID, session.ControlEpoch); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Heartbeat(first.ID, automatic.ID, true, true); err != nil {
+		t.Fatal(err)
+	}
+	before, err := m.Get(first.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := m.ExhibitionConfiguration()
+	if err := st.DB.Exec("CREATE TRIGGER reject_revocation BEFORE UPDATE ON stream_sessions BEGIN SELECT RAISE(ABORT, 'rejected'); END").Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.ConfigureExhibitionDevice(config.DeviceID, &config.Revision, "", "", nil); !errors.Is(err, ErrPersistence) {
+		t.Fatal(err)
+	}
+	current, err := m.Get(first.ID)
+	if err != nil || current.ControlEpoch != before.ControlEpoch || !current.Connections[automatic.ID].MicrophoneLive {
+		t.Fatal("failed save changed live authority", err)
+	}
+	persisted, err := st.ExhibitionConfiguration()
+	if err != nil || persisted != config || m.ExhibitionConfiguration() != config {
+		t.Fatal("failed save changed the binding", err)
+	}
+	if err := st.DB.Exec("DROP TRIGGER reject_revocation").Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.ConfigureExhibitionDevice(config.DeviceID, &config.Revision, "", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, check := range []func(string) (*RenderSession, error){
+		m.Get,
+		func(id string) (*RenderSession, error) {
+			row, err := st.GetStreamSession(id)
+			if err != nil {
+				return nil, err
+			}
+			return fromRecord(*row)
+		},
+	} {
+		after, err := check(first.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := after.Connections[automatic.ID]
+		if after.ControllerConnectionID != "" || after.ControlEpoch <= before.ControlEpoch ||
+			c.Role != "viewer" || c.Exhibition || c.ExhibitionStartup != nil || c.Microphone || c.MicrophoneLive {
+			t.Fatal("old automatic grant survived unbinding", after)
+		}
+		other, err := check(manual.ID)
+		if err != nil || other.ControllerConnectionID != operator.ID {
+			t.Fatal("unbinding changed manual authority", err)
+		}
 	}
 }

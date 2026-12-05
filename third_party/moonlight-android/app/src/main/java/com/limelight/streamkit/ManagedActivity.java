@@ -110,11 +110,14 @@ public final class ManagedActivity extends Activity {
         this, egl.getEglBaseContext(), video, width, height, BuildConfig.DEBUG, stateView -> {
           boolean firstVideo = entry.getVisibility() != View.GONE && stateView.videoReady;
           chrome.state(stateView);
-          if (!java.util.Objects.equals(exhibitionConnection, stateView.exhibitionConnection)) {
+          if (!java.util.Objects.equals(exhibitionConnection, stateView.exhibitionConnection) ||
+              exhibitionEpoch != stateView.exhibitionEpoch) {
             exhibitionConnection = stateView.exhibitionConnection;
+            exhibitionEpoch = stateView.exhibitionEpoch;
             exhibitionMicAttempted = false;
             exhibitionMicMuted = false;
-            applyPlayback(exhibitionConnection == null && preferences.enabled("audioEnabled", true));
+            applyPlayback(exhibitionConnection == null ? preferences.enabled("audioEnabled", true)
+                                                       : !stateView.exhibitionMutePlayback);
           }
           if (!stateView.running && audioFocusOwner != null)
             releaseAudioFocus();
@@ -149,8 +152,8 @@ public final class ManagedActivity extends Activity {
                   : stateView.microphoneRequested ? "正在开启麦克风…"
                                                   : "麦克风已关闭");
           connect.setEnabled(!stateView.running);
-          if (!stateView.microphoneAllowed) exhibitionMicAttempted = false;
-          if (exhibitionConnection != null && !exhibitionMicMuted && resumed && stateView.microphoneAllowed &&
+          if (stateView.exhibitionAutoMicrophone && !exhibitionMicMuted && resumed && stateView.microphoneAllowed &&
+              hasMicrophonePermission() && audioFocusOwner != null && audioFocusOwner.granted &&
               !exhibitionMicAttempted && !stateView.microphoneRequested) {
             exhibitionMicAttempted = true;
             requestSessionMicrophone();
@@ -221,14 +224,17 @@ public final class ManagedActivity extends Activity {
     readIntent(getIntent());
   }
 
+  private boolean hasMicrophonePermission() {
+    return Build.VERSION.SDK_INT < 23 ||
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+  }
+
   private void requestSessionMicrophone() {
     if (pendingMicrophoneRequest != null) return;
     AuthorityState.MicrophoneRequest request = session.beginMicrophoneRequest();
     if (request == null)
       return;
-    if (Build.VERSION.SDK_INT >= 23
-        && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED) {
+    if (!hasMicrophonePermission()) {
       pendingMicrophoneRequest = request;
       microphone.setEnabled(false);
       microphonePermissionCode =
@@ -329,6 +335,7 @@ public final class ManagedActivity extends Activity {
     dialog.show();
   }
   private String exhibitionConnection;
+  private long exhibitionEpoch;
   private boolean exhibitionMicAttempted;
   private boolean exhibitionMicMuted;
   private boolean soundEnabled;

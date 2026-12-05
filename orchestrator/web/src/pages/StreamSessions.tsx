@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/api/client'
 import { managementKeys } from '@/api/query-client'
-import { currentMediaObservation, overviewServerTime, type MediaObservation, type RenderSession } from '@/api/sessions'
+import { currentMediaObservation, overviewServerTime, type ExhibitionConfiguration, type MediaObservation, type RenderSession } from '@/api/sessions'
 import { useQuery } from '@/hooks/useQuery'
 import { useConfigurationDraft } from '@/hooks/useConfigurationDraft'
 import QueryWrapper from '@/components/QueryWrapper'
 import { ContentGrid, EmptyState, Metric, Page } from '@/components/layout/Page'
 import StatusBadge from '@/components/StatusBadge'
 import { Link, useSearchParams } from 'react-router'
-import { Select } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { formatTime } from '@/lib/utils'
 import { findSessionApplication, isLiveConnection, sessionOverview, type SessionApplication } from '@/lib/session-overview'
@@ -19,6 +19,55 @@ import { Crown, Mic, MicOff, RefreshCw, UserX, Unlock, Users } from 'lucide-reac
 import { useManagementLocale } from '@/i18n'
 
 type Action = (operation: () => Promise<unknown>) => Promise<void>
+
+function ExhibitionSettings({ configuration, online, busy, action }: { configuration: ExhibitionConfiguration; online: boolean; busy: boolean; action: Action }) {
+  const { t } = useManagementLocale()
+  const draft = useConfigurationDraft(configuration, (a, b) =>
+    a.revision === b.revision && a.name === b.name &&
+    a.startup.auto_microphone === b.startup.auto_microphone && a.startup.mute_playback === b.startup.mute_playback)
+  const expected = { expected_device_id: configuration.device_id, expected_revision: configuration.revision }
+  const { name, startup } = draft.value
+
+  return <Card>
+    <form className="space-y-4" onSubmit={event => {
+      event.preventDefault()
+      if (!draft.dirty || draft.stale) return
+      void action(async () => {
+        const result = await api.setExhibitionDevice({
+          ...expected, expected_revision: draft.baseline.revision, settings: { name, ...startup },
+        })
+        if (result.data) draft.reset()
+      })
+    }}>
+      <fieldset disabled={busy} className="space-y-3">
+        <legend className="font-semibold">{t('sessions.boundTablet')}</legend>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={online ? 'info' : 'muted'}>{t(online ? 'sessions.tabletOnline' : 'sessions.tabletOffline')}</Badge>
+          <p className="text-xs text-muted-foreground" title={configuration.device_id}>{t('sessions.deviceIdentity')} {configuration.device_id.slice(0, 12).toUpperCase()}</p>
+        </div>
+        <ContentGrid variant="fields">
+          <label className="space-y-2 text-sm">
+            <span>{t('sessions.deviceName')}</span>
+            <Input value={name} maxLength={64} onChange={event => draft.edit({ ...draft.value, name: event.target.value })} />
+          </label>
+          <div className="flex flex-col justify-center gap-2 text-sm">
+            <label className="flex items-center gap-2"><input type="checkbox" checked={startup.auto_microphone} onChange={event => draft.edit({ ...draft.value, startup: { ...startup, auto_microphone: event.target.checked } })} />{t('sessions.deviceAutoMicrophone')}</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={startup.mute_playback} onChange={event => draft.edit({ ...draft.value, startup: { ...startup, mute_playback: event.target.checked } })} />{t('sessions.deviceMutePlayback')}</label>
+          </div>
+        </ContentGrid>
+        <p className="text-xs text-muted-foreground">{t('sessions.deviceStartupHint')}</p>
+        {draft.stale && <p role="alert" className="text-sm text-amber-400">{t('sessions.deviceSettingsStale')}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" size="sm" disabled={!draft.dirty || draft.stale}>{t('sessions.saveDeviceStartup')}</Button>
+          {draft.dirty && <Button type="button" size="sm" variant="outline" onClick={draft.reset}>{t('sessions.reloadDeviceStartup')}</Button>}
+          <Button type="button" size="sm" variant="outline" onClick={() => {
+            if (confirm(t('sessions.confirmForgetTablet'))) void action(() => api.setExhibitionDevice(expected))
+          }}>{t('sessions.forgetTablet')}</Button>
+        </div>
+      </fieldset>
+    </form>
+  </Card>
+}
 
 function MediaRuntime({ observation }: { observation?: MediaObservation }) {
   const { t } = useManagementLocale()
@@ -107,7 +156,12 @@ export default function StreamSessions() {
   const apps = useQuery<SessionApplication[]>({ queryKey: managementKeys.apps, queryFn: useCallback((signal: AbortSignal) => api.listApps(signal), []), pollInterval: 10000, wsInvalidateEvents: ['app_status'] })
   const data = snapshot?.sessions
   const media = snapshot?.media
+  const tablet = snapshot?.exhibition_settings
   const now = snapshot ? overviewServerTime(snapshot) : Date.now()
+  const tabletOnline = !!tablet?.device_id && !!data?.some(
+    session => session.state !== 'stopped' && session.state !== 'stopping' &&
+      Object.values(session.connections).some(connection => connection.device_id === tablet.device_id && isLiveConnection(connection, now)),
+  )
   const [search, setSearch] = useSearchParams()
   const selectedApp = search.get('app') ?? ''
   const [busy, setBusy] = useState(false)
@@ -136,10 +190,9 @@ export default function StreamSessions() {
     <Button variant="outline" onClick={() => { void refresh(); void apps.refresh() }} disabled={busy}><RefreshCw className="w-4 h-4" />{t('common.refresh')}</Button>
   }>
     <QueryWrapper loading={loading} error={error} onRetry={refresh}>
-      {snapshot?.exhibition_device && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-        <span>{t('sessions.boundTablet')} · {snapshot.exhibition_device.slice(0, 12).toUpperCase()}</span>
-        <Button variant="outline" disabled={busy} onClick={() => void action(() => api.setExhibitionDevice(snapshot.exhibition_device!))}>{t('sessions.forgetTablet')}</Button>
-      </div>}
+      {notice && <p role="status" className="rounded-lg bg-primary/10 px-4 py-3 text-sm text-primary">{notice}</p>}
+      {commandError && <p role="alert" className="text-sm text-red-400">{commandError}</p>}
+      {tablet?.device_id && <ExhibitionSettings key={tablet.device_id} configuration={tablet} online={tabletOnline} busy={busy} action={action} />}
       <ContentGrid variant="metrics">
         <Metric label={t('sessions.current')} value={overview.current.length} description={t('sessions.currentHelp')} />
         <Metric label={t('sessions.onlineClients')} value={overview.clients} description={t('sessions.onlineClientsHelp')} />
@@ -162,8 +215,6 @@ export default function StreamSessions() {
         </div>
         <Link className="text-sm text-primary hover:underline" to="/apps">{t('sessions.goApps')}</Link>
       </div>
-      {notice && <p role="status" className="rounded-lg bg-primary/10 px-4 py-3 text-sm text-primary">{notice}</p>}
-      {commandError && <p role="alert" className="text-sm text-red-400">{commandError}</p>}
       {apps.error && <p role="status" className="text-sm text-amber-400">{t('sessions.appsUnavailable')}</p>}
       {view === 'history' ? <Card>
         <div className="mb-4"><h3 className="font-semibold">{t('sessions.endedStreams')}</h3><p className="mt-1 text-sm text-muted-foreground">{t('sessions.historyHint')}</p></div>
@@ -220,12 +271,20 @@ export default function StreamSessions() {
                 {connections.map((connection) => {
                   const live = isLiveConnection(connection, now)
                   const isController = connection.connection_id === session.controller_connection_id && live
+                  const isTablet = !!connection.device_id && connection.device_id === tablet?.device_id
+                  const clientName = isTablet && tablet?.name ? tablet.name : connection.client_type === 'android' ? 'Android' : connection.client_type === 'web' ? 'Web' : t('sessions.client')
                   return <div key={connection.connection_id} className="client-card space-y-3" data-controller={isController}>
-                    <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="font-medium text-card-foreground">{connection.client_type === 'android' ? 'Android' : connection.client_type === 'web' ? 'Web' : t('sessions.client')} {connection.connection_id.slice(0, 6).toUpperCase()}</div><div className="mt-1 text-xs text-muted-foreground">{t('sessions.connectedAt')} {formatTime(connection.connected_at)}</div></div>{isController && <Badge variant="info"><Crown className="h-3 w-3" />{t('sessions.uniqueController')}</Badge>}</div>
+                    <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="break-words font-medium text-card-foreground">{clientName} {connection.connection_id.slice(0, 6).toUpperCase()}</div><div className="mt-1 text-xs text-muted-foreground">{t('sessions.connectedAt')} {formatTime(connection.connected_at)}</div></div>{isController && <Badge variant="info"><Crown className="h-3 w-3" />{t('sessions.uniqueController')}</Badge>}</div>
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><span>{!live ? t('sessions.expired') : isController ? t('sessions.controllerOnline') : t('sessions.viewerOnline')}</span><span className="inline-flex items-center gap-1">{live && connection.microphone_live ? <Mic className="w-3 h-3 text-green-400" /> : <MicOff className="w-3 h-3" />}{live && connection.microphone_live ? t('sessions.micSending') : t('sessions.micOff')}</span></div>
                     <div className="flex flex-wrap gap-2">
-                      {live && connection.device_id && connection.device_id !== snapshot?.exhibition_device &&
-                        <Button variant="outline" disabled={busy || stopping} onClick={() => void action(() => api.setExhibitionDevice(snapshot?.exhibition_device ?? '', session.session_id, connection.connection_id))}>{t('sessions.bindTablet')}</Button>}
+                      {live && connection.device_id && !isTablet &&
+                        <Button variant="outline" disabled={busy || stopping} onClick={() => {
+                          if (tablet?.device_id && !confirm(t('sessions.confirmReplaceTablet'))) return
+                          void action(() => api.setExhibitionDevice({
+                            expected_device_id: tablet?.device_id ?? '', expected_revision: tablet?.revision,
+                            session_id: session.session_id, connection_id: connection.connection_id,
+                          }))
+                        }}>{t(tablet?.device_id ? 'sessions.replaceTablet' : 'sessions.bindTablet')}</Button>}
                       {isController
                         ? <Button size="sm" variant="outline" disabled={busy || stopping} onClick={() => void action(() => api.releaseStreamController(session.session_id))}><Unlock className="w-3 h-3" />{t('sessions.releaseControl')}</Button>
                         : <Button size="sm" disabled={busy || !live || stopping} onClick={() => void action(() => api.transferStreamController(session.session_id, connection.connection_id, session.controller_connection_id ?? '', session.control_epoch))}><Crown className="w-3 h-3" />{controller ? t('sessions.transferControl') : t('sessions.grantControl')}</Button>}

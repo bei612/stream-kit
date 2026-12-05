@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/stream-kit/orchestrator/internal/identity"
+	"github.com/stream-kit/orchestrator/internal/model"
 	"github.com/stream-kit/orchestrator/internal/session"
 )
 
@@ -113,7 +114,8 @@ func (h *ClientSessionHandler) Join(c *gin.Context) {
 	}
 	// Client-supplied labels never become authenticated identities.
 	var req struct {
-		ClientType string `json:"client_type"`
+		ClientType                 string `json:"client_type"`
+		SupportsStartupPreferences bool   `json:"supports_startup_preferences"`
 	}
 	if err := decodeRequestJSON(c, &req, 4096, false); err != nil && !errors.Is(err, io.EOF) {
 		requestError(c, err, "CONFIG_INVALID", "invalid client metadata")
@@ -122,14 +124,14 @@ func (h *ClientSessionHandler) Join(c *gin.Context) {
 	deviceID := ""
 	if proof := c.GetHeader("X-StreamKit-Device"); proof != "" {
 		raw, err := base64.RawURLEncoding.Strict().DecodeString(proof)
-		if err != nil || len(raw) != sha256.Size || req.ClientType != "android" {
+		if err != nil || len(raw) != sha256.Size || req.ClientType != "android" || c.Request.TLS == nil {
 			errResponse(c, 400, "CONFIG_INVALID", "invalid device credential")
 			return
 		}
 		digest := sha256.Sum256(raw)
 		deviceID = hex.EncodeToString(digest[:])
 	}
-	connection, err := h.sessions.Manager.JoinDevice(claims.SessionID, "guest:"+uuid.NewString(), req.ClientType, deviceID)
+	connection, err := h.sessions.Manager.JoinDeviceWithStartup(claims.SessionID, "guest:"+uuid.NewString(), req.ClientType, deviceID, req.SupportsStartupPreferences)
 	if err != nil {
 		respondSessionError(c, err)
 		return
@@ -241,9 +243,18 @@ func (h *ClientSessionHandler) respondConnection(c *gin.Context, s *session.Rend
 		respondSessionError(c, session.ErrNotFound)
 		return
 	}
+	// Older tablets receive only the exhibition bit for the original paired
+	// defaults. They are admitted as viewers when they cannot honor custom ones.
+	view := *conn
+	if !conn.SupportsStartupPreferences && view.ExhibitionStartup != nil {
+		if *view.ExhibitionStartup != model.DefaultExhibitionStartup() {
+			view.Exhibition = false
+		}
+		view.ExhibitionStartup = nil
+	}
 	now := time.Now().UTC()
 	token := identity.Sign(identity.Connection, identity.Claims{Subject: conn.UserID, SessionID: s.ID, ConnectionID: conn.ID, IssuedAt: now.Unix(), ExpiresAt: now.Add(15 * time.Minute).Unix()}, h.connectionKey)
 	c.Header("Cache-Control", "no-store")
 	okResponse(c, ClientConnectionState{SessionID: s.ID, HostID: s.HostID, AppID: s.AppID, Revision: s.Revision, ControlEpoch: s.ControlEpoch,
-		Connection: conn, Audio: clientAudioPolicy(s.Audio), ConnectionToken: token, TokenExpiresAt: now.Add(15 * time.Minute)})
+		Connection: &view, Audio: clientAudioPolicy(s.Audio), ConnectionToken: token, TokenExpiresAt: now.Add(15 * time.Minute)})
 }

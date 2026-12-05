@@ -50,12 +50,15 @@ public final class AuthorityState {
             if (next.controlEpoch < current.controlEpoch ||
                     (next.revision == current.revision &&
                             (next.controlEpoch != current.controlEpoch || next.role != current.role ||
-                                    next.microphoneEnabled != current.microphoneEnabled))) {
+                                    next.microphoneEnabled != current.microphoneEnabled ||
+                                    next.exhibition != current.exhibition ||
+                                    next.exhibitionAutoMicrophone != current.exhibitionAutoMicrophone ||
+                                    next.exhibitionMutePlayback != current.exhibitionMutePlayback))) {
                 suspend();
                 throw new IllegalArgumentException("Inconsistent connection authority version");
             }
             if (next.controlEpoch != current.controlEpoch || next.role != current.role ||
-                    next.microphoneEnabled != current.microphoneEnabled) muteMicrophone();
+                    next.microphoneEnabled != current.microphoneEnabled || next.exhibition != current.exhibition) muteMicrophone();
         }
         current = next;
         authorityFresh = true;

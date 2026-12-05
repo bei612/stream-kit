@@ -24,6 +24,7 @@ public class ManagedApiTest {
     private String joinedHost = "17";
     private String revision = "2";
     private String connectionRole = "viewer";
+    private String exhibitionFields = "";
 
     @Before public void start() throws Exception {
         server = new MockWebServer();
@@ -40,7 +41,7 @@ public class ManagedApiTest {
     private String state() {
         return "{\"session_id\":\"session-1\",\"host_id\":" + joinedHost + ",\"app_id\":29," +
                 "\"revision\":" + revision + ",\"control_epoch\":0,\"connection_token\":\"connection-secret\"," +
-                "\"connection\":{\"connection_id\":\"connection-1\",\"role\":\"" + connectionRole + "\"}," +
+                "\"connection\":{\"connection_id\":\"connection-1\",\"role\":\"" + connectionRole + "\"" + exhibitionFields + "}," +
                 "\"audio\":{\"microphone_enabled\":true}}";
     }
 
@@ -58,7 +59,8 @@ public class ManagedApiTest {
             response = "{\"invitation\":\"invitation-secret\",\"session_id\":\"session-1\",\"host_id\":17,\"app_id\":29,\"gateway_public_url\":\"\"}";
         } else if (path.equals("/api/v1/client-sessions/join")) {
             if (!"Bearer invitation-secret".equals(exchange.getHeader("Authorization"))) code = 401;
-            if (!"{\"client_type\":\"android\"}".equals(exchange.getBody().readUtf8())) code = 400;
+            if (!"{\"client_type\":\"android\",\"supports_startup_preferences\":true}".equals(exchange.getBody().readUtf8()))
+                code = 400;
             response = state();
         } else if (path.startsWith("/api/v1/client-sessions/session-1/connections/connection-1")) {
             if (!"Bearer connection-secret".equals(exchange.getHeader("Authorization"))) code = 401;
@@ -139,5 +141,32 @@ public class ManagedApiTest {
         connectionRole = "admin";
         try { new ManagedApi(link(), true).open(link()); fail("Unknown role accepted"); }
         catch (ManagedApi.Failure error) { assertEquals(502, error.status); }
+    }
+
+    @Test public void exhibitionPreferencesAreIndependentAndRequireControl() throws Exception {
+        connectionRole = "controller";
+        exhibitionFields = ",\"exhibition\":true,\"exhibition_startup\":{\"auto_microphone\":false,\"mute_playback\":true}";
+        ManagedApi api = new ManagedApi(link(), true);
+        ConnectionAuthority authority = api.open(link()).authority;
+        assertTrue(authority.exhibition);
+        assertFalse(authority.exhibitionAutoMicrophone);
+        assertTrue(authority.exhibitionMutePlayback);
+        exhibitionFields = ",\"exhibition\":true,\"exhibition_startup\":{\"auto_microphone\":true,\"mute_playback\":false}";
+        authority = api.heartbeat(authority, false, false);
+        assertTrue(authority.exhibitionAutoMicrophone);
+        assertFalse(authority.exhibitionMutePlayback);
+        connectionRole = "viewer";
+        authority = api.heartbeat(authority, false, false);
+        assertFalse(authority.exhibition);
+        assertFalse(authority.exhibitionAutoMicrophone);
+        assertFalse(authority.exhibitionMutePlayback);
+    }
+
+    @Test public void olderServersKeepTheirBundledExhibitionDefaults() throws Exception {
+        connectionRole = "controller";
+        exhibitionFields = ",\"exhibition\":true";
+        ConnectionAuthority authority = new ManagedApi(link(), true).open(link()).authority;
+        assertTrue(authority.exhibitionAutoMicrophone);
+        assertTrue(authority.exhibitionMutePlayback);
     }
 }

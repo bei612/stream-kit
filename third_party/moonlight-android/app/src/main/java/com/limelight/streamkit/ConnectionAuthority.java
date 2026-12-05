@@ -10,6 +10,8 @@ public final class ConnectionAuthority {
     public final Role role;
     public final boolean microphoneEnabled;
     public final boolean exhibition;
+    public final boolean exhibitionAutoMicrophone;
+    public final boolean exhibitionMutePlayback;
     private final String connectionToken;
 
     public ConnectionAuthority(String sessionId, String connectionId, String connectionToken,
@@ -19,6 +21,13 @@ public final class ConnectionAuthority {
 
     public ConnectionAuthority(String sessionId, String connectionId, String connectionToken,
                                long revision, long controlEpoch, Role role, boolean microphoneEnabled, boolean exhibition) {
+        this(sessionId, connectionId, connectionToken, revision, controlEpoch, role, microphoneEnabled,
+                exhibition, exhibition, exhibition);
+    }
+
+    public ConnectionAuthority(String sessionId, String connectionId, String connectionToken,
+                               long revision, long controlEpoch, Role role, boolean microphoneEnabled,
+                               boolean exhibition, boolean autoMicrophone, boolean mutePlayback) {
         if (!identifier(sessionId) || !identifier(connectionId) || connectionToken == null ||
                 connectionToken.isEmpty() || connectionToken.length() > 8192 ||
                 connectionToken.matches("(?s).*\\s.*") || role == null ||
@@ -33,6 +42,8 @@ public final class ConnectionAuthority {
         this.role = role;
         this.microphoneEnabled = microphoneEnabled;
         this.exhibition = exhibition && role == Role.CONTROLLER;
+        this.exhibitionAutoMicrophone = this.exhibition && autoMicrophone;
+        this.exhibitionMutePlayback = this.exhibition && mutePlayback;
     }
 
     private static boolean identifier(String value) {
