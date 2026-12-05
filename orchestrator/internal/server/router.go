@@ -194,8 +194,9 @@ func (s *Server) setupRoutes() {
 				return
 			}
 			// A missing gateway does not hide durable sessions or imply readiness.
+			device := s.SessionMgr.ExhibitionConfiguration()
 			c.JSON(http.StatusOK, gin.H{"status": "ok", "data": mediacontrol.Overview{
-				ExhibitionDevice: s.SessionMgr.ExhibitionDevice(), SampledAt: time.Now().UnixMilli(), Sessions: s.SessionMgr.List(),
+				ExhibitionDevice: device.DeviceID, ExhibitionSettings: device, SampledAt: time.Now().UnixMilli(), Sessions: s.SessionMgr.List(),
 				Media: mediacontrol.Status{Revisions: map[string]uint64{}, Observations: map[string]mediacontrol.SessionObservation{}},
 			}})
 		})

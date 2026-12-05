@@ -50,18 +50,20 @@ type Policy struct {
 }
 
 type Connection struct {
-	DeviceID        string    `json:"device_id,omitempty"`
-	Exhibition      bool      `json:"exhibition,omitempty"`
-	ID              string    `json:"connection_id"`
-	UserID          string    `json:"user_id,omitempty"`
-	ClientType      string    `json:"client_type"`
-	Role            string    `json:"role"`
-	State           string    `json:"state"`
-	Microphone      bool      `json:"microphone"`
-	MicrophoneLive  bool      `json:"microphone_live"`
-	ConnectedAt     time.Time `json:"connected_at"`
-	LastHeartbeatAt time.Time `json:"last_heartbeat_at"`
-	ExpiresAt       time.Time `json:"expires_at"`
+	DeviceID                   string                   `json:"device_id,omitempty"`
+	Exhibition                 bool                     `json:"exhibition,omitempty"`
+	ExhibitionStartup          *model.ExhibitionStartup `json:"exhibition_startup,omitempty"`
+	SupportsStartupPreferences bool                     `json:"supports_startup_preferences,omitempty"`
+	ID                         string                   `json:"connection_id"`
+	UserID                     string                   `json:"user_id,omitempty"`
+	ClientType                 string                   `json:"client_type"`
+	Role                       string                   `json:"role"`
+	State                      string                   `json:"state"`
+	Microphone                 bool                     `json:"microphone"`
+	MicrophoneLive             bool                     `json:"microphone_live"`
+	ConnectedAt                time.Time                `json:"connected_at"`
+	LastHeartbeatAt            time.Time                `json:"last_heartbeat_at"`
+	ExpiresAt                  time.Time                `json:"expires_at"`
 }
 
 type RenderSession struct {
@@ -84,12 +86,12 @@ type RenderSession struct {
 }
 
 type Manager struct {
-	exhibitionDevice string
-	mu               sync.RWMutex
-	sessions         map[string]*RenderSession
-	hub              *ws.Hub
-	store            *store.Store
-	changed          chan struct{}
+	exhibition model.ExhibitionConfiguration
+	mu         sync.RWMutex
+	sessions   map[string]*RenderSession
+	hub        *ws.Hub
+	store      *store.Store
+	changed    chan struct{}
 }
 
 func NewManager(hub *ws.Hub) *Manager {
@@ -102,11 +104,11 @@ func NewManagerWithStore(hub *ws.Hub, st *store.Store) (*Manager, error) {
 	if st == nil {
 		return m, nil
 	}
-	device, err := st.ExhibitionDevice()
+	exhibition, err := st.ExhibitionConfiguration()
 	if err != nil {
 		return nil, err
 	}
-	m.exhibitionDevice = device
+	m.exhibition = exhibition
 	records, err := st.ListStreamSessions()
 	if err != nil {
 		return nil, err
@@ -260,6 +262,10 @@ func (m *Manager) AddClientConnection(id, userID, clientType string) (*Connectio
 }
 
 func (m *Manager) JoinDevice(id, userID, clientType, deviceID string) (*Connection, error) {
+	return m.JoinDeviceWithStartup(id, userID, clientType, deviceID, false)
+}
+
+func (m *Manager) JoinDeviceWithStartup(id, userID, clientType, deviceID string, supportsStartup bool) (*Connection, error) {
 	if clientType == "" {
 		clientType = "unknown"
 	}
@@ -271,7 +277,7 @@ func (m *Manager) JoinDevice(id, userID, clientType, deviceID string) (*Connecti
 		if s.State == StateStopped || s.State == StateStopping {
 			return ErrInvalidState
 		}
-		if deviceID != "" && deviceID == m.exhibitionDevice {
+		if deviceID != "" && deviceID == m.exhibition.DeviceID {
 			// A new open supersedes this tablet's old media and resumable tokens,
 			// including when the old peer still occupies the last viewer slot.
 			for key, peer := range s.Connections {
@@ -294,6 +300,7 @@ func (m *Manager) JoinDevice(id, userID, clientType, deviceID string) (*Connecti
 		now := time.Now().UTC()
 		c := &Connection{ID: uuid.NewString(), UserID: userID, ClientType: clientType, Role: "viewer", State: "connected", ConnectedAt: now, LastHeartbeatAt: now, ExpiresAt: now.Add(15 * time.Second)}
 		c.DeviceID = deviceID
+		c.SupportsStartupPreferences = supportsStartup
 		m.admitExhibition(s, c, now)
 		s.Connections[c.ID] = c
 		result = copyConnection(c)
@@ -319,7 +326,7 @@ func (m *Manager) Claim(id, connectionID string) error {
 		}
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
-			peer.Exhibition = false
+			clearExhibition(peer)
 		}
 		c.Role = "controller"
 		s.ControllerConnectionID = connectionID
@@ -330,7 +337,7 @@ func (m *Manager) Release(id string) error {
 	return m.mutate(id, "stream_controller_changed", func(s *RenderSession) error {
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
-			peer.Exhibition = false
+			clearExhibition(peer)
 			peer.MicrophoneLive = false
 		}
 		s.ControllerConnectionID = ""
@@ -354,7 +361,7 @@ func (m *Manager) Transfer(id, connectionID, expectedControllerID string, expect
 		}
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
-			peer.Exhibition = false
+			clearExhibition(peer)
 			peer.MicrophoneLive = false
 		}
 		c.Role = "controller"
@@ -571,5 +578,9 @@ func copyConnection(c *Connection) *Connection {
 		return nil
 	}
 	x := *c
+	if c.ExhibitionStartup != nil {
+		startup := *c.ExhibitionStartup
+		x.ExhibitionStartup = &startup
+	}
 	return &x
 }

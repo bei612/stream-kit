@@ -124,7 +124,7 @@ public final class ManagedApi {
                 gateway = control.newBuilder().port(port).build();
             }
             String bearer = credential(invitation, "invitation");
-            JSONObject joined = controlJson("/api/v1/client-sessions/join", "Bearer " + bearer, "POST", "{\"client_type\":\"android\"}");
+            JSONObject joined = controlJson("/api/v1/client-sessions/join", "Bearer " + bearer, "POST", "{\"client_type\":\"android\",\"supports_startup_preferences\":true}");
             ConnectionAuthority authority = authority(joined);
             // A valid late join can always be explicitly released by the caller.
             boolean accepted = false;
@@ -318,10 +318,21 @@ public final class ManagedApi {
         if (!"viewer".equals(role) && !"controller".equals(role)) throw protocol();
         Object microphone = data.getJSONObject("audio").get("microphone_enabled");
         if (!(microphone instanceof Boolean)) throw protocol();
+        boolean exhibition = connection.optBoolean("exhibition", false);
+        boolean autoMicrophone = exhibition;
+        boolean mutePlayback = exhibition;
+        if (connection.has("exhibition_startup")) {
+            JSONObject startup = connection.getJSONObject("exhibition_startup");
+            Object auto = startup.get("auto_microphone");
+            Object mute = startup.get("mute_playback");
+            if (!(auto instanceof Boolean) || !(mute instanceof Boolean)) throw protocol();
+            autoMicrophone = (Boolean) auto;
+            mutePlayback = (Boolean) mute;
+        }
         return new ConnectionAuthority(data.getString("session_id"), connection.getString("connection_id"),
                 credential(data, "connection_token"), integer(data, "revision"), integer(data, "control_epoch"),
                 "controller".equals(role) ? ConnectionAuthority.Role.CONTROLLER : ConnectionAuthority.Role.VIEWER,
-                (Boolean) microphone, connection.optBoolean("exhibition", false));
+                (Boolean) microphone, exhibition, autoMicrophone, mutePlayback);
     }
 
     private static long integer(JSONObject object, String name) throws JSONException, IOException {

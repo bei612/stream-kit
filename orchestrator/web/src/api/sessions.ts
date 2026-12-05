@@ -76,8 +76,21 @@ export interface MediaControlStatus {
   observations: Record<string, MediaObservation>
 }
 
+export interface ExhibitionStartup {
+  auto_microphone: boolean
+  mute_playback: boolean
+}
+
+export interface ExhibitionConfiguration {
+  device_id: string
+  revision: number
+  name: string
+  startup: ExhibitionStartup
+}
+
 export interface StreamSessionOverview {
   exhibition_device?: string
+  exhibition_settings?: ExhibitionConfiguration
   sampled_at_ms: number
   sessions: RenderSession[]
   media: MediaControlStatus

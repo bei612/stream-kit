@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/stream-kit/orchestrator/internal/model"
 	"github.com/stream-kit/orchestrator/internal/session"
 	"go.uber.org/zap"
 )
@@ -84,23 +85,24 @@ type Status struct {
 // acknowledgement. A mismatch represents reconciliation in flight, rather than
 // separately cached HTTP responses. Reading this projection grants no authority.
 type Overview struct {
-	ExhibitionDevice string                   `json:"exhibition_device"`
-	SampledAt        int64                    `json:"sampled_at_ms"`
-	Sessions         []*session.RenderSession `json:"sessions"`
-	Media            Status                   `json:"media"`
+	ExhibitionDevice   string                        `json:"exhibition_device"`
+	ExhibitionSettings model.ExhibitionConfiguration `json:"exhibition_settings"`
+	SampledAt          int64                         `json:"sampled_at_ms"`
+	Sessions           []*session.RenderSession      `json:"sessions"`
+	Media              Status                        `json:"media"`
 }
 
 func (p *Publisher) Overview() Overview {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	device := ""
+	var device model.ExhibitionConfiguration
 	sessions := []*session.RenderSession{}
 	if p.manager != nil {
 		sessions = p.manager.List()
-		device = p.manager.ExhibitionDevice()
+		device = p.manager.ExhibitionConfiguration()
 	}
 	now := time.Now().UnixMilli()
-	return Overview{ExhibitionDevice: device, SampledAt: now, Sessions: sessions, Media: p.statusLocked(now, sessions)}
+	return Overview{ExhibitionDevice: device.DeviceID, ExhibitionSettings: device, SampledAt: now, Sessions: sessions, Media: p.statusLocked(now, sessions)}
 }
 
 func (p *Publisher) Status() Status {

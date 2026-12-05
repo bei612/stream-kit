@@ -22,14 +22,20 @@ public final class ManagedSession implements AutoCloseable {
   public static final class ViewState {
     public final String status;
     public final String exhibitionConnection;
+    public final long exhibitionEpoch;
+    public final boolean exhibitionAutoMicrophone, exhibitionMutePlayback;
     public final String connectionId;
     public final boolean running, control, microphoneAllowed, microphoneRequested, microphoneLive,
         videoReady;
-    ViewState(String status, String connectionId, String exhibitionConnection, boolean running, boolean control, boolean microphoneAllowed,
-        boolean microphoneRequested, boolean microphoneLive, boolean videoReady) {
+    ViewState(String status, String connectionId, String exhibitionConnection, long exhibitionEpoch,
+        boolean exhibitionAutoMicrophone, boolean exhibitionMutePlayback, boolean running, boolean control,
+        boolean microphoneAllowed, boolean microphoneRequested, boolean microphoneLive, boolean videoReady) {
       this.status = status;
       this.connectionId = connectionId;
       this.exhibitionConnection = exhibitionConnection;
+      this.exhibitionEpoch = exhibitionEpoch;
+      this.exhibitionAutoMicrophone = exhibitionAutoMicrophone;
+      this.exhibitionMutePlayback = exhibitionMutePlayback;
       this.running = running;
       this.control = control;
       this.microphoneAllowed = microphoneAllowed;
@@ -528,7 +534,11 @@ public final class ManagedSession implements AutoCloseable {
   private void publish() {
     ConnectionAuthority current = authority.snapshot();
     boolean control = authority.canSendInput();
-    listener.changed(new ViewState(status, current == null ? null : current.connectionId, current != null && current.exhibition ? current.connectionId : null, running, control,
+    listener.changed(new ViewState(status, current == null ? null : current.connectionId,
+        current != null && current.exhibition ? current.connectionId : null,
+        current != null && current.exhibition ? current.controlEpoch : 0,
+        current != null && current.exhibitionAutoMicrophone,
+        current != null && current.exhibitionMutePlayback, running, control,
         control && current != null && current.microphoneEnabled, authority.canSendMicrophone(),
         microphoneLive, videoReady));
   }

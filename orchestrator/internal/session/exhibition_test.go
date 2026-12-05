@@ -4,7 +4,54 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/stream-kit/orchestrator/internal/model"
 )
+
+func TestExhibitionPreferencesPersistAndApplyOnAdmission(t *testing.T) {
+	st := historyStore(t)
+	if err := st.DB.Create(&model.ExhibitionBinding{ID: 1, DeviceID: "pad"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	m, err := NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := m.ExhibitionConfiguration()
+	if before.Startup != model.DefaultExhibitionStartup() {
+		t.Fatal("existing binding lost its defaults", before)
+	}
+	settings := model.ExhibitionSettings{Name: "Lenovo Pad", Startup: model.ExhibitionStartup{AutoMicrophone: true}}
+	saved, err := m.ConfigureExhibitionDevice(before.DeviceID, &before.Revision, "", "", &settings)
+	if err != nil || saved.ExhibitionSettings != settings || saved.Revision != before.Revision+1 {
+		t.Fatal(saved, err)
+	}
+	m, err = NewManagerWithStore(nil, st)
+	if err != nil || m.ExhibitionConfiguration() != saved {
+		t.Fatal("offline preferences did not survive restart", err)
+	}
+	s, err := m.Ensure(1, 42)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pad, err := m.JoinDeviceWithStartup(s.ID, "guest", "android", "pad", true)
+	if err != nil || pad.ExhibitionStartup == nil || *pad.ExhibitionStartup != settings.Startup {
+		t.Fatal(pad, err)
+	}
+	settings.Startup = model.ExhibitionStartup{MutePlayback: true}
+	if _, err := m.ConfigureExhibitionDevice(saved.DeviceID, &saved.Revision, "", "", &settings); err != nil {
+		t.Fatal(err)
+	}
+	active, err := m.Get(s.ID)
+	if err != nil || active.Connections[pad.ID].ExhibitionStartup == nil ||
+		*active.Connections[pad.ID].ExhibitionStartup != saved.Startup {
+		t.Fatal("editing startup settings changed an active grant", err)
+	}
+	rejoined, err := m.JoinDeviceWithStartup(s.ID, "guest", "android", "pad", true)
+	if err != nil || rejoined.ID == pad.ID || rejoined.ExhibitionStartup == nil || *rejoined.ExhibitionStartup != settings.Startup {
+		t.Fatal(rejoined, err)
+	}
+}
 
 func TestExhibitionTabletAdmissionAndRebinding(t *testing.T) {
 	st := historyStore(t)

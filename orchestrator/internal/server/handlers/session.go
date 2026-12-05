@@ -5,7 +5,10 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stream-kit/orchestrator/internal/model"
@@ -225,18 +228,37 @@ func (h *SessionHandler) MediaTicket(c *gin.Context) {
 func (h *SessionHandler) ExhibitionDevice(c *gin.Context) {
 	var req struct {
 		Expected     *string `json:"expected_device_id"`
+		Revision     *uint64 `json:"expected_revision"`
 		SessionID    string  `json:"session_id"`
 		ConnectionID string  `json:"connection_id"`
+		Settings     *struct {
+			Name           string `json:"name"`
+			AutoMicrophone *bool  `json:"auto_microphone"`
+			MutePlayback   *bool  `json:"mute_playback"`
+		} `json:"settings"`
 	}
 	if err := decodeRequestJSON(c, &req, 4096, true); err != nil || req.Expected == nil {
 		requestError(c, err, "CONFIG_INVALID", "expected device is required")
 		return
 	}
-	if err := h.Manager.SetExhibitionDevice(*req.Expected, req.SessionID, req.ConnectionID); err != nil {
+	var settings *model.ExhibitionSettings
+	if req.Settings != nil {
+		name := strings.TrimSpace(req.Settings.Name)
+		if req.Revision == nil || req.Settings.AutoMicrophone == nil || req.Settings.MutePlayback == nil ||
+			utf8.RuneCountInString(name) > 64 || strings.ContainsFunc(name, unicode.IsControl) {
+			errResponse(c, http.StatusBadRequest, "CONFIG_INVALID", "invalid tablet startup preferences")
+			return
+		}
+		settings = &model.ExhibitionSettings{Name: name, Startup: model.ExhibitionStartup{
+			AutoMicrophone: *req.Settings.AutoMicrophone, MutePlayback: *req.Settings.MutePlayback,
+		}}
+	}
+	config, err := h.Manager.ConfigureExhibitionDevice(*req.Expected, req.Revision, req.SessionID, req.ConnectionID, settings)
+	if err != nil {
 		respondSessionError(c, err)
 		return
 	}
-	okResponse(c, gin.H{"device_id": h.Manager.ExhibitionDevice()})
+	okResponse(c, config)
 }
 
 func (h *SessionHandler) Claim(c *gin.Context) {
