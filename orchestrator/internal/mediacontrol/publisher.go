@@ -64,12 +64,12 @@ type Publisher struct {
 	nodes       map[string]*NodeClient
 	*NodeClient
 	// Serialize signed envelopes and acknowledgements without holding the
-	// status lock during gateway requests.
-	publishMu  sync.Mutex
-	lastIssued int64
-	mu         sync.Mutex
-	status     Status
-	manager    *session.Manager
+	// status lock during gateway requests. Callers can stop waiting for a turn.
+	publishGate chan struct{}
+	lastIssued  int64
+	mu          sync.Mutex
+	status      Status
+	manager     *session.Manager
 }
 
 type Status struct {
@@ -151,13 +151,24 @@ func NewWithTransport(manager *session.Manager, baseURL, secret string, transpor
 	if manager == nil || baseURL == "" || secret == "" {
 		return nil
 	}
-	return &Publisher{manager: manager, NodeClient: newNodeClient(baseURL, secret, transport)}
+	return &Publisher{
+		manager:     manager,
+		NodeClient:  newNodeClient(baseURL, secret, transport),
+		publishGate: make(chan struct{}, 1),
+	}
 }
 func (p *Publisher) Sync(ctx context.Context) (err error) {
-	p.publishMu.Lock()
-	defer p.publishMu.Unlock()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case p.publishGate <- struct{}{}:
+	}
+	defer func() { <-p.publishGate }()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	defer func() {
-		if err != nil {
+		if err != nil && ctx.Err() == nil {
 			p.mu.Lock()
 			p.status.Reachable = false
 			p.mu.Unlock()

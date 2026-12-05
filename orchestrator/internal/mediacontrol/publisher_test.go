@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -56,10 +57,13 @@ func TestOverviewReadsLastAcknowledgementWhileGatewayIsUnresponsive(t *testing.T
 	var hold atomic.Bool
 	entered := make(chan struct{})
 	release := make(chan struct{})
+	var once sync.Once
+	releaseGateway := func() { once.Do(func() { close(release) }) }
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if hold.Load() {
 			close(entered)
 			<-release
+			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
 		var envelope Envelope
@@ -71,10 +75,10 @@ func TestOverviewReadsLastAcknowledgementWhileGatewayIsUnresponsive(t *testing.T
 		writeAcknowledgement(t, w, envelope, "secret")
 	}))
 	defer server.Close()
-	defer close(release)
+	defer releaseGateway()
 	publisher := New(manager, server.URL, "secret")
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	publisher.client.Timeout = 5 * time.Second
+	ctx := context.Background()
 	if err := publisher.Sync(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -100,9 +104,24 @@ func TestOverviewReadsLastAcknowledgementWhileGatewayIsUnresponsive(t *testing.T
 	case <-time.After(time.Second):
 		t.Fatal("reading the last acknowledgement blocked on the gateway")
 	}
-	cancel()
+	waiting, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+	defer cancel()
+	queued := make(chan error, 1)
+	go func() { queued <- publisher.Sync(waiting) }()
+	select {
+	case err := <-queued:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatal("queued publication did not return the caller's deadline", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("queued publication kept waiting after the caller's deadline")
+	}
+	if status := publisher.Status(); !status.Reachable || status.AcknowledgedAt != initial.AcknowledgedAt {
+		t.Fatalf("queued cancellation changed the last acknowledgement: %+v", status)
+	}
+	releaseGateway()
 	if err := <-done; err == nil {
-		t.Fatal("canceled publication unexpectedly succeeded")
+		t.Fatal("gateway failure unexpectedly succeeded")
 	}
 	if status := publisher.Status(); status.Reachable || status.AcknowledgedAt != initial.AcknowledgedAt {
 		t.Fatalf("failed publication replaced the last acknowledgement: %+v", status)
