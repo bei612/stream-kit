@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T02:18:24+08:00",
+  "live_playwright_management": {
+    "desktop_width": 1440,
+    "mobile_layouts": [
+      {
+        "width": 800,
+        "visible": true,
+        "fits": true
+      },
+      {
+        "width": 390,
+        "visible": true,
+        "fits": true
+      }
+    ],
+    "controller_device_type": "android",
+    "one_controller": true,
+    "controller_mic_off": true,
+    "web_viewer_only": true,
+    "web_video": {
+      "width": 1920,
+      "height": 1080,
+      "frames": 25
+    },
+    "ubuntu_official_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "original_controller_epoch_unchanged": true,
+    "running_site_unchanged": true
+  },
+  "screenshots_sha256": {
+    "management-desktop.png": "fe719bcf57944b40dcd79ccddd3b043642bea20431883fe7c9cb22a7e9359fef",
+    "management-mobile.png": "1899b8b1e8a3faa48c57dc0946145044e6fff3c6ace41703efcb6021096e3ac4",
+    "web-viewer.png": "7f625f6150261526ad8096047d9a58cc314b21a008ce47fe90ddd75e17ecdd21"
+  },
+  "offline_migration_rehearsal": {
+    "tested_at": "2026-12-06T02:17:51+08:00",
+    "only_loopback_network_interface": true,
+    "checked_private_copy_only": true,
+    "candidate": {
+      "source": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+      "same_administrator_credentials": true,
+      "verified_original_ca_over_https": true,
+      "fixed_watch_links_preserved": 1,
+      "registered_application_capture_retained": true,
+      "session_overview_loaded": true,
+      "media_components_intentionally_off": true
+    },
+    "sqlite_quick_check_after_candidate": "ok",
+    "formal_reopen_after_candidate": {
+      "source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+      "same_administrator_credentials": true,
+      "verified_original_ca_over_https": true,
+      "fixed_watch_links_preserved": 1,
+      "registered_application_capture_retained": true,
+      "session_overview_loaded": true,
+      "media_components_intentionally_off": true
+    },
+    "ca_digest_unchanged": true,
+    "final_sqlite_quick_check": "ok"
+  },
+  "field_rollback_readiness": {
+    "source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "verified_original_installer_sha256": "f2ea13a794efdd83ee1944c807ea5548e57cedeab0c5de6520644585b0f4d5ab",
+    "consistent_runtime_sqlite_snapshot": true,
+    "persistent_site_projection_in_backup": true,
+    "persistent_unit_files_copied": 11,
+    "enabled_unit_links_copied": 2,
+    "systemd_verify_exit_zero": true,
+    "formal_and_candidate_check_config_exit_zero": true
+  },
+  "official_application_still_running_with_pad_controller": true,
+  "physical_host_rebooted": false,
+  "production_binaries_or_configuration_changed": false
+}
