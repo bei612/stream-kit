@@ -1,0 +1,106 @@
+{
+  "source_commit": "bc5f7cf7f61bbca7eaa8de76b53e30a187c8a011",
+  "source_base": "cb75a0c2420589bbb399d07f4a9f028abbb22f63",
+  "scope": "Same-origin production assets served by the actual candidate orchestrator with isolated SQLite. Legacy exhibition binding seeded at the old schema. No media gateway used in this browser run.",
+  "playwright_cli": {
+    "legacy_binding_migrated": true,
+    "offline_settings_persisted": true,
+    "independent_settings": true,
+    "stale_draft_protected": true,
+    "confirmed_unbind_persisted": true,
+    "viewport_widths": [
+      1440,
+      800,
+      390
+    ],
+    "screenshot_sha256": {
+      "1440": "ff9dad3260fe1dd7506c26627c5ae93d737290881cf6aeb2ff166b5044ce6f88",
+      "800": "927bffe6419dde55d1eada9598dddbf091b9d5626afab97f09e5760b0d3ad0f6",
+      "390": "145f185dee7d837065346ac26cf94e26c0cb3a1c4359aa488d0e74fda6ae9f6b"
+    }
+  },
+  "linux_control_bundle_manifest_sha256": "33dba9700d3a4a7cf528f911d7696645fb69439aaf9848cbc37754a5f32e3a48",
+  "android_build": {
+    "workflow_run": 47536529226,
+    "status": "success",
+    "kind": "independent debug APK",
+    "apk_sha256": "91c8f56a7670cbf63a062284f11e0d12124cf48d3a1bc0a4af97173df8e7cfaf"
+  },
+  "known_baseline_test_failure": {
+    "test": "TestLinuxSetupProtectsOwnedDirectoriesAndRejectsLinkedOrSharedPaths",
+    "also_reproduced_at_source_base": true
+  },
+  "local_validation_dates": [
+    "2026-12-05",
+    "2026-12-06"
+  ],
+  "physical_validation": {
+    "device": "Lenovo TB335FC",
+    "control_source_commit": "bc5f7cf7f61bbca7eaa8de76b53e30a187c8a011",
+    "sunshine_and_gateway_source_commit": "3a60ec97f545c49d8769c79b068cd60722063800",
+    "steps": [
+      {
+        "step": "unbound_viewer_and_commissioned",
+        "input_disabled": true,
+        "microphone_disabled": true,
+        "web_resolution": [
+          1920,
+          1080
+        ]
+      },
+      {
+        "step": "saved_bookmark_acquired_new_unique_control",
+        "same_device": true
+      },
+      {
+        "step": "saved_bookmark_auto_control_mic_muted",
+        "device_identity_unchanged": true,
+        "admin_bound_name": true,
+        "controller_mic_live": true,
+        "pad_audio_disabled": true,
+        "web_viewer_retained": true,
+        "control_epoch": 17,
+        "isolated_recording_source": {
+          "samples": 73200,
+          "rms_dbfs": null
+        }
+      },
+      {
+        "step": "unbind_revokes_control_preserves_playback",
+        "control_epoch": 24,
+        "web_frames_start": 37,
+        "web_frames_end": 1128,
+        "same_app_session": true,
+        "isolated_recording_source": {
+          "samples": 76800,
+          "rms_dbfs": null
+        },
+        "previously_live_microphone_revoked": true
+      },
+      {
+        "step": "prefs_update_applies_on_new_grant",
+        "previous_grant_unchanged": true,
+        "microphone_disabled": true,
+        "pad_audio_enabled": true
+      }
+    ],
+    "debug_package": "io.github.bei612.streamkit.debug",
+    "debug_package_removed_after_test": true,
+    "recording_scope": "The client and server reported a live microphone and later revocation. No acoustic stimulus was injected. The sampled Ubuntu recording source contained only zeros, so microphone audio arrival and playback acoustics were not verified in this run.",
+    "fixed_lan_hostname_used": true,
+    "network_or_device_reboot_exercised": false,
+    "field_screenshot_sha256": {
+      "example-1080p.png": "fd3b998280c914e3fda173c9441bf6d7baaebad8b12fd3b2a87a5d20e3e07b4b",
+      "pad-unbound-viewer.png": "27540c59a796208616400307355c61584d7e3f8b36029f0f23428f4515b30131",
+      "pad-controller-auto-mic-muted.png": "c971ffb8a23456b660ff0e375e708aef70452e2fa24cc96cb78431bb82525c46",
+      "pad-controller-mic-off-sound-on.png": "f42c380b1da75ce642abf7770155f1f357d2c373d7724bac7219871bbc256a4e",
+      "pad-unbound-with-viewing.png": "eb9e1468663cc0c841015047dbedd5106c3ac42d4bffddb4228954b654741595"
+    },
+    "ubuntu_official_service_restored": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "gdm_process_preserved": true,
+    "lenovo_official_apk_version": "0.1.13",
+    "lenovo_official_apk_version_code": 1000052,
+    "lenovo_official_apk_after_sha256": "8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba"
+  },
+  "release_status": "Feature branch preview. No formal signed feature release, or permanent field upgrade."
+}

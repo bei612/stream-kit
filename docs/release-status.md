@@ -16,6 +16,14 @@
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
 
+## 设备启动偏好候选
+
+功能源码 `bc5f7cf7` 基于 `main` 的 `cb75a0c2`。管理页由同批主控提供，在独立 SQLite 实例上验证旧绑定迁移、离线修改、独立保存开麦与本机静音、过期草稿保护和解绑。Playwright CLI 实测 1440、800 和 390 px 界面。
+
+现场 Ubuntu 使用同批主控及已校验的 `3a60ec97` Sunshine 和网关进行临时联验，Lenovo TB335FC 并装 CI 调试 APK。实体 Pad 以只读身份首次接入，绑定后从原书签取得唯一控制权。测得自动开麦及本机静音，保存反向偏好后在下一次连接生效，Web 始终以观众身份观看 1920×1080 Example。解绑收回输入和正在发送的麦克风，Web 连续解码，Pad 保留观看。未向 Pad 麦克风注入声学信号，Ubuntu 录音端采样为零，本次未确认目标录音收到非静音信号。调试 APK SHA-256 为 `91c8f56a7670cbf63a062284f11e0d12124cf48d3a1bc0a4af97173df8e7cfaf`。[Android CI](https://github.com/bei612/stream-kit/actions/runs/47536529226) · [本次核验](evidence/exhibition-device-startup-ubuntu-lenovo-20261206.json)
+
+此次产物用于验收。现场 Ubuntu 原服务与 Lenovo 上的正式 `v0.1.13` 已回读核验，候选调试 APK 已移除。该功能尚未生成正式签名 Release，现场 Windows 安装亦待发布后更新。
+
 ## 本机 Windows
 
 | 项目 | 当前部署 |
