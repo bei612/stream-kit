@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "scope": "Independent Example on installed official Ubuntu v0.1.13 and official Android v0.1.13 on physical Lenovo TB335FC. Playback fixture was emitted by the tablet speakers and captured by its built-in microphone during the real stream, with the same stimulus repeated after control was revoked.",
+  "target_mode": "local",
+  "recording_source": "stream_kit_microphone_capture",
+  "pad_default_processing": {
+    "started_at": "2026-12-06T00:16:22+08:00",
+    "frequency_hz": [
+      913,
+      1307
+    ],
+    "raw_microphone_audio_retained": false,
+    "ubuntu_formal_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "pad_release": "v0.1.13",
+    "baseline": {
+      "frames": 242184,
+      "peak_dbfs_by_hz": {
+        "913": -99.48,
+        "1307": -99.65
+      }
+    },
+    "while_authorized": {
+      "frames": 259896,
+      "peak_dbfs_by_hz": {
+        "913": -85.07,
+        "1307": -88.55
+      }
+    },
+    "after_revocation_same_stimulus": {
+      "frames": 258624,
+      "peak_dbfs_by_hz": {
+        "913": -120.0,
+        "1307": -120.0
+      }
+    },
+    "minimum_margin_db": 11.1,
+    "passed": false,
+    "reason": "The measured tones did not separate sufficiently from background and revocation",
+    "example_reverted": true,
+    "original_pad_bookmark_reopened": true
+  },
+  "pad_processing_temporarily_disabled": {
+    "started_at": "2026-12-06T00:18:35+08:00",
+    "frequency_hz": [
+      913,
+      1307
+    ],
+    "raw_microphone_audio_retained": false,
+    "ubuntu_formal_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "pad_release": "v0.1.13",
+    "baseline": {
+      "frames": 241968,
+      "peak_dbfs_by_hz": {
+        "913": -38.69,
+        "1307": -45.61
+      }
+    },
+    "while_authorized": {
+      "frames": 259608,
+      "peak_dbfs_by_hz": {
+        "913": -17.37,
+        "1307": -14.8
+      }
+    },
+    "after_revocation_same_stimulus": {
+      "frames": 260328,
+      "peak_dbfs_by_hz": {
+        "913": -120.0,
+        "1307": -120.0
+      }
+    },
+    "minimum_margin_db": 21.32,
+    "passed": true,
+    "example_reverted": true,
+    "original_pad_bookmark_reopened": true
+  },
+  "pad_settings_verified_on_device": {
+    "original_effects": {
+      "回声消除": true,
+      "噪声抑制": true,
+      "自动增益": true
+    },
+    "test_effects": {
+      "回声消除": false,
+      "噪声抑制": false,
+      "自动增益": false
+    },
+    "test_returncode": 0,
+    "restored_effects": {
+      "回声消除": true,
+      "噪声抑制": true,
+      "自动增益": true
+    },
+    "original_bookmark_restored": true,
+    "exhibit_initial_stop_state_restored": true
+  },
+  "screenshots_sha256": {
+    "formal-acoustics-web.png": "e914222696497b6e93757fd2d54be3715d4da6a98be573095dd67d1635ef9678",
+    "formal-acoustics-pad-live.png": "ec4078bb6682040e5bc6b79aff09dae96b9e8216b675f38e386079f25a04c80b",
+    "formal-acoustics-pad-revoked.png": "90d82a78a1d923f18c0ca1976b2997f9673d1d2029f29be2838c31f2557b62fd"
+  }
+}

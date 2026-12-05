@@ -1,0 +1,253 @@
+{
+  "requested_seconds": 330,
+  "samples": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 147,
+      "dropped": 1,
+      "elapsed_s": 0.812
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 383,
+      "dropped": 1,
+      "elapsed_s": 8.629
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 618,
+      "dropped": 1,
+      "elapsed_s": 16.458
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 855,
+      "dropped": 1,
+      "elapsed_s": 24.37
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 1090,
+      "dropped": 1,
+      "elapsed_s": 32.197
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 1325,
+      "dropped": 1,
+      "elapsed_s": 40.045
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 1562,
+      "dropped": 1,
+      "elapsed_s": 47.929
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 1800,
+      "dropped": 1,
+      "elapsed_s": 55.857
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 2034,
+      "dropped": 1,
+      "elapsed_s": 63.669
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 2270,
+      "dropped": 1,
+      "elapsed_s": 71.539
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 2505,
+      "dropped": 1,
+      "elapsed_s": 79.345
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 2740,
+      "dropped": 1,
+      "elapsed_s": 87.2
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 2976,
+      "dropped": 1,
+      "elapsed_s": 95.044
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 3211,
+      "dropped": 1,
+      "elapsed_s": 102.892
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 3445,
+      "dropped": 1,
+      "elapsed_s": 110.697
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 3680,
+      "dropped": 1,
+      "elapsed_s": 118.508
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 3914,
+      "dropped": 1,
+      "elapsed_s": 126.352
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 4151,
+      "dropped": 1,
+      "elapsed_s": 134.213
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 4385,
+      "dropped": 1,
+      "elapsed_s": 142.059
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 4623,
+      "dropped": 1,
+      "elapsed_s": 149.945
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 4858,
+      "dropped": 1,
+      "elapsed_s": 157.796
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 5094,
+      "dropped": 1,
+      "elapsed_s": 165.657
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 5330,
+      "dropped": 1,
+      "elapsed_s": 173.515
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 5565,
+      "dropped": 1,
+      "elapsed_s": 181.359
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 5800,
+      "dropped": 1,
+      "elapsed_s": 189.217
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 6034,
+      "dropped": 1,
+      "elapsed_s": 197.033
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 6269,
+      "dropped": 1,
+      "elapsed_s": 204.872
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 6506,
+      "dropped": 1,
+      "elapsed_s": 212.74
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 6741,
+      "dropped": 1,
+      "elapsed_s": 220.605
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 6977,
+      "dropped": 1,
+      "elapsed_s": 228.437
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 7212,
+      "dropped": 1,
+      "elapsed_s": 236.287
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 7305,
+      "dropped": 1,
+      "elapsed_s": 250.331
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 157,
+      "dropped": 0,
+      "elapsed_s": 261.415
+    }
+  ],
+  "started_at": "2026-12-06T00:08:58+08:00",
+  "ubuntu_formal_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+  "original_pad_bookmark_restored": true,
+  "passed": false,
+  "reason": "browser video stopped advancing",
+  "returned_exhibit_to_stopped_state": true,
+  "schema_version": 1,
+  "observation": "Production host and signed Android Lenovo, existing exhibit with one Web and one Pad viewer. No control grants. Uninterrupted playback from sample 1 through sample 32; then browser frame counter reset with the displayed decoded format still 1920x1080. Cause not established by this observation.",
+  "logs": {
+    "media_state_http_400_during_observation": 2,
+    "linux_sunshine_segfault_observed_in_window": false,
+    "definitive_cause_verified": false
+  },
+  "screenshot_sha256": {
+    "formal-exhibit-initial.png": "bd3f65392b5547d75203896e72b4ba6c81572030d6b0a93e72c5939f75c765f0",
+    "formal-exhibit-pad-initial.png": "5f2a798fbf2c15a51849e8d745208511b86e78a2ccd02d3d278fbb6e41b3f7e8"
+  }
+}
