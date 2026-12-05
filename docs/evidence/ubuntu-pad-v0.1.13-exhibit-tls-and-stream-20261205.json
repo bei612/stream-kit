@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-05",
+  "release": "v0.1.13",
+  "ubuntu_release_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+  "tablet": {
+    "model": "Lenovo TB335FC",
+    "android_version_code": 1000052,
+    "apk_sha256": "8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba",
+    "verified_via": "USB ADB"
+  },
+  "exhibit_tls": {
+    "initial_chromium_error": "NET::ERR_CERT_AUTHORITY_INVALID",
+    "site_ca_sha256": "47a4b9165c4006009d31b1481831e5e86dad4e38086d7eb2f3fac281f82be23b",
+    "streamkit_ca_sha256": "18c9e2a5a6157878e15a21d1f2dd607dd3ee404d3cf6d119c256cd8ff3a51a",
+    "trust_change_scope": "Dedicated Stream Kit exhibit Chromium NSS database",
+    "browser_origin_http_status": 200,
+    "browser_secure_context": true,
+    "tablet_resumed_saved_bookmark": true
+  },
+  "shared_stream": {
+    "width": 1920,
+    "height": 1080,
+    "observation_seconds": 18.43,
+    "decoded_frames_added": 46,
+    "sampling_intervals_without_new_frames": 7,
+    "independent_asr_matched": true,
+    "independent_asr_ms": 3343,
+    "independent_tts_first_audio_ms": 679,
+    "sunshine_segfault_timestamp": "2026-12-05T21:11:18+08:00",
+    "sunshine_elf_offset": "0x3e28ef",
+    "sunshine_addr2line": "application_audio_t::read, third_party/sunshine/src/platform/linux/application_audio.cpp:261",
+    "tablet_reopened_after_sunshine_restart": true
+  },
+  "physical_tablet_voice": {
+    "android_input_source": "VOICE_COMMUNICATION",
+    "target_recording_opened": false,
+    "dashboard_voice_answer_verified": false,
+    "control_returned_to_viewer": true,
+    "raw_recording_retained": false
+  },
+  "screenshots_sha256": {
+    "tablet_certificate_failure": "6fe4463244158071ed120efb6df3054cc8016f173b880ab34ad3d4fc6ab63fb4",
+    "tablet_dashboard_after_reopen": "098fac5d6233986a53e66d3b1a97ea62effc0d498abc0a6d349fdda1cb052228",
+    "playwright_cli_dashboard_stream": "4477052f21ff047033cbee87d89b66d4ee122204987fdaab63a0ef1691656e46",
+    "tablet_dashboard_after_voice_attempt": "6298066d1101f80fcb868b319cbb5308d59e6afb53fabf7677a0eba2c84fa504"
+  }
+}
