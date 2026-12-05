@@ -25,6 +25,7 @@ var ErrControllerChanged = errors.New("controller changed since the command was 
 var ErrAudioChanged = errors.New("audio settings changed since the command was prepared")
 var ErrPolicyChanged = errors.New("session policy changed since the command was prepared")
 var ErrInvalidState = errors.New("invalid stream session state")
+var ErrConnectionLeaseExpired = errors.New("connection lease expired")
 
 const (
 	StateStarting = "starting"
@@ -32,6 +33,8 @@ const (
 	StateDegraded = "degraded"
 	StateStopping = "stopping"
 	StateStopped  = "stopped"
+
+	connectionLease = 15 * time.Second
 )
 
 type AudioConfig struct {
@@ -221,6 +224,17 @@ func (m *Manager) mutate(id, event string, change func(*RenderSession) error) er
 
 // The caller holds writeMu. The session becomes visible only after persistence.
 func (m *Manager) commitLocked(next *RenderSession, event string) error {
+	if err := m.persistNextLocked(next); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	m.sessions[next.ID] = next
+	m.mu.Unlock()
+	m.notifyCommitted(event, next)
+	return nil
+}
+
+func (m *Manager) persistNextLocked(next *RenderSession) error {
 	if next.Revision == math.MaxUint64 {
 		return ErrInvalidState
 	}
@@ -239,15 +253,15 @@ func (m *Manager) commitLocked(next *RenderSession, event string) error {
 	if err := m.persist(next); err != nil {
 		return fmt.Errorf("%w: %v", ErrPersistence, err)
 	}
-	m.mu.Lock()
-	m.sessions[next.ID] = next
-	m.mu.Unlock()
+	return nil
+}
+
+func (m *Manager) notifyCommitted(event string, next *RenderSession) {
 	m.emit(event, next)
 	select {
 	case m.changed <- struct{}{}:
 	default:
 	}
-	return nil
 }
 
 // Changes coalesces committed mutations for the single media reconciler. The
@@ -304,7 +318,7 @@ func (m *Manager) JoinDeviceWithStartup(id, userID, clientType, deviceID string,
 			return ErrCapacity
 		}
 		now := time.Now().UTC()
-		c := &Connection{ID: uuid.NewString(), UserID: userID, ClientType: clientType, Role: "viewer", State: "connected", ConnectedAt: now, LastHeartbeatAt: now, ExpiresAt: now.Add(15 * time.Second)}
+		c := &Connection{ID: uuid.NewString(), UserID: userID, ClientType: clientType, Role: "viewer", State: "connected", ConnectedAt: now, LastHeartbeatAt: now, ExpiresAt: now.Add(connectionLease)}
 		c.DeviceID = deviceID
 		c.SupportsStartupPreferences = supportsStartup
 		m.admitExhibition(s, c, now)
@@ -444,19 +458,50 @@ func (m *Manager) Disconnect(id, connectionID string) error {
 	})
 }
 func (m *Manager) Heartbeat(id, connectionID string, microphone, live bool) error {
-	return m.mutate(id, "stream_connection_changed", func(s *RenderSession) error {
-		c, ok := s.Connections[connectionID]
-		now := time.Now().UTC()
-		if !ok || !now.Before(c.ExpiresAt) {
-			return ErrNotFound
-		}
-		c.LastHeartbeatAt = now
-		c.ExpiresAt = now.Add(15 * time.Second)
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
+	current := m.sessions[id]
+	if current == nil || current.Connections[connectionID] == nil {
+		return ErrNotFound
+	}
+	if !time.Now().Before(current.Connections[connectionID].ExpiresAt) {
+		return ErrConnectionLeaseExpired
+	}
+	_, err := m.renewConnectionLocked(current, connectionID, "stream_connection_changed", func(next *RenderSession, c *Connection) {
 		c.Microphone = microphone
-		c.MicrophoneLive = live && microphone && s.Audio.MicrophoneEnabled && s.ControllerConnectionID == connectionID
-		return nil
+		c.MicrophoneLive = live && microphone && next.Audio.MicrophoneEnabled && next.ControllerConnectionID == connectionID
 	})
+	return err
 }
+
+// Checkpoint the last accepted lease. A write that crosses its deadline must
+// neither publish a renewed lease nor leave one behind for a service restart.
+func (m *Manager) renewConnectionLocked(current *RenderSession, connectionID, event string, update func(*RenderSession, *Connection)) (*Connection, error) {
+	next := clone(current)
+	next.UpdatedAt = time.Now().UTC()
+	if err := m.persistNextLocked(next); err != nil {
+		return nil, err
+	}
+	c := next.Connections[connectionID]
+	m.mu.Lock()
+	now := time.Now().UTC()
+	expired := !now.Before(c.ExpiresAt)
+	if !expired {
+		c.LastHeartbeatAt = now
+		c.ExpiresAt = now.Add(connectionLease)
+		if update != nil {
+			update(next, c)
+		}
+	}
+	m.sessions[next.ID] = next
+	m.mu.Unlock()
+	m.notifyCommitted(event, next)
+	if expired {
+		return nil, ErrConnectionLeaseExpired
+	}
+	return copyConnection(c), nil
+}
+
 func (m *Manager) SweepExpired(now time.Time) (int, error) {
 	m.writeMu.Lock()
 	defer m.writeMu.Unlock()

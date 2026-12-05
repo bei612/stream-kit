@@ -1,6 +1,9 @@
 package session
 
-import "time"
+import (
+	"errors"
+	"time"
+)
 
 const resumeRetention = 15 * time.Minute
 const maxResumableConnections = 128
@@ -47,52 +50,74 @@ func rememberExpired(s *RenderSession, c *Connection, now time.Time) {
 // The handler verifies token purpose and expiry; explicit removal and terminal
 // generations erase this authority. Retried responses do not create new peers.
 func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connection, error) {
-	var result *Connection
-	err := m.mutate(id, "stream_connection_resumed", func(s *RenderSession) error {
-		if s.State == StateStopped || s.State == StateStopping {
-			return ErrInvalidState
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
+	current := m.sessions[id]
+	if current == nil {
+		return nil, ErrNotFound
+	}
+	if current.State == StateStopped || current.State == StateStopping {
+		return nil, ErrInvalidState
+	}
+	now := time.Now().UTC()
+	active := current.Connections[connectionID]
+	c := active
+	if c == nil {
+		c = current.Resumable[connectionID]
+	}
+	if c == nil || c.UserID != subject || !now.Before(c.ExpiresAt.Add(resumeRetention)) {
+		return nil, ErrNotFound
+	}
+	if active != nil && now.Before(c.ExpiresAt) {
+		result, err := m.renewConnectionLocked(current, connectionID, "stream_connection_resumed", func(_ *RenderSession, peer *Connection) {
+			peer.State = "connected"
+		})
+		if !errors.Is(err, ErrConnectionLeaseExpired) {
+			return result, err
 		}
-		now := time.Now().UTC()
-		c := s.Connections[connectionID]
-		if c == nil {
-			c = s.Resumable[connectionID]
+		// The checkpoint finished after the old lease expired. Follow the
+		// expired path using the newly checkpointed revision.
+		current = m.sessions[id]
+		now = time.Now().UTC()
+		if !now.Before(c.ExpiresAt.Add(resumeRetention)) {
+			return nil, ErrNotFound
 		}
-		if c == nil || c.UserID != subject || !now.Before(c.ExpiresAt.Add(resumeRetention)) {
-			return ErrNotFound
+	}
+
+	next := clone(current)
+	c = next.Connections[connectionID]
+	if c == nil {
+		c = next.Resumable[connectionID]
+	}
+	activePeers := 0
+	for _, peer := range next.Connections {
+		if now.Before(peer.ExpiresAt) {
+			activePeers++
 		}
-		if !now.Before(c.ExpiresAt) {
-			active := 0
-			for _, peer := range s.Connections {
-				if now.Before(peer.ExpiresAt) {
-					active++
-				}
-			}
-			if s.Policy.MaxViewers > 0 && active >= s.Policy.MaxViewers {
-				return ErrCapacity
-			}
-			if s.ControllerConnectionID == connectionID {
-				s.ControllerConnectionID = ""
-			}
-			c.Role = "viewer"
-			c.Microphone = false
-			c.MicrophoneLive = false
-			m.admitExhibition(s, c, now)
-			if c.Exhibition {
-				// A resume can beat the expiry sweep. Even the same owner must
-				// fence packets and delayed grants from its expired lease.
-				s.ControlEpoch = s.Revision + 1
-			}
-		}
-		c.State = "connected"
-		c.LastHeartbeatAt = now
-		c.ExpiresAt = now.Add(15 * time.Second)
-		s.Connections[connectionID] = c
-		delete(s.Resumable, connectionID)
-		result = copyConnection(c)
-		return nil
-	})
-	if err != nil {
+	}
+	if next.Policy.MaxViewers > 0 && activePeers >= next.Policy.MaxViewers {
+		return nil, ErrCapacity
+	}
+	if next.ControllerConnectionID == connectionID {
+		next.ControllerConnectionID = ""
+	}
+	c.Role = "viewer"
+	c.Microphone = false
+	c.MicrophoneLive = false
+	m.admitExhibition(next, c, now)
+	if c.Exhibition {
+		// A resume can beat the expiry sweep. Even the same owner must
+		// fence packets and delayed grants from its expired lease.
+		next.ControlEpoch = next.Revision + 1
+	}
+	c.State = "connected"
+	c.LastHeartbeatAt = now
+	c.ExpiresAt = now.Add(connectionLease)
+	next.Connections[connectionID] = c
+	delete(next.Resumable, connectionID)
+	next.UpdatedAt = now
+	if err := m.commitLocked(next, "stream_connection_resumed"); err != nil {
 		return nil, err
 	}
-	return result, nil
+	return copyConnection(c), nil
 }

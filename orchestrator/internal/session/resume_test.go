@@ -5,10 +5,12 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/stream-kit/orchestrator/internal/store"
+	"gorm.io/gorm"
 )
 
 func expiredPeer(t *testing.T, m *Manager) (*RenderSession, *Connection) {
@@ -155,5 +157,96 @@ func TestResumePersistenceFailurePreservesDormantState(t *testing.T) {
 	after, _ := m.Get(s.ID)
 	if after.Revision != before.Revision || len(after.Connections) != 0 || len(after.Resumable) != 1 {
 		t.Fatal("failed persistence published recovery")
+	}
+}
+
+func TestRenewalCannotRestoreControlAfterItsCheckpointMissesTheLease(t *testing.T) {
+	for _, operation := range []string{"heartbeat", "resume"} {
+		t.Run(operation, func(t *testing.T) {
+			st := historyStore(t)
+			m, err := NewManagerWithStore(nil, st)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := m.Ensure(1, 50)
+			if err != nil {
+				t.Fatal(err)
+			}
+			peer, err := m.AddClientConnection(s.ID, "tablet", "android")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := m.Claim(s.ID, peer.ID); err != nil {
+				t.Fatal(err)
+			}
+			due := time.Now().Add(2 * time.Second)
+			if err := m.mutate(s.ID, "test deadline", func(next *RenderSession) error {
+				next.Connections[peer.ID].ExpiresAt = due
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			before, err := m.Get(s.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			entered, release := make(chan struct{}), make(chan struct{})
+			var gate, finish sync.Once
+			unblock := func() { finish.Do(func() { close(release) }) }
+			defer unblock()
+			if err := st.DB.Callback().Update().Before("gorm:update").Register("test:block_lease_checkpoint", func(tx *gorm.DB) {
+				if tx.Statement.Table == "stream_sessions" {
+					gate.Do(func() { close(entered); <-release })
+				}
+			}); err != nil {
+				t.Fatal(err)
+			}
+			result := make(chan error, 1)
+			go func() {
+				if operation == "heartbeat" {
+					result <- m.Heartbeat(s.ID, peer.ID, true, true)
+					return
+				}
+				_, err := m.ResumeConnection(s.ID, peer.ID, peer.UserID)
+				result <- err
+			}()
+			select {
+			case <-entered:
+			case err := <-result:
+				t.Fatalf("renewal did not reach checkpoint: %v", err)
+			case <-time.After(time.Second):
+				t.Fatal("checkpoint did not start")
+			}
+			time.Sleep(time.Until(due))
+			unblock()
+			err = <-result
+			current, getErr := m.Get(s.ID)
+			if getErr != nil {
+				t.Fatal(getErr)
+			}
+			c := current.Connections[peer.ID]
+			if c.MicrophoneLive || c.Microphone {
+				t.Fatal("late renewal retained microphone authority")
+			}
+			if operation == "heartbeat" {
+				if !errors.Is(err, ErrConnectionLeaseExpired) || c.ExpiresAt.After(due) {
+					t.Fatal("late heartbeat renewed an expired connection", err, c)
+				}
+			} else if err != nil || c.Role != "viewer" || current.ControllerConnectionID != "" || current.ControlEpoch <= before.ControlEpoch {
+				t.Fatal("late resume did not start a new viewer grant", err, c)
+			}
+			reopened, err := NewManagerWithStore(nil, st)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stored, err := reopened.Get(s.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			durable := stored.Connections[peer.ID]
+			if durable.MicrophoneLive || (durable.Role == "controller" && durable.ExpiresAt.After(due)) {
+				t.Fatal("restart restored an expired controller lease", durable)
+			}
+		})
 	}
 }
