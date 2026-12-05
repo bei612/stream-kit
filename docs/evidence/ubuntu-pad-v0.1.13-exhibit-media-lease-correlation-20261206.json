@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "ubuntu_formal_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+  "scope": "Installed formal Ubuntu and signed Lenovo Android watching the actual exhibit. No artificial I/O pressure or changes to production binaries.",
+  "completed_planned_observation": true,
+  "uninterrupted": false,
+  "initial_exhibit_bookmark_restored": true,
+  "final_exhibit_stop_state_restored": true,
+  "browser": {
+    "elapsed_s": 395.392,
+    "samples": 49,
+    "resolutions": [
+      [
+        1920,
+        1080
+      ]
+    ],
+    "same_media_document": true,
+    "same_video_element": false,
+    "same_web_and_pad_connections": true,
+    "browser_peers_created": 2,
+    "frame_changes": [
+      {
+        "elapsed_s": 332.799,
+        "utc_ms": 1796488166564,
+        "frames": 2,
+        "previous_frames": 9234,
+        "peers": [
+          {
+            "id": 1,
+            "state": "closed",
+            "ice": "closed"
+          },
+          {
+            "id": 2,
+            "state": "connected",
+            "ice": "connected"
+          }
+        ]
+      }
+    ],
+    "decoded_segments": [
+      {
+        "samples": 40,
+        "first_counter": 144,
+        "last_counter": 9234,
+        "added_frames": 9090,
+        "added_dropped_frames": 3
+      },
+      {
+        "samples": 9,
+        "first_counter": 2,
+        "last_counter": 1881,
+        "added_frames": 1879,
+        "added_dropped_frames": 0
+      }
+    ]
+  },
+  "publisher": {
+    "complete_requests": 263,
+    "http_response_counts": {
+      "200": 263
+    },
+    "trace_scope": "Only signed state issuance and expiry timestamps and HTTP status. The probe did not read request content.",
+    "first_response_elapsed_s": 198.111,
+    "last_response_elapsed_s": 417.11,
+    "max_issue_to_send_ms": 8058.376,
+    "max_response_age_ms": 8061.383,
+    "max_issue_clock_alignment_error_ms": 2.339,
+    "minimum_remaining_lease_when_sent_ms": 1941.137,
+    "journal_http_400_in_viewing_window": [],
+    "non_200_requests": []
+  },
+  "wal": {
+    "sample_count": 172,
+    "max_sync_ms": 13284.412,
+    "syncs_at_least_1_second": 7
+  },
+  "screenshots_sha256": {
+    "formal-exhibit-initial.png": "b87ad0350bbac4fc4ad3f9f4a10a6525202b50fe2dd7b0b175a32449b3f8ef89",
+    "formal-exhibit-pad-initial.png": "c29f53171678b6248168a65cef12604c8e1f091fcd6183c81e7ce6da42ce14ed",
+    "formal-exhibit-pad-final.png": "04714ca17bfe2797995f25956da13ea0beb1831f63f5200eea79aa90a784c998",
+    "formal-exhibit-final.png": "dc8a3a9f2fd5bdb241bbe8b0414c956dfddd452820f8c2256ffc1ec7f498bc75"
+  },
+  "failure_correlation": {
+    "browser_failure_utc": "2026-12-06T00:29:14.978+08:00",
+    "subsequent_peer_connected_ms": 10390,
+    "previous_success_relative_to_failure_ms": -15864.617,
+    "next_success_relative_to_failure_ms": 8314.189,
+    "interval_between_successful_gateway_responses_ms": 24178.806,
+    "prior_lease_expired_before_browser_failure_ms": 13926,
+    "wal_sync_spans_overlapping_confirmation_gap": [
+      {
+        "started_relative_to_peer_failure_ms": -15863.579,
+        "ended_relative_to_peer_failure_ms": -2579.167,
+        "duration_ms": 13284.412
+      },
+      {
+        "started_relative_to_peer_failure_ms": -2548.708,
+        "ended_relative_to_peer_failure_ms": 8311.388,
+        "duration_ms": 10860.096
+      }
+    ],
+    "source_path_for_viewer_shutdown_on_expired_lease": "third_party/moonlight-web-stream/src/api/stream/webrtc/stream.rs",
+    "gateway_closure_call_instrumented": false
+  },
+  "scope_notes": [
+    "The publisher timing trace includes a short period after exhibit teardown. The specific responses and WAL intervals in failure_correlation fall within the viewing run.",
+    "The browser and management connection identities remained separate. The video element and WebRTC peer were recreated without reloading the media document.",
+    "A lease renewal outage occurred without any rejected media-state POST. The observed timeline and the formal gateway source agree with lease expiry; the exact gateway close call was not traced."
+  ]
+}
