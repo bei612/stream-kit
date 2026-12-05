@@ -111,15 +111,16 @@ public class ManagedApiTest {
         assertEquals(List.of("POST /api/v1/watch/open"), requests);
     }
 
-    @Test public void authorityCallsTimeOutBeforeTheNormalRequestBudget() throws Exception {
+    @Test public void heartbeatKeepsItsShortDeadlineWhileRecoveryAllowsASlowResponse() throws Exception {
         ManagedApi api = new ManagedApi(link(), true);
         ConnectionAuthority original = api.open(link()).authority;
         slowAuthority = true;
         ManagedApi.Failure heartbeat = assertThrows(ManagedApi.Failure.class,
                 () -> api.heartbeat(original, false, false));
         assertEquals("TRANSPORT_UNAVAILABLE", heartbeat.code);
-        ManagedApi.Failure resume = assertThrows(ManagedApi.Failure.class, () -> api.resume(original));
-        assertEquals("TRANSPORT_UNAVAILABLE", resume.code);
+        ConnectionAuthority resumed = api.resume(original);
+        assertEquals(original.sessionId, resumed.sessionId);
+        assertEquals(original.connectionId, resumed.connectionId);
         slowAuthority = false;
         assertEquals(original.connectionId, api.heartbeat(original, false, false).connectionId);
         synchronized (requests) {

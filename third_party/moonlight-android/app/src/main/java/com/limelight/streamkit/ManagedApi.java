@@ -25,7 +25,8 @@ public final class ManagedApi {
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
     private static final MediaType SDP = MediaType.get("application/sdp");
     private final OkHttpClient http;
-    private final OkHttpClient authorityHttp;
+    private final OkHttpClient heartbeatHttp;
+    private final OkHttpClient resumeHttp;
     private final OkHttpClient startupHttp;
     private final HttpUrl control;
     private final boolean developmentHttp;
@@ -91,7 +92,9 @@ public final class ManagedApi {
                 .callTimeout(15, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false)
                 .retryOnConnectionFailure(false).build();
         // Leave time for another authority request before the 15-second lease expires.
-        this.authorityHttp = http.newBuilder().callTimeout(5, TimeUnit.SECONDS).build();
+        this.heartbeatHttp = http.newBuilder().callTimeout(5, TimeUnit.SECONDS).build();
+        // Recovery may reconnect TCP/TLS. Its deadline stays below the local authority age limit.
+        this.resumeHttp = http.newBuilder().callTimeout(10, TimeUnit.SECONDS).build();
         // First launch may enroll the configured renderer (40 seconds), then
         // admit the viewer. Heartbeats retain the short authority deadline.
         this.startupHttp = http.newBuilder().readTimeout(60, TimeUnit.SECONDS)
@@ -148,15 +151,15 @@ public final class ManagedApi {
 
     public ConnectionAuthority heartbeat(ConnectionAuthority current, boolean microphone, boolean live) throws IOException {
         String body = "{\"microphone\":" + microphone + ",\"microphone_live\":" + live + "}";
-        return update(current, "/heartbeat", body);
+        return update(heartbeatHttp, current, "/heartbeat", body);
     }
 
     public ConnectionAuthority resume(ConnectionAuthority current) throws IOException {
-        return update(current, "/resume", "{}");
+        return update(resumeHttp, current, "/resume", "{}");
     }
 
-    private ConnectionAuthority update(ConnectionAuthority current, String operation, String body) throws IOException {
-        try (Response response = execute(authorityHttp,
+    private ConnectionAuthority update(OkHttpClient client, ConnectionAuthority current, String operation, String body) throws IOException {
+        try (Response response = execute(client,
                 controlRequest(connectionPath(current) + operation, current.authorization())
                         .post(RequestBody.create(body, JSON)).build())) {
             ConnectionAuthority next = authority(data(response));
