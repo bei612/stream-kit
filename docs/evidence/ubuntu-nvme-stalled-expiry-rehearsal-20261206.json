@@ -16,6 +16,17 @@
   "host_nvme_read_timeouts_starting_at": "2026-12-06T06:38:58+08:00",
   "block_device_read_failures_reported_through": "2026-12-06T06:39:21+08:00",
   "root_cause_of_storage_fault_identified": false,
+  "read_only_xfs_followup": {
+    "earlier_read_failure_and_loopback_timeout_at": "2026-12-06T06:15:57+08:00",
+    "failed_read_start_sectors_mapped_across_both_windows": 4,
+    "mount_handle_self_test_passed": true,
+    "current_sector_ownership": {
+      "containerd_storage": 2,
+      "host_operating_system_files": 1,
+      "snap_package_files": 1
+    },
+    "requesting_process_at_time_of_failure_identified": false
+  },
   "smart_read_after_event": {
     "device_model": "Lecoo E651T 512GB",
     "firmware": "V1.0.0",
