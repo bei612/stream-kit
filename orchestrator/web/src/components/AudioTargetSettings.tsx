@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useConfigurationDraft } from '@/hooks/useConfigurationDraft'
 import { api } from '@/api/client'
 import type { AudioDevice } from '@/api/audio-devices'
-import type { AudioTarget, RenderSession } from '@/api/sessions'
+import { hasCompleteAudioEndpointSelection, sameAudioEndpointSelection, type AudioEndpointSelection, type RenderSession } from '@/api/sessions'
 import { Button } from '@/components/ui/button'
 import { ContentGrid } from '@/components/layout/Page'
 import { useManagementLocale } from '@/i18n'
@@ -13,8 +13,38 @@ export function AudioTargetSettings({ session, busy, action }: {
   action: (operation: () => Promise<unknown>) => Promise<void>
 }) {
   const { t } = useManagementLocale()
-  const targetDraft = useConfigurationDraft(session.audio.target, (a, b) => a.epoch === b.epoch && a.mode === b.mode && a.node_id === b.node_id && a.render_device_id === b.render_device_id && a.capture_device_id === b.capture_device_id)
+  const targetDraft = useConfigurationDraft(session.audio.target, (a, b) => a.epoch === b.epoch && sameAudioEndpointSelection(a, b))
   const {value: draft, dirty, stale} = targetDraft
+  const [reading, setReading] = useState(false)
+  return <form className="mt-5 space-y-3 border-t border-border pt-4" onSubmit={e => {
+    e.preventDefault()
+    void action(async () => {
+      const { epoch, ...target } = draft
+      const result = await api.updateAudioTarget(session.session_id, epoch, target)
+      if (result.data) targetDraft.reset()
+    })
+  }}>
+    <fieldset disabled={busy} className="space-y-3">
+      <legend className="mb-2 flex flex-wrap items-center gap-2 font-medium">{t('audioTarget.title')}<span className="rounded bg-primary/10 px-2 py-1 text-xs font-normal text-primary">{t('audioTarget.liveHint')}</span></legend>
+      <AudioTargetFields draft={draft} onChange={target => targetDraft.edit({...target, epoch: draft.epoch})} reading={reading} setReading={setReading} />
+      {stale && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-amber-300">{t('audioTarget.stale')}
+        <Button type="button" size="sm" variant="outline" onClick={targetDraft.reset}>{t('audioTarget.reload')}</Button>
+      </div>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" disabled={stale || reading || !hasCompleteAudioEndpointSelection(draft)}>{dirty ? t('audioTarget.saveApply') : t('audioTarget.reapply')}</Button>
+        <span className="text-xs text-muted-foreground">{t('audioTarget.applyHint')}</span>
+      </div>
+    </fieldset>
+  </form>
+}
+
+export function AudioTargetFields({draft, onChange, reading, setReading}: {
+  draft: AudioEndpointSelection
+  onChange: (target: AudioEndpointSelection) => void
+  reading: boolean
+  setReading: (reading: boolean) => void
+}) {
+  const { t } = useManagementLocale()
   const [devices, setDevices] = useState<AudioDevice[] | null>(null)
   const [nodes, setNodes] = useState<{id:string;name:string}[]>([])
   const generation = useRef(0)
@@ -28,10 +58,9 @@ export function AudioTargetSettings({ session, busy, action }: {
     })
     return () => { active = false; nextGeneration() }
   }, [nextGeneration, t])
-  const [reading, setReading] = useState(false)
   const [error, setError] = useState('')
-  useEffect(()=>{nextGeneration();setDevices(null);setReading(false)},[draft.mode,draft.node_id,nextGeneration])
-  const edit = (values: Partial<AudioTarget>) => targetDraft.edit({ ...draft, ...values })
+  useEffect(()=>{nextGeneration();setDevices(null);setReading(false)},[draft.mode,draft.node_id,nextGeneration,setReading])
+  const edit = (values: Partial<AudioEndpointSelection>) => onChange({ ...draft, ...values })
   async function readDevices() {
     const current=nextGeneration()
     setReading(true); setError(''); setDevices(null)
@@ -49,19 +78,10 @@ export function AudioTargetSettings({ session, busy, action }: {
       </select>
     </label>
 
-  return <form className="mt-5 space-y-3 border-t border-border pt-4" onSubmit={e => {
-    e.preventDefault()
-    void action(async () => {
-      const { epoch, ...target } = draft
-      const result = await api.updateAudioTarget(session.session_id, epoch, target)
-      if (result.data) targetDraft.reset()
-    })
-  }}>
-    <fieldset disabled={busy} className="space-y-3">
-      <legend className="mb-2 flex flex-wrap items-center gap-2 font-medium">{t('audioTarget.title')}<span className="rounded bg-primary/10 px-2 py-1 text-xs font-normal text-primary">{t('audioTarget.liveHint')}</span></legend>
+  return <>
       <label className="block max-w-sm space-y-1 text-sm"><span>{t('audioTarget.mode')}</span>
         <select aria-label={t('audioTarget.mode')} className="w-full rounded-md border border-border bg-background p-2" value={draft.mode} onChange={e => {
-          const mode = e.target.value as AudioTarget['mode']
+          const mode = e.target.value as AudioEndpointSelection['mode']
           nextGeneration();setDevices(null);setReading(false);setError('')
           edit({mode,node_id:mode==='remote' ? (nodes[0]?.id || '') : undefined,render_device_id:'',capture_device_id:''})
         }}>
@@ -93,13 +113,5 @@ export function AudioTargetSettings({ session, busy, action }: {
       </>}
       {draft.mode === 'upstream' && <p className="text-xs text-muted-foreground">{t('audioTarget.upstreamHint')}</p>}
       {draft.mode === 'disabled' && <p className="text-xs text-muted-foreground">{t('audioTarget.disabledHint')}</p>}
-      {stale && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-amber-300">{t('audioTarget.stale')}
-        <Button type="button" size="sm" variant="outline" onClick={targetDraft.reset}>{t('audioTarget.reload')}</Button>
-      </div>}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="sm" disabled={stale || reading}>{dirty ? t('audioTarget.saveApply') : t('audioTarget.reapply')}</Button>
-        <span className="text-xs text-muted-foreground">{t('audioTarget.applyHint')}</span>
-      </div>
-    </fieldset>
-  </form>
+  </>
 }

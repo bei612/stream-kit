@@ -149,6 +149,9 @@ func (s *Server) setupRoutes() {
 	// App management
 	if s.AppManager != nil {
 		ah := handlers.NewAppHandler(s.AppManager, s.Store, s.CompManager)
+		if s.MediaControl != nil {
+			ah.ValidateAudioTarget = s.MediaControl.ValidateAudioTarget
+		}
 		uh := handlers.NewUploadHandler(s.AppManager, s.Config, s.Logger)
 
 		authed.POST("/apps/upload", uh.Upload)

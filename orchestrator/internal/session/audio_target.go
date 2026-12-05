@@ -2,8 +2,8 @@ package session
 
 import (
 	"errors"
-	"strings"
-	"unicode"
+
+	"github.com/stream-kit/orchestrator/internal/model"
 )
 
 var ErrAudioTargetChanged = errors.New("audio target changed since the command was prepared")
@@ -20,30 +20,11 @@ type AudioTarget struct {
 }
 
 func (target AudioTarget) Valid() bool {
-	if target.Mode == "remote" {
-		if target.NodeID == "" || target.NodeID == "primary" || len(target.NodeID) > 128 {
-			return false
-		}
-		for _, c := range target.NodeID {
-			if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_') {
-				return false
-			}
-		}
-	} else if target.NodeID != "" {
-		return false
-	}
-	switch target.Mode {
-	case "disabled", "upstream":
-		return target.RenderDeviceID == "" && target.CaptureDeviceID == ""
-	case "local", "remote":
-		return validDeviceID(target.RenderDeviceID) && validDeviceID(target.CaptureDeviceID) && target.RenderDeviceID != target.CaptureDeviceID
-	default:
-		return false
-	}
+	return (model.AudioEndpointSelection{NodeID: target.NodeID, Mode: target.Mode, RenderDeviceID: target.RenderDeviceID, CaptureDeviceID: target.CaptureDeviceID}).Valid()
 }
 
-func validDeviceID(id string) bool {
-	return id != "" && len(id) <= 4096 && strings.TrimSpace(id) == id && !strings.ContainsFunc(id, unicode.IsControl)
+func AudioTargetFromSelection(selection model.AudioEndpointSelection) AudioTarget {
+	return AudioTarget{NodeID: selection.NodeID, Mode: selection.Mode, RenderDeviceID: selection.RenderDeviceID, CaptureDeviceID: selection.CaptureDeviceID}
 }
 
 // Startup validates all persisted reservations as one set before making any

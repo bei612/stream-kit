@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/stream-kit/orchestrator/internal/model"
 	"github.com/stream-kit/orchestrator/internal/session"
 )
 
@@ -40,20 +41,14 @@ type SessionHandler struct {
 
 func (h *SessionHandler) AudioTarget(c *gin.Context) {
 	var req struct {
-		ExpectedEpoch uint64 `json:"expected_epoch"`
-		Target        struct {
-			NodeID          string `json:"node_id"`
-			Mode            string `json:"mode"`
-			RenderDeviceID  string `json:"render_device_id"`
-			CaptureDeviceID string `json:"capture_device_id"`
-		} `json:"target"`
+		ExpectedEpoch uint64                       `json:"expected_epoch"`
+		Target        model.AudioEndpointSelection `json:"target"`
 	}
 	if err := decodeRequestJSON(c, &req, 16384, true); err != nil || req.ExpectedEpoch == 0 {
 		requestError(c, err, "AUDIO_TARGET_INVALID", "无效的音频目标配置或配置版本")
 		return
 	}
-	target := session.AudioTarget{NodeID: req.Target.NodeID, Mode: req.Target.Mode, RenderDeviceID: req.Target.RenderDeviceID, CaptureDeviceID: req.Target.CaptureDeviceID}
-	if !target.Valid() {
+	if !req.Target.Valid() {
 		errResponse(c, 400, "AUDIO_TARGET_INVALID", "请选择有效的目标模式和明确的音频端点")
 		return
 	}
@@ -66,16 +61,8 @@ func (h *SessionHandler) AudioTarget(c *gin.Context) {
 		respondSessionError(c, session.ErrAudioTargetChanged)
 		return
 	}
-	if h.ValidateAudioTarget == nil {
-		errResponse(c, 503, "MEDIA_CONTROL_UNAVAILABLE", "媒体网关尚未配置")
-		return
-	}
-	if err := h.ValidateAudioTarget(c.Request.Context(), target); err != nil {
-		if errors.Is(err, session.ErrInvalidState) {
-			errResponse(c, 400, "AUDIO_DEVICE_UNAVAILABLE", "所选设备不可用或方向不匹配，请刷新设备目录")
-		} else {
-			errResponse(c, 503, "MEDIA_CONTROL_UNAVAILABLE", "无法确认媒体网关版本或音频设备状态")
-		}
+	target := session.AudioTargetFromSelection(req.Target)
+	if !validateAudioDevices(c, h.ValidateAudioTarget, target) {
 		return
 	}
 	if err := h.Manager.UpdateAudioTarget(current.ID, req.ExpectedEpoch, target); err != nil {
@@ -84,6 +71,22 @@ func (h *SessionHandler) AudioTarget(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	h.Get(c)
+}
+
+func validateAudioDevices(c *gin.Context, validate func(context.Context, session.AudioTarget) error, target session.AudioTarget) bool {
+	if validate == nil {
+		errResponse(c, 503, "MEDIA_CONTROL_UNAVAILABLE", "媒体网关尚未配置")
+		return false
+	}
+	if err := validate(c.Request.Context(), target); err != nil {
+		if errors.Is(err, session.ErrInvalidState) {
+			errResponse(c, 400, "AUDIO_DEVICE_UNAVAILABLE", "所选设备不可用或方向不匹配，请刷新设备目录")
+		} else {
+			errResponse(c, 503, "MEDIA_CONTROL_UNAVAILABLE", "无法确认媒体网关版本或音频设备状态")
+		}
+		return false
+	}
+	return true
 }
 
 func NewSessionHandler(m *session.Manager, ticketSecret []byte) *SessionHandler {

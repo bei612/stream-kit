@@ -168,9 +168,13 @@ func (m *Manager) Ensure(hostID, appID int64) (*RenderSession, error) {
 	return m.EnsureAdmission(hostID, appID, time.Time{})
 }
 
-// EnsureAdmission records the actual expiry of the invitation being issued under
-// the same session lock as generation creation/reuse. Heartbeats do not extend it.
 func (m *Manager) EnsureAdmission(hostID, appID int64, until time.Time) (*RenderSession, error) {
+	return m.EnsureAdmissionWithAudioTarget(hostID, appID, until, nil)
+}
+
+// EnsureAdmissionWithAudioTarget saves the invitation expiry and the initial
+// route under the generation lock. Existing sessions keep their live route.
+func (m *Manager) EnsureAdmissionWithAudioTarget(hostID, appID int64, until time.Time, defaultTarget *model.AudioEndpointSelection) (*RenderSession, error) {
 	m.writeMu.Lock()
 	defer m.writeMu.Unlock()
 	for _, s := range m.sessions {
@@ -193,7 +197,15 @@ func (m *Manager) EnsureAdmission(hostID, appID int64, until time.Time) (*Render
 		return nil, ErrInvalidState
 	}
 	now := time.Now().UTC()
-	s := &RenderSession{ID: uuid.NewString(), HostID: hostID, AppID: appID, State: StateStarting, Audio: AudioConfig{Target: AudioTarget{Epoch: 1, Mode: "upstream"}, MicrophoneEnabled: true, BroadcastControllerMic: true}, Policy: Policy{ControllerDisconnectPolicy: "release", MaxViewers: 20}, Connections: map[string]*Connection{}, CreatedAt: now, UpdatedAt: now}
+	target := AudioTarget{Mode: "upstream"}
+	if defaultTarget != nil {
+		if !defaultTarget.Valid() {
+			return nil, ErrInvalidState
+		}
+		target = AudioTargetFromSelection(*defaultTarget)
+	}
+	target.Epoch = 1
+	s := &RenderSession{ID: uuid.NewString(), HostID: hostID, AppID: appID, State: StateStarting, Audio: AudioConfig{Target: target, MicrophoneEnabled: true, BroadcastControllerMic: true}, Policy: Policy{ControllerDisconnectPolicy: "release", MaxViewers: 20}, Connections: map[string]*Connection{}, CreatedAt: now, UpdatedAt: now}
 	s.AdmissionUntil = until
 	if err := m.commitLocked(s, "stream_session_created"); err != nil {
 		return nil, err
