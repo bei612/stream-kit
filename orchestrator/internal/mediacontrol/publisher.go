@@ -63,10 +63,13 @@ type Publisher struct {
 	routeErrors map[string]string
 	nodes       map[string]*NodeClient
 	*NodeClient
-	mu         sync.Mutex
-	manager    *session.Manager
+	// Serialize signed envelopes and acknowledgements without holding the
+	// status lock during gateway requests.
+	publishMu  sync.Mutex
 	lastIssued int64
+	mu         sync.Mutex
 	status     Status
+	manager    *session.Manager
 }
 
 type Status struct {
@@ -151,9 +154,15 @@ func NewWithTransport(manager *session.Manager, baseURL, secret string, transpor
 	return &Publisher{manager: manager, NodeClient: newNodeClient(baseURL, secret, transport)}
 }
 func (p *Publisher) Sync(ctx context.Context) (err error) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	defer func() { p.status.Reachable = err == nil }()
+	p.publishMu.Lock()
+	defer p.publishMu.Unlock()
+	defer func() {
+		if err != nil {
+			p.mu.Lock()
+			p.status.Reachable = false
+			p.mu.Unlock()
+		}
+	}()
 	// Form the lease from the current committed snapshot and current clock.
 	sessions := p.manager.List()
 	now := time.Now().UnixMilli()
@@ -206,17 +215,23 @@ func (p *Publisher) Sync(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	p.status.AcknowledgedAt = time.Now().UnixMilli()
-	p.status.LeaseExpiresAt = envelope.ExpiresAt
-	p.status.ObservedAt = ack.ObservedAt
-	p.status.Observations = make(map[string]SessionObservation, len(ack.Sessions))
+	status := Status{
+		Reachable:      true,
+		AcknowledgedAt: time.Now().UnixMilli(),
+		LeaseExpiresAt: envelope.ExpiresAt,
+		ObservedAt:     ack.ObservedAt,
+		Observations:   make(map[string]SessionObservation, len(ack.Sessions)),
+		Revisions:      make(map[string]uint64, len(envelope.Sessions)),
+	}
 	for _, observation := range ack.Sessions {
-		p.status.Observations[observation.SessionID] = observation
+		status.Observations[observation.SessionID] = observation
 	}
-	p.status.Revisions = make(map[string]uint64, len(envelope.Sessions))
 	for _, s := range envelope.Sessions {
-		p.status.Revisions[s.ID] = s.Revision
+		status.Revisions[s.ID] = s.Revision
 	}
+	p.mu.Lock()
+	p.status = status
+	p.mu.Unlock()
 	return nil
 }
 func (p *Publisher) Run(ctx context.Context, logger *zap.Logger) {

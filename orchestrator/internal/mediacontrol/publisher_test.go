@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -44,6 +45,67 @@ func TestCrossLanguageContract(t *testing.T) {
 	mac.Write(body)
 	if hex.EncodeToString(mac.Sum(nil)) != "991a4d11393246627842e9516d16bf92f5ab33b7ebadea711a6f553363575978" {
 		t.Fatal("wire signature changed")
+	}
+}
+
+func TestOverviewReadsLastAcknowledgementWhileGatewayIsUnresponsive(t *testing.T) {
+	manager := session.NewManager(nil)
+	if _, err := manager.Ensure(1, 2); err != nil {
+		t.Fatal(err)
+	}
+	var hold atomic.Bool
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hold.Load() {
+			close(entered)
+			<-release
+			return
+		}
+		var envelope Envelope
+		if err := json.NewDecoder(r.Body).Decode(&envelope); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		writeAcknowledgement(t, w, envelope, "secret")
+	}))
+	defer server.Close()
+	defer close(release)
+	publisher := New(manager, server.URL, "secret")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := publisher.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	initial := publisher.Status()
+	hold.Store(true)
+	done := make(chan error, 1)
+	go func() { done <- publisher.Sync(ctx) }()
+	select {
+	case <-entered:
+	case err := <-done:
+		t.Fatalf("publication ended before gateway stalled: %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("publication did not reach the gateway")
+	}
+	read := make(chan Overview, 1)
+	go func() { read <- publisher.Overview() }()
+	select {
+	case overview := <-read:
+		if len(overview.Sessions) != 1 || !overview.Media.Reachable || !overview.Media.LeaseValid ||
+			overview.Media.AcknowledgedAt != initial.AcknowledgedAt {
+			t.Fatalf("pending request changed the last acknowledgement: %+v", overview.Media)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("reading the last acknowledgement blocked on the gateway")
+	}
+	cancel()
+	if err := <-done; err == nil {
+		t.Fatal("canceled publication unexpectedly succeeded")
+	}
+	if status := publisher.Status(); status.Reachable || status.AcknowledgedAt != initial.AcknowledgedAt {
+		t.Fatalf("failed publication replaced the last acknowledgement: %+v", status)
 	}
 }
 
