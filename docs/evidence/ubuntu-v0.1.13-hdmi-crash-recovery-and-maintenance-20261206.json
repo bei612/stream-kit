@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "scope": "Installed official release on Ubuntu and the physical Lenovo Pad. Sunshine unexpected exit and in-place service recovery on the existing SHARP presentation. No host reboot.",
+  "official_unexpected_exit_and_service_recovery": [
+    {
+      "level": "warn",
+      "ts": "2026-12-06T02:21:58.781+0800",
+      "msg": "media state reconciliation failed"
+    },
+    {
+      "level": "warn",
+      "ts": "2026-12-06T02:22:02.695+0800",
+      "msg": "组件崩溃",
+      "component": "sunshine",
+      "exit_code": -1,
+      "crash_count": 1
+    },
+    {
+      "level": "info",
+      "ts": "2026-12-06T02:22:07.752+0800",
+      "msg": "组件已启动",
+      "component": "sunshine",
+      "pid": 3477742
+    }
+  ],
+  "latest_fault_cause_not_proven": true,
+  "pad_state_before_bookmark_reopen": "player_not_foreground_and_connection_entry_visible",
+  "pad_and_physical_presentation_recovery": {
+    "started_at": "2026-12-06T02:24:03+08:00",
+    "same_saved_fixed_hostname_used": true,
+    "reentry_method": "reopened existing bookmark on official physical Pad",
+    "pad_player_visible_after_s": 11.91,
+    "original_bookmark_reopened": true,
+    "pad_is_unique_controller_again": true,
+    "microphone_live": false,
+    "pad_screenshot_sha256": "df4ad7d09e3c18864d6ca4a43196b150ba2ecd30b8ee07c34c987a1a8e2170ba",
+    "ubuntu_formal_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "recorded_at": "2026-12-06T02:26:34+08:00",
+    "sharp_full_hd_physical_presentation_restored": true,
+    "managed_projection_window_brought_to_foreground": true,
+    "physical_pixel_comparisons": [
+      {
+        "source_nonempty": true,
+        "mean_absolute_channel_difference": 0.496
+      }
+    ],
+    "physical_screenshot_sha256": "848134fb8997a228e7c57be5c733c0c3b7d40c754c3ca8b58307a5a2cd31cc31",
+    "original_user_unit_remained_enabled": true,
+    "gdm_pid_preserved": true,
+    "host_cold_boot_tested": false
+  },
+  "other_workloads_maintenance_inventory": {
+    "sampled_at": "2026-12-06T02:28:01+08:00",
+    "same_linux_boot_id_sha256": "ff83140e9757a3aad2fa2b99a887761ef37d865073af1e350c252845e49beee9",
+    "running_containers": 40,
+    "no_docker_restart_policy": 15,
+    "no_docker_restart_policy_staged_digital_human_containers": 15,
+    "voice_containers_restart_policies": [
+      "unless-stopped",
+      "unless-stopped"
+    ],
+    "docker_enabled": true,
+    "restart_policy_changed": false,
+    "host_reboot_done": false,
+    "recovery_of_other_stacks_needs_owner_coordination": true
+  }
+}
