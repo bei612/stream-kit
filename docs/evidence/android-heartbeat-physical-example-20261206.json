@@ -1,0 +1,62 @@
+{
+  "source_current_on_pad": "a3e11a0580e4daf10a49677d433dd13a2bef2ca2",
+  "scope": "Physical Lenovo Pad alongside a separately scoped one-app Ubuntu runtime, signed field APK preserved.",
+  "tablet_before_injection_controller_and_live_microphone": true,
+  "fault_injected_singled_out_one_heartbeat": true,
+  "after_fault_same_connection_same_control_generation_and_mic_off": true,
+  "fixture_observed_ack_to_retry_after_seconds": 5.508,
+  "web_1920x1080_decoded_additional_frames_same_track": 311,
+  "main_isolated_acceptance_completed": true,
+  "official_pad_original_controller_role_restored": true,
+  "official_apk_stream_kit_and_gdm_unchanged_after_debug_cleanup": true,
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "test_ubuntu_source": "60e7136a79b4d0a3a322a1544238607a488a976a",
+  "debug_apk_sha256": "4a7b376945543c5452f1b05ab36f6f212e6404895eebb3c90e43a45ffb266001",
+  "fault_mechanism": "Temporary HTTPS proxy on the independent Example control endpoint withheld exactly one genuine Pad heartbeat before forwarding. The rest of the control path and WebRTC gateway stayed live.",
+  "one_withheld_heartbeat_count": 1,
+  "tablet_screenshot_while_pending_shows_example_picture_and_input_and_mic_actions_disabled": true,
+  "tablet_still_a_controller_afterward_with_mic_off": true,
+  "isolated_services_stopped_and_host_default_audio_verified_unchanged": true,
+  "transport_tls_verified_with_existing_deployment_ca": true,
+  "actual_lan_switch_or_ubuntu_cold_boot_exercised": false,
+  "acoustic_speech_or_pcm_measured_during_this_retry_observation": false,
+  "temporary_debug_apk_removed": true,
+  "screenshots_private": {
+    "pad-before-timeout.png": {
+      "sha256": "591747355a3da7bade3fbba15b890eb283ec10c4f0b77e8dacc1447724afded5",
+      "pixel_size": [
+        2560,
+        1600
+      ]
+    },
+    "pad-during-or-after-permission-refresh.png": {
+      "sha256": "41010e2f601d81fede8a30a6c4e3c2ce9f51353b2e1151401dcd5cdf7c7aa967",
+      "pixel_size": [
+        2560,
+        1600
+      ]
+    },
+    "pad-after-retry.png": {
+      "sha256": "05a3faa0647d16299a9c976510b893d853b0debb8ac4536de46fdab9a311b6ab",
+      "pixel_size": [
+        2560,
+        1600
+      ]
+    },
+    "example-before-fault-web.png": {
+      "sha256": "f68f0a08e5de6724d502f0eadf46f54f736f864726a85487b28d67c4e2825e6b",
+      "pixel_size": [
+        1920,
+        1080
+      ]
+    },
+    "example-after-retry-web.png": {
+      "sha256": "ef657e71bdd5e510c15b66489c1b964cfb46f596d41e95e9c1b9f891563485e5",
+      "pixel_size": [
+        1920,
+        1080
+      ]
+    }
+  }
+}
