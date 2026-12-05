@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "ubuntu_control_plane_source": "93dfa2917bfe492c96a42db1a2a297d34cecbe38",
+  "ubuntu_control_bundle_manifest_sha256": "aa09617311e995f8a8766abd418f1c1fd8b67285bfbda91946d41282b5b909f7",
+  "native_gateway_and_sunshine_source": "3a60ec97f545c49d8769c79b068cd60722063800",
+  "pad_installed_official_version": "v0.1.13",
+  "scope": "Temporary field candidate in a private mount with a distinct runtime SQLite copy. Real independent Example, native gateway, Web Playwright CLI and physical Lenovo Pad. Production database did not receive any test lock.",
+  "tests": {
+    "write_wait": {
+      "sqlite_write_lock_held_s": 9.266,
+      "wire_media_lease_s": 10,
+      "live_media_status_samples_during_lock": 8,
+      "distinct_gateway_acknowledgements_during_lock": 7,
+      "same_web_and_pad_connections": true,
+      "policy_write_returned_http_503": true,
+      "policy_write_result_code": "SESSION_PERSISTENCE_FAILED",
+      "policy_preserved_during_and_after_lock": true,
+      "browser_resolution": [
+        1920,
+        1080
+      ],
+      "browser_frames_gained": 393,
+      "browser_dropped_frames_delta": 0,
+      "screenshots_sha256": {
+        "write-boundary-example-pad.png": "02c933276567d0ac4e708310708db89c17173af22230df1e7cda0cf4f2cc9ed5",
+        "write-boundary-example-web-after.png": "cfd06c22fc4a3e1204050a552732b5d6c8918ef2e037c561cb3ab0d3c8c46b6a",
+        "write-boundary-example-web.png": "ea1ee17f143b364e18191c5ce8528778998fb96047e66989cf1e2ad577e1d470"
+      }
+    },
+    "write_wait_exceeding_media_lease": {
+      "sqlite_write_lock_held_s": 10.929,
+      "wire_media_lease_s": 10,
+      "live_media_status_samples_during_lock": 9,
+      "distinct_gateway_acknowledgements_during_lock": 8,
+      "same_web_and_pad_connections": true,
+      "policy_write_returned_http_503": true,
+      "policy_write_result_code": "SESSION_PERSISTENCE_FAILED",
+      "policy_preserved_during_and_after_lock": true,
+      "browser_resolution": [
+        1920,
+        1080
+      ],
+      "browser_frames_gained": 450,
+      "browser_dropped_frames_delta": 0,
+      "screenshots_sha256": {
+        "write-boundary-example-pad.png": "b9078c7f813b4dfb5fcd96c3866361d7fd90999a5cb5c71a381c60c7204275ea",
+        "write-boundary-example-web-after.png": "04f062f8838845eaf2c228357a59914fa7e2c434361af735b6407a75026d53ca",
+        "write-boundary-example-web.png": "ebe593d091d667e3e7274458c733c08a13408ceaaa6aa12dbd1ab3438971be69"
+      },
+      "remaining_viewer_lease_before_lock_s": 13.808
+    }
+  },
+  "field_restoration_verified": {
+    "official_service_restored": true,
+    "pad_original_bookmark_restored": true,
+    "official_pad_viewer_rejoined": true,
+    "original_exhibit_initial_stop_state_restored": true
+  },
+  "production_system_rebooted": false,
+  "acceptance_limit": "Individual client deadlines were preserved. A write outage longer than the remaining client lease was not covered. This is candidate verification, not a new formal installation or a resolution of every previously observed instability."
+}
