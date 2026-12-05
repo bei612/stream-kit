@@ -1,0 +1,165 @@
+{
+  "cycles": [
+    {
+      "cycle": 1,
+      "pad_admission_s": 6.14,
+      "same_web_connection": true,
+      "old_pad_connection_replaced": true
+    },
+    {
+      "cycle": 2,
+      "pad_admission_s": 5.54,
+      "same_web_connection": true,
+      "old_pad_connection_replaced": true
+    }
+  ],
+  "web_samples": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 207,
+      "dropped": 0,
+      "phase": "initial",
+      "elapsed_s": 0.778
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 443,
+      "dropped": 0,
+      "phase": "watch-before-rejoin",
+      "elapsed_s": 8.557
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 675,
+      "dropped": 0,
+      "phase": "watch-before-rejoin",
+      "elapsed_s": 16.32
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 909,
+      "dropped": 0,
+      "phase": "watch-before-rejoin",
+      "elapsed_s": 24.105
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 1142,
+      "dropped": 0,
+      "phase": "watch-before-rejoin",
+      "elapsed_s": 31.87
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 1361,
+      "dropped": 0,
+      "phase": "pad-disconnected",
+      "elapsed_s": 39.186
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 1850,
+      "dropped": 0,
+      "phase": "watch-before-rejoin",
+      "elapsed_s": 55.408
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 2083,
+      "dropped": 0,
+      "phase": "watch-before-rejoin",
+      "elapsed_s": 63.172
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 2315,
+      "dropped": 0,
+      "phase": "watch-before-rejoin",
+      "elapsed_s": 70.918
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 2548,
+      "dropped": 0,
+      "phase": "watch-before-rejoin",
+      "elapsed_s": 78.678
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 2728,
+      "dropped": 0,
+      "phase": "pad-disconnected",
+      "elapsed_s": 84.686
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 3199,
+      "dropped": 0,
+      "phase": "watch-after-final-rejoin",
+      "elapsed_s": 100.316
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 3433,
+      "dropped": 0,
+      "phase": "watch-after-final-rejoin",
+      "elapsed_s": 108.093
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 3667,
+      "dropped": 0,
+      "phase": "watch-after-final-rejoin",
+      "elapsed_s": 115.91
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "frames": 3900,
+      "dropped": 0,
+      "phase": "watch-after-final-rejoin",
+      "elapsed_s": 123.681
+    }
+  ],
+  "started_at": "2026-12-06T00:05:01+08:00",
+  "ubuntu_formal_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+  "pad_release": "v0.1.13",
+  "admission_used_fixed_hostname": true,
+  "actual_watch_and_cycles_seconds": 125.01,
+  "same_render_session": true,
+  "explicit_stop_terminated_generation": true,
+  "ended_generation_reopened_from_saved_bookmark_s": 7.342,
+  "reopen_viewer_no_mic": true,
+  "passed": true,
+  "schema_version": 1,
+  "evidence_scope": "Installed official Ubuntu and official Android on physical Lenovo TB335FC. Independent Example, trusted TLS using the existing deployment CA. No host reboot.",
+  "screenshot_sha256": {
+    "formal-rejoin-web-initial.png": "380786117abfc5dde743716de4150e703a85248348e209596522781fe35612af",
+    "formal-rejoin-web-final.png": "28bae0eb5decc2fc44de89573da9880fed1a233f8c3c8fcb60d4fa426e29e886",
+    "formal-rejoin-pad-final.png": "62ee5f85372e6acd666bd4762884c3fadda6ef86fe1dafabc3f1c60de95e2b31",
+    "formal-rejoin-new-generation-pad.png": "8c1513fe2c3fce49aca66262a92a76456eaa0fa507fcb6f80016ed30fad74aa5"
+  },
+  "startup_preflight": {
+    "systemd_user_units_verified_without_run_paths": true,
+    "managed_streamkit_user_unit_enabled": true,
+    "lan_firewall_enabled": true,
+    "input_isolation_apparmor_enforced": true,
+    "gdm_auto_login_enabled": true,
+    "systemd_user_linger": false,
+    "host_cold_boot_exercised": false
+  }
+}
