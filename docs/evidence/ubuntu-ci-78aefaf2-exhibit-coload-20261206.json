@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "scope": "Exact GitHub Ubuntu CI installer in an isolated program and state rehearsal on the actual Ubuntu field host, existing digital-human exhibit, and official Lenovo Pad app. Two viewers and independent same-host ASR and TTS probes.",
+  "tested_at": "2026-12-06T01:21:11+08:00",
+  "recorded_at": "2026-12-06T01:28:54+08:00",
+  "source_commit": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+  "github_actions_run": 47545221973,
+  "github_archive_artifact_id": 15943622575,
+  "github_archive_sha256": "6dd15daf3ae5a6d22de37bc9a5a71a47d55f27e35be3bc68ff955368780af360",
+  "github_archive_bytes": 62966986,
+  "installer_sha256": "26c930f877410df9c2fc6153b3e49078c043921b9cbf720ca20cbd88885ca258",
+  "debian_payload_sha256": "b7b5ac032bf6e4eb31a1cb0bcb94a8471174e1cc2501bd1a19e51c5e900da776",
+  "same_source_native_components_verified": 3,
+  "pad_version": "0.1.13",
+  "pad_version_code": 1000052,
+  "requested_seconds": 390,
+  "observed_seconds": 365.988,
+  "completed_observation": false,
+  "continuous_viewing_for_recorded_interval": true,
+  "independent_simultaneous_asr_tts_passed": true,
+  "observation_runner_exit_code": 143,
+  "terminal_screenshots_present": false,
+  "failure_reason": null,
+  "all_same_render_generation": true,
+  "all_same_web_admission": true,
+  "all_same_pad_admission": true,
+  "viewer_permissions_preserved": true,
+  "observed_video_resolutions": [
+    [
+      1920,
+      1080
+    ]
+  ],
+  "webrtc_peer_connections_observed": 1,
+  "independent_coload_probes": [
+    {
+      "started_at_observation_second": 49.15,
+      "simultaneous_ms": 2045,
+      "asr": {
+        "expectation_matched": true,
+        "ms": 2835
+      },
+      "tts": {
+        "first_ms": 575,
+        "duration_s": 1.76
+      }
+    },
+    {
+      "started_at_observation_second": 160.581,
+      "simultaneous_ms": 1801,
+      "asr": {
+        "expectation_matched": true,
+        "ms": 2684
+      },
+      "tts": {
+        "first_ms": 197,
+        "duration_s": 1.84
+      }
+    },
+    {
+      "started_at_observation_second": 287.337,
+      "simultaneous_ms": 1900,
+      "asr": {
+        "expectation_matched": true,
+        "ms": 2390
+      },
+      "tts": {
+        "first_ms": 231,
+        "duration_s": 2.08
+      }
+    }
+  ],
+  "media_status_poll_count": null,
+  "media_status_poll_errors": null,
+  "media_lease_invalid_polls": null,
+  "screenshot_sha256": {
+    "formal-exhibit-initial.png": "f8265e935b636c683b3e5c36635113788bdc46a401cb96e8097ea5e077aa31ef",
+    "formal-exhibit-pad-initial.png": "9765c2e84e33fe783248235c0dbe61237af0c86146a682bae8d3ccddf15279a5"
+  },
+  "scope_exclusions": {
+    "host_cold_boot": false,
+    "network_change": false,
+    "microphone_acoustic_test_in_this_run": false
+  },
+  "restored_formal_ubuntu_source": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+  "restored_formal_ubuntu_service_enabled_and_active": true,
+  "restored_exhibit_stopped": true,
+  "existing_pad_bookmark_used": true,
+  "gdm_process_unchanged": true,
+  "asr_tts_process_start_times_and_restart_counts_unchanged": true,
+  "web_sample_count": 47,
+  "new_web_frames": 5888,
+  "new_dropped_frames": 12,
+  "pad_link_dialog_absent_after_restoration": true
+}
