@@ -188,7 +188,9 @@ SHARP 实体屏已连接后，使用空闲 HDMI 音频端点播放两段声学�
 
 04:09，现场版本再次记录一次对本机媒体网关的续租超时，上游在约 `5.49 s` 内重连。该时间段的内核日志没有新增 NVMe 读失败，超时起因尚待确认。实体 Pad 恢复为观众后已由管理端重新授予独占控制，麦克风保持关闭。已开始分别采集回环 TLS、主控路由、应用列表读取及网关响应耗时。[追加重连证据](evidence/ubuntu-host-nvme-timeout-20261206.json)
 
-`260a55fd` 预览包已在仅回环的隔离部署完成独立 Example 权限验收。使用实际固定观看入口、主控、SQLite 和媒体网关，验证旧协议客户端即使持有同一设备证明也不能替换支持启动偏好的控制者，Web 观众无法打开麦克风。用 Playwright CLI 从管理页解除绑定，控制权和麦克风授权随新控制代次撤销，原观看连接保留，网关确认新状态。桌面和 `390 px` 布局均已截图。本项使用测试客户端验证协议权限。隔离环境还使用实际现场备份确认原管理员、固定 HTTPS 主机名、观看链接及应用配置均保留，现场版本 `78aefaf2` 可重新打开经候选版读取的数据库副本。检查结束后确认现场 Stream Kit、GDM 和宿主默认录音设备未改变。UI 按钮及撤权说明已在 `95757775` 修订并通过 TypeScript 检查，文案随新版构建验收。[隔离验收](evidence/ubuntu-260a55fd-isolated-tablet-unbind-20261206.json) · [解绑前桌面](evidence/ubuntu-260a55fd-unbind-desktop.png) · [解绑后移动](evidence/ubuntu-260a55fd-unbind-mobile.png) · [文案修订构建](https://github.com/bei612/stream-kit/actions/runs/47564250704)
+`260a55fd` 预览包已在仅回环的隔离部署完成独立 Example 权限验收。使用实际固定观看入口、主控、SQLite 和媒体网关，验证旧协议客户端即使持有同一设备证明也不能替换支持启动偏好的控制者，Web 观众无法打开麦克风。用 Playwright CLI 从管理页解除绑定，控制权和麦克风授权随新控制代次撤销，原观看连接保留，网关确认新状态。本项使用测试客户端验证协议权限。隔离环境还使用实际现场备份确认原管理员、固定 HTTPS 主机名、观看链接及应用配置均保留，现场版本 `78aefaf2` 可重新打开经候选版读取的数据库副本。检查结束后确认现场 Stream Kit、GDM 和宿主默认录音设备未改变。后续 `95757775` 同源预览包已核对安装器、Debian 负载及三个原生组件，并用 Playwright CLI 实际验证了中英文解绑动作与提示、桌面和 `390 px` 布局、解绑后刷新和撤权回读。[隔离验收](evidence/ubuntu-260a55fd-isolated-tablet-unbind-20261206.json) · [新版解绑前桌面](evidence/ubuntu-95757775-unbind-desktop.png) · [新版解绑后移动](evidence/ubuntu-95757775-unbind-mobile.png) · [文案修订构建](https://github.com/bei612/stream-kit/actions/runs/47564250704)
+
+04:27–04:28，现场应用列表和健康检查在两组采样中同时变慢，分别耗时约 `0.58` 和 `0.72 s`，同组独立 SQLite 只读查询最多 `1 ms`。另外 15 分钟的 450 组回环采样中，健康检查超时两次，TLS 均在 `4 ms` 内完成；网关探测最长 `14 ms`，主控未记录媒体状态发布失败。用拷贝的现场数据库和真实管理 API 在隔离部署复现写锁等待。写操作阻塞 `1.25 s` 时，修复前应用列表和健康检查各耗时约 `1.29 s`，修订 `ec9d6bcd` 中两个查询通过独立的只读 WAL 连接均在 `4 ms` 返回，写入保持原来的串行逻辑。已验证未提交的改动不可见、提交后可见，媒体重连是否由同一瓶颈触发仍需排查。当前现场为 `78aefaf2`。[SQLite 现场及隔离对照](evidence/ubuntu-ec9d6bcd-sqlite-inventory-20261206.json) · [读写隔离修订构建](https://github.com/bei612/stream-kit/actions/runs/47565787770)
 
 ## 修复与验收
 

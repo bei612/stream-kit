@@ -55,5 +55,40 @@
   "management_copy_revision": "95757775f83e7b8b219e685ca0750f3c37ff47fc",
   "management_copy_verified_with_tsc": true,
   "management_copy_build": "https://github.com/bei612/stream-kit/actions/runs/47564250704",
-  "updated_management_copy_used_in_screenshots": false
+  "updated_management_copy_used_in_screenshots": false,
+  "current_wording_packaged_runtime_validation": {
+    "checked_at": "2026-12-06T04:30:57+08:00",
+    "source": "95757775f83e7b8b219e685ca0750f3c37ff47fc",
+    "only_loopback": true,
+    "components_running": [
+      "sunshine",
+      "web_server"
+    ],
+    "registered_independent_x11_example": true,
+    "real_fixed_link_admitted_clients": true,
+    "identity_registered_initially_view_only": true,
+    "original_tablet_granted_unique_control": true,
+    "legacy_peer_with_same_device_credential_cannot_remove_controller": true,
+    "preferences_applied_on_supported_new_admission": true,
+    "viewer_microphone_denied": true,
+    "automatic_unbind_revoked_input_and_microphone_authority_in_new_epoch": true,
+    "observer_connection_preserved": true,
+    "same_gateway_acknowledged_new_epoch_revision": true,
+    "keyboard_and_acoustic_acceptance_claimed": false,
+    "used_physical_tablet": false,
+    "playwright_cli_used_on_runtime_management_ui": true,
+    "screenshots_sha256": {
+      "ubuntu-95757775-unbind-desktop.png": "17c5ed81b19a4140a0174bba9bb21a548271718fb3fe281b82e048b4c634ad1c",
+      "ubuntu-95757775-unbind-mobile.png": "6ae2ca48ae3916b01530d74285484fb3f9ece9175d942b072631bebbcd39a00d"
+    },
+    "both_chinese_and_english_action_and_explanation_verified": true
+  },
+  "current_wording_artifacts": {
+    "commit": "95757775f83e7b8b219e685ca0750f3c37ff47fc",
+    "ci_run": 47564250704,
+    "zip_sha256": "2f2cab8838f4a3100784dad7c2b26d52bbb2f5d81edddfe95d1d59550f9fa3bb",
+    "installer_sha256": "bb562280b01726a8bf65b26dee4bba7605c5b895eaaeffb6894a4ada762f2b12",
+    "debian_sha256": "a12b5d949316d81291f097ae3e343e540d1a1569260d722fe917fc676f0c80f0",
+    "debian_version": "0.1.0~preview.1796501679.95757775f83e"
+  }
 }

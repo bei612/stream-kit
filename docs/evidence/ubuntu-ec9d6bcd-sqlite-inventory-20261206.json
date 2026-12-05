@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "field_instrumentation": {
+    "running_source": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+    "first_sample": "2026-12-06T04:22:42.722+08:00",
+    "last_sample": "2026-12-06T04:29:40.747+08:00",
+    "samples": 210,
+    "database_reads_slow_while_components_and_direct_read_remained_responsive": [
+      {
+        "at": "2026-12-06T04:27:28.738+08:00",
+        "health": {
+          "ms": 581,
+          "status": 200
+        },
+        "components": {
+          "ms": 9,
+          "status": 200
+        },
+        "apps": {
+          "ms": 580,
+          "status": 200
+        },
+        "sqlite_reader": {
+          "ms": 0,
+          "status": "ok"
+        }
+      },
+      {
+        "at": "2026-12-06T04:28:08.741+08:00",
+        "health": {
+          "ms": 722,
+          "status": 200
+        },
+        "components": {
+          "ms": 3,
+          "status": 200
+        },
+        "apps": {
+          "ms": 722,
+          "status": 200
+        },
+        "sqlite_reader": {
+          "ms": 1,
+          "status": "ok"
+        }
+      }
+    ]
+  },
+  "known_packaged_binary_baseline": {
+    "source": "260a55fd600bb1c41b2e2e0dfe12c0ffaeea1f92",
+    "simulated_storage_write_contention_only_inside_a_private_copy": true,
+    "reproduction": "SQLite BEGIN IMMEDIATE delayed an actual management update and occupied the sole orchestrator SQLite connection",
+    "measurements": [
+      {
+        "inventory": {
+          "ms": 689,
+          "status": 200
+        },
+        "health": {
+          "ms": 687,
+          "status": 200
+        },
+        "components_only": {
+          "ms": 4,
+          "status": 200
+        },
+        "routing_only": {
+          "ms": 3,
+          "status": 404
+        },
+        "independent_read_ms": 0,
+        "hold_after_starting_reads_ms": 650,
+        "blocked_update": {
+          "ms": 939,
+          "status": 200
+        }
+      },
+      {
+        "inventory": {
+          "ms": 1293,
+          "status": 200
+        },
+        "health": {
+          "ms": 1294,
+          "status": 200
+        },
+        "components_only": {
+          "ms": 4,
+          "status": 200
+        },
+        "routing_only": {
+          "ms": 3,
+          "status": 404
+        },
+        "independent_read_ms": 0,
+        "hold_after_starting_reads_ms": 1250,
+        "blocked_update": {
+          "ms": 1545,
+          "status": 200
+        }
+      }
+    ]
+  },
+  "source_built_fix_under_the_same_lock": {
+    "source": "ec9d6bcd8190ed03930c04ce6ea48862d8b2beba",
+    "simulated_storage_write_contention_only_inside_a_private_copy": true,
+    "reproduction": "SQLite BEGIN IMMEDIATE delayed an actual management update and occupied the orchestrator writer connection",
+    "measurements": [
+      {
+        "inventory": {
+          "ms": 6,
+          "status": 200
+        },
+        "health": {
+          "ms": 5,
+          "status": 200
+        },
+        "components_only": {
+          "ms": 4,
+          "status": 200
+        },
+        "routing_only": {
+          "ms": 4,
+          "status": 404
+        },
+        "independent_read_ms": 0,
+        "hold_after_starting_reads_ms": 650,
+        "blocked_update": {
+          "ms": 940,
+          "status": 200
+        },
+        "reads_returned_before_writer_unlocked": true
+      },
+      {
+        "inventory": {
+          "ms": 4,
+          "status": 200
+        },
+        "health": {
+          "ms": 4,
+          "status": 200
+        },
+        "components_only": {
+          "ms": 3,
+          "status": 200
+        },
+        "routing_only": {
+          "ms": 3,
+          "status": 404
+        },
+        "independent_read_ms": 0,
+        "hold_after_starting_reads_ms": 1250,
+        "blocked_update": {
+          "ms": 1546,
+          "status": 200
+        },
+        "reads_returned_before_writer_unlocked": true
+      }
+    ]
+  },
+  "installed_to_field": false,
+  "independent_gateway_reconnect_fully_explained": false,
+  "timing_sampler_15_minutes": {
+    "samples": 450,
+    "first": "2026-12-06T04:19:24.976+08:00",
+    "last": "2026-12-06T04:34:23.032+08:00",
+    "observed_media_state_publication_failures": 0,
+    "endpoints": {
+      "control_db": {
+        "request_errors": 2,
+        "max_total_ms": 1512,
+        "tls_handshake_ms_for_failed_requests": [
+          2,
+          4
+        ]
+      },
+      "control_router": {
+        "request_errors": 0,
+        "max_total_ms": 8,
+        "tls_handshake_ms_for_failed_requests": []
+      },
+      "gateway_router": {
+        "request_errors": 0,
+        "max_total_ms": 14,
+        "tls_handshake_ms_for_failed_requests": []
+      }
+    }
+  }
+}
