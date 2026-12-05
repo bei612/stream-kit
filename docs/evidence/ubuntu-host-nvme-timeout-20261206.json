@@ -82,5 +82,44 @@
     "conclusion": "success",
     "archive_sha256_announced_by_ci": "ce217dd093b73af8210bfa40b2838a298d7e1790d91e5255945090185a64ddef",
     "locally_installed": false
+  },
+  "followup": {
+    "recorded_at": "2026-12-06T04:02:32+08:00",
+    "failed_block_current_ownership": {
+      "kernel_read_failure_locations": 6,
+      "mount_handle_self_test": true,
+      "current_block_ownership_categories": {
+        "host operating system files": 1,
+        "containerd storage": 3,
+        "other filesystem data": 1,
+        "Codex state": 1
+      },
+      "original_calling_process_established": false
+    },
+    "recovery_verification": {
+      "saved_local": "2026-12-06T03:57:11+08:00",
+      "files": 29,
+      "bytes": 306433,
+      "current_sqlite_backup_integrity": "ok",
+      "existing_rollback_sqlite_integrity": "ok",
+      "deployment_ca_identical_to_previous_backup": true,
+      "server_certificate_chain_valid": true,
+      "new_snapshot_storage": "private tmpfs, valid for the current boot"
+    },
+    "preview_verification": {
+      "source_commit": "260a55fd600bb1c41b2e2e0dfe12c0ffaeea1f92",
+      "archive_sha256": "ce217dd093b73af8210bfa40b2838a298d7e1790d91e5255945090185a64ddef",
+      "installer_sha256": "6c1458a739cf39625877011ea615afdce6f0c4d21ec7199fd98a23b8cf0fd65a",
+      "payload_sha256": "adb03adb33f608ac5d300dc3c8e94c196b2ce1dfa05e9685ad55c48ed82ccf6e",
+      "debian_version": "0.1.0~preview.1796498855.260a55fd600b",
+      "platform_files_checked": 158,
+      "component_files_checked": {
+        "orchestrator": 17,
+        "media-gateway": 32,
+        "sunshine": 105
+      },
+      "preview_deb_sorts_before_installed_0_1_14": true,
+      "installed": false
+    }
   }
 }
