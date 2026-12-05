@@ -121,8 +121,12 @@ func TestManagedClientAdmissionAndAuthorityBoundaries(t *testing.T) {
 		t.Fatal(configured)
 	}
 	request("PUT", "/api/v1/exhibition-device", admin, settings, 409)
-	if c := join(proof); c["role"] != "controller" || c["exhibition"] != nil || c["exhibition_startup"] != nil {
+	if c := join(proof); c["role"] != "viewer" || c["exhibition"] != nil || c["exhibition_startup"] != nil {
 		t.Fatal("legacy client received an unsupported startup policy", c)
+	}
+	retained, err := manager.Get(managed.ID)
+	if err != nil || retained.ControllerConnectionID != auto["connection_id"].(string) {
+		t.Fatal("legacy retry replaced the current controller", err)
 	}
 	options := map[string]any{"client_type": "android", "supports_startup_preferences": true}
 	admitted := request("POST", "/api/v1/client-sessions/join", invitation, options, 200, proof)

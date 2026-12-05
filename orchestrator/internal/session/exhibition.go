@@ -13,8 +13,8 @@ func (m *Manager) SetExhibitionDevice(expected, sessionID, connectionID string) 
 	return err
 }
 
-// ConfigureExhibitionDevice changes subsequent automatic grants. An active
-// controller can still be released or transferred by the administrator.
+// ConfigureExhibitionDevice changes subsequent automatic grants and revokes
+// existing automatic grants when the binding changes.
 func (m *Manager) ConfigureExhibitionDevice(expected string, revision *uint64, sessionID, connectionID string, settings *model.ExhibitionSettings) (model.ExhibitionConfiguration, error) {
 	m.writeMu.Lock()
 	defer m.writeMu.Unlock()
@@ -58,12 +58,46 @@ func (m *Manager) ConfigureExhibitionDevice(expected string, revision *uint64, s
 	if m.store == nil {
 		return current, ErrPersistence
 	}
-	if err := m.store.SaveExhibitionConfiguration(next); err != nil {
+	var updates []*RenderSession
+	var records []*model.StreamSession
+	if current.DeviceID != "" && next.DeviceID != current.DeviceID {
+		now := time.Now().UTC()
+		for _, s := range m.sessions {
+			controller := s.Connections[s.ControllerConnectionID]
+			if controller == nil || !controller.Exhibition || controller.DeviceID != current.DeviceID {
+				continue
+			}
+			updated := clone(s)
+			c := updated.Connections[updated.ControllerConnectionID]
+			c.Role = "viewer"
+			c.Microphone = false
+			c.MicrophoneLive = false
+			clearExhibition(c)
+			updated.ControllerConnectionID = ""
+			updated.UpdatedAt = now
+			if err := m.prepareCommitLocked(updated); err != nil {
+				return current, err
+			}
+			record, err := sessionRecord(updated)
+			if err != nil {
+				return current, fmt.Errorf("%w: %v", ErrPersistence, err)
+			}
+			updates = append(updates, updated)
+			records = append(records, record)
+		}
+	}
+	if err := m.store.SaveExhibitionConfiguration(next, records...); err != nil {
 		return current, fmt.Errorf("%w: %v", ErrPersistence, err)
 	}
 	m.mu.Lock()
 	m.exhibition = next
+	for _, updated := range updates {
+		m.sessions[updated.ID] = updated
+	}
 	m.mu.Unlock()
+	for _, updated := range updates {
+		m.notifyCommitted("stream_controller_changed", updated)
+	}
 	return next, nil
 }
 
@@ -77,10 +111,16 @@ func (m *Manager) ExhibitionConfiguration() model.ExhibitionConfiguration {
 	return m.exhibition
 }
 
+// The caller holds writeMu.
+func (m *Manager) matchesExhibition(deviceID string, supportsStartup bool) bool {
+	return deviceID != "" && deviceID == m.exhibition.DeviceID &&
+		(supportsStartup || m.exhibition.Startup == model.DefaultExhibitionStartup())
+}
+
 // Called under the session mutation lock. An active controller always has priority.
 func (m *Manager) admitExhibition(s *RenderSession, c *Connection, now time.Time) {
 	clearExhibition(c)
-	if c.DeviceID == "" || c.DeviceID != m.exhibition.DeviceID {
+	if !m.matchesExhibition(c.DeviceID, c.SupportsStartupPreferences) {
 		return
 	}
 	previous := s.Connections[s.ControllerConnectionID]

@@ -98,8 +98,7 @@ func (p *Publisher) Overview() Overview {
 	var device model.ExhibitionConfiguration
 	sessions := []*session.RenderSession{}
 	if p.manager != nil {
-		sessions = p.manager.List()
-		device = p.manager.ExhibitionConfiguration()
+		sessions, device = p.manager.ListWithExhibition()
 	}
 	now := time.Now().UnixMilli()
 	return Overview{ExhibitionDevice: device.DeviceID, ExhibitionSettings: device, SampledAt: now, Sessions: sessions, Media: p.statusLocked(now, sessions)}

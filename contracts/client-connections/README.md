@@ -30,6 +30,8 @@ Join, heartbeat and resume return the same authority shape, including `revision`
 
 Lower revisions are ignored and a newer snapshot cannot decrease the control epoch. Resume requests a media ticket only after accepting the current authority snapshot. Media-ticket role is not an alternative authority source.
 
+Replacing or clearing the configured exhibition tablet commits the binding and any automatic grants it revokes in a single transaction. The existing connections continue as viewers with microphone activity cleared, and the media projection receives a new control epoch. Manual administrator grants retain their authority. Startup preference changes apply on subsequent automatic admission. A device using the legacy protocol is eligible for automatic admission with the legacy default preferences only.
+
 ## Transport repair versus lease recovery
 
 Media-peer replacement releases physical capture immediately. The Web client may preserve the intent of an already active microphone **only** for the same session, connection and control epoch. Before reopening capture the replacement pipeline refreshes authoritative permissions. Revoke, epoch change, failed authorization and explicit stop clear intent. A client that never enabled capture cannot start it through repair.
