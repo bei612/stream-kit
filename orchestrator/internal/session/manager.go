@@ -86,8 +86,11 @@ type RenderSession struct {
 }
 
 type Manager struct {
-	exhibition model.ExhibitionConfiguration
+	// Writers serialize validation, persistence and publication under writeMu.
+	// Readers use mu to see only committed state without waiting for the disk.
+	writeMu    sync.Mutex
 	mu         sync.RWMutex
+	exhibition model.ExhibitionConfiguration
 	sessions   map[string]*RenderSession
 	hub        *ws.Hub
 	store      *store.Store
@@ -161,8 +164,8 @@ func (m *Manager) EnsureAdmission(hostID, appID int64, until time.Time) (*Render
 // EnsureAdmissionWithAudioTarget saves the invitation expiry and the initial
 // route under the generation lock. Existing sessions keep their live route.
 func (m *Manager) EnsureAdmissionWithAudioTarget(hostID, appID int64, until time.Time, defaultTarget *model.AudioEndpointSelection) (*RenderSession, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	for _, s := range m.sessions {
 		if s.HostID == hostID && s.AppID == appID && s.State != StateStopped {
 			if s.State == StateStopping {
@@ -202,8 +205,8 @@ func (m *Manager) EnsureAdmissionWithAudioTarget(hostID, appID int64, until time
 // mutate is the single boundary for all session commands. A rejected command or
 // failed durable write never changes the live state or emits a success event.
 func (m *Manager) mutate(id, event string, change func(*RenderSession) error) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	current, ok := m.sessions[id]
 	if !ok {
 		return ErrNotFound
@@ -216,6 +219,7 @@ func (m *Manager) mutate(id, event string, change func(*RenderSession) error) er
 	return m.commitLocked(next, event)
 }
 
+// The caller holds writeMu. The session becomes visible only after persistence.
 func (m *Manager) commitLocked(next *RenderSession, event string) error {
 	if next.Revision == math.MaxUint64 {
 		return ErrInvalidState
@@ -235,7 +239,9 @@ func (m *Manager) commitLocked(next *RenderSession, event string) error {
 	if err := m.persist(next); err != nil {
 		return fmt.Errorf("%w: %v", ErrPersistence, err)
 	}
+	m.mu.Lock()
 	m.sessions[next.ID] = next
+	m.mu.Unlock()
 	m.emit(event, next)
 	select {
 	case m.changed <- struct{}{}:
@@ -452,8 +458,8 @@ func (m *Manager) Heartbeat(id, connectionID string, microphone, live bool) erro
 	})
 }
 func (m *Manager) SweepExpired(now time.Time) (int, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	count := 0
 	for _, current := range m.sessions {
 		next := clone(current)

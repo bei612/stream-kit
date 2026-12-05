@@ -12,8 +12,8 @@ const historyMaxAge = 7 * 24 * time.Hour
 // PruneStoppedHistory bounds diagnostic history without changing active sessions,
 // application watch keys or their revocation rules. Missing generations fail closed.
 func (m *Manager) PruneStoppedHistory(now time.Time) (int, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	return m.pruneStoppedHistoryLocked(now)
 }
 
@@ -45,8 +45,10 @@ func (m *Manager) pruneStoppedHistoryLocked(now time.Time) (int, error) {
 			return 0, fmt.Errorf("%w: prune history: %v", ErrPersistence, err)
 		}
 	}
+	m.mu.Lock()
 	for _, id := range ids {
 		delete(m.sessions, id)
 	}
+	m.mu.Unlock()
 	return len(ids), nil
 }

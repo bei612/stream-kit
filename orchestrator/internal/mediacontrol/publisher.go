@@ -155,7 +155,7 @@ func (p *Publisher) Sync(ctx context.Context) (err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	defer func() { p.status.Reachable = err == nil }()
-	// The snapshot can wait for a durable session write. Start its lease after that wait.
+	// Form the lease from the current committed snapshot and current clock.
 	sessions := p.manager.List()
 	now := time.Now().UnixMilli()
 	if now <= p.lastIssued {

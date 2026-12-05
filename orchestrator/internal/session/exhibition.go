@@ -16,8 +16,8 @@ func (m *Manager) SetExhibitionDevice(expected, sessionID, connectionID string) 
 // ConfigureExhibitionDevice changes subsequent automatic grants. An active
 // controller can still be released or transferred by the administrator.
 func (m *Manager) ConfigureExhibitionDevice(expected string, revision *uint64, sessionID, connectionID string, settings *model.ExhibitionSettings) (model.ExhibitionConfiguration, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	current := m.exhibition
 	if current.DeviceID != expected || (revision != nil && current.Revision != *revision) {
 		return current, ErrControllerChanged
@@ -61,7 +61,9 @@ func (m *Manager) ConfigureExhibitionDevice(expected string, revision *uint64, s
 	if err := m.store.SaveExhibitionConfiguration(next); err != nil {
 		return current, fmt.Errorf("%w: %v", ErrPersistence, err)
 	}
+	m.mu.Lock()
 	m.exhibition = next
+	m.mu.Unlock()
 	return next, nil
 }
 

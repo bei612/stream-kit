@@ -47,7 +47,7 @@ func TestCrossLanguageContract(t *testing.T) {
 	}
 }
 
-func TestPublisherStartsLeaseAfterPendingSessionWrite(t *testing.T) {
+func TestPublisherRenewsCommittedLeaseWhileTransferWaitsForPersistence(t *testing.T) {
 	st, err := store.New(filepath.Join(t.TempDir(), "orchestrator.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -61,6 +61,21 @@ func TestPublisherStartsLeaseAfterPendingSessionWrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	first, err := manager.AddConnection(initial.ID, "first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := manager.AddConnection(initial.ID, "second")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.Claim(initial.ID, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	committed, err := manager.Get(initial.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	entered, release := make(chan struct{}), make(chan struct{})
 	var releaseOnce sync.Once
@@ -68,15 +83,21 @@ func TestPublisherStartsLeaseAfterPendingSessionWrite(t *testing.T) {
 	defer releaseWrite()
 	err = st.DB.Callback().Update().Before("gorm:update").Register("test:pause_session_write", func(tx *gorm.DB) {
 		if tx.Statement.Table == "stream_sessions" {
-			close(entered)
-			<-release
+			select {
+			case <-entered:
+			default:
+				close(entered)
+				<-release
+			}
 		}
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	writeDone := make(chan error, 1)
-	go func() { writeDone <- manager.SetState(initial.ID, session.StateRunning) }()
+	go func() {
+		writeDone <- manager.Transfer(initial.ID, second.ID, first.ID, committed.ControlEpoch)
+	}()
 	select {
 	case <-entered:
 	case err := <-writeDone:
@@ -85,7 +106,7 @@ func TestPublisherStartsLeaseAfterPendingSessionWrite(t *testing.T) {
 		t.Fatal("session mutation did not reach the database")
 	}
 
-	received := make(chan Envelope, 1)
+	received := make(chan Envelope, 3)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var envelope Envelope
 		if err := json.NewDecoder(r.Body).Decode(&envelope); err != nil {
@@ -100,32 +121,46 @@ func TestPublisherStartsLeaseAfterPendingSessionWrite(t *testing.T) {
 	publisher := New(manager, server.URL, "secret")
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	syncDone := make(chan error, 1)
-	go func() { syncDone <- publisher.Sync(ctx) }()
-	for publisher.mu.TryLock() {
-		publisher.mu.Unlock()
+	for i := 0; i < 2; i++ {
+		syncDone := make(chan error, 1)
+		go func() { syncDone <- publisher.Sync(ctx) }()
 		select {
+		case err := <-syncDone:
+			if err != nil {
+				t.Fatal(err)
+			}
 		case <-ctx.Done():
-			t.Fatal("publisher did not start while the database write was pending")
-		case <-time.After(time.Millisecond):
+			t.Fatal("media publication waited for the durable transfer")
+		}
+		got := <-received
+		if got.ExpiresAt-got.IssuedAt != 10_000 || len(got.Sessions) != 1 {
+			t.Fatalf("unexpected envelope while transfer is pending: %+v", got)
+		}
+		published := got.Sessions[0]
+		if published.Revision != committed.Revision || published.ControlEpoch != committed.ControlEpoch || published.ControllerID != first.ID {
+			t.Fatalf("a pending transfer changed published authority: %+v", published)
+		}
+		if len(published.Connections) != len(committed.Connections) {
+			t.Fatalf("a media renewal changed membership: %+v", published.Connections)
+		}
+		for _, connection := range published.Connections {
+			peer := committed.Connections[connection.ID]
+			if peer == nil || connection.ExpiresAt != peer.ExpiresAt.UnixMilli() {
+				t.Fatalf("a media renewal changed a connection deadline: %+v", connection)
+			}
 		}
 	}
-	// Separate publication entry and the blocked write release at millisecond precision.
-	time.Sleep(25 * time.Millisecond)
-	releasedAt := time.Now().UnixMilli()
 	releaseWrite()
 	if err := <-writeDone; err != nil {
 		t.Fatal(err)
 	}
-	if err := <-syncDone; err != nil {
+	if err := publisher.Sync(ctx); err != nil {
 		t.Fatal(err)
 	}
 	got := <-received
-	if got.IssuedAt < releasedAt || got.ExpiresAt-got.IssuedAt != 10_000 {
-		t.Fatalf("lease was minted while persistence was blocked: issued=%d released=%d expires=%d", got.IssuedAt, releasedAt, got.ExpiresAt)
-	}
-	if len(got.Sessions) != 1 || got.Sessions[0].Revision != initial.Revision+1 {
-		t.Fatalf("snapshot did not include the committed revision: %+v", got.Sessions)
+	if len(got.Sessions) != 1 || got.Sessions[0].Revision != committed.Revision+1 ||
+		got.Sessions[0].ControlEpoch <= committed.ControlEpoch || got.Sessions[0].ControllerID != second.ID {
+		t.Fatalf("the committed transfer was not published: %+v", got.Sessions)
 	}
 }
 
