@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "observed_date": "2026-12-06",
+  "platform": "Android",
+  "verification_scope": "GitHub Actions native debug build and nonRootRelease unit tests. Signed field APK and physical Pad remain unchanged.",
+  "product_change_commit": "a0a75d6a",
+  "first_ci_run": {
+    "id": 47575010358,
+    "managed_protocol_passed": true,
+    "native_job_result": "failure without published test results"
+  },
+  "ci_run": {
+    "id": 47575315234,
+    "native_job_id": 145847185630,
+    "managed_protocol_checks_passed": 55,
+    "release_jvm_suite": {
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "connected_lease_http_timing_regression": {
+      "name": "authorityCallsTimeOutBeforeTheNormalRequestBudget",
+      "runtime_seconds": 10.051,
+      "passed": true
+    }
+  },
+  "android_debug": {
+    "version": "0.1.0-dev",
+    "version_code": 1000000,
+    "source_commit": "a3e11a0580e4daf10a49677d433dd13a2bef2ca2",
+    "source_dirty": false,
+    "package": "io.github.bei612.streamkit.debug",
+    "signing_certificate_subject": "C=US, O=Android, CN=Android Debug",
+    "certificate_sha256": "471e3a196c006cba9e94cd8b83f16d2689bf087c92a63cc070d0a208885bd63a",
+    "apk_sha256": "4a7b376945543c5452f1b05ab36f6f212e6404895eebb3c90e43a45ffb266001"
+  },
+  "source_archive_sha256": {
+    "debug.zip": "6b877b60d4385d08f687c0d3141a7105c066505befb4862792c7bb77b05bb795",
+    "reports.zip": "3077f54a601bf93e5481d1eda06056cb0ef511200a999e54a414160f26c098eb"
+  },
+  "signed_site_update_performed": false,
+  "physical_transport_test_performed": false
+}
