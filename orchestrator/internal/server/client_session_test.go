@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +17,7 @@ import (
 	"github.com/stream-kit/orchestrator/internal/config"
 	"github.com/stream-kit/orchestrator/internal/mediacontrol"
 	"github.com/stream-kit/orchestrator/internal/session"
+	"github.com/stream-kit/orchestrator/internal/store"
 	"go.uber.org/zap"
 )
 
@@ -39,15 +42,26 @@ func TestManagedClientAdmissionAndAuthorityBoundaries(t *testing.T) {
 	}))
 	defer gateway.Close()
 	cfg := &config.Config{Server: config.ServerConfig{Username: "admin", Password: "test-password", JWTSecret: "management-secret", MediaTicketSecret: "media-secret"}, MoonlightWeb: config.MoonlightWebConfig{BaseURL: gateway.URL}}
-	manager := session.NewManager(nil)
+	st, err := store.New(filepath.Join(t.TempDir(), "sessions.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	manager, err := session.NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
 	server := New(cfg, nil, nil, nil, nil, manager, zap.NewNop())
-	request := func(method, path, token string, body any, status int) map[string]any {
+	request := func(method, path, token string, body any, status int, deviceProof ...string) map[string]any {
 		t.Helper()
 		encoded, _ := json.Marshal(body)
 		req := httptest.NewRequest(method, path, bytes.NewReader(encoded))
 		req.Header.Set("Content-Type", "application/json")
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		if len(deviceProof) != 0 {
+			req.Header.Set("X-StreamKit-Device", deviceProof[0])
 		}
 		rec := httptest.NewRecorder()
 		server.Engine.ServeHTTP(rec, req)
@@ -76,6 +90,36 @@ func TestManagedClientAdmissionAndAuthorityBoundaries(t *testing.T) {
 	}
 	request("POST", "/api/v1/client-sessions/join", admin, nil, 401)
 	request("GET", "/api/v1/config", invitation, nil, 401)
+	// The shared public link, the Android label and the public device fingerprint
+	// each remain insufficient to take a bound tablet's control.
+	request("PUT", "/api/v1/exhibition-device", invitation, nil, 401)
+	raw := sha256.Sum256([]byte(t.Name()))
+	proof := base64.RawURLEncoding.EncodeToString(raw[:])
+	body := map[string]string{"client_type": "android"}
+	join := func(credential string) map[string]any {
+		return request("POST", "/api/v1/client-sessions/join", invitation, body, 200, credential)["connection"].(map[string]any)
+	}
+	device := join(proof)
+	digest := sha256.Sum256(raw[:])
+	if device["device_id"] != hex.EncodeToString(digest[:]) || device["role"] != "viewer" {
+		t.Fatal("unexpected device admission")
+	}
+	request("PUT", "/api/v1/exhibition-device", admin, map[string]string{"expected_device_id": "", "session_id": managed.ID, "connection_id": device["connection_id"].(string)}, 200)
+	if c := join(base64.RawURLEncoding.EncodeToString(digest[:])); c["role"] != "viewer" {
+		t.Fatal("public fingerprint granted control")
+	}
+	auto := join(proof)
+	if auto["role"] != "controller" || auto["exhibition"] != true {
+		t.Fatal("bound device not restored")
+	}
+	request("PUT", "/api/v1/exhibition-device", admin, map[string]string{"expected_device_id": device["device_id"].(string)}, 200)
+	if err := manager.Release(managed.ID); err != nil {
+		t.Fatal(err)
+	}
+	managed, err = manager.Get(managed.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
 	before := len(managed.Connections)
 	request("POST", "/api/v1/client-sessions/join", invitation, map[string]string{"client_type": "administrator"}, 400)
 	after, _ := manager.Get(managed.ID)

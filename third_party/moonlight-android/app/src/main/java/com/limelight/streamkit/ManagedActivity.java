@@ -153,7 +153,7 @@ public final class ManagedActivity extends Activity {
           if (exhibitionConnection != null && !exhibitionMicMuted && resumed && stateView.microphoneAllowed &&
               !exhibitionMicAttempted && !stateView.microphoneRequested) {
             exhibitionMicAttempted = true;
-            microphone.performClick();
+            requestSessionMicrophone();
           }
         });
     audio = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -216,22 +216,27 @@ public final class ManagedActivity extends Activity {
         return;
       }
       exhibitionMicMuted = false;
-      AuthorityState.MicrophoneRequest request = session.beginMicrophoneRequest();
-      if (request == null)
-        return;
-      if (Build.VERSION.SDK_INT >= 23
-          && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-              != PackageManager.PERMISSION_GRANTED) {
-        pendingMicrophoneRequest = request;
-        microphone.setEnabled(false);
-        microphonePermissionCode =
-            microphonePermissionCode == 65535 ? 100 : microphonePermissionCode + 1;
-        requestPermissions(
-            new String[] {Manifest.permission.RECORD_AUDIO}, microphonePermissionCode);
-      } else
-        enableMicrophone(request);
+      requestSessionMicrophone();
     });
     readIntent(getIntent());
+  }
+
+  private void requestSessionMicrophone() {
+    if (pendingMicrophoneRequest != null) return;
+    AuthorityState.MicrophoneRequest request = session.beginMicrophoneRequest();
+    if (request == null)
+      return;
+    if (Build.VERSION.SDK_INT >= 23
+        && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+      pendingMicrophoneRequest = request;
+      microphone.setEnabled(false);
+      microphonePermissionCode =
+          microphonePermissionCode == 65535 ? 100 : microphonePermissionCode + 1;
+      requestPermissions(
+          new String[] {Manifest.permission.RECORD_AUDIO}, microphonePermissionCode);
+    } else
+      enableMicrophone(request);
   }
 
   private boolean sessionRunning() {

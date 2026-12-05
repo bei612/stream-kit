@@ -110,6 +110,24 @@ func TestExhibitionResumeAndCapacity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	before, err := m.Get(s.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.ResumeConnection(s.ID, next.ID, next.UserID); err != nil {
+		t.Fatal(err)
+	}
+	after, err := m.Get(s.ID)
+	if err != nil || after.ControlEpoch <= before.ControlEpoch {
+		t.Fatal("expired lease reused its old epoch", err)
+	}
+	err = m.mutate(s.ID, "stream_connection_changed", func(s *RenderSession) error {
+		s.Connections[next.ID].ExpiresAt = time.Now().Add(-time.Second)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := m.SweepExpired(time.Now()); err != nil {
 		t.Fatal(err)
 	}
