@@ -1,0 +1,42 @@
+{
+  "created_at": "2026-12-06T05:07:34+08:00",
+  "candidate_source_details": {
+    "source": "840c5f25c187e510b10f62c692e56b9cda1d4318",
+    "github_artifact_id": 15952518399,
+    "zip_sha256": "5f3925b17c66ad93c61db56cdd292102493eeedacba02279ad015a3123ca5f69",
+    "installer_sha256": "5c96bc88a1bf7fb3751ecb98e69b9725f051bcea53b7e37f5b16464872c2b93a",
+    "payload_sha256": "e29533eb37880f590a814b3af719bbd916fad460a63312bc5fe706112b87d3a3",
+    "debian_version": "0.1.0~preview.1796503317.840c5f25c187",
+    "scope": "uninstalled CI preview"
+  },
+  "current_ubuntu_branch": "1bbfbbfc45f61d318a3ad7319b94a69d35f6deaf",
+  "snapshot_files": 30,
+  "snapshot_bytes": 306853,
+  "live_database_backup_integrity": "ok",
+  "same_ca_as_deployed": true,
+  "rollback_debian": {
+    "debian_version": "0.1.14",
+    "source": "78aefaf2fdc0a8237af7caf860a055b9e64ec985",
+    "sha256": "a463ead822cad73df5812aa6e9650570832eda5f904eaedbb1bec41cf4a2386f"
+  },
+  "preview_packages_as_lower_version_than_deployed": true,
+  "separate_physical_backup_drive_used": false,
+  "installed_or_restarted_services": false,
+  "release_preflight": {
+    "base_main": "cb75a0c2420589bbb399d07f4a9f028abbb22f63",
+    "ubuntu_contains_main": true,
+    "product_source_matches_verified_ubuntu_preview": true,
+    "main_android_signing_required_by_current_workflow": true,
+    "latest_successful_public_android_signed_candidate_source": "ce1c7c5bad9429d32e8c8473f06533be12fbdd02",
+    "latest_successful_public_android_signed_candidate_run": 47514683970,
+    "older_apk_does_not_negotiate_configurable_startup_preferences": true,
+    "release_or_tag_changed": false
+  },
+  "debian_transaction_simulation": {
+    "preview_would_downgrade_only_stream_kit": true,
+    "existing_verified_rollback_would_reinstall_only_stream_kit": true,
+    "additional_packages_to_change": []
+  },
+  "maintenance_host_staging_persists_across_reboot": true,
+  "maintenance_files_remain_on_the_system_drive": true
+}
