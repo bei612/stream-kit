@@ -58,7 +58,7 @@ fs.writeFileSync(path.join(stage,'usr/lib/modules-load.d/60-stream-kit.conf'),'u
 copy(path.join(root,'deploy/linux/prerm'),path.join(stage,'DEBIAN/prerm'),0o755)
 // Debian resolves SONAMEs against the target distribution. The bundled Vulkan
 // loader is private; unlike a missing host library, it has no Debian owner.
-const binaries=names.map(name=>path.join(installed,name,platformLayout('linux',name).executable))
+const binaries=names.flatMap(name=>platformLayout('linux',name).executables.map(file=>path.join(installed,name,file)))
 const privateLib=path.join(installed,'sunshine/lib/stream-kit')
 const debian=path.join(output,'debian');fs.mkdirSync(debian)
 fs.writeFileSync(path.join(debian,'control'),'Source: stream-kit\nSection: video\nPriority: optional\nMaintainer: Stream-Kit maintainers\n\nPackage: stream-kit\nArchitecture: amd64\nDescription: Unified cloud rendering platform\n')
@@ -69,7 +69,7 @@ if(!nativeDeps)throw Error('Native distribution dependency inventory is empty')
 // Sunshine loads Avahi with dlopen, so dpkg-shlibdeps cannot discover it.
 // Reuse its native publisher and the OS resolver for stable .local names;
 // no additional Stream Kit discovery daemon is installed.
-const dependencies=[nativeDeps,'systemd','dbus-user-session','udev','kmod','util-linux','qt6-qpa-plugins','pulseaudio-utils','x11-xserver-utils','libavahi-client3','avahi-daemon','libnss-mdns'].join(', ')
+const dependencies=[nativeDeps,'systemd','dbus-user-session','udev','kmod','util-linux','qt6-qpa-plugins','xwayland','pulseaudio-utils','x11-xserver-utils','libavahi-client3','avahi-daemon','libnss-mdns'].join(', ')
 if(/\b(nodejs|npm|build-essential|cmake)\b/.test(dependencies))throw Error('Development tooling must not be a runtime prerequisite')
 const version=product.channel==='stable'?product.version:`0.1.0~preview.${Math.floor(Date.parse(git('show','-s','--format=%cI','HEAD'))/1000)}.${commit.slice(0,12)}`
 fs.writeFileSync(path.join(stage,'DEBIAN/control'),`Package: stream-kit\nVersion: ${version}\nArchitecture: amd64\nSection: video\nPriority: optional\nMaintainer: Stream-Kit maintainers\nDepends: ${dependencies}\nHomepage: https://github.com/bei612/stream-kit\nDescription: Unified single-administrator cloud rendering platform\n Native control, browser media gateway and application renderer.\n`)

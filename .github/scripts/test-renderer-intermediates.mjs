@@ -12,7 +12,7 @@ function fixture(t) {
   t.after(()=>{assert.equal(fs.realpathSync(root),root);fs.rmSync(root,{recursive:true,force:true})})
   const stage=path.join(root,'artifacts/linux-sunshine/renderer')
   const layout=platformLayout('linux','sunshine')
-  for(const name of [layout.executable,...layout.required_files]) {
+  for(const name of [...layout.executables,...layout.required_files]) {
     const file=path.join(stage,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,'retained renderer payload')
   }
   fs.writeFileSync(path.join(stage,'bundle-manifest.json'),JSON.stringify({component:'sunshine',platform:'linux',commit,source_dirty:false}))

@@ -31,6 +31,14 @@
       "license": "GPL-3.0",
       "dependency_mode": "vendored-path"
     },
+    "managed-display": {
+      "repository": "https://github.com/cage-kiosk/cage.git",
+      "version": "revision-pinned",
+      "commit": "8a009212bcc7d7766e1f1601605a3ae923a84b1a",
+      "archive_sha256": "fe3241d569576d0d4e6097cb8eb760e0bdaa7c531a01a6ba5993fb966b5caa46",
+      "license": "MIT",
+      "source_path": "components/managed-display"
+    },
     "moonlight-qt": {
       "repository": "https://github.com/moonlight-stream/moonlight-qt.git",
       "version": "v6.2.0",

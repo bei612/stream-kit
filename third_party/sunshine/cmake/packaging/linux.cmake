@@ -1,5 +1,23 @@
 # linux specific packaging
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    include(ExternalProject)
+    find_program(MESON_EXECUTABLE meson REQUIRED)
+    set(managed_display_source "${CMAKE_SOURCE_DIR}/../../components/managed-display")
+    set(managed_display_build "${CMAKE_CURRENT_BINARY_DIR}/managed-display")
+    ExternalProject_Add(managed-display
+        SOURCE_DIR "${managed_display_source}"
+        BINARY_DIR "${managed_display_build}"
+        CONFIGURE_COMMAND "${MESON_EXECUTABLE}" setup <BINARY_DIR> <SOURCE_DIR> --buildtype=release --wrap-mode=nodownload
+        BUILD_COMMAND "${MESON_EXECUTABLE}" compile -C <BINARY_DIR> -j 2
+        BUILD_ALWAYS TRUE
+        INSTALL_COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            <BINARY_DIR>/stream-kit-managed-display "${CMAKE_CURRENT_BINARY_DIR}/stream-kit-managed-display")
+    add_dependencies(sunshine managed-display)
+    install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/stream-kit-managed-display" DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(FILES "${managed_display_source}/LICENSE" DESTINATION licenses RENAME managed-display.txt)
+endif()
+
 install(DIRECTORY "${SUNSHINE_SOURCE_ASSETS_DIR}/linux/assets/"
         DESTINATION "${SUNSHINE_ASSETS_DIR}")
 

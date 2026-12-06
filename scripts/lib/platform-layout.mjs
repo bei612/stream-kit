@@ -8,7 +8,7 @@ export function platformLayout(platform,component) {
   platform=platform==='win32'?'windows':platform
   const layout=catalog[platform]?.[component]
   if(!layout)throw Error(`Unsupported runtime layout: ${platform}/${component}`)
-  return {...layout,required_files:[...layout.required_files]}
+  return {...layout,executables:[layout.executable,...(layout.auxiliary_executables ?? [])],required_files:[...layout.required_files]}
 }
 
 export function linuxRendererProfile(){

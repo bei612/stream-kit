@@ -12,8 +12,9 @@ import (
 var layoutJSON []byte
 
 type RuntimeLayout struct {
-	Executable    string   `json:"executable"`
-	RequiredFiles []string `json:"required_files"`
+	Executable           string   `json:"executable"`
+	AuxiliaryExecutables []string `json:"auxiliary_executables"`
+	RequiredFiles        []string `json:"required_files"`
 }
 
 var runtimeLayouts = func() map[string]map[string]RuntimeLayout {
@@ -29,6 +30,7 @@ func Layout(platform, component string) (RuntimeLayout, error) {
 	if !ok {
 		return RuntimeLayout{}, fmt.Errorf("unsupported runtime layout %s/%s", platform, component)
 	}
+	layout.AuxiliaryExecutables = append([]string(nil), layout.AuxiliaryExecutables...)
 	layout.RequiredFiles = append([]string(nil), layout.RequiredFiles...)
 	return layout, nil
 }

@@ -45,7 +45,7 @@ const components = names.map((component,index) => {
     if (!declared || declared.path !== file.path || declared.bytes !== file.bytes || declared.sha256 !== file.sha256) throw new Error(`Integrity mismatch: ${component}/${file.path}`)
   }
   const layout=platformLayout(manifest.platform,component)
-  for(const required of [layout.executable,...layout.required_files]){
+  for(const required of [...layout.executables,...layout.required_files]){
     const file=expected.get(required.toLowerCase())
     if(!file||file.path!==required||file.bytes<=0)throw Error(`Required runtime file missing: ${component}/${required}`)
   }

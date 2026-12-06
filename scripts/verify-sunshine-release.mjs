@@ -72,6 +72,12 @@ if (output) {
     if(linkage.includes('not found')||dynamic.includes('.local/cmake-build'))throw Error('Installed Linux renderer retains missing or build-tree dependencies')
     const loader=linkage.split('\n').find(line=>line.includes('libvulkan.so.1 =>'))?.split('=>')[1].trim().split(/\s+/)[0]
     if(loader&&fs.realpathSync(loader)!==fs.realpathSync(path.join(output,'lib/stream-kit/libvulkan.so.1')))throw Error('Installed Linux renderer does not resolve its private Vulkan loader')
+    for(const executable of layout.auxiliary_executables ?? []){
+      const helper=path.join(output,executable)
+      fs.accessSync(helper,fs.constants.X_OK)
+      const libraries=execFileSync('ldd',[helper],{env:nativeEnvironment,encoding:'utf8',timeout:30000})
+      if(libraries.includes('not found'))throw Error(`Installed ${executable} has missing dependencies`)
+    }
     const installedVersion=execFileSync(packagedBinary,['--version'],{cwd:scratch,env:nativeEnvironment,encoding:'utf8',timeout:30000}).trim()
     if(fs.readdirSync(scratch).length)throw Error('Installed version query created unexpected runtime files')
     if(!installedVersion.includes(`commit: ${commit}`)||installedVersion.includes('-dirty'))throw Error('Installed Linux renderer source stamp mismatch')
@@ -82,7 +88,7 @@ if (output) {
     fs.copyFileSync(path.join(root,'third_party/sunshine/third-party/build-deps/third-party/FFmpeg/Vulkan-Loader/LICENSE.txt'),path.join(output,'licenses/Vulkan-Loader.txt'))
   }
   fs.copyFileSync(path.join(root, 'deploy/RENDERER-BUNDLE.md'), path.join(output, 'RENDERER-BUNDLE.md'))
-  for(const required of [layout.executable,...layout.required_files]){
+  for(const required of [...layout.executables,...layout.required_files]){
     const stat=fs.lstatSync(path.join(output,required))
     if(!stat.isFile()||stat.size===0)throw Error(`Missing renderer runtime file: ${required}`)
   }

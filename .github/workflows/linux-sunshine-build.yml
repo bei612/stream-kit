@@ -114,7 +114,7 @@ jobs:
             libxcb-res0-dev libxcb-composite0-dev libxcb-shm0-dev libxcb-xfixes0-dev \
             libxfixes-dev libxrandr-dev libxtst-dev libvulkan-dev glslang-tools \
             qt6-base-dev qt6-svg-dev pulseaudio pulseaudio-utils xvfb xauth x11-utils \
-            libasound2-dev libclang-dev dpkg-dev
+            libasound2-dev libclang-dev dpkg-dev libwlroots-dev wayland-protocols libxkbcommon-dev xwayland
           mkdir -p artifacts/linux-sunshine
           dpkg-query -W > artifacts/linux-sunshine/distribution-packages.txt
       - uses: actions/cache/restore@v4

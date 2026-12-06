@@ -13,7 +13,7 @@ export function releaseRendererIntermediates(directory,commit) {
   const manifest=JSON.parse(fs.readFileSync(path.join(stage,'bundle-manifest.json'),'utf8'))
   if(manifest.component!=='sunshine'||manifest.platform!=='linux'||manifest.commit!==commit||manifest.source_dirty!==false)throw Error('Expected verified renderer from this revision')
   const layout=platformLayout('linux','sunshine')
-  for(const relative of [layout.executable,...layout.required_files]) {
+  for(const relative of [...layout.executables,...layout.required_files]) {
     const file=path.join(stage,relative)
     if(fs.realpathSync(file)!==file||!fs.lstatSync(file).isFile()||fs.statSync(file).size===0)throw Error('Missing regular staged renderer file: '+relative)
   }

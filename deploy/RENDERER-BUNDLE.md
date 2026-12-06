@@ -42,7 +42,10 @@ executable. For a Linux unified platform bundle, build using
 `bin/sunshine` and `share/sunshine` resource paths. The Linux stager uses CMake's
 `DESTDIR` installation, retains native bin/lib/share and ELF RPATH, verifies the
 installed source stamp and dependency resolution, and checks that Vulkan resolves
-to the private source-built loader. It does not install standalone service units
+to the private source-built loader. The Linux renderer also ships the application compositor in
+`bin/stream-kit-managed-display` and its MIT license in `licenses/managed-display.txt`.
+The unified Debian installer scans both executables for distribution dependencies and
+includes Xwayland for managed X11 applications. It does not install standalone service units
 or udev rules onto the build host. Relative resources and OpenGL shaders resolve
 from the executable directory; absolute native package paths retain their meaning.
 

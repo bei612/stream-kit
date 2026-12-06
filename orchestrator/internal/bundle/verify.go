@@ -146,7 +146,8 @@ func verifyComponent(directory, component, platform, architecture string) (*Mani
 	if err != nil {
 		return nil, err
 	}
-	requiredFiles := append([]string{layout.Executable}, layout.RequiredFiles...)
+	requiredFiles := append([]string{layout.Executable}, layout.AuxiliaryExecutables...)
+	requiredFiles = append(requiredFiles, layout.RequiredFiles...)
 	for _, required := range requiredFiles {
 		if file, ok := entries[required]; !ok || file.Bytes == 0 {
 			return nil, fmt.Errorf("required bundle file missing: %s", required)

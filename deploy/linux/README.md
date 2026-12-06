@@ -23,7 +23,7 @@ sudo bash INSTALLER.run --user RENDER_USER
 | 程序根 | `/opt/stream-kit` |
 | 控制端与管理资源 | `orchestrator/` |
 | 网关与观看资源 | `media-gateway/` |
-| Sunshine | `sunshine/bin/sunshine`、`sunshine/share/sunshine` |
+| Sunshine | `sunshine/bin/sunshine`、`sunshine/bin/stream-kit-managed-display`、`sunshine/share/sunshine` |
 | 运行数据 | 渲染用户 `$HOME/.local/share/stream-kit/runtime` |
 | 安装记录的渲染用户 | `/var/lib/stream-kit/render-user` |
 
