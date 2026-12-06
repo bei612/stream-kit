@@ -25,6 +25,13 @@ const profiles = {
     'ResourcePathTest.AbsoluteInstallPathsAndUtf8ArePreserved',
     'ResourcePathTest.PackagedResourcesDoNotFollowCurrentWorkingDirectory',
   ],
+  ownership: [
+    'LinuxApplicationOwnerTest.GroupStopReapsApplicationAndChild',
+    'LinuxApplicationOwnerTest.EncoderDeathClosesTheOwnedGroup',
+    'LinuxApplicationOwnerTest.EncoderDeathClosesAnAdoptedDescendant',
+    'LinuxApplicationOwnerTest.GroupStopAlsoClosesAnAdoptedDescendant',
+    'LinuxApplicationOwnerTest.RefusesToLaunchWithoutASeparateGroup',
+  ],
 };
 
 function verify(report, profile) {

@@ -335,7 +335,14 @@ namespace proc {
                                               find_working_directory(_app.cmd, _env) :
                                               boost::filesystem::path(_app.working_dir);
       BOOST_LOG(info) << "Executing: ["sv << _app.cmd << "] in ["sv << working_dir << ']';
-      _process = platf::run_command(_app.elevated, true, _app.cmd, working_dir, _env, _pipe.get(), ec, &_process_group);
+#ifdef __linux__
+      if (!_app.managed_id.empty() && _app.wait_all && !_app.auto_detach && _app.detached.empty()) {
+        _process = platf::run_managed_application(_app.cmd, working_dir, _env, _pipe.get(), ec, _process_group);
+      } else
+#endif
+      {
+        _process = platf::run_command(_app.elevated, true, _app.cmd, working_dir, _env, _pipe.get(), ec, &_process_group);
+      }
       if (ec) {
         BOOST_LOG(warning) << "Couldn't run ["sv << _app.cmd << "]: System: "sv << ec.message();
         return -1;

@@ -924,6 +924,20 @@ namespace platf {
    */
   boost::process::v1::child run_command(bool elevated, bool interactive, const std::string &cmd, boost::filesystem::path &working_dir, const boost::process::v1::environment &env, FILE *file, std::error_code &ec, boost::process::v1::group *group);
 
+#ifdef __linux__
+  /**
+   * @brief Launch a managed application with the encoder-bound group leader.
+   * @param cmd Original application command line.
+   * @param working_dir Application working directory.
+   * @param env Application environment.
+   * @param file Optional application output log.
+   * @param ec Receives an error if application startup was not confirmed.
+   * @param group The existing application process group to initialize.
+   * @return The process tracked by the native application lifecycle.
+   */
+  boost::process::v1::child run_managed_application(const std::string &cmd, boost::filesystem::path &working_dir, const boost::process::v1::environment &env, FILE *file, std::error_code &ec, boost::process::v1::group &group);
+#endif
+
   /**
    * @brief Enumerates supported thread priority options.
    */

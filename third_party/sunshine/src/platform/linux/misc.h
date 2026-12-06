@@ -62,6 +62,16 @@ namespace platf {
     return handle > 1 && handle <= static_cast<std::uintptr_t>(std::numeric_limits<pid_t>::max());
   }
 
+#ifdef __linux__
+  /**
+   * @brief Dispatch the internal application group leader without starting encoder services.
+   * @param argc Number of arguments supplied by the encoder.
+   * @param argv Arguments supplied by the encoder.
+   * @return Application exit status or a launch error.
+   */
+  int managed_application_worker(int argc, char *argv[]);
+#endif
+
   /**
    * @brief Remove environment variables that can load untrusted GUI modules.
    *

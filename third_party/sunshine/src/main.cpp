@@ -197,6 +197,9 @@ int main(int argc, char *argv[]) {
     std::cerr << "Failed to sanitize the environment for privileged execution: " << std::strerror(errno) << '\n';
     return 1;
   }
+  if (argc > 1 && std::strcmp(argv[1], "--managed-application-worker") == 0) {
+    return platf::managed_application_worker(argc, argv);
+  }
 #endif
 
 #ifdef __APPLE__
