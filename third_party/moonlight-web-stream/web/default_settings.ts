@@ -28,8 +28,8 @@ const trueDefaultSettings: Settings =
     "mouseScrollMode": "highres",
     // possible values: "relative", "follow", "pointAndDrag"
     "mouseMode": "follow",
-    // possible values: "touch", "mouseRelative", "localCursor", "pointAndDrag"
-    "touchMode": "mouseRelative",
+    // possible values: "direct", "mouseRelative", "localCursor"
+    "touchMode": "direct",
     "localCursorSensitivity": 1,
     "controllerConfig": {
         "invertAB": false,

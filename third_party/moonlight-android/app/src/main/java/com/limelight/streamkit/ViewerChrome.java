@@ -19,7 +19,7 @@ final class ViewerChrome {
   final FrameLayout root, media;
   final LinearLayout entry, actions;
   final TextView status, sidebarStatus;
-  private final TextView authorityBadge, authorityDetail;
+  private final TextView authorityBadge, authorityDetail, touchRoute;
   final EditText address;
   final Button connect, cancel, changeServer, forget, microphone, disconnect, keyboard, keycode,
       pointer, fullscreen, stats, settings, sound, stopRemote;
@@ -132,8 +132,10 @@ final class ViewerChrome {
     microphone = button("麦克风已关闭", SURFACE);
     pair(sound, microphone);
     section("操控方式 · 即时生效");
-    mouseMode = select("鼠标模式", new String[] {"相对模式", "跟随", "本地光标", "点击并拖动"});
-    touchMode = select("触屏模式", new String[] {"触摸", "相对模式", "本地光标", "点击并拖动"});
+    mouseMode = select("外接鼠标", new String[] {"相对模式", "跟随", "本地光标", "点击并拖动"});
+    touchMode = select("手指操作", new String[] {"直接操作", "触控板", "本地光标"});
+    touchRoute = label("", 12, MUTED);
+    actions.addView(touchRoute, row(-1, -2));
     disconnect = button("仅退出本设备", Color.rgb(68, 35, 44));
     actions.addView(disconnect, spacedRow());
     stopRemote = button("停止远端应用并退出", Color.rgb(68, 35, 44));
@@ -159,6 +161,10 @@ final class ViewerChrome {
     });
   }
 
+  void showTouchRoute(boolean direct, boolean nativeTouch) {
+    touchRoute.setVisibility(direct ? View.VISIBLE : View.GONE);
+    touchRoute.setText(nativeTouch ? "原生多点触控" : "单指模拟鼠标");
+  }
   void state(ManagedSession.ViewState state) {
     status.setText(state.status);
     sidebarStatus.setText(state.connectionId == null ? state.status : state.status + " · " + state.connectionId.substring(0, Math.min(6, state.connectionId.length())).toUpperCase(java.util.Locale.ROOT));

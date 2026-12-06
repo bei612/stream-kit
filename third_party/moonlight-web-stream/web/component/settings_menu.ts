@@ -1,5 +1,6 @@
 import { ControllerConfig } from "../stream/gamepad"
-import { MouseMode, MouseScrollMode, TouchMode } from "../stream/input"
+import { MouseMode, MouseScrollMode } from "../stream/input"
+import { TouchMode, touchOptions, touchPreference } from "../stream/touch_mode"
 import { PageStyle } from "../styles/index"
 import { getLanguageOptions, getTranslations, Language, normalizeLanguage } from "../i18n"
 import { Component, ComponentEvent } from "./index"
@@ -96,6 +97,8 @@ export function getLocalStreamSettings(defaultSettings: Settings) {
     } catch (e) {
         localStorage.removeItem("mlSettings")
     }
+
+    settings.touchMode = touchPreference(settings.touchMode)
 
     // Migration
     if (settings?.pageStyle === "old") {
@@ -449,15 +452,10 @@ export class StreamSettingsComponent implements Component {
         this.mouseMode.mount(this.divElement)
 
         this.touchMode = new SelectComponent("touchMode",
-            [
-                { value: "touch", name: streamI.touch },
-                { value: "mouseRelative", name: streamI.relative },
-                { value: "localCursor", name: streamI.localCursor },
-                { value: "pointAndDrag", name: streamI.pointAndDrag }
-            ],
+            touchOptions(streamI),
             {
                 displayName: i.startupTouchMode,
-                preSelectedOption: settings?.touchMode ?? defaultSettings_.touchMode
+                preSelectedOption: touchPreference(settings?.touchMode ?? defaultSettings_.touchMode)
             }
         )
         this.touchMode.addChangeListener(this.onSettingsChange.bind(this))

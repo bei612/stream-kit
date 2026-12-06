@@ -15,6 +15,9 @@ final class ViewerSettings {
     storage = context.getSharedPreferences("streamkit-viewer-settings", Context.MODE_PRIVATE);
     try {
       values = new JSONObject(storage.getString("settings", "{}"));
+      String touch = values.optString("touchMode", "direct");
+      if (!touch.equals("direct") && !touch.equals("mouseRelative") && !touch.equals("localCursor"))
+        set("touchMode", "direct");
     } catch (JSONException error) {
       values = new JSONObject();
     }

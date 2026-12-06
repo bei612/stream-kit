@@ -28,11 +28,12 @@ public final class ManagedSession implements AutoCloseable {
     public final boolean exhibitionAutoMicrophone, exhibitionMutePlayback;
     public final String connectionId;
     public final boolean running, control, microphoneAllowed, microphoneRequested, microphoneLive,
-        videoReady, awaitingAuthority, canStopRemote, remoteStopPending;
+        videoReady, awaitingAuthority, canStopRemote, remoteStopPending, nativeTouch;
     ViewState(String status, String connectionId, String exhibitionConnection, long exhibitionEpoch,
         boolean exhibitionAutoMicrophone, boolean exhibitionMutePlayback, boolean running, boolean control,
         boolean microphoneAllowed, boolean microphoneRequested, boolean microphoneLive, boolean videoReady,
-        boolean awaitingAuthority, boolean canStopRemote, boolean remoteStopPending) {
+        boolean awaitingAuthority, boolean canStopRemote, boolean remoteStopPending, boolean nativeTouch) {
+      this.nativeTouch = nativeTouch;
       this.status = status;
       this.connectionId = connectionId;
       this.exhibitionConnection = exhibitionConnection;
@@ -416,6 +417,10 @@ public final class ManagedSession implements AutoCloseable {
   public boolean isRunning() {
     return running;
   }
+  boolean nativeTouchAvailable() {
+    return answer != null && answer.nativeTouch;
+  }
+
   public boolean canControl() {
     return authority.canSendInput();
   }
@@ -616,7 +621,7 @@ public final class ManagedSession implements AutoCloseable {
         current != null && current.exhibitionMutePlayback, running, control,
         control && current != null && current.microphoneEnabled, authority.canSendMicrophone(),
         microphoneLive, videoReady, authority.isAwaitingRefresh(),
-        control && current != null && current.canStopRemote, remoteStopPending));
+        control && current != null && current.canStopRemote, remoteStopPending, nativeTouchAvailable()));
   }
   private void submit(Runnable task) {
     checkThread();

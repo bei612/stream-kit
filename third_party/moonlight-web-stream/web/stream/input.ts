@@ -1,3 +1,4 @@
+import { TouchMode, touchPreference } from "./touch_mode"
 import { showNotification } from "../component/notification"
 import { ClientInputEvent, ControllerButtons, ControllerCapabilities, ControllerType, ControlPacket, ControlPacket_Tags, KeyAction, KeyModifiers, MouseButton, MouseButtonAction, TouchEventType } from "../uniffi/moonlight_common_bindings"
 import { U16_MAX } from "./buffer"
@@ -12,7 +13,6 @@ const TOUCH_SCROLL_MULTIPLIER = 1
 // Distance until a touch cannot be a click anymore
 const TOUCH_AS_CLICK_MAX_DISTANCE = 2
 // Time till it's registered as a click, else it might be scrolling
-const TOUCH_AS_CLICK_MIN_TIME_MS = 100
 // Everything greater than this is a right click
 const TOUCH_AS_CLICK_MAX_TIME_MS = 350
 // How much to move to open up the screen keyboard when having three touches at the same time
@@ -28,8 +28,6 @@ const CONTROLLER_RUMBLE_INTERVAL_MS = 60
 
 export type MouseScrollMode = "highres" | "normal"
 export type MouseMode = "relative" | "follow" | "localCursor" | "pointAndDrag"
-export type TouchMode = "touch" | "mouseRelative" | "localCursor" | "pointAndDrag"
-
 export type StreamInputConfig = {
     mouseMode: MouseMode
     mouseScrollMode: MouseScrollMode,
@@ -42,7 +40,7 @@ export function defaultStreamInputConfig(): StreamInputConfig {
     return {
         mouseMode: "follow",
         mouseScrollMode: "highres",
-        touchMode: "mouseRelative",
+        touchMode: "direct",
         localCursorSensitivity: 1,
         controllerConfig: {
             invertAB: false,
@@ -62,7 +60,7 @@ export class StreamInput {
 
     private connected = false
     private config: StreamInputConfig
-    private capabilities: StreamCapabilities = { touch: true }
+    private capabilities: StreamCapabilities = { touch: false }
 
     private controlStream: IControlStream | null = null
     private availableControlStream: IControlStream | null = null
@@ -107,14 +105,12 @@ export class StreamInput {
     }
 
     setConfig(config: StreamInputConfig) {
-        Object.assign(this.config, config)
-
-        // Touch
-        this.primaryTouch = null
-        this.touchTracker.clear()
+        const touchMode = touchPreference(config.touchMode)
+        if (touchMode !== this.config.touchMode) this.releaseTouch()
+        Object.assign(this.config, config, { touchMode })
     }
     getConfig(): StreamInputConfig {
-        return this.config
+        return { ...this.config }
     }
 
     getCapabilities(): StreamCapabilities {
@@ -132,6 +128,7 @@ export class StreamInput {
 
         this.streamSize = desktopSize
 
+        if (this.capabilities.touch !== capabilities.touch) this.releaseTouch()
         this.capabilities = capabilities
         this.registerBufferedControllers()
     }
@@ -199,7 +196,26 @@ export class StreamInput {
         this.sendKey(isDown, key, modifiers)
     }
 
+    private releaseTouch() {
+        if (this.config.touchMode === "direct" && this.capabilities.touch && this.touchTracker.size > 0) {
+            this.controlStream?.send(new ClientInputEvent.Touch({
+                eventType: TouchEventType.CancelAll, rotation: 0, pointerId: 0, x: 0, y: 0,
+                pressureOrDistance: 0, contactAreaMajor: 0, contactAreaMinor: 0,
+            }))
+        }
+        for (const tracked of this.touchTracker.values()) {
+            if (tracked.mouseClicked != null) this.sendMouseButton(false, tracked.mouseClicked)
+        }
+        this.touchTracker.clear()
+        this.primaryTouch = null
+        this.nextTouchDoubleTap = false
+        this.touchMouseAction = "default"
+        this.touchGestureSuppressClick = true
+        this.resetScrollRemainder()
+    }
+
     raiseAllKeys() {
+        this.releaseTouch()
         for (const key of this.pressedKeys) {
             this.sendKey(false, key, emptyKeyModifiers())
         }
@@ -450,7 +466,7 @@ export class StreamInput {
     // - longPress -> single-finger long press is armed and will become a right click on release
     private touchMouseAction: PredictedTouchAction = "default"
     // The touch that is selected as the primary / controller of the action
-    // Used in touch mode "relative" and "pointAndDrag"
+    // Track contacts for the active touch mode.
     // E.g. scrolling movement
     private primaryTouch: number | null = null
     // If the next touch is a double tap?
@@ -525,7 +541,36 @@ export class StreamInput {
         return false
     }
 
+    private directTouch(event: TouchEvent, rect: DOMRect, phase: TouchEventType) {
+        if (!this.controlStream) return
+        for (const touch of event.changedTouches) {
+            const id = touch.identifier
+            if (phase === TouchEventType.Down) {
+                if (this.touchTracker.has(id) || !this.calcNormalizedPosition(touch.clientX, touch.clientY, rect)) continue
+                const first = this.touchTracker.size === 0
+                this.updateTouchTracker(touch)
+                if (!this.capabilities.touch && first) {
+                    this.primaryTouch = id
+                    this.sendMousePositionClientCoordinates(touch.clientX, touch.clientY, rect)
+                    this.sendMouseButton(true, MouseButton.Left)
+                    this.touchTracker.get(id)!.mouseClicked = MouseButton.Left
+                }
+            } else if (!this.touchTracker.has(id)) continue
+
+            if (this.capabilities.touch) this.sendTouch(phase, touch, rect)
+            else if (this.primaryTouch === id && phase !== TouchEventType.Down) {
+                this.sendMousePositionClientCoordinates(touch.clientX, touch.clientY, rect)
+                if (phase === TouchEventType.Up || phase === TouchEventType.Cancel) {
+                    this.sendMouseButton(false, MouseButton.Left)
+                    this.primaryTouch = null
+                }
+            }
+            if (phase === TouchEventType.Up || phase === TouchEventType.Cancel) this.touchTracker.delete(id)
+        }
+    }
+
     onTouchStart(event: TouchEvent, rect: DOMRect) {
+        if (this.config.touchMode === "direct") return this.directTouch(event, rect, TouchEventType.Down)
         if (this.touchTracker.size == 0) {
             this.touchGestureSuppressClick = false
         }
@@ -534,11 +579,7 @@ export class StreamInput {
             this.updateTouchTracker(touch)
         }
 
-        if (this.config.touchMode == "touch") {
-            for (const touch of event.changedTouches) {
-                this.sendTouch(TouchEventType.Down, touch, rect)
-            }
-        } else if (this.config.touchMode == "mouseRelative" || this.config.touchMode == "localCursor" || this.config.touchMode == "pointAndDrag") {
+        {
             // Set primary touch if it doesn't exists currently
             for (const touch of event.changedTouches) {
                 if (this.primaryTouch == null) {
@@ -573,7 +614,8 @@ export class StreamInput {
         }
     }
 
-    onTouchUpdate(rect: DOMRect) {
+    onTouchUpdate() {
+        if (this.config.touchMode === "direct") return
         if (this.primaryTouch == null) {
             return
         }
@@ -583,13 +625,7 @@ export class StreamInput {
         }
 
         const time = this.calcTouchTime(touch)
-        if (this.config.touchMode == "pointAndDrag") {
-            if (this.touchMouseAction == "default" && !touch.mouseMoved && time >= TOUCH_AS_CLICK_MIN_TIME_MS) {
-                this.sendMousePositionClientCoordinates(touch.originX, touch.originY, rect)
-
-                touch.mouseMoved = true
-            }
-        } else if ((this.config.touchMode == "mouseRelative" || this.config.touchMode == "localCursor") &&
+        if ((this.config.touchMode == "mouseRelative" || this.config.touchMode == "localCursor") &&
             this.touchTracker.size == 1 &&
             this.touchMouseAction == "default" &&
             !touch.mouseMoved &&
@@ -601,11 +637,8 @@ export class StreamInput {
     }
 
     onTouchMove(event: TouchEvent, rect: DOMRect) {
-        if (this.config.touchMode == "touch") {
-            for (const touch of event.changedTouches) {
-                this.sendTouch(TouchEventType.Move, touch, rect)
-            }
-        } else if (this.config.touchMode == "mouseRelative" || this.config.touchMode == "localCursor" || this.config.touchMode == "pointAndDrag") {
+        if (this.config.touchMode === "direct") return this.directTouch(event, rect, TouchEventType.Move)
+        {
             for (const touch of event.changedTouches) {
                 if (this.primaryTouch != touch.identifier) {
                     continue
@@ -632,24 +665,7 @@ export class StreamInput {
                             oldTouch.mouseClicked = null
                         }
 
-                        if (this.config.touchMode == "pointAndDrag" && this.primaryTouch != null) {
-                            const primaryTouch = this.touchTracker.get(this.primaryTouch)
-                            if (primaryTouch) {
-                                let middleX = 0;
-                                let middleY = 0;
-                                for (const trackedTouch of this.touchTracker.values()) {
-                                    middleX += trackedTouch.x
-                                    middleY += trackedTouch.y
-                                }
-                                middleX += touch.clientX - oldTouch.x
-                                middleY += touch.clientY - oldTouch.y
-                                middleX /= 2
-                                middleY /= 2
 
-                                primaryTouch.mouseMoved = true
-                                this.sendMousePositionClientCoordinates(middleX, middleY, rect)
-                            }
-                        }
                     }
                 }
 
@@ -671,21 +687,6 @@ export class StreamInput {
                             oldTouch.mouseMoved = true
                             this.touchGestureSuppressClick = true
                         }
-                    }
-                    // Point and Drag
-                    // If we are over the touch as click distance go to the origin and drag
-                    else if (this.config.touchMode == "pointAndDrag" && touchOriginDistance > TOUCH_AS_CLICK_MAX_DISTANCE) {
-                        if (!oldTouch.mouseMoved) {
-                            this.sendMousePositionClientCoordinates(oldTouch.originX, oldTouch.originY, rect)
-                            oldTouch.mouseMoved = true
-                        }
-
-                        if (oldTouch.mouseClicked == null) {
-                            this.sendMouseButton(true, MouseButton.Left)
-                            oldTouch.mouseClicked = MouseButton.Left
-                        }
-
-                        this.touchMouseAction = "drag"
                     }
                 } else if (this.touchMouseAction == "longPress") {
                     if (movementX != 0 || movementY != 0) {
@@ -736,11 +737,8 @@ export class StreamInput {
     }
 
     onTouchEnd(event: TouchEvent, rect: DOMRect) {
-        if (this.config.touchMode == "touch") {
-            for (const touch of event.changedTouches) {
-                this.sendTouch(TouchEventType.Up, touch, rect)
-            }
-        } else if (this.config.touchMode == "mouseRelative" || this.config.touchMode == "localCursor" || this.config.touchMode == "pointAndDrag") {
+        if (this.config.touchMode === "direct") return this.directTouch(event, rect, TouchEventType.Up)
+        {
             const endingScroll = this.touchMouseAction == "scroll" && this.touchTracker.size == 2
             const endingTwoTouchTap = !this.touchGestureSuppressClick && this.touchMouseAction == "default" && this.touchTracker.size == 2
             let endingTwoTouchTapShouldRightClick = false
@@ -804,11 +802,6 @@ export class StreamInput {
                     const touchOriginDistance = this.calcTouchOriginDistance(touch, oldTouch)
 
                     const maybeDoubleTap = !this.touchGestureSuppressClick && touchTime < DOUBLE_TAP_FIRST_TAP_MAX_TIME_MS
-
-                    // point and drag: Before making a click we should move the mouse to the position
-                    if (this.config.touchMode == "pointAndDrag" && !oldTouch.mouseMoved) {
-                        this.sendMousePositionClientCoordinates(touch.clientX, touch.clientY, rect)
-                    }
 
                     const doClick = (maybeDoubleTap: boolean) => {
                         // See if we should make a click
@@ -874,28 +867,12 @@ export class StreamInput {
     }
 
     onTouchCancel(event: TouchEvent, rect: DOMRect) {
-        if (this.config.touchMode == "touch") {
-            for (const touch of event.changedTouches) {
-                this.sendTouch(TouchEventType.Cancel, touch, rect)
-            }
-        } else {
-            for (const trackedTouch of this.touchTracker.values()) {
-                if (trackedTouch.mouseClicked != null) {
-                    this.sendMouseButton(false, trackedTouch.mouseClicked)
-                    trackedTouch.mouseClicked = null
-                }
-            }
-        }
-
-        this.touchTracker.clear()
-        this.primaryTouch = null
-        this.touchMouseAction = "default"
-        this.nextTouchDoubleTap = false
-        this.touchGestureSuppressClick = false
-        this.resetScrollRemainder()
+        if (this.config.touchMode === "direct") return this.directTouch(event, rect, TouchEventType.Cancel)
+        this.releaseTouch()
     }
 
     private calcNormalizedPosition(clientX: number, clientY: number, rect: DOMRect): [number, number] | null {
+        if (!(rect.width > 0 && rect.height > 0)) return null
         const x = (clientX - rect.left) / rect.width
         const y = (clientY - rect.top) / rect.height
 
@@ -906,7 +883,8 @@ export class StreamInput {
         return [x, y]
     }
     private sendTouch(eventType: TouchEventType, touch: Touch, rect: DOMRect) {
-        const position = this.calcNormalizedPosition(touch.clientX, touch.clientY, rect)
+        const position = this.calcNormalizedPosition(Math.max(rect.left, Math.min(rect.right, touch.clientX)),
+            Math.max(rect.top, Math.min(rect.bottom, touch.clientY)), rect)
         if (!position) {
             return
         }

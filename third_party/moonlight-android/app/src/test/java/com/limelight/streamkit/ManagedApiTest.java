@@ -14,6 +14,15 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
 public class ManagedApiTest {
+    @Test public void touchCapabilityBelongsToTheCurrentAnswerSession() {
+        String enabled = "a=x-stream-kit-native-touch:1\r\n";
+        String disabled = "a=x-stream-kit-native-touch:0\r\n";
+        String media = "m=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n";
+        assertTrue(new ManagedApi.Answer("v=0\r\n" + enabled + media, null).nativeTouch);
+        for (String attributes : new String[] {"", disabled, enabled + disabled, enabled + enabled,
+                "a=x-stream-kit-native-touch:true\r\n", media + enabled})
+            assertFalse(new ManagedApi.Answer("v=0\r\n" + attributes, null).nativeTouch);
+    }
     private static final String KEY = "A".repeat(43);
     private MockWebServer server;
     private final List<String> requests = new ArrayList<>();

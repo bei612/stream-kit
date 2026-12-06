@@ -138,7 +138,7 @@ export class WebRTCTransport implements Transport {
 
         this.connectData = {
             capabilities: {
-                touch: false
+                touch: this.sdpAnswer?.nativeTouch === true
             },
             videoType: "videotrack",
             videoSetup: {

@@ -65,7 +65,19 @@ public final class ManagedApi {
     public static final class Answer {
         public final String sdp;
         public final HttpUrl resource;
-        Answer(String sdp, HttpUrl resource) { this.sdp = sdp; this.resource = resource; }
+        final boolean nativeTouch;
+        Answer(String sdp, HttpUrl resource) {
+            this.sdp = sdp;
+            this.resource = resource;
+            boolean declared = false, invalid = false;
+            for (String line : sdp.split("\r?\n")) {
+                if (line.startsWith("m=")) break;
+                if (!line.startsWith("a=x-stream-kit-native-touch:")) continue;
+                if (declared || !line.equals("a=x-stream-kit-native-touch:1")) invalid = true;
+                declared = true;
+            }
+            nativeTouch = declared && !invalid;
+        }
         @Override public String toString() { return "Answer{session=[redacted]}"; }
     }
 

@@ -113,6 +113,8 @@ public final class ManagedActivity extends Activity {
         this, egl.getEglBaseContext(), video, width, height, BuildConfig.DEBUG, stateView -> {
           boolean firstVideo = entry.getVisibility() != View.GONE && stateView.videoReady;
           chrome.state(stateView);
+          chrome.showTouchRoute(stateView.control && preferences.text("touchMode", "direct").equals("direct"),
+              stateView.nativeTouch);
           if (remoteStopDialog != null && !session.hasRemoteStopAuthority(remoteStopConfirmation))
             remoteStopDialog.dismiss();
           if (!java.util.Objects.equals(exhibitionConnection, stateView.exhibitionConnection) ||
@@ -197,7 +199,7 @@ public final class ManagedActivity extends Activity {
     devices.registerInputDeviceListener(keyboard, null);
     ViewerCursor cursor = new ViewerCursor(this, video);
     mediaArea.addView(cursor, new FrameLayout.LayoutParams(-1, -1));
-    touch = new ViewerPointer(input, video, cursor, preferences, () -> session.canControl());
+    touch = new ViewerPointer(input, video, cursor, preferences, () -> session.canControl(), () -> session.nativeTouchAvailable());
     video.setOnTouchListener(touch);
     video.setOnGenericMotionListener(touch);
     video.setFocusableInTouchMode(true);
@@ -595,7 +597,7 @@ public final class ManagedActivity extends Activity {
     bindMode(chrome.mouseMode, "mouseMode",
         new String[] {"relative", "follow", "localCursor", "pointAndDrag"}, "follow");
     bindMode(chrome.touchMode, "touchMode",
-        new String[] {"touch", "mouseRelative", "localCursor", "pointAndDrag"}, "mouseRelative");
+        new String[] {"direct", "mouseRelative", "localCursor"}, "direct");
   }
   private void bindMode(Spinner spinner, String key, String[] values, String fallback) {
     for (int i = 0; i < values.length; i++)
@@ -610,6 +612,8 @@ public final class ManagedActivity extends Activity {
           touch.cancel();
           preferences.set(key, values[position]);
           touch.configure();
+          chrome.showTouchRoute(session.canControl() && preferences.text("touchMode", "direct").equals("direct"),
+              session.nativeTouchAvailable());
         }
       }
     });

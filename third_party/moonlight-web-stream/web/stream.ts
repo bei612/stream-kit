@@ -1,3 +1,4 @@
+import { touchOptions } from "./stream/touch_mode"
 import { Api, getViewerBootstrap, StreamProfile } from "./api"
 import { StreamKeys } from "./api_bindings"
 import { Component } from "./component/index"
@@ -470,7 +471,7 @@ class ViewerApp implements Component {
 
     // Input
     getInputConfig(): StreamInputConfig {
-        return this.inputConfig
+        return { ...this.inputConfig }
     }
     setInputConfig(config: StreamInputConfig) {
         Object.assign(this.inputConfig, config)
@@ -636,7 +637,7 @@ class ViewerApp implements Component {
     onTouchUpdate() {
         window.requestAnimationFrame(this.onTouchUpdate.bind(this))
 
-        this.stream.getInput().onTouchUpdate(this.getStreamRect())
+        this.stream.getInput().onTouchUpdate()
         this.updateVideoOffset()
         this.renderLocalTouchCursor()
     }
@@ -1123,6 +1124,7 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
     private touchMode: SelectComponent
     private authorityStatus = document.createElement("p")
     private modes = document.createElement("fieldset")
+    private readonly touchRoute = document.createElement("small")
 
     constructor(app: ViewerApp) {
         this.app = app
@@ -1248,17 +1250,13 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
         this.mouseMode.mount(this.modes)
 
         // Select Touch Mode
-        this.touchMode = new SelectComponent("touchMode", [
-            { value: "touch", name: I.stream.touch },
-            { value: "mouseRelative", name: I.stream.relative },
-            { value: "localCursor", name: I.stream.localCursor },
-            { value: "pointAndDrag", name: I.stream.pointAndDrag }
-        ], {
+        this.touchMode = new SelectComponent("touchMode", touchOptions(I.stream), {
             displayName: I.stream.touchMode,
             preSelectedOption: this.app.getInputConfig().touchMode
         })
         this.touchMode.addChangeListener(this.onTouchModeChange.bind(this))
         this.touchMode.mount(this.modes)
+        this.modes.appendChild(this.touchRoute)
     }
 
     onAuthority(authority: ViewerAuthority) {
@@ -1277,7 +1275,8 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
     }
 
     onCapabilitiesChange(capabilities: StreamCapabilities) {
-        this.touchMode.setOptionEnabled("touch", capabilities.touch)
+        this.touchRoute.textContent = capabilities.touch ? I.stream.nativeTouchRoute : I.stream.mouseTouchRoute
+        this.touchRoute.hidden = this.touchMode.getValue() !== "direct"
     }
 
     // -- Keyboard
@@ -1305,6 +1304,7 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
     private onTouchModeChange() {
         const config = this.app.getInputConfig()
         config.touchMode = this.touchMode.getValue() as any
+        this.touchRoute.hidden = config.touchMode !== "direct"
         this.app.setInputConfig(config)
     }
 

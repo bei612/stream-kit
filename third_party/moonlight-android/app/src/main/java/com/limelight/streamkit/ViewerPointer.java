@@ -4,7 +4,6 @@ import android.os.Build;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
-import com.limelight.binding.input.touch.AbsoluteTouchContext;
 import com.limelight.binding.input.touch.RelativeTouchContext;
 import com.limelight.binding.input.touch.TouchContext;
 import com.limelight.nvstream.input.PointerInput;
@@ -16,7 +15,8 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
   private final ManagedInput input;
   private final View video;
   private final ViewerCursor cursor;
-  private final BooleanSupplier authorized;
+  private final BooleanSupplier authorized, nativeTouch;
+  private int directPointer = -1;
   private final ViewerSettings settings;
   private TouchContext[] fingers;
   private final int[] pointerIds = {-1, -1};
@@ -26,12 +26,13 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
   private int gestureGeneration;
 
   ViewerPointer(ManagedInput input, View video, ViewerCursor cursor, ViewerSettings settings,
-      BooleanSupplier authorized) {
+      BooleanSupplier authorized, BooleanSupplier nativeTouch) {
     this.input = input;
     this.video = video;
     this.cursor = cursor;
     this.settings = settings;
     this.authorized = authorized;
+    this.nativeTouch = nativeTouch;
     configure();
   }
   void dimensions(int width, int height) {
@@ -44,8 +45,8 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
   void configure() {
     cancel();
     sensitivity = (float) Math.max(.1, Math.min(5, settings.decimal("localCursorSensitivity", 1)));
-    String mode = settings.text("touchMode", "mouseRelative");
-    boolean relative = mode.equals("mouseRelative") || mode.equals("localCursor");
+    String mode = settings.text("touchMode", "direct");
+    if (mode.equals("direct")) return;
     PreferenceConfiguration preferences = new PreferenceConfiguration();
     preferences.absoluteMouseMode = mode.equals("localCursor");
     // An old gesture's deferred tap-up must never affect a later session/gesture owner.
@@ -84,9 +85,7 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
     };
     fingers = new TouchContext[2];
     for (int i = 0; i < fingers.length; i++)
-      fingers[i] = relative
-          ? new RelativeTouchContext(gestures, i, width, height, video, preferences)
-          : new AbsoluteTouchContext(gestures, i, video);
+      fingers[i] = new RelativeTouchContext(gestures, i, width, height, video, preferences);
   }
   void cancel() {
     if (fingers != null)
@@ -96,6 +95,7 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
       // Also release delayed tap buttons owned by the gesture recognizers.
       for (byte button = 1; button <= 5; button++) input.sendMouseButtonUp(button);
     }
+    directPointer = -1;
     gestureGeneration++;
     fingers = null;
     buttons = 0;
@@ -113,9 +113,26 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
     if (event.isFromSource(InputDevice.SOURCE_MOUSE))
       return mouse(event);
     int action = event.getActionMasked(), index = event.getActionIndex();
-    localCursor = settings.text("touchMode", "mouseRelative").equals("localCursor");
+    localCursor = settings.text("touchMode", "direct").equals("localCursor");
     cursor.position(cursorX, cursorY, localCursor);
-    if (settings.text("touchMode", "mouseRelative").equals("touch")) {
+    if (settings.text("touchMode", "direct").equals("direct")) {
+      if (!nativeTouch.getAsBoolean()) {
+        if (action == MotionEvent.ACTION_DOWN) {
+          directPointer = event.getPointerId(index);
+          position(event, index);
+          input.sendMouseButtonDown((byte) 1);
+        } else if (directPointer >= 0) {
+          int pointer = event.findPointerIndex(directPointer);
+          if (pointer >= 0 && action == MotionEvent.ACTION_MOVE) position(event, pointer);
+          if (action == MotionEvent.ACTION_CANCEL || pointer < 0 ||
+              ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) && pointer == index)) {
+            if (pointer >= 0 && action != MotionEvent.ACTION_CANCEL) position(event, pointer);
+            input.sendMouseButtonUp((byte) 1);
+            directPointer = -1;
+          }
+        }
+        return true;
+      }
       if (action == MotionEvent.ACTION_CANCEL) {
         input.sendTouch(7, 0, 0, 0, 0);
         return true;
@@ -213,18 +230,18 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
         sendCursor();
     } else if (mode.equals("pointAndDrag")) {
       if (down)
-        position(event);
+        position(event, 0);
       else if (next != 0)
         input.sendMouseMove(delta(dx * width / Math.max(1, video.getWidth())),
             delta(dy * height / Math.max(1, video.getHeight())));
     } else
-      position(event);
+      position(event, 0);
     return mouseButtons(event);
   }
-  private void position(MotionEvent event) {
+  private void position(MotionEvent event, int index) {
     input.sendMousePosition(
-        (short) Math.max(0, Math.min(4096, event.getX() * 4096 / Math.max(1, video.getWidth()))),
-        (short) Math.max(0, Math.min(4096, event.getY() * 4096 / Math.max(1, video.getHeight()))),
+        (short) Math.max(0, Math.min(4096, event.getX(index) * 4096 / Math.max(1, video.getWidth()))),
+        (short) Math.max(0, Math.min(4096, event.getY(index) * 4096 / Math.max(1, video.getHeight()))),
         (short) 4096, (short) 4096);
   }
   private void moveCursor(float dx, float dy) {

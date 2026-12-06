@@ -696,10 +696,7 @@ export class Stream implements Component {
 
         event = new CustomEvent("stream-info", {
             detail: {
-                type: "connectionComplete", capabilities: {
-                    // TODO
-                    touch: true
-                }
+                type: "connectionComplete", capabilities: connectData.capabilities
             }
         })
         this.eventTarget.dispatchEvent(event)
