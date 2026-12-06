@@ -1,0 +1,153 @@
+"""Exercise the packaged managed display on an isolated GPU-backed Wayland seat.
+
+Pass the built binary as the only argument. Requires python3-gi, GTK3, Xwayland,
+and a working DRM render node. The test never joins the physical display.
+"""
+import json
+import os
+from pathlib import Path
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+
+PACKET = struct.Struct("<IBBHQIHH")
+MAGIC = 0x31444B53
+
+
+def gtk_client(directory, role):
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, Gtk
+
+    window = Gtk.Window(title=role)
+    window.add_events(Gdk.EventMask.TOUCH_MASK | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+                      | Gdk.EventMask.KEY_PRESS_MASK | Gdk.EventMask.KEY_RELEASE_MASK | Gdk.EventMask.SCROLL_MASK
+                      | Gdk.EventMask.SMOOTH_SCROLL_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+
+    def receive(_window, event):
+        if event.type.value_name.startswith("GDK_TOUCH_"):
+            point = [event.type.value_name, hash(event.get_event_sequence()), int(event.x), int(event.y)]
+            with (directory / (role + ".events")).open("a") as output:
+                print(json.dumps(point), file=output)
+            return True
+        name = event.type.value_name
+        if name in ("GDK_BUTTON_PRESS", "GDK_BUTTON_RELEASE", "GDK_KEY_PRESS", "GDK_KEY_RELEASE", "GDK_SCROLL"):
+            info = [name, event.keyval if name.startswith("GDK_KEY") else 0, int(event.state)]
+            with (directory / (role + ".devices")).open("a") as output:
+                print(json.dumps(info), file=output)
+            return True
+        return False
+
+    window.connect("event", receive)
+    window.show_all()
+    (directory / (role + ".mapped")).write_text(json.dumps({
+        key: os.environ[key] for key in ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR")
+    }))
+    Gtk.main()
+
+
+def await_condition(check, description):
+    until = time.monotonic() + 7
+    while not check() and time.monotonic() < until:
+        time.sleep(0.02)
+    assert check(), description() if callable(description) else description
+
+
+def read_events(path):
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+
+def verify(binary, backend):
+    with tempfile.TemporaryDirectory() as temp:
+        d = Path(temp)
+        client = [sys.executable, str(Path(__file__).resolve()), "--client", temp]
+        env = dict(os.environ, WLR_BACKENDS="headless", WLR_RENDERER="gles2",
+                   WLR_HEADLESS_OUTPUTS="1", XDG_RUNTIME_DIR=temp, GDK_BACKEND=backend)
+        env.pop("DISPLAY", None)
+        env.pop("WAYLAND_DISPLAY", None)
+        local, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        local.settimeout(8)
+        args = [binary, "--input-fd", str(peer.fileno()), "--", *client, "owner"]
+        process = subprocess.Popen(args, env=env, pass_fds=(peer.fileno(),))
+        peer.close()
+        foreign = None
+
+        def send(op, generation, identifier=0, x=0, y=0):
+            local.sendall(PACKET.pack(MAGIC, 1, op, 0, generation, identifier, x, y))
+
+        try:
+            assert local.recv(24) == PACKET.pack(MAGIC, 1, 1, 0, 0, 0, 0, 0), "owned surface not ready"
+            await_condition((d / "owner.mapped").exists, "owner did not start")
+            # A second process shares the UID and private addresses but is outside the app tree.
+            addresses = json.loads((d / "owner.mapped").read_text())
+            foreign = subprocess.Popen([*client, "foreign"], env={**env, **addresses})
+            if backend == "x11":
+                await_condition((d / "foreign.mapped").exists, "foreign X11 request missing")
+            else:
+                await_condition(lambda: foreign.poll() is not None, "foreign Wayland globals visible")
+
+            events = d / "owner.events"
+            send(2, 1)
+            send(3, 1, 12, 14000, 25000)
+            send(3, 1, 29, 38000, 40000)
+            send(6, 1)
+            await_condition(lambda: len(read_events(events)) >= 2, lambda: (backend, "native down", read_events(events)))
+            send(4, 1, 12, 16000, 26000)
+            send(4, 1, 29, 41000, 43000)
+            send(6, 1)
+            await_condition(lambda: len(read_events(events)) >= 4, lambda: (backend, "native motion", read_events(events)))
+            recorded = read_events(events)
+            assert [p[0] for p in recorded[:4]] == ["GDK_TOUCH_BEGIN"] * 2 + ["GDK_TOUCH_UPDATE"] * 2, recorded
+            assert recorded[0][1] != recorded[1][1]
+            send(2, 2)  # Changing authority must release both previous touches.
+            await_condition(lambda: len(read_events(events)) >= 6, "both contacts retired")
+            for p in read_events(events)[4:6]:
+                assert p[0] in ("GDK_TOUCH_CANCEL", "GDK_TOUCH_END"), p
+            send(3, 1, 88, 13000, 13000)
+            send(6, 1)
+            send(3, 2, 99, 18000, 18000)
+            send(6, 2)
+            send(5, 2, 99)
+            send(6, 2)
+            await_condition(lambda: len(read_events(events)) >= 8, "new controller's complete click")
+            assert len(read_events(events)) == 8, read_events(events)
+            devices = d / "owner.devices"
+            before = len(read_events(devices))
+            send(9, 2, 0, 26000, 26000)
+            send(11, 2, 272, 1)
+            send(11, 2, 272, 0)
+            send(10, 2, 0, 7, 4)
+            send(12, 2, 0, 0, 120)
+            send(13, 2, 42, 1)  # Shift remains depressed across touch-only cancellation.
+            send(14, 2)
+            send(13, 2, 30, 1)
+            send(7, 2)  # Reset must release A and Shift to that client.
+            def delivered():
+                rows = read_events(devices)[before:]
+                names = {r[0] for r in rows}
+                return {"GDK_BUTTON_PRESS", "GDK_BUTTON_RELEASE", "GDK_SCROLL", "GDK_KEY_RELEASE"} <= names and any(
+                    n == "GDK_KEY_PRESS" and key == ord("A") and (flags & 1) for n, key, flags in rows)
+            await_condition(delivered, lambda: (backend, "key/button/scroll", read_events(devices)[before:]))
+            assert not read_events(d / "foreign.events"), "foreign application received touch"
+            assert not read_events(d / "foreign.devices"), "foreign application received keyboard/pointer"
+        finally:
+            local.close()
+            if foreign and foreign.poll() is None:
+                foreign.terminate()
+                foreign.wait(timeout=5)
+            assert process.wait(timeout=7) == 0, "supervisor disconnect did not close cleanly"
+        print(backend, "native touch, private pointer/keyboard, reset, stale generation and foreign-window exclusion passed", flush=True)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "--client":
+        gtk_client(Path(sys.argv[2]), sys.argv[3])
+    elif len(sys.argv) == 2:
+        for client_backend in ("wayland", "x11"):
+            verify(str(Path(sys.argv[1]).resolve()), client_backend)
+    else:
+        raise SystemExit("Usage: /usr/bin/python3 accept.py /path/to/stream-kit-managed-display")
