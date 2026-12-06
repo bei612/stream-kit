@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "tag": "v0.1.18-rc.1",
+  "source_commit": "99a8a6c7b5403eabe2f7b41b9d17b4eef7139f60",
+  "prerelease": true,
+  "url": "https://github.com/bei612/stream-kit/releases/tag/v0.1.18-rc.1",
+  "publication_run": 47666263788,
+  "published_at": "2026-12-06T15:20:49Z",
+  "assets": [
+    {
+      "file": "Android-SHA256SUMS.txt",
+      "bytes": 581,
+      "sha256": "7e5c83d38ccab1e4e12fbdd3db9bac2c87ae2dc22ea2fb2cc23dc363616484e3",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "Linux-SHA256SUMS.txt",
+      "bytes": 221,
+      "sha256": "7d95dcba8d0eba20f0fc411063f6a20b5d654cd1f25377389a162ff1bfaa7f98",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 303,
+      "sha256": "6d121198f4989a2cf475e34b5f3eb326d810118ecf7a7aacd00ff2b6be83cafa",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "android-dependency-notices.json",
+      "bytes": 11433,
+      "sha256": "65896f681d26f3927e0a114fba30192e14282e8fc34a2230d6b0e5f06245f755",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "android-provenance.json",
+      "bytes": 4818,
+      "sha256": "c4c586b17397a7a2dea509b41ed86d77a13be5b5680715380459555ab18ac61d",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "android-runtime-dependencies.json",
+      "bytes": 3415,
+      "sha256": "22a584a4428aa2ec47ab878e76e9c3c4167d59da03140c78c01bfbee63810533",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "android-sbom.cdx.json",
+      "bytes": 20030,
+      "sha256": "3d1a718f57ba940efc48f35ca8cf6ee34ca5775ee0835a57e875c7aa7fa4307e",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "installer-manifest.json",
+      "bytes": 2650,
+      "sha256": "866560fb650c013342b58886ec112a68be9d7501d7c219a35d15c3d89bcd6f01",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "linux-installer-manifest.json",
+      "bytes": 1355,
+      "sha256": "d3210bb1ccae739d6f2b5493c91793ac53bce9b902bf9d493c8e14ebb4d3c144",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "stream-kit-0.1.18-99a8a6c7b540-ubuntu24.04-amd64-setup.run",
+      "bytes": 62966273,
+      "sha256": "879a3e33581d970c49abc5403669202230db97517cbfeadc0c6cca114b497a65",
+      "anonymously_downloaded": true
+    },
+    {
+      "file": "stream-kit-0.1.18-99a8a6c7b540-windows-amd64-setup.exe",
+      "bytes": 70678433,
+      "sha256": "6961b494cbeaf34fe06c3c885a9ac92286437fb1c4038ab048798bb777c90a50",
+      "anonymously_downloaded": true
+    },
+    {
+      "file": "stream-kit-android-0.1.18-distribution.zip",
+      "bytes": 33220337,
+      "sha256": "416e7c7e19eca47c6062e60237a9e15e44af18101d3dc268c81dd50a17254693",
+      "anonymously_downloaded": false
+    },
+    {
+      "file": "stream-kit-android-0.1.18.apk",
+      "bytes": 33221781,
+      "sha256": "0ebcc3056b8e95975039a045ecdd5ebe2547a46cc7316c5e418f403a6a378e10",
+      "anonymously_downloaded": true
+    },
+    {
+      "file": "stream-kit-sbom.spdx.json",
+      "bytes": 10456266,
+      "sha256": "da7046dee23c4165bf4f434d189703b2d628d11778fd9858d55d737077b929c6",
+      "anonymously_downloaded": false
+    }
+  ]
+}
