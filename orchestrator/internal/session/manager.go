@@ -90,7 +90,7 @@ type RenderSession struct {
 
 type Manager struct {
 	// Writers serialize validation, persistence and publication under writeMu.
-	// Readers use mu to see only committed state without waiting for the disk.
+	// Readers use mu to see a published snapshot without waiting for the disk.
 	writeMu    sync.Mutex
 	mu         sync.RWMutex
 	exhibition model.ExhibitionConfiguration
@@ -119,14 +119,24 @@ func NewManagerWithStore(hub *ws.Hub, st *store.Store) (*Manager, error) {
 	if err != nil {
 		return nil, err
 	}
+	now := time.Now().UTC()
 	for _, record := range records {
 		s, err := fromRecord(record)
 		if err != nil {
 			return nil, err
 		}
+		// Stored identities can resume, but a live lease belongs to the
+		// previous process. Preserve earlier deadlines for the resume window.
+		for _, c := range s.Connections {
+			if c.ExpiresAt.After(now) {
+				c.ExpiresAt = now
+			}
+			c.Microphone = false
+			c.MicrophoneLive = false
+		}
 		m.sessions[s.ID] = s
 	}
-	if _, err := m.PruneStoppedHistory(time.Now()); err != nil {
+	if _, err := m.PruneStoppedHistory(now); err != nil {
 		return nil, err
 	}
 	if err := m.validateAudioTargets(); err != nil {
@@ -278,7 +288,7 @@ func (m *Manager) notifyCommitted(event string, next *RenderSession) {
 	}
 }
 
-// Changes coalesces committed mutations for the single media reconciler. The
+// Changes coalesces published state for the single media reconciler. The
 // consumer always reads a full snapshot, so a burst cannot lose final state.
 func (m *Manager) Changes() <-chan struct{} { return m.changed }
 
@@ -478,12 +488,33 @@ func (m *Manager) Heartbeat(id, connectionID string, microphone, live bool) erro
 	if current == nil || current.Connections[connectionID] == nil {
 		return ErrNotFound
 	}
-	if !time.Now().Before(current.Connections[connectionID].ExpiresAt) {
+	peer := current.Connections[connectionID]
+	if !time.Now().Before(peer.ExpiresAt) {
 		return ErrConnectionLeaseExpired
 	}
-	_, err := m.renewConnectionLocked(current, connectionID, "stream_connection_changed", func(next *RenderSession, c *Connection) {
+	live = live && microphone && current.Audio.MicrophoneEnabled && current.ControllerConnectionID == connectionID
+	if peer.Microphone == microphone && peer.MicrophoneLive == live {
+		// The signed media snapshot has its own publication timestamp. A
+		// lease extension needs a fresh snapshot, with the same authority
+		// revision, and never waits for a SQLite write of its own.
+		next := clone(current)
+		m.mu.Lock()
+		now := time.Now().UTC()
+		if !now.Before(peer.ExpiresAt) {
+			m.mu.Unlock()
+			return ErrConnectionLeaseExpired
+		}
+		c := next.Connections[connectionID]
+		c.LastHeartbeatAt = now
+		c.ExpiresAt = now.Add(connectionLease)
+		m.sessions[id] = next
+		m.mu.Unlock()
+		m.notifyCommitted("stream_connection_changed", next)
+		return nil
+	}
+	_, err := m.renewConnectionLocked(current, connectionID, "stream_connection_changed", func(_ *RenderSession, c *Connection) {
 		c.Microphone = microphone
-		c.MicrophoneLive = live && microphone && next.Audio.MicrophoneEnabled && next.ControllerConnectionID == connectionID
+		c.MicrophoneLive = live
 	})
 	return err
 }

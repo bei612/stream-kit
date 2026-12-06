@@ -340,6 +340,18 @@ func TestPublisherReconcilesCommittedChangesAndStops(t *testing.T) {
 	if claimed.IssuedAt <= first.IssuedAt || claimed.ExpiresAt-claimed.IssuedAt != 10000 || claimed.Sessions[0].Revision != 3 {
 		t.Fatal("invalid lease or revision")
 	}
+	time.Sleep(2 * time.Millisecond) // Connection deadlines on the wire use millisecond precision.
+	if err = manager.Heartbeat(s.ID, c.ID, false, false); err != nil {
+		t.Fatal(err)
+	}
+	renewed := await(func(e Envelope) bool {
+		return len(e.Sessions) == 1 && len(e.Sessions[0].Connections) == 1 &&
+			e.Sessions[0].Connections[0].ExpiresAt > claimed.Sessions[0].Connections[0].ExpiresAt
+	})
+	if renewed.IssuedAt <= claimed.IssuedAt || renewed.Sessions[0].Revision != claimed.Sessions[0].Revision ||
+		renewed.Sessions[0].ControlEpoch != claimed.Sessions[0].ControlEpoch || renewed.Sessions[0].ControllerID != c.ID {
+		t.Fatal("ordinary renewal changed the existing authority")
+	}
 	if err = manager.Disconnect(s.ID, c.ID); err != nil {
 		t.Fatal(err)
 	}

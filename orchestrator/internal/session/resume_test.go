@@ -160,6 +160,112 @@ func TestResumePersistenceFailurePreservesDormantState(t *testing.T) {
 	}
 }
 
+func TestUnchangedHeartbeatRenewsWithoutDatabaseWrite(t *testing.T) {
+	st := historyStore(t)
+	m, err := NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := m.Ensure(1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	peer, err := m.AddClientConnection(s.ID, "tablet", "android")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Claim(s.ID, peer.ID); err != nil {
+		t.Fatal(err)
+	}
+	before, err := m.Get(s.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.DB.Callback().Update().Before("gorm:update").Register("test:deny_lease_write", func(tx *gorm.DB) {
+		if tx.Statement.Table == "stream_sessions" {
+			tx.AddError(errors.New("session database unavailable"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	<-m.Changes() // Drain the initial admission and controller assignment.
+	if err := m.Heartbeat(s.ID, peer.ID, false, false); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-m.Changes():
+	default:
+		t.Fatal("lease update did not notify the media publisher")
+	}
+	current, err := m.Get(s.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if current.Revision != before.Revision || current.ControlEpoch != before.ControlEpoch ||
+		!current.Connections[peer.ID].ExpiresAt.After(before.Connections[peer.ID].ExpiresAt) {
+		t.Fatal("heartbeat did not renew the lease at the existing authority revision")
+	}
+	if err := m.Heartbeat(s.ID, peer.ID, true, true); !errors.Is(err, ErrPersistence) {
+		t.Fatalf("microphone state change skipped persistence: %v", err)
+	}
+	current, _ = m.Get(s.ID)
+	if current.Connections[peer.ID].MicrophoneLive {
+		t.Fatal("failed write published microphone authority")
+	}
+}
+
+func TestRestartExpiresPersistedControllerLease(t *testing.T) {
+	st := historyStore(t)
+	m, err := NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := m.Ensure(1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	peer, err := m.AddClientConnection(s.ID, "tablet", "android")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Claim(s.ID, peer.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Heartbeat(s.ID, peer.ID, true, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.UpdateAudio(s.ID, s.Audio); err != nil {
+		t.Fatal(err)
+	}
+	before, err := m.Get(s.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restarted, err := NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := restarted.Get(s.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded := current.Connections[peer.ID]
+	if loaded.ExpiresAt.After(time.Now()) || loaded.Microphone || loaded.MicrophoneLive {
+		t.Fatal("restart restored live microphone or connection authority")
+	}
+	if err := restarted.Heartbeat(s.ID, peer.ID, false, false); !errors.Is(err, ErrConnectionLeaseExpired) {
+		t.Fatalf("a heartbeat revived the previous process's lease: %v", err)
+	}
+	resumed, err := restarted.ResumeConnection(s.ID, peer.ID, peer.UserID)
+	if err != nil || resumed.Role != "viewer" || resumed.MicrophoneLive {
+		t.Fatal("authorized resume did not return as a viewer", resumed, err)
+	}
+	current, err = restarted.Get(s.ID)
+	if err != nil || current.ControlEpoch <= before.ControlEpoch || current.ControllerConnectionID != "" {
+		t.Fatal("resume reused previous control authority", current, err)
+	}
+}
+
 func TestRenewalCannotRestoreControlAfterItsCheckpointMissesTheLease(t *testing.T) {
 	for _, operation := range []string{"heartbeat", "resume"} {
 		t.Run(operation, func(t *testing.T) {

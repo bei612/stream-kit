@@ -26,7 +26,9 @@ Legacy `CONNECTION_EXPIRED` may attempt same-identity resume. Definitive resume 
 
 ## Authority snapshots
 
-Join, heartbeat and resume return the same authority shape, including `revision` and `control_epoch`. A live renewal checkpoints the previously accepted lease. If that lease expires before the write completes, the heartbeat reports lease expiry and a resume follows the expired-connection admission path. A service restart can recover the previous deadline when the newest lease has yet to be checkpointed. Browser validation requires nonnegative safe-integer versions, connection identity/credential, a known viewer/controller role and boolean microphone policy. Invalid snapshots never replace credentials or authorize capture.
+Join, heartbeat and resume return the same authority shape, including `revision` and `control_epoch`. A heartbeat that leaves microphone state unchanged extends the in-memory deadline at the existing revision. The next signed media-state publication carries the new deadline. Microphone state changes and resume still checkpoint before publication. If the lease expires during that write, the heartbeat reports lease expiry or the resume follows the expired-connection admission path.
+
+A control-plane restart expires live leases before serving requests. A saved connection can resume with its original credential under the existing retention rules. The resumed connection follows current admission and exhibition binding policy. Browser validation requires nonnegative safe-integer versions, connection identity/credential, a known viewer/controller role and boolean microphone policy. Invalid snapshots never replace credentials or authorize capture.
 
 Lower revisions are ignored and a newer snapshot cannot decrease the control epoch. Resume requests a media ticket only after accepting the current authority snapshot. Media-ticket role is not an alternative authority source.
 

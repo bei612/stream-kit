@@ -358,6 +358,28 @@
     "verified_controller_mic_off_samples": 3,
     "observer_exited_and_no_full_packet_or_android_log_content_retained": true
   },
+  "later_pad_expiry_and_subsequent_nvme_read_errors": {
+    "adjacent_committed_revisions": [3910, 3911],
+    "checkpointed_pad_heartbeat_at": "2026-12-06T12:32:15.93811966+08:00",
+    "checkpointed_lease_deadline": "2026-12-06T12:32:30.93811966+08:00",
+    "same_connection_resumed_as_viewer_at": "2026-12-06T12:32:48.42627695+08:00",
+    "first_later_kernel_nvme_read_timeout_at": "2026-12-06T12:34:00+08:00",
+    "later_nvme_read_timeouts_observed": 6,
+    "later_block_read_failures_observed": 4,
+    "later_kernel_errors_do_not_establish_cause_of_this_lease_expiry": true,
+    "same_pad_regranted_at": "2026-12-06T12:42:08+08:00",
+    "verified_exclusive_controller_mic_off_samples": 3
+  },
+  "lease_only_heartbeat_source_verification": {
+    "unchanged_microphone_heartbeat_renewed_when_session_database_writes_were_rejected": true,
+    "gateway_projection_carried_new_deadline_at_existing_revision_and_control_epoch": true,
+    "failed_durable_microphone_update_did_not_publish_microphone_authority": true,
+    "restarted_manager_rejected_heartbeats_for_old_live_lease": true,
+    "authenticated_resume_did_not_reuse_previous_controller_authority": true,
+    "go_test_packages": ["internal/session", "internal/mediacontrol", "internal/server/handlers"],
+    "targeted_session_race_checks_passed": true,
+    "field_service_updated_or_restarted": false
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,
