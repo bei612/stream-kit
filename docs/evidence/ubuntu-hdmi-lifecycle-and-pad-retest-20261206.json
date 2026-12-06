@@ -182,6 +182,24 @@
     "host_audio_route_and_sink_settings_preserved": true,
     "raw_recording_retained": false
   },
+  "signed_pad_control_expiry_after_default_effects_retest": {
+    "android_signed_version": "0.1.13",
+    "retained_verified_commit_rows": 328,
+    "verified_wal_frames": 1000,
+    "adjacent_committed_revisions": [2948, 2949],
+    "last_accepted_heartbeat_before_gap": "2026-12-06T11:16:07.499715867+08:00",
+    "old_lease_expired_at": "2026-12-06T11:16:22.499715867+08:00",
+    "same_connection_resumed_as_viewer_at": "2026-12-06T11:16:54.356340635+08:00",
+    "accepted_heartbeat_gap_seconds": 46.856624768,
+    "control_epoch_before_after": [2194, 2949],
+    "host_kernel_window_showed_no_oom_link_down_or_reset": true,
+    "readable_pad_log_covered_transition": false,
+    "heartbeat_delay_origin_confirmed": false,
+    "same_pad_control_restored_at": "2026-12-06T11:19:59+08:00",
+    "post_grant_controller_and_mic_off_samples": 6,
+    "post_grant_observation_seconds": 20,
+    "raw_wal_and_android_logs_retained": false
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,

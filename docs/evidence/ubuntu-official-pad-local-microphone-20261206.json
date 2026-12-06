@@ -214,5 +214,11 @@
       "voice-keeper-after.png": "d56dbd8f66b56ff1d7cdde91c58cb7d8af084ed386908d61e912cf5aa349c0d4"
     }
   },
+  "different_expected_date_voice_retry_wait": {
+    "planned_demo_query_business_date": "2026-12-01",
+    "read_only_published_demo_total": 280,
+    "owned_hdmi_window_stable_in_foreground": false,
+    "pad_microphone_opened_or_fixture_played": false
+  },
   "audio_content_archived": false
 }
