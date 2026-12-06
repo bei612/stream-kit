@@ -2,6 +2,8 @@ name: ubuntu-preview-release
 
 on:
   push:
+    branches: [ubuntu]
+    paths: ['deploy/releases/ubuntu-publication.json']
     tags: ['ubuntu-preview-*']
 
 permissions:
@@ -13,43 +15,78 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref_type == 'tag'
     uses: ./.github/workflows/linux-sunshine-build.yml
 
   publish:
     name: Publish verified Ubuntu preview
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || (github.ref == 'refs/heads/ubuntu' && needs.build.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Select the verified build for the public tag
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            tag=$GITHUB_REF_NAME
+            [[ $tag =~ ^ubuntu-preview-[0-9]{8}\.[1-9][0-9]*$ ]]
+            sha=$GITHUB_SHA
+            run=$GITHUB_RUN_ID
+          else
+            request=deploy/releases/ubuntu-publication.json
+            tag=$(jq -er .tag "$request")
+            sha=$(jq -er .source_commit "$request")
+            run=$(jq -er .build_run_id "$request")
+            [[ $tag =~ ^ubuntu-v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$ ]]
+            [[ $sha =~ ^[0-9a-f]{40}$ && $run =~ ^[1-9][0-9]*$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '
+              .path == ".github/workflows/ubuntu-android-candidate.yml" and .event == "push" and
+              .head_repository.full_name == $repo and .head_branch == "ubuntu" and .head_sha == $sha and
+              .status == "completed" and .conclusion == "success"' >/dev/null
+            git fetch --no-tags --depth=1 origin "refs/tags/$tag"
+            [[ $(git rev-parse 'FETCH_HEAD^{commit}') == "$sha" ]]
+          fi
+          printf 'tag=%s\nsha=%s\nrun=%s\n' "$tag" "$sha" "$run" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
-          name: linux-product-installer-${{ github.sha }}
+          name: linux-product-installer-${{ steps.source.outputs.sha }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
           path: artifacts/ubuntu-preview
       - name: Verify installer and source identity
         id: installer
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ steps.source.outputs.tag }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
         run: |
           set -euo pipefail
-          [[ $RELEASE_TAG =~ ^ubuntu-preview-[0-9]{8}\.[1-9][0-9]*$ ]]
-          [[ $(git rev-parse HEAD) == "$GITHUB_SHA" ]]
           grep -Fxq 'Native Linux package extraction, three-component initialization, configuration and data preservation passed. No media service started.' artifacts/ubuntu-preview/installer-acceptance.log
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict'
           import { createHash } from 'node:crypto'
           import { appendFileSync, readFileSync, statSync } from 'node:fs'
-          import { manifestRelease } from './scripts/lib/product-release.mjs'
+          import { manifestRelease, publicationProfile } from './scripts/lib/product-release.mjs'
 
           const directory = 'artifacts/ubuntu-preview/installer'
           const manifest = JSON.parse(readFileSync(`${directory}/installer-manifest.json`, 'utf8'))
           const release = manifestRelease(manifest)
-          assert.equal(manifest.commit, process.env.GITHUB_SHA)
-          assert.equal(release.channel, 'preview')
+          assert.equal(manifest.commit, process.env.SOURCE_SHA)
+          const tag = process.env.RELEASE_TAG
+          if (tag.startsWith('ubuntu-preview-')) {
+            assert.equal(release.channel, 'preview')
+          } else {
+            assert.equal(publicationProfile(release, tag.slice('ubuntu-'.length)).publication_channel, 'candidate')
+          }
           assert.equal(manifest.release_version, release.version)
           assert.equal(manifest.platform, 'linux')
           assert.equal(manifest.distribution, 'ubuntu-24.04')
@@ -64,22 +101,48 @@ jobs:
           assert.equal(readFileSync(`${directory}/SHA256SUMS`, 'utf8'), `${digest}  ${filename}\n`)
           appendFileSync(process.env.GITHUB_OUTPUT, `file=${filename}\n`)
           JS
+      - uses: actions/download-artifact@v4
+        if: github.ref_type == 'branch'
+        with:
+          name: android-signing-input-${{ steps.source.outputs.sha }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          path: artifacts/android-signing-input
+      - name: Identify the matching Android input for the signing service
+        if: github.ref_type == 'branch'
+        id: signing
+        working-directory: artifacts/android-signing-input
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          apk=app-nonRoot-release-unsigned.apk
+          sha256sum --check --strict SHA256SUMS
+          unzip -p "$apk" assets/stream-kit-build.json | jq -e --arg sha "$SOURCE_SHA" \
+            '.source_commit == $sha and .source_dirty == false' >/dev/null
+          echo "sha256=$(sha256sum "$apk" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - name: Publish the checked installer and verify uploaded assets
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ steps.source.outputs.tag }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
           INSTALLER_FILE: ${{ steps.installer.outputs.file }}
+          SOURCE_RUN: ${{ steps.source.outputs.run }}
+          SIGNING_INPUT_SHA: ${{ steps.signing.outputs.sha256 }}
         working-directory: artifacts/ubuntu-preview/installer
         run: |
           set -euo pipefail
           assets=("$INSTALLER_FILE" installer-manifest.json SHA256SUMS)
           cat > "$RUNNER_TEMP/ubuntu-preview-notes.md" <<EOF
-          Stream Kit Ubuntu 24.04 amd64 测试安装包，源码提交 $GITHUB_SHA。
+          Stream Kit Ubuntu 24.04 amd64 测试安装包，源码提交 $SOURCE_SHA。
 
           安装器已通过原生初始化和数据保留检查。现场安装、物理大屏与平板联验另行记录。
 
-          [本次构建](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+          [本次构建](https://github.com/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN)
           EOF
+          if [[ -n $SIGNING_INPUT_SHA ]]; then
+            printf '\nAndroid 同源待签 APK 的 SHA-256 为 %s，签名输入位于上述构建记录。\n' "$SIGNING_INPUT_SHA" >> "$RUNNER_TEMP/ubuntu-preview-notes.md"
+          fi
           draft=true
           if release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease 2>/dev/null); then
             jq -e '.isPrerelease' <<< "$release" >/dev/null
