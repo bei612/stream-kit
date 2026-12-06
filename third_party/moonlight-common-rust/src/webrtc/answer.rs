@@ -4,6 +4,7 @@ use sdp_types::Session;
 
 use crate::{
     error::{Error, parse_number_as_bool},
+    stream::{NATIVE_TOUCH_ATTRIBUTE, native_touch_capability},
     webrtc::{bool_to_number_str, push},
 };
 
@@ -32,7 +33,13 @@ impl WebRTCSessionAnswer {
     pub fn from_sdp(session: &Session) -> Result<Self, Error> {
         let mut app_name = None;
         let mut microphone = false;
-        let mut native_touch = None;
+        let native_touch = native_touch_capability(
+            session
+                .attributes
+                .iter()
+                .filter(|attr| attr.attribute == NATIVE_TOUCH_ATTRIBUTE)
+                .map(|attr| attr.value.as_deref()),
+        );
 
         for attr in &session.attributes {
             let Some(value) = &attr.value else {
@@ -44,13 +51,6 @@ impl WebRTCSessionAnswer {
                 "x-moonlight-microphone" => {
                     microphone =
                         parse_number_as_bool(ERROR_CONTEXT, "x-moonlight-microphone", value)?;
-                }
-                "x-stream-kit-native-touch" => {
-                    native_touch = Some(parse_number_as_bool(
-                        ERROR_CONTEXT,
-                        "x-stream-kit-native-touch",
-                        value,
-                    )?);
                 }
                 _ => {}
             }
@@ -70,7 +70,7 @@ impl WebRTCSessionAnswer {
         if let Some(available) = self.native_touch {
             push(
                 session,
-                "x-stream-kit-native-touch",
+                NATIVE_TOUCH_ATTRIBUTE,
                 bool_to_number_str(available),
             );
         }
@@ -105,6 +105,21 @@ mod tests {
         assert_eq!(answer.app_name, None);
         assert_eq!(answer.native_touch, None);
         assert!(!answer.microphone);
+    }
+
+    #[test]
+    fn invalid_duplicate_and_media_only_touch_declarations_preserve_playback() {
+        for attributes in [
+            "a=x-stream-kit-native-touch:unsupported\r\n",
+            "a=x-stream-kit-native-touch:1\r\na=x-stream-kit-native-touch:0\r\n",
+            "m=audio 9 RTP/AVP 0\r\na=x-stream-kit-native-touch:1\r\n",
+        ] {
+            let sdp = format!("v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n{attributes}");
+            assert_eq!(
+                sdp.parse::<WebRTCSessionAnswer>().unwrap().native_touch,
+                None
+            );
+        }
     }
 
     #[test]

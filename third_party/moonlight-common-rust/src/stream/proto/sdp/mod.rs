@@ -237,6 +237,12 @@ impl FromStr for Sdp {
                     None => (attribute, None),
                 };
 
+                // Legacy Moonlight attributes are flattened across media. Exact input
+                // capabilities are session-scoped and never inherited from a media line.
+                if key == crate::stream::NATIVE_TOUCH_ATTRIBUTE && !sdp.media.is_empty() {
+                    continue;
+                }
+
                 sdp.attributes.push(SdpAttribute {
                     key: key.to_string(),
                     value: value.map(str::trim).map(str::to_string),

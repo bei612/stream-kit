@@ -410,6 +410,23 @@ pub struct HostProtocolExtensions {
     // TODO: https://github.com/AlkaidLab/foundation-sunshine/blob/c2d8de3650a2ddf65281b6694e623c865a603831/src/stream.cpp#L90-L91
 }
 
+pub(crate) const NATIVE_TOUCH_ATTRIBUTE: &str = "x-stream-kit-native-touch";
+
+/// Only one explicit declaration for the current session can enable native touch.
+pub(crate) fn native_touch_capability<'a>(
+    mut declarations: impl Iterator<Item = Option<&'a str>>,
+) -> Option<bool> {
+    let value = declarations.next()??;
+    if declarations.next().is_some() {
+        return None;
+    }
+    match value {
+        "1" => Some(true),
+        "0" => Some(false),
+        _ => None,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct HostFeatures {
     /// Native touchscreen availability for this capture generation. None on legacy hosts.

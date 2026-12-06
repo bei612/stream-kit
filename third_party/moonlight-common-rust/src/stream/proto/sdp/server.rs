@@ -1,8 +1,9 @@
 use crate::{
-    error::{Error, parse_number_as_bool, parse_u32},
+    error::{Error, parse_u32},
     stream::{
-        RawHostFeatures, VideoFormats,
+        NATIVE_TOUCH_ATTRIBUTE, RawHostFeatures, VideoFormats,
         audio::OpusMultistreamConfig,
+        native_touch_capability,
         proto::sdp::{Sdp, client::SunshineEncryptionFlags},
     },
 };
@@ -39,19 +40,17 @@ impl ServerSdp {
             // H264 is support on every server by default
             // See https://github.com/moonlight-stream/moonlight-common-c/blob/b126e481a195fdc7152d211def17190e3434bcce/src/RtspConnection.c#L1115
             video_formats: VideoFormats::MASK_H264,
+            native_touch: native_touch_capability(
+                sdp.attributes
+                    .iter()
+                    .filter(|attr| attr.key == NATIVE_TOUCH_ATTRIBUTE)
+                    .map(|attr| attr.value.as_deref()),
+            ),
             ..Default::default()
         };
 
         for attribute in sdp.attributes {
-            if attribute.key == "x-stream-kit-native-touch"
-                && let Some(value) = attribute.value
-            {
-                parsed.native_touch = Some(parse_number_as_bool(
-                    ERROR_CONTEXT,
-                    "x-stream-kit-native-touch",
-                    &value,
-                )?);
-            } else if attribute.key == "x-ss-general.featureFlags"
+            if attribute.key == "x-ss-general.featureFlags"
                 && let Some(value) = attribute.value
             {
                 parsed.sunshine_feature_flags = Some(RawHostFeatures::from_bits_retain(parse_u32(
