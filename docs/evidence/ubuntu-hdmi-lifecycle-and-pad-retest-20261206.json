@@ -628,5 +628,55 @@
       "manual_regrant_was_required_after_later_lease_loss": true
     },
     "debug_apk_removed": true
+  },
+  "controller_stop_confirmation_revocation": {
+    "all_three_listeners_released_on_shutdown": true,
+    "attempted_at": "2026-12-06T15:07:30.664629+08:00",
+    "authenticated_media_authority_channel_acknowledged": true,
+    "backend_source_commit": "579e6d77663b80f0114b6ab72cf859971f79e7f2",
+    "component_states": {
+      "media_gateway": "running",
+      "sunshine": "running"
+    },
+    "installed_on_production": false,
+    "installer_sha256": "eac14316a40257b548b5530aa960d0fdbf681e2e2abe6227ecde2b94d0871020",
+    "isolated_network_interfaces": [
+      "lo",
+      "eth0",
+      "sk-peer0"
+    ],
+    "local_validation": {
+      "android_managed_protocol_checks_passed": 55,
+      "android_release_inventory_tests_passed": 7,
+      "typescript_typecheck": "passed",
+      "webpack_production_bundle": "passed"
+    },
+    "packaged_orchestrator_gateway_and_renderer_actual_ports_responded": true,
+    "physical_screen_or_pad_used": false,
+    "private_audio": true,
+    "private_audio_released_without_losing_base_sink": true,
+    "private_dedicated_microphone_source_exists": true,
+    "private_x11": true,
+    "scope": "verified 579e6d77 Ubuntu backend with locally rebuilt Web assets in a private deployment",
+    "screenshots": {
+      "current_controller_confirmation_390px": {
+        "file": "controller-stop-revocation-ubuntu-mobile-20261206.png",
+        "sha256": "2f13c8f31dd20a9e7ad5c588781e4d24a29fa5b8db02b6707beda53dcf2cc27e"
+      },
+      "previous_controller_after_transfer": {
+        "file": "controller-stop-revocation-ubuntu-desktop-20261206.png",
+        "sha256": "efbf6540f5e960989c4aaa0e9aeefbc1453b72b02f1e2026b2f676eaed4c1d13"
+      }
+    },
+    "web_bundle_sha256": "d940de2881b0b7c095b08cb5f027643265ad32f9cbe37e4bdf75f0af9b5f80ff",
+    "web_playwright": {
+      "controller_confirmed_stop_and_both_connections_revoked": true,
+      "local_exit_preserved_remote_app_and_other_device": true,
+      "mobile_confirmation_and_cancel_verified": true,
+      "old_dialog_dismissed_on_control_transfer": true,
+      "stop_command_followed_control_transfer": true,
+      "two_viewers_and_neither_had_stop": true
+    },
+    "web_source_commit": "f1331ba3bdf0c4795a219041b234c8ab3ada625d"
   }
 }
