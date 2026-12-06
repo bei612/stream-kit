@@ -16,6 +16,16 @@
     "installed_startup_condition": true,
     "live_stream_and_audio_pids_unchanged": true
   },
+  "legacy_virtual_boot_link_followup": {
+    "recorded_at": "2026-12-06T09:07:07+08:00",
+    "legacy_field_session_was_inactive_but_enabled_at_default_target": true,
+    "legacy_link_backed_up_and_disabled_without_daemon_reload": true,
+    "hdmi_graphical_session_target_still_enabled": true,
+    "stream_kit_private_audio_transient_xvfb_and_gdm_pids_unchanged": true,
+    "live_transient_private_audio_still_binds_to_legacy_display": true,
+    "persisted_private_audio_unit_has_no_legacy_display_dependency": true,
+    "host_cold_start_performed": false
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,

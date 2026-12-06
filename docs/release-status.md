@@ -1,6 +1,6 @@
 # 发布与部署基线
 
-核对日期 2026-12-05。版本以实际运行进程、GitHub Release 和构建清单各自的源码标识为准。部署方法见 [Windows 安装](../deploy/windows/README.md)、[Ubuntu 安装](../deploy/linux/README.md)和[局域网地址与证书](lan-address-configuration.md)。
+核对日期 2026-12-06。版本以实际运行进程、GitHub Release 和构建清单各自的源码标识为准。部署方法见 [Windows 安装](../deploy/windows/README.md)、[Ubuntu 安装](../deploy/linux/README.md)和[局域网地址与证书](lan-address-configuration.md)。
 
 ## 当前版本
 
@@ -233,7 +233,7 @@ Android 修订将续租和恢复请求各自的等待上限从 `15 s` 缩短到 
 
 07:52，现场已切换到物理 HDMI 上的一个 `1920×1080` 受管 Chromium 窗口。实际预检确认 Chromium 的 ANGLE 使用 Intel 硬件渲染，正式 Sunshine 日志显示 NVENC。Pad 通过原书签恢复并保持独占控制和麦克风关闭。实体 Pad 触控改变了物理 X11 指针，并将业务视图切到「共享工位区」再恢复「全局」。两侧截图确认选区同步。Playwright CLI 以观众身份在同一串流验证 `1920×1080`。随后并发 ASR 命中预期词汇，用时 `1,974 ms`，TTS 首段 `113 ms`。GDM 保持原进程。新启动配置已将专用音频与虚拟显示服务分开，当前运行的音频单元延续其当次启动配置，整机冷启动待维护窗口。ToDesk 由现场维护。[直连 HDMI、实体 Pad 与并载证据](evidence/ubuntu-physical-hdmi-pad-sync-20261206.json)
 
-物理 HDMI 现场自启入口已迁到图形会话目标。实际 HDMI 在运行服务的 AppArmor 约束下通过启动检查。缺少指定输出或无法连接 X11 时，Stream Kit 跳过启动。独立 systemd 演练验证了图形会话启动、专用音频故障后恢复、主动退出后保持停止。部署时正式主控、音频和 GDM 进程保持运行。对物理直连版本的只读观察取得一次完整的 Sunshine 清理返回，用时约 `0.404 ms`。整机冷启动、屏幕热拔插及旧音频进程换代仍待实机验证。[物理 HDMI 自启和运行证据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+物理 HDMI 现场自启入口已迁到图形会话目标。实际 HDMI 在运行服务的 AppArmor 约束下通过启动检查。缺少指定输出或无法连接 X11 时，Stream Kit 跳过启动。独立 systemd 演练验证了图形会话启动、专用音频故障后恢复、主动退出后保持停止。部署时正式主控、音频和 GDM 进程保持运行。对物理直连版本的只读观察取得一次完整的 Sunshine 清理返回，用时约 `0.404 ms`。已备份并停用旧虚拟屏会话的 `default.target` 自启链接，HDMI 自启链接保持启用，当前正式主控、专用音频、遗留显示和 GDM 均保持原进程。正在运行的专用音频仍保留当次启动的旧依赖。整机冷启动、屏幕热拔插及旧音频进程换代仍待实机验证。[物理 HDMI 自启和运行证据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
 
 `c5d48c20` 调试 APK 在独立 Example 的长断线复验通过。前一轮的开麦阻塞已定位到 Android 录音权限。系统弹窗选择「仅在使用应用时允许」后，Pad 可以正常采音。隔离入口停止提供续租和恢复响应 `24 s`。Pad 在 `25.291 s` 收到恢复确认，保留原连接并更换控制代次，自动开麦且本机静音。租约过期和管理员解绑后，Ubuntu 专用目标分别收到 `59,784` 和 `59,736` 个全零样本。独立 Web 仍是观众，原 `1920×1080` 视频轨新增 `1,182` 帧。[实体 Pad 长断线复验](evidence/ubuntu-physical-pad-long-resume-accepted-20261206.json)
 

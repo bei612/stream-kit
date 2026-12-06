@@ -55,7 +55,7 @@ Chromium 参数由管理端保存。现场 Intel 核显已用 `--use-gl=angle --
 
 旧部署改用物理显示时，备份应用配置、用户服务覆盖和现场数据。移除 `DISPLAY=:90` 一类固定虚拟显示覆盖以及虚拟窗口管理器的服务依赖，在维护期间将 [旧投影程序](exhibit/project-to-display.py) 的 `presentation-output` 移入回退备份。无物理屏时，虚拟显示仅供 ToDesk 远程维护，由现场独立配置。切换后验证 HDMI 全屏、原 Pad 链接、远程输入和 HDMI 画面同步，并回读专用音频及自启配置。整机冷启动通过现场维护窗口实际验收。
 
-物理 HDMI 展厅使用 [图形会话目标](exhibit/systemd/stream-kit-hdmi-session.target) 自动启动。将目标安装到渲染用户的 systemd 用户单元目录，将 [会话成员配置](exhibit/systemd/hdmi-session.conf) 放入 `stream-kit.service.d/`。如现场运行独立的 `stream-kit-field-audio.service`，将 [音频恢复配置](exhibit/systemd/hdmi-audio-recovery.conf) 放入该单元的覆盖目录，保留其现有音频就绪检查和失败重试。验证目标可启动后，将自启入口从 `stream-kit.service` 的 `default.target` 启用链接迁移到 `stream-kit-hdmi-session.target`。专用音频恢复后，只有仍在运行的 HDMI 会话目标才会重新启动串流服务。结束 HDMI 会话时停止该目标。
+物理 HDMI 展厅使用 [图形会话目标](exhibit/systemd/stream-kit-hdmi-session.target) 自动启动。将目标安装到渲染用户的 systemd 用户单元目录，将 [会话成员配置](exhibit/systemd/hdmi-session.conf) 放入 `stream-kit.service.d/`。如现场运行独立的 `stream-kit-field-audio.service`，将 [音频恢复配置](exhibit/systemd/hdmi-audio-recovery.conf) 放入该单元的覆盖目录，保留其现有音频就绪检查和失败重试。验证 HDMI 目标可启动后，保留 `graphical-session.target` 对它的启用链接，停用 `default.target` 下的旧 `stream-kit.service` 和 `stream-kit-field-session.target` 启动入口。只调整下次启动时可使用 `systemctl --user --no-reload disable`，把正在运行的旧音频或虚拟显示单元换代留在维护窗口。专用音频恢复后，只有仍在运行的 HDMI 会话目标才会重新启动串流服务。结束 HDMI 会话时停止该目标。
 
 将 [输出检查](exhibit/require-hdmi.sh) 安装到渲染用户的 `~/.local/share/stream-kit/exhibit/`，同目录的 `hdmi-output` 保存通过 `xrandr --current` 确认的现场输出名。将 [显示条件](exhibit/systemd/hdmi-display.conf) 放入 `stream-kit.service.d/`。服务启动时要求该输出已连接、为主显示器并工作在 `1920×1080`。物理屏未连接时，ToDesk 继续由自己的配置管理。
 
