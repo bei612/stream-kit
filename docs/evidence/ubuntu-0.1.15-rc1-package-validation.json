@@ -1,0 +1,138 @@
+{
+  "source": "e70e4a9f6020c272b686e32e67ba57147c76c229",
+  "release_url": "https://github.com/bei612/stream-kit/releases/tag/ubuntu-v0.1.15-rc.1",
+  "public_tag": "ubuntu-v0.1.15-rc.1",
+  "github_build_run": 47635493720,
+  "publication_run": 47636791902,
+  "ubuntu": {
+    "source_commit": "e70e4a9f6020c272b686e32e67ba57147c76c229",
+    "release": "https://github.com/bei612/stream-kit/releases/tag/ubuntu-v0.1.15-rc.1",
+    "debian_version": "0.1.15",
+    "installer_sha256": "e6900185ef100e72609200616a59ae8a9cdf3f8984597a1550d73f90eb724bbb",
+    "payload_sha256": "7d2dbe77a244b5c9b87de14f9b6de5069a071db2eafcc33afc1f1b579f1cf707",
+    "component_bundle_manifest_sha256": {
+      "orchestrator": "b7d9302c52004c4ae23bcd2ce6680d0e5dff5a31fdffdc6088d5b189729765e1",
+      "media-gateway": "77e0026c2adf9c19ace1f32895d30f0f5bd178d6af4e6c7b5769264284243916",
+      "sunshine": "ba70a38d4aebeef1449591de0cdad3749c1a4e29ba7647d07e5396c53af20156"
+    },
+    "platform_integrity_local_check_passed": true,
+    "fresh_private_runtime_initialized_and_checked": true,
+    "repeat_init_rejected_without_replacing_config": true,
+    "user_unit_enabled_in_private_config": true,
+    "live_field_service_modified": false
+  },
+  "scope": "Real package processes on isolated X11/PulseAudio, two WebRTC browsers and independent Example. No on-site install or physical Pad in this candidate run.",
+  "example": {
+    "before_encoder_crash": {
+      "picture": [
+        1920,
+        1080
+      ]
+    },
+    "after_encoder_restart": {
+      "picture": [
+        1920,
+        1080
+      ]
+    },
+    "normal_stop": {
+      "old_processes_released": 20,
+      "detached_descendants_released": 2,
+      "elapsed_seconds": 2.201
+    },
+    "encoder_crash": {
+      "old_processes_released": 21,
+      "detached_descendants_released": 2,
+      "elapsed_seconds": 0.07
+    },
+    "old_session_stopped_and_connections_revoked": true,
+    "same_persisted_watch_link": true,
+    "new_stream_and_native_capture_generation": true,
+    "web_program_audio": {
+      "qualifying_blocks": 20,
+      "peak_997_db": -32.8209228515625,
+      "track_live": true
+    },
+    "packaged_gateway_audio_inventory": {
+      "requested": 80,
+      "successful_signed_inventory_requests": 80,
+      "response_after_exhaustion": null,
+      "private_pulse_clients_before": 0,
+      "private_pulse_clients_after": 0,
+      "gateway_pulse_connections_before": 0,
+      "gateway_pulse_connections_after": 0,
+      "most_gateway_connections_after_any_success": 0,
+      "private_gateway_pid_matches_socket_peer": true,
+      "elapsed_seconds": 4.271
+    },
+    "packaged_gateway_audio_inventory_during_stream": {
+      "requested": 16,
+      "successful_signed_inventory_requests": 16,
+      "response_after_exhaustion": null,
+      "private_pulse_clients_before": 7,
+      "private_pulse_clients_after": 7,
+      "gateway_pulse_connections_before": 1,
+      "gateway_pulse_connections_after": 1,
+      "most_gateway_connections_after_any_success": 1,
+      "private_gateway_pid_matches_socket_peer": true,
+      "elapsed_seconds": 0.977
+    },
+    "all_three_listeners_released_on_shutdown": true,
+    "private_audio_released_without_losing_base_sink": true
+  },
+  "web_controls": {
+    "two_viewers_and_neither_had_stop": true,
+    "local_exit_preserved_remote_app_and_other_device": true,
+    "old_dialog_dismissed_on_control_transfer": true,
+    "stop_command_followed_control_transfer": true,
+    "safe_keyboard_default_escape_and_reopen": true,
+    "mobile_confirmation_and_cancel_verified": true,
+    "controller_confirmed_stop_and_both_connections_revoked": true,
+    "controller_browser_exited_stream_view": true,
+    "control_service_remained_available": true
+  },
+  "microphone_source": "Synthetic 1499 Hz browser input measured on the private Ubuntu recording endpoint via the actual WebRTC uplink.",
+  "microphone": {
+    "source": "synthetic 1499 Hz Chrome input, real WebRTC and native PulseAudio recording",
+    "two_views_1920x1080": true,
+    "viewer_gesture_denied": true,
+    "viewer_target_recording": {
+      "recorded_frames": 81360,
+      "microphone_1499_amplitude": 0.0,
+      "program_997_amplitude": 0.0
+    },
+    "first_controller_target_recording": {
+      "recorded_frames": 81360,
+      "microphone_1499_amplitude": 0.217265,
+      "program_997_amplitude": 3.2e-05
+    },
+    "previous_controller_recording_after_transfer": {
+      "recorded_frames": 81360,
+      "microphone_1499_amplitude": 0.0,
+      "program_997_amplitude": 0.0
+    },
+    "second_controller_target_recording": {
+      "recorded_frames": 81288,
+      "microphone_1499_amplitude": 0.217369,
+      "program_997_amplitude": 3.3e-05
+    },
+    "target_recording_after_revocation": {
+      "recorded_frames": 81216,
+      "microphone_1499_amplitude": 0.0,
+      "program_997_amplitude": 0.0
+    },
+    "sole_controller_transfer_changed_epoch": true,
+    "both_views_continued_decoding": true
+  },
+  "screenshots_sha256": {
+    "ubuntu-0.1.15-rc1-controller-mobile.png": "a82a98c3b1483902cea566fe8e33b7deaf07bb48be1de405ca36fb7e66cb540b",
+    "ubuntu-0.1.15-rc1-revoked-desktop.png": "1b0fcc139f5f4939061e6272b931f683ff5cdb617601f35e02ae7a841bc37e6f"
+  },
+  "android_signing_input": {
+    "artifact_id": 15980719665,
+    "archive_sha256": "d5b5126764e0160dd94829f2ccf9e98666e809973ee1c78b31324748cf7b611f",
+    "unsigned_apk_sha256": "15e1aa3bb20e1a760186e39d4622d917d21771b7d2be954010a0305e73557ec6",
+    "version_code": 1000054,
+    "signature_returned": false
+  }
+}
