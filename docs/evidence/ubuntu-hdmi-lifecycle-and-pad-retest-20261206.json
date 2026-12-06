@@ -319,6 +319,45 @@
     "hardware_or_pad_expiry_cause_confirmed": false,
     "no_disk_or_pci_settings_modified": true
   },
+  "public_release_and_branch_identity_recheck": {
+    "remote_main": "cb75a0c2420589bbb399d07f4a9f028abbb22f63",
+    "remote_v0_1_14_git_tag_source": "ce1c7c5bad9429d32e8c8473f06533be12fbdd02",
+    "remote_tag_contains_exhibit_pad_lease_epoch_change": true,
+    "remote_main_contains_android_pad_capture_source_change_0345f4a7": false,
+    "remote_main_contains_android_heartbeat_retry_a0a75d6a": false,
+    "ubuntu_branch_contains_tag_source_and_both_android_changes": true,
+    "public_release_api_v0_1_14_http_status": 404,
+    "public_latest_release_tag": "v0.1.13",
+    "public_latest_provides_signed_pad_apk": true,
+    "separate_clean_source_tests_passed": {
+      "v0_1_14_tag_lease_recovery_cases": 4,
+      "ubuntu_lease_recovery_and_preference_cases": 5
+    },
+    "onsite_signed_pad_updated": false
+  },
+  "confirmed_signed_pad_expiry_during_wal_sync": {
+    "android_signed_version": "0.1.13",
+    "watched_live_management_events": 133,
+    "pad_tcp_heartbeat_data_arrived_at": "2026-12-06T12:26:04.900+08:00",
+    "authenticated_heartbeat_handler_entered_at": "2026-12-06T12:26:04.971+08:00",
+    "wal_sync_started_at": "2026-12-06T12:26:04.977+08:00",
+    "wal_sync_duration_ms": 17194.752,
+    "controller_lease_expiry": "2026-12-06T12:26:18.586358749+08:00",
+    "resume_handler_entered_at": "2026-12-06T12:26:13.222+08:00",
+    "wal_sync_finished_at": "2026-12-06T12:26:22.171+08:00",
+    "resume_decision_time": "2026-12-06T12:26:22.173679557+08:00",
+    "viewer_resume_published_at": "2026-12-06T12:26:22.594+08:00",
+    "pad_connection_preserved_and_mic_disabled_at_resume": true,
+    "adjacent_committed_revisions": [3832, 3833],
+    "controller_epoch_advanced_from": 3597,
+    "controller_epoch_advanced_to": 3833,
+    "old_controller_lease_expired_while_storage_sync_in_progress": true,
+    "current_captured_expiry_trigger_confirmed": true,
+    "underlying_storage_sync_delay_mechanism_confirmed": false,
+    "pad_regranted_at": "2026-12-06T12:30:23.194+08:00",
+    "verified_controller_mic_off_samples": 3,
+    "observer_exited_and_no_full_packet_or_android_log_content_retained": true
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,
