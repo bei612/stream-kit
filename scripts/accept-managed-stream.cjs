@@ -78,6 +78,7 @@ const targetRender = endpointOption('--target-render-device');
 const targetCapture = endpointOption('--target-capture-device');
 const targetProbe = process.argv.includes('--audio-probe') ? argument('--audio-probe') : null;
 const targetRecording = !!(targetRender || targetCapture || targetProbe);
+const verifyApplicationAudioDefault = process.argv.includes('--application-audio-default');
 const observePulseTarget = process.argv.includes('--observe-pulse-target');
 const ue5Editor=process.argv.includes('--ue5-editor')?argument('--ue5-editor'):null;
 const ue5Project=process.argv.includes('--ue5-project')?argument('--ue5-project'):null;
@@ -85,6 +86,8 @@ assert.ok(!(ue5Editor||ue5Project)||(ue5Editor&&ue5Project&&targetRecording&&app
 const ue5Build=ue5Project?verifiedUE5Build(ue5Project):null;
 assert.ok(microphoneSource!=='physical'||targetRecording,'Physical microphone acceptance requires native target recording');
 const remoteTarget = process.argv.includes('--remote-target');
+assert.ok(!verifyApplicationAudioDefault || (applicationExample && targetRecording && !remoteTarget),
+  'Application audio default acceptance needs an owned Example and a local recording pair');
 assert.ok(!remoteTarget || targetRecording, 'Remote target requires explicit recording endpoints');
 assert.ok(!targetRecording || (targetRender && targetCapture && targetProbe && (microphoneTest || androidAudio)), 'Target recording requires both explicit endpoint IDs, --audio-probe and an audio acceptance mode');
 if (observePulseTarget) {
@@ -521,6 +524,12 @@ async function main() {
     assert.equal(ownedApp.status, 'ready');
     assert.ok(ownedApp.sunshine_app_id > 0);
     result.application = { id: ownedApp.id, native_id: ownedApp.sunshine_app_id, capture_mode: ownedApp.capture_mode, example_sha256: sha(applicationExample) };
+    if (verifyApplicationAudioDefault) {
+      const target = {mode: 'local', render_device_id: targetRender, capture_device_id: targetCapture};
+      await api(`/apps/${ownedApp.id}`, 'PUT', {default_audio_target: target});
+      const saved = await api(`/apps/${ownedApp.id}`);
+      assert.deepEqual(saved.default_audio_target, target, 'Application audio endpoints must persist before launch');
+    }
   }
   const desktop = (await native(`/apps?host_id=${host.host_id}`)).apps.find(app => ownedApp ? app.app_id === ownedApp.sunshine_app_id : app.title === 'Desktop');
   assert.ok(desktop, 'The selected native application must be visible in the gateway');
@@ -591,9 +600,17 @@ async function main() {
     assert.ok(!catalog.error && catalog.data.devices.some(d=>d.id===targetCapture&&d.input), 'Explicit target capture endpoint is unavailable');
     assert.ok(catalog.data.devices.some(d=>d.id===targetRender&&d.output), 'Explicit target render endpoint is unavailable');
     const session=await api(`/stream-sessions/${invite.session_id}`);
-    await api(`/stream-sessions/${invite.session_id}/audio-target`,'PATCH',{
-      expected_epoch:session.audio.target.epoch,target:{mode:remoteTarget?'remote':'local',...(remoteTarget?{node_id:'recording-target'}:{}),render_device_id:targetRender,capture_device_id:targetCapture}
-    });
+    if (verifyApplicationAudioDefault) {
+      const target = session.audio.target;
+      assert.equal(target.mode, 'local');
+      assert.equal(target.render_device_id, targetRender);
+      assert.equal(target.capture_device_id, targetCapture);
+      result.application.inherited_audio_target = true;
+    } else {
+      await api(`/stream-sessions/${invite.session_id}/audio-target`,'PATCH',{
+        expected_epoch:session.audio.target.epoch,target:{mode:remoteTarget?'remote':'local',...(remoteTarget?{node_id:'recording-target'}:{}),render_device_id:targetRender,capture_device_id:targetCapture}
+      });
+    }
     result.target_recording={render_device_id:targetRender,capture_device_id:targetCapture,probe_sha256:sha(targetProbe),measurements:{},passed:false};
     if(ue5Build){
       const catalog=await listUE5Devices({editor:ue5Editor,project:ue5Project,resultFile:path.join(output,'ue5-catalog.json'),logFile:path.join(output,'ue5-catalog.log')});

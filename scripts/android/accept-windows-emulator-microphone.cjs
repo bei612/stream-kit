@@ -19,6 +19,7 @@ const {values: args} = parseArgs({options: {
   'candidate-directory': {type: 'string'}, 'source-commit': {type: 'string'},
   'stream-config': {type: 'string'}, 'diagnostic-control': {type: 'string'}, 'guest-playout-tool': {type: 'string'},
   'web-microphone-to-android': {type: 'boolean'},
+  'application-audio-default': {type: 'boolean'},
 }});
 assert.equal(process.platform, 'win32');
 assert.ok(args.observer && args.output);
@@ -335,6 +336,7 @@ async function qualifyStream(configFile, tlsDirectory, config) {
     '--example',path.resolve(config.example), '--example-output',route.program,
     '--audio-probe',path.resolve(config.audio_probe), '--target-render-device',route.render, '--target-capture-device',route.capture,
     '--android-audio','--android-serial',serial,'--android-adb',adb,'--android-grpc-config',configFile,
+    ...(args['application-audio-default'] ? ['--application-audio-default'] : []),
     ...(args['web-microphone-to-android'] ? ['--web-microphone-to-android'] : []),
     '--tls-dir',tlsDirectory,'--hold-seconds','0','--clients','2','--report-dir',reportDirectory,
     '--expected-control-commit',summary.candidate.source_commit];
