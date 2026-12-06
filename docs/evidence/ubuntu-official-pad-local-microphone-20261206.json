@@ -139,5 +139,51 @@
       "voice-keeper-after.png": "33ad60ef30b9b0973a8531e56011169556cb9a80d792347ac9112eebcd511c23"
     }
   },
+  "published_metric_voice_acceptance": {
+    "started_at": "2026-12-06T09:47:30+08:00",
+    "signed_pad_version": "0.1.13",
+    "ubuntu_running_candidate": "78aefaf2",
+    "physical_pad_microphone_with_temporary_audio_effects_disabled": true,
+    "ubuntu_dedicated_input_rms_dbfs": -20.4,
+    "business_transcript_preserved_metric_and_date": true,
+    "business_run_finished_and_playback_completed": true,
+    "independent_read_only_value": {
+      "metric": "到访人次",
+      "business_day": "2026-12-02",
+      "published_demo_source": true,
+      "published_view_rows_aggregated": 5,
+      "published_total": 337,
+      "total_visible_on_physical_hdmi_and_pad": 337
+    },
+    "same_reply_detected_in_hdmi_program_audio_and_pad_playback": true,
+    "program_audio_full_reply_transcribed": true,
+    "pad_playback_reply_opening_transcribed": true,
+    "business_playback": {
+      "started_at": "2026-12-06T09:48:39.775+08:00",
+      "ended_at": "2026-12-06T09:48:47.395742+08:00"
+    },
+    "overlapping_independent_asr": {
+      "started_at": "2026-12-06T09:48:40.002+08:00",
+      "ended_at": "2026-12-06T09:48:44.758+08:00",
+      "matched_prompt": true,
+      "duration_ms": 4756
+    },
+    "overlapping_independent_tts": {
+      "started_at": "2026-12-06T09:48:40.003+08:00",
+      "ended_at": "2026-12-06T09:48:42.955+08:00",
+      "first_audio_segment_ms": 2167
+    },
+    "web_playwright_decoded_frame_counts_at_1920x1080": [16, 5271],
+    "original_web_viewer_and_site_render_generation_preserved": true,
+    "recording_samples_after_confirmed_mic_off": 2189766,
+    "nonzero_recording_samples_after_confirmed_mic_off": 0,
+    "pad_preference_restore_and_role_rechecked_after_reconnect": true,
+    "pad_exclusive_controller_with_microphone_off_at_end": true,
+    "screenshot_sha256": {
+      "after-reply-hdmi.png": "74e9016ac269783cda30e4e3c86225c9140991aac43f057259210065250ffd36",
+      "after-reply-pad.png": "bc46473ace6b306d9a2c213a508eaafce807f4b9e5caab794a3d470629757b08",
+      "voice-keeper-after.png": "2bf98d4c57678e70c9f80f4eb4ed35a6d037a9784bec0a2908a74c41e5d255d7"
+    }
+  },
   "audio_content_archived": false
 }
