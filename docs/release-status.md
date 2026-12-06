@@ -313,7 +313,7 @@ WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe �
 
 用同一 Ubuntu 预览包和独立 Example，将隔离客户端和 Ubuntu 一起切到另一私有子网。旧地址不可达，客户端通过 mDNS 重新解析原 `.local` 名称。管理端和媒体网关在约 14 秒内用同一 CA 提供包含新 IP 的新证书。原观看链接和连接凭证继续有效，三项服务进程保持原 PID。该轮覆盖换址后的发现、HTTPS 和连接恢复接口。换址后实际解码、实体 Pad 和现场冷启动仍需实机联验。通过 USB 回读核对实体 Pad 的正式 `v0.1.13` 安装包及签名证书。也已下载同源的 Android CI 调试 APK，校验了归档、APK 和调试证书。调试包有独立应用 ID。现场原位升级需要正式签名产物。[隔离换网与 APK 校验](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
 
-`f1331ba3` 让 Web 和 Android 在控制权失效或控制代次变化时关闭已打开的远端停止确认框。用本地重建的 Web 资源和已核验的 `579e6d77` Ubuntu 后端运行独立 Example。Playwright CLI 确认移交后旧控制端的按钮和确认框消失，两个设备继续观看；新控制端确认停止后，应用停止且两条订阅失效。Android 协议检查通过，仍需用正式签名 APK 验收实体 Pad 上的确认框和停止动作。[验收数据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json) · [旧控制端桌面截图](evidence/controller-stop-revocation-ubuntu-desktop-20261206.png) · [新控制端移动截图](evidence/controller-stop-revocation-ubuntu-mobile-20261206.png)
+`f1331ba3` 让 Web 和 Android 在控制权失效或控制代次变化时关闭已打开的远端停止确认框。用本地重建的 Web 资源和已核验的 `579e6d77` Ubuntu 后端运行独立 Example。Playwright CLI 确认移交后旧控制端的按钮和确认框消失，两个设备继续观看。新控制端确认停止后，应用停止，两条订阅失效，控制端退出观看页，主控仍可访问。Android 协议检查通过，仍需用正式签名 APK 验收实体 Pad 上的确认框和停止动作。[验收数据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json) · [旧控制端桌面截图](evidence/controller-stop-revocation-ubuntu-desktop-20261206.png) · [新控制端移动截图](evidence/controller-stop-revocation-ubuntu-mobile-20261206.png)
 
 ## 修复与验收
 

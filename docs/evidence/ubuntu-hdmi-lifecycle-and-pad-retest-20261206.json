@@ -632,6 +632,7 @@
   "controller_stop_confirmation_revocation": {
     "all_three_listeners_released_on_shutdown": true,
     "attempted_at": "2026-12-06T15:07:30.664629+08:00",
+    "retested_at": "2026-12-06T15:10:07.247284+08:00",
     "authenticated_media_authority_channel_acknowledged": true,
     "backend_source_commit": "579e6d77663b80f0114b6ab72cf859971f79e7f2",
     "component_states": {
@@ -670,6 +671,8 @@
     },
     "web_bundle_sha256": "d940de2881b0b7c095b08cb5f027643265ad32f9cbe37e4bdf75f0af9b5f80ff",
     "web_playwright": {
+      "control_service_remained_available": true,
+      "controller_browser_exited_stream_view": true,
       "controller_confirmed_stop_and_both_connections_revoked": true,
       "local_exit_preserved_remote_app_and_other_device": true,
       "mobile_confirmation_and_cancel_verified": true,
