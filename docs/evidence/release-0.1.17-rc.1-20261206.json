@@ -1,0 +1,86 @@
+{
+  "passed": true,
+  "tag": "v0.1.17-rc.1",
+  "url": "https://github.com/bei612/stream-kit/releases/tag/v0.1.17-rc.1",
+  "assets_verified": 14,
+  "anonymous_downloads": [
+    "stream-kit-0.1.17-8ff9c9263aa2-ubuntu24.04-amd64-setup.run",
+    "stream-kit-0.1.17-8ff9c9263aa2-windows-amd64-setup.exe",
+    "stream-kit-android-0.1.17.apk"
+  ],
+  "schema_version": 1,
+  "source_commit": "8ff9c9263aa2dc5dab8ae8d4f0f35b08039b4c2b",
+  "publication_run": 47658398763,
+  "assets": [
+    {
+      "file": "android-dependency-notices.json",
+      "sha256": "65896f681d26f3927e0a114fba30192e14282e8fc34a2230d6b0e5f06245f755",
+      "bytes": 11433
+    },
+    {
+      "file": "android-provenance.json",
+      "sha256": "e8920b54cb7cfa6ffa2210974c7b535b251ece9e1da54aad7d077e62ea7305ff",
+      "bytes": 4818
+    },
+    {
+      "file": "android-runtime-dependencies.json",
+      "sha256": "22a584a4428aa2ec47ab878e76e9c3c4167d59da03140c78c01bfbee63810533",
+      "bytes": 3415
+    },
+    {
+      "file": "android-sbom.cdx.json",
+      "sha256": "5c628057329950a1b7549dd274b4705dfcd36ebe5785bb15fc111714a8c19bab",
+      "bytes": 20030
+    },
+    {
+      "file": "Android-SHA256SUMS.txt",
+      "sha256": "1360caaf5e21cfbedd6e531c5fd73ad21b0170e4c871fc1d18577ca0dbe8f4a0",
+      "bytes": 581
+    },
+    {
+      "file": "installer-manifest.json",
+      "sha256": "441e8df44f955157b701e072499dc49dcab1682fc4611169df080cb585c494bc",
+      "bytes": 2650
+    },
+    {
+      "file": "linux-installer-manifest.json",
+      "sha256": "94a694b02b44e63428e13e630c40894baab5ff1e1cbac35a56a854d7b00ee65e",
+      "bytes": 1355
+    },
+    {
+      "file": "Linux-SHA256SUMS.txt",
+      "sha256": "aaa6ca1f15810db46ee1cbc63a2bc06abd1324c32f6b6684ee211b615f2011d1",
+      "bytes": 221
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "sha256": "0b17aac6579cf1bfb94837739c9a6d063cbb9c8dcff585b2e98c57be1c517a9c",
+      "bytes": 303
+    },
+    {
+      "file": "stream-kit-0.1.17-8ff9c9263aa2-ubuntu24.04-amd64-setup.run",
+      "sha256": "b966c4c222c7b3416d1cf2ad05f74381afb00bfe399f36989ee567d1ffcab72f",
+      "bytes": 62976881
+    },
+    {
+      "file": "stream-kit-0.1.17-8ff9c9263aa2-windows-amd64-setup.exe",
+      "sha256": "c657c7f9872e5a3855ec5ad62641f29fba9a7564307b9462fa850e6b6bcd9eb5",
+      "bytes": 70674576
+    },
+    {
+      "file": "stream-kit-android-0.1.17-distribution.zip",
+      "sha256": "d3b236f738bfe5386f94aea9ede677462ce52ea22f5fb950ac020d237a3f1d38",
+      "bytes": 33220339
+    },
+    {
+      "file": "stream-kit-android-0.1.17.apk",
+      "sha256": "bd9cd430681656b075b1dbf5130bbf04cab50ca8f46b32d9038daa05b8b43e85",
+      "bytes": 33221778
+    },
+    {
+      "file": "stream-kit-sbom.spdx.json",
+      "sha256": "4cebe06014c384c4151442eb42595f644fe30967dd131e90b839787846494454",
+      "bytes": 10456266
+    }
+  ]
+}

@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 公开正式版 | [v0.1.13](https://github.com/bei612/stream-kit/releases/tag/v0.1.13)，`b9251ee2` | 已核对 14 个公开附件的摘要，并匿名下载 Windows、Ubuntu 安装器和 Android APK（`1000052`）逐一验证。[下载核验](evidence/release-0.1.13-20261202.json) · [发布验收](evidence/windows11-android-release-0.1.13.json) |
 | 上一正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | [公开下载核验](evidence/release-0.1.9-20261130.json) |
+| 最新公开候选版 | [v0.1.17-rc.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.17-rc.1)，`8ff9c926` | 14 个公开附件校验通过，已匿名下载 Windows、Ubuntu 安装器和 Android APK。两个独立 Windows 11 环境在重启后的原生录音检查均报告缓冲中断，稳定发布门槛未通过。[候选版验收](evidence/exhibition-candidate-0.1.17-rc.1.json) · [下载核验](evidence/release-0.1.17-rc.1-20261206.json) |
 | 0.1.14 公开候选版 | [v0.1.14-rc.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.14-rc.1)，`ce1c7c5b` | 已核对 14 个发布附件的摘要，匿名下载 Windows、Ubuntu 安装器和 Android APK 后逐一比对通过。[候选版验收](evidence/exhibition-candidate-0.1.14-rc.1.json) |
 | 本机 Windows | `0.1.15`，`a02e953a` | 已从 0.1.13 原位升级，运行进程和安装清单均与构建产物匹配。管理服务为自动启动，Sunshine 和媒体网关均在运行。三项应用配置和三条永久观看链接摘要逐一匹配。[本机与平板核验](evidence/windows11-android-field-0.1.15-20261206.json) |
 | 本机 Android 平板 | `0.1.17`，`1000056`，`8ff9c926` | ERAZER M10 4G 已从 0.1.16 原位升级，应用身份保留，回读 APK 摘要与正式签名构建匹配。工作站原位升级等待 Windows 管理员确认。上次实体串流与录音联测的两端版本见下文。[平板安装核验](evidence/android-field-install-0.1.17-20261206.json) |
@@ -21,6 +22,8 @@
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
 
 0.1.17 的隔离 Windows 运行时和同源签名 Android APK 已通过固定书签入场、原生录音与 Web 观看端语音联测。Android 控制者获准时，观看端测试音为 −21.3 dB；撤权后降至 −126.7 dB。同版本管理页经 Playwright CLI 验证两个观看端实际解码、授予及转移控制权、撤权、结束串流和保存启动参数。记录附桌面和手机宽度的应用详情截图。[交互与语音验收](evidence/packaged-client-interaction-0.1.17-20261206.json)
+
+主线随后修订了共享 WASAPI 录音缓冲。实体工作站的默认缓冲为 1,056 帧。定向暂停录音线程 81 ms 时丢失了 3,264 帧；使用 5,760 帧缓冲重复同一操作，未观察到丢帧。修订后的原生检查实录 144,000 帧，输出丢包与缓冲中断计数均为零。此项复现了录音端的调度延迟，不足以归因首装虚拟机的输出队列丢包。[原生端点对照及适用范围](evidence/windows-wasapi-capture-scheduling-20261206.json)
 
 ## 本机 Windows
 
