@@ -16,6 +16,8 @@ func respondSessionError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, session.ErrPersistence):
 		errResponse(c, http.StatusServiceUnavailable, "SESSION_PERSISTENCE_FAILED", "session update could not be committed")
+	case errors.Is(err, session.ErrConnectionLeaseExpired):
+		errResponse(c, http.StatusGone, "CONNECTION_LEASE_EXPIRED", "connection lease must be resumed")
 	case errors.Is(err, session.ErrNotFound):
 		errResponse(c, http.StatusNotFound, "SESSION_NOT_FOUND", "session or live connection not found")
 	case errors.Is(err, session.ErrInvalidState):

@@ -11,11 +11,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/stream-kit/orchestrator/internal/session"
+	"github.com/stream-kit/orchestrator/internal/store"
 	"go.uber.org/zap"
+	"gorm.io/gorm"
 )
 
 func TestCrossLanguageContract(t *testing.T) {
@@ -40,6 +44,123 @@ func TestCrossLanguageContract(t *testing.T) {
 	mac.Write(body)
 	if hex.EncodeToString(mac.Sum(nil)) != "991a4d11393246627842e9516d16bf92f5ab33b7ebadea711a6f553363575978" {
 		t.Fatal("wire signature changed")
+	}
+}
+
+func TestPublisherRenewsCommittedLeaseWhileTransferWaitsForPersistence(t *testing.T) {
+	st, err := store.New(filepath.Join(t.TempDir(), "orchestrator.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	manager, err := session.NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial, err := manager.Ensure(1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := manager.AddConnection(initial.ID, "first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := manager.AddConnection(initial.ID, "second")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.Claim(initial.ID, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	committed, err := manager.Get(initial.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entered, release := make(chan struct{}), make(chan struct{})
+	var releaseOnce sync.Once
+	releaseWrite := func() { releaseOnce.Do(func() { close(release) }) }
+	defer releaseWrite()
+	err = st.DB.Callback().Update().Before("gorm:update").Register("test:pause_session_write", func(tx *gorm.DB) {
+		if tx.Statement.Table == "stream_sessions" {
+			select {
+			case <-entered:
+			default:
+				close(entered)
+				<-release
+			}
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeDone := make(chan error, 1)
+	go func() {
+		writeDone <- manager.Transfer(initial.ID, second.ID, first.ID, committed.ControlEpoch)
+	}()
+	select {
+	case <-entered:
+	case err := <-writeDone:
+		t.Fatalf("session mutation ended before reaching the database: %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("session mutation did not reach the database")
+	}
+
+	received := make(chan Envelope, 3)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var envelope Envelope
+		if err := json.NewDecoder(r.Body).Decode(&envelope); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		received <- envelope
+		writeAcknowledgement(t, w, envelope, "secret")
+	}))
+	defer server.Close()
+	publisher := New(manager, server.URL, "secret")
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	for i := 0; i < 2; i++ {
+		syncDone := make(chan error, 1)
+		go func() { syncDone <- publisher.Sync(ctx) }()
+		select {
+		case err := <-syncDone:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-ctx.Done():
+			t.Fatal("media publication waited for the durable transfer")
+		}
+		got := <-received
+		if got.ExpiresAt-got.IssuedAt != 10_000 || len(got.Sessions) != 1 {
+			t.Fatalf("unexpected envelope while transfer is pending: %+v", got)
+		}
+		published := got.Sessions[0]
+		if published.Revision != committed.Revision || published.ControlEpoch != committed.ControlEpoch || published.ControllerID != first.ID {
+			t.Fatalf("a pending transfer changed published authority: %+v", published)
+		}
+		if len(published.Connections) != len(committed.Connections) {
+			t.Fatalf("a media renewal changed membership: %+v", published.Connections)
+		}
+		for _, connection := range published.Connections {
+			peer := committed.Connections[connection.ID]
+			if peer == nil || connection.ExpiresAt != peer.ExpiresAt.UnixMilli() {
+				t.Fatalf("a media renewal changed a connection deadline: %+v", connection)
+			}
+		}
+	}
+	releaseWrite()
+	if err := <-writeDone; err != nil {
+		t.Fatal(err)
+	}
+	if err := publisher.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got := <-received
+	if len(got.Sessions) != 1 || got.Sessions[0].Revision != committed.Revision+1 ||
+		got.Sessions[0].ControlEpoch <= committed.ControlEpoch || got.Sessions[0].ControllerID != second.ID {
+		t.Fatalf("the committed transfer was not published: %+v", got.Sessions)
 	}
 }
 
@@ -137,6 +258,18 @@ func TestPublisherReconcilesCommittedChangesAndStops(t *testing.T) {
 	claimed := await(func(e Envelope) bool { return len(e.Sessions) == 1 && e.Sessions[0].ControllerID == c.ID })
 	if claimed.IssuedAt <= first.IssuedAt || claimed.ExpiresAt-claimed.IssuedAt != 10000 || claimed.Sessions[0].Revision != 3 {
 		t.Fatal("invalid lease or revision")
+	}
+	time.Sleep(2 * time.Millisecond) // Connection deadlines on the wire use millisecond precision.
+	if err = manager.Heartbeat(s.ID, c.ID, false, false); err != nil {
+		t.Fatal(err)
+	}
+	renewed := await(func(e Envelope) bool {
+		return len(e.Sessions) == 1 && len(e.Sessions[0].Connections) == 1 &&
+			e.Sessions[0].Connections[0].ExpiresAt > claimed.Sessions[0].Connections[0].ExpiresAt
+	})
+	if renewed.IssuedAt <= claimed.IssuedAt || renewed.Sessions[0].Revision != claimed.Sessions[0].Revision ||
+		renewed.Sessions[0].ControlEpoch != claimed.Sessions[0].ControlEpoch || renewed.Sessions[0].ControllerID != c.ID {
+		t.Fatal("ordinary renewal changed the existing authority")
 	}
 	if err = manager.Disconnect(s.ID, c.ID); err != nil {
 		t.Fatal(err)

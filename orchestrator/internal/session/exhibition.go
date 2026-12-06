@@ -8,8 +8,8 @@ import (
 // SetExhibitionDevice configures admission on subsequent opens. Active grants
 // continue to be managed by Transfer/Release. Clearing also works while offline.
 func (m *Manager) SetExhibitionDevice(expected, sessionID, connectionID string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	if m.exhibitionDevice != expected {
 		return ErrControllerChanged
 	}
@@ -31,7 +31,9 @@ func (m *Manager) SetExhibitionDevice(expected, sessionID, connectionID string) 
 	if err := m.store.SaveExhibitionDevice(target); err != nil {
 		return fmt.Errorf("%w: %v", ErrPersistence, err)
 	}
+	m.mu.Lock()
 	m.exhibitionDevice = target
+	m.mu.Unlock()
 	return nil
 }
 

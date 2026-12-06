@@ -153,13 +153,15 @@ func (p *Publisher) Sync(ctx context.Context) (err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	defer func() { p.status.Reachable = err == nil }()
+	// Form the lease from the current committed snapshot and current clock.
+	sessions := p.manager.List()
 	now := time.Now().UnixMilli()
 	if now <= p.lastIssued {
 		now = p.lastIssued + 1
 	}
 	p.lastIssued = now
 	envelope := Envelope{SchemaVersion: 3, IssuedAt: now, ExpiresAt: now + 10000, Sessions: []Session{}}
-	for _, s := range p.manager.List() {
+	for _, s := range sessions {
 		if s.State == session.StateStopped || s.State == session.StateStopping {
 			continue
 		}

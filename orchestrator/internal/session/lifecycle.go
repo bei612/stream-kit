@@ -25,8 +25,8 @@ func transitionState(s *RenderSession, state string) error {
 // process is stopped. Persistence failure leaves every live capability intact;
 // a committed stopping generation stays closed across retries and restarts.
 func (m *Manager) BeginStop(hostID, appID int64) (string, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	var current *RenderSession
 	for _, s := range m.sessions {
 		if s.HostID == hostID && s.AppID == appID && s.State != StateStopped {
@@ -53,8 +53,8 @@ func (s *RenderSession) CanStopFromConnection(connectionID string, now time.Time
 // BeginControllerStop validates the connection and control epoch while holding
 // the same writer lock as transfers, expiry and durable generation revocation.
 func (m *Manager) BeginControllerStop(id, connectionID string, expectedEpoch uint64) (string, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	current := m.sessions[id]
 	if current == nil {
 		return "", ErrNotFound
@@ -70,7 +70,7 @@ func (m *Manager) BeginControllerStop(id, connectionID string, expectedEpoch uin
 }
 
 // All explicit and observed stops share the same durable revocation boundary.
-// Callers must own mu and have already selected the authoritative generation.
+// Callers must hold writeMu and have already selected the authoritative generation.
 func (m *Manager) beginStopLocked(current *RenderSession, now time.Time, observed bool) (string, error) {
 	if current.State == StateStopping {
 		return current.ID, nil

@@ -26,7 +26,9 @@ Legacy `CONNECTION_EXPIRED` may attempt same-identity resume. Definitive resume 
 
 ## Authority snapshots
 
-Join, heartbeat and resume return the same authority shape, including `revision` and `control_epoch`. Browser validation requires nonnegative safe-integer versions, connection identity/credential, a known viewer/controller role and boolean microphone policy. Invalid snapshots never replace credentials or authorize capture.
+Join, heartbeat and resume return the same authority shape, including `revision` and `control_epoch`. A heartbeat that leaves microphone state unchanged extends the in-memory deadline at the existing revision. The next signed media-state publication carries the new deadline. Microphone state changes and resume still checkpoint before publication. If the lease expires during that write, the heartbeat reports lease expiry or the resume follows the expired-connection admission path.
+
+A control-plane restart expires live leases before serving requests. A saved connection can resume with its original credential under the existing retention rules. The resumed connection follows current admission and exhibition binding policy. Browser validation requires nonnegative safe-integer versions, connection identity/credential, a known viewer/controller role and boolean microphone policy. Invalid snapshots never replace credentials or authorize capture.
 
 The current controller can stop the shared application when its authority response contains `can_stop_remote: true`. Use `POST /api/v1/client-sessions/{session}/connections/{connection}/stop` with the connection bearer and `{"expected_epoch": <control_epoch>}` from the confirmed action. The server checks live ownership and epoch at durable generation revocation, then recovers any remaining cleanup using the existing application lifecycle. The response reports `stopped` (HTTP 200) or `stopping` (HTTP 202) when revocation committed and native completion remains pending. A viewer can disconnect its own connection.
 

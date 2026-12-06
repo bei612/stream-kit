@@ -5,8 +5,8 @@ import "time"
 // ReserveMediaAdmission persists the exact lifetime of a media ticket before it
 // is signed. Unlike a heartbeat, a ticket authorizes an actual launch attempt.
 func (m *Manager) ReserveMediaAdmission(id, connectionID string, until time.Time) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	s, ok := m.sessions[id]
 	if !ok {
 		return ErrNotFound
@@ -31,8 +31,8 @@ func (m *Manager) ReserveMediaAdmission(id, connectionID string, until time.Time
 // native process. A returned stopping generation still requires media revocation
 // acknowledgement before CompleteStop can commit its terminal state.
 func (m *Manager) ObserveNativeRuntime(hostID, appID int64, nativeInstance string, now time.Time) (string, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.writeMu.Lock()
+	defer m.writeMu.Unlock()
 	var current *RenderSession
 	for _, s := range m.sessions {
 		if s.HostID == hostID && s.AppID == appID && s.State != StateStopped {

@@ -4,6 +4,8 @@
 
 ## 当前版本
 
+主线源码已纳入 Ubuntu 分支的控制者远端停止与普通心跳内存续期。Windows 上的隔离 SQLite 复核中，旧主线心跳等待存储连接 16.012 秒后返回成功，随后普通控制者恢复为观众；修订后的数据库实际持有写锁 17.202 秒，期间四次普通心跳均成功，同一连接保留控制代次和麦克风发送状态。涉及权限的写操作仍须串行提交。Ubuntu 现场的 17.195 秒 WAL 同步及底层存储异常见[该分支的实测记录](https://github.com/bei612/stream-kit/blob/a613509d120d2e3f3da60cf7cb7497498a57f40f/docs/release-status.md#L298)。现场安装版本以表中记录为准。
+
 | 对象 | 版本 | 核验结果 |
 | --- | --- | --- |
 | 公开正式版 | [v0.1.13](https://github.com/bei612/stream-kit/releases/tag/v0.1.13)，`b9251ee2` | 已核对 14 个公开附件的摘要，并匿名下载 Windows、Ubuntu 安装器和 Android APK（`1000052`）逐一验证。[下载核验](evidence/release-0.1.13-20261202.json) · [发布验收](evidence/windows11-android-release-0.1.13.json) |

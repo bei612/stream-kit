@@ -142,7 +142,7 @@ func TestConcurrentCommitsPersistMonotonicRevision(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := m.Heartbeat(s.ID, c.ID, true, true); err != nil {
+			if err := m.UpdatePolicy(s.ID, s.Policy); err != nil {
 				t.Error(err)
 			}
 		}()
