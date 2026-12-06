@@ -1,0 +1,94 @@
+{
+  "deployment_checks": {
+    "config_and_tls_preserved": true,
+    "app_id_bookmark_launch_args_and_audio_target_preserved": true,
+    "gdm_pid_preserved": true,
+    "private_audio_pid_preserved": true,
+    "control_process_replaced": true,
+    "running_executable_matches_package": true,
+    "hdmi_graphical_target_enabled": true
+  },
+  "audio_inventory": {
+    "successful_requests": 10,
+    "gateway_pulse_connections": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "commit": "e70e4a9f6020c272b686e32e67ba57147c76c229",
+  "source_components_running": true,
+  "as_of": "2026-12-06T18:50:34+08:00",
+  "installed_debian": "0.1.15",
+  "installed_pad": {
+    "model": "Lenovo TB335FC",
+    "version": "0.1.13",
+    "version_code": 1000052
+  },
+  "field_display": {
+    "output": "DP-1-0",
+    "mode": "1920x1080",
+    "session": ":0"
+  },
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "frameStart": 22,
+    "frameEnd": 66
+  },
+  "current_session": {
+    "pad_reopened_existing_bookmark": true,
+    "android_connected": true,
+    "admin_assigned_current_pad_as_controller": true,
+    "web_is_viewer": true,
+    "android_reports_device_identity": false,
+    "persistently_bound": false
+  },
+  "physical_controller_test": {
+    "managed_hdmi_window_verified": true,
+    "physical_display": ":0",
+    "pad_input_moved_hdmi_pointer": true,
+    "withdrawn_pad_swipe_blocked": true,
+    "restored_pad_input_moved_hdmi_pointer": true,
+    "control_epoch_advanced_twice": true,
+    "final_pad_sole_controller_mic_off": true
+  },
+  "concurrent_asr_tts_direct_requests": {
+    "asr": {
+      "ms": 3920,
+      "expectation_matched": true
+    },
+    "tts": {
+      "first_ms": 2529,
+      "duration_s": 1.84,
+      "level_dbfs": -11.39,
+      "rate": 24000
+    }
+  },
+  "management": {
+    "admin_login": true,
+    "desktop_apps": true,
+    "mobile_sessions": true
+  },
+  "remaining_clients_after_test_viewer_closed": [
+    "android"
+  ],
+  "pad_microphone_active_at_handoff": false,
+  "production_cold_boot_tested": false,
+  "natural_voice_question_through_physical_pad_proven": false,
+  "screenshots_local_sha256": {
+    "field-pad.png": "0bc41ad324783abd58155fcad64e739b8995b5eaff47ceb6e82ca3c1fd66ad4c",
+    "field-web.png": "3ff21610baf089e669eea288f9ec5f82f4acea0f912411ecac97c66c7805c043",
+    "field-admin-desktop.png": "59817b7d216760e386ed50b8d9d8ddf382257f09d786f7c815a504469bf21c1c",
+    "field-admin-mobile.png": "358b6193dec6c7633ec23fb90ec50c03cf8f4e84bc98342a583ef2e6418125ad"
+  },
+  "final_session_check": "2026-12-06T18:50:58+08:00"
+}
