@@ -3,6 +3,8 @@
   "tag": "v0.1.18-rc.1",
   "source_commit": "99a8a6c7b5403eabe2f7b41b9d17b4eef7139f60",
   "scope": "Candidate promotion only",
+  "passed": true,
+  "stable_qualified": false,
   "checks": {
     "hosted_maintenance_rollback": {
       "run": 47663094264,
