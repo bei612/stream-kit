@@ -437,6 +437,29 @@
       "application_configuration_modified": false
     }
   },
+  "controller_stop_application_candidate": {
+    "source_commit": "579e6d77663b80f0114b6ab72cf859971f79e7f2",
+    "linux_preview_build_run": "47615557063",
+    "android_debug_build_and_release_unit_test_run": "47615557064",
+    "android_unit_test_report_archive_sha256": "d58e5ed62fe1fd1f83c4f5d178fa69bf13af12b9d6809d77f062bafbef7a45e3",
+    "android_unit_tests_passed": 27,
+    "android_remote_stop_http_test_passed": true,
+    "server_runtime_and_permission_tests_passed": true,
+    "targeted_server_race_tests_passed": true,
+    "isolated_web_test": {
+      "tested_at": "2026-12-06T14:24:00.060315+08:00",
+      "used_playwright_cli_with_real_example_and_native_media_stack": true,
+      "two_viewers_decoded_example": true,
+      "neither_viewer_had_remote_stop_before_grant": true,
+      "local_exit_preserved_remote_app_and_other_device": true,
+      "remote_stop_action_followed_control_transfer": true,
+      "mobile_confirmation_fit_the_viewport_and_cancel_preserved_viewing": true,
+      "new_controller_confirmed_native_stop_and_both_connections_were_revoked": true,
+      "private_desktop_screenshot_sha256": "4a14fd143e64eb25cab38ea362bdc4ae6630891c78a27e0c6cff0cb4904e585e",
+      "private_mobile_screenshot_sha256": "758b94f0bca896b16be228691935710a3f4906be1fda77d0197e6246348eaf4d"
+    },
+    "field_installed_ubuntu_or_pad_updated": false
+  },
   "lease_only_heartbeat_source_verification": {
     "unchanged_microphone_heartbeat_renewed_when_session_database_writes_were_rejected": true,
     "gateway_projection_carried_new_deadline_at_existing_revision_and_control_epoch": true,

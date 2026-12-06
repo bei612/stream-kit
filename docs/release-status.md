@@ -309,6 +309,8 @@ WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe �
 
 核对升版后的自启登记时发现，安装器会再次启用默认用户会话目标。已用独立 systemd 配置验证现场覆盖项，安装器启用 Stream Kit 后，依赖仍由图形会话的 HDMI 目标拉起。13:28 已保存现场的安装期覆盖项，主控、专用音频、HDMI 目标和 GDM 保持原运行状态。13:30 更新并校验了 28 项回滚备份，SQLite 在线快照检查通过，备份中的录音目标与现用会话一致，原安装包的源码及摘要与现场版本匹配。Debian 原位升级即使带 `--no-start` 也会先停止正在运行的 Stream Kit。现场换版与整机冷启动仍待可中断大屏的维护窗口。[自启登记演练与回滚准备](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
 
+`579e6d77` 增加了 Web 和 Android 的控制端停止操作。原退出操作断开当前设备。当前唯一控制者可以确认停止远端应用并退出，服务端提交时检查实时控制权和控制代次。Playwright CLI 在独立 Example 上验证了两个客户端实际观看、仅退出本设备后另一端继续观看、按钮随控制权移交、移动布局确认和取消。确认停止后远端应用结束，两条连接均失效，已归档桌面与移动截图。Linux 已构建预览安装器，Android 已构建调试 APK，27 项正式变体单测通过。现场物理 HDMI 和签名 Lenovo APK 的新功能验收仍待换版。[功能验收证据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json) · [Ubuntu CI 构建](https://github.com/bei612/stream-kit/actions/runs/47615557063) · [Android CI 构建](https://github.com/bei612/stream-kit/actions/runs/47615557064)
+
 ## 修复与验收
 
 | 范围 | 可核验结果 |
