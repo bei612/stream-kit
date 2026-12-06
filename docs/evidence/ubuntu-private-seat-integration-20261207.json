@@ -1,0 +1,91 @@
+{
+  "gtk-e2e": {
+    "attempted_at": "2026-12-07T00:45:03.794479+08:00",
+    "scope": "isolated integration of local components against installed orchestrator",
+    "physical_hdmi_or_pad_tested": false,
+    "components_sha256": {
+      "media-gateway/web-server": "dd4c6d04f8a679eac7013dcc4037bc63e4dc53311d0f4747e5e3fa4c31ade9e2",
+      "sunshine/bin/sunshine": "b4039b518ea5a593c7392719c57ee201fcc3ccbe28d9a0eea4ee3d6ebf5101f6",
+      "sunshine/bin/stream-kit-managed-display": "26744b90a72a553c3d8fd74c54ee2dd03ad9f6231cdca039406130f61c636b92"
+    },
+    "gateway_profile": "cargo dev, isolated functional candidate",
+    "web_playwright": {
+      "two_viewers_and_neither_had_stop": true,
+      "actual_route_native": true,
+      "decoded_dimensions": [
+        1920,
+        1080
+      ],
+      "local_exit_preserved_remote_app_and_other_device": true,
+      "old_dialog_dismissed_on_control_transfer": true,
+      "stop_command_followed_control_transfer": true,
+      "safe_keyboard_default_escape_and_reopen": true,
+      "mobile_confirmation_and_cancel_verified": true,
+      "controller_confirmed_stop_and_both_connections_revoked": true,
+      "controller_browser_exited_stream_view": true,
+      "control_service_remained_available": true
+    },
+    "remote_example_native_touch_events": [
+      [
+        "GDK_TOUCH_BEGIN",
+        1,
+        670,
+        430
+      ],
+      [
+        "GDK_TOUCH_BEGIN",
+        2,
+        1246,
+        646
+      ],
+      [
+        "GDK_TOUCH_UPDATE",
+        1,
+        688,
+        430
+      ],
+      [
+        "GDK_TOUCH_UPDATE",
+        2,
+        1226,
+        646
+      ],
+      [
+        "GDK_TOUCH_END",
+        1,
+        688,
+        430
+      ],
+      [
+        "GDK_TOUCH_END",
+        2,
+        1226,
+        646
+      ]
+    ],
+    "all_three_listeners_released_on_shutdown": true,
+    "private_audio_released_without_losing_base_sink": true
+  },
+  "chromium-x11-field-args": {
+    "attempted_at": "2026-12-07T00:48:22.719221+08:00",
+    "scope": "isolated integration of local components against installed orchestrator",
+    "web_playwright": {
+      "two_viewers_and_neither_had_stop": true,
+      "actual_route_native": true,
+      "decoded_dimensions": [
+        1920,
+        1080
+      ],
+      "local_exit_preserved_remote_app_and_other_device": true,
+      "old_dialog_dismissed_on_control_transfer": true,
+      "stop_command_followed_control_transfer": true,
+      "safe_keyboard_default_escape_and_reopen": true,
+      "mobile_confirmation_and_cancel_verified": true,
+      "controller_confirmed_stop_and_both_connections_revoked": true,
+      "controller_browser_exited_stream_view": true,
+      "control_service_remained_available": true
+    },
+    "all_three_listeners_released_on_shutdown": true,
+    "private_audio_released_without_losing_base_sink": true
+  }
+}
