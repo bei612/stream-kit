@@ -371,5 +371,37 @@
     "host_audio_and_existing_app_session_preserved": true,
     "raw_recording_retained": false
   },
+  "signed_pad_actual_android_recorder_source_readback": {
+    "android_signed_version": "0.1.13",
+    "source_of_evidence": "Android media service recording history for installed Stream Kit package",
+    "during_default_effects_matched_audio_arm": {
+      "android_recording_started_at": "2026-12-06T12:05:06.664+08:00",
+      "android_recording_stopped_at": "2026-12-06T12:05:21.138+08:00",
+      "recorder_source": "VOICE_COMMUNICATION",
+      "android_capture_marked_silenced": false
+    },
+    "during_temporarily_disabled_effects_matched_audio_arm": {
+      "android_recording_started_at": "2026-12-06T12:06:20.635+08:00",
+      "android_recording_stopped_at": "2026-12-06T12:06:33.450+08:00",
+      "recorder_source": "VOICE_COMMUNICATION",
+      "android_capture_marked_silenced": false
+    },
+    "separate_pad_local_speaker_control_recorder_source": "VOICE_COMMUNICATION",
+    "later_android_source_selection_change": "0345f4a7",
+    "later_source_selection_change_installed_on_signed_pad": false,
+    "platform_recording_source_does_not_establish_specific_audio_effect_failure": true
+  },
+  "existing_analog_stereo_output_to_raw_pad_microphone": {
+    "played_at": "2026-12-06T12:21:37.793+08:00",
+    "fixture_seconds": 6.98,
+    "frequencies_hz": [710, 1200, 2100, 3100],
+    "left_only_peaks_dbfs": [-66.67, -67.51, -73.51, -58.22],
+    "right_only_peaks_dbfs": [-68.52, -67.53, -72.68, -58.27],
+    "stereo_in_phase_peaks_dbfs": [-62.09, -61.69, -66.52, -52.09],
+    "stereo_opposite_polarity_peaks_dbfs": [-82.41, -98.35, -90.66, -92.51],
+    "current_output_default_or_volume_changed": false,
+    "stream_kit_pad_microphone_kept_off": true,
+    "raw_audio_retained": false
+  },
   "audio_content_archived": false
 }

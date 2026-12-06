@@ -301,6 +301,24 @@
       "after-expiry-finish.png": "e26f75fc4351209e195a3b8a84679cbec7f6080480046347df326ccb8299c435"
     }
   },
+  "readonly_pcie_storage_path_recheck": {
+    "sqlite_wal_mount_filesystem": "xfs",
+    "sqlite_wal_on_system_nvme": true,
+    "nvme_link_active_gt_per_second": 8.0,
+    "nvme_link_width": 4,
+    "nvme_correctable_aer_count": 0,
+    "nvme_nonfatal_aer_count": 0,
+    "nvme_fatal_aer_count": 0,
+    "nvme_smart_critical_warning": 0,
+    "nvme_smart_media_integrity_errors": 0,
+    "nvme_smart_error_log_entries": 0,
+    "nvme_smart_temperature_celsius": 46,
+    "boot_timestamped_nvme_kernel_read_failure_records_remain": true,
+    "visible_correctable_pcie_records_were_on_separate_gpu_or_its_bridge": true,
+    "no_matching_pcie_or_gpu_log_entries_during_latest_pad_loss_window": true,
+    "hardware_or_pad_expiry_cause_confirmed": false,
+    "no_disk_or_pci_settings_modified": true
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,
