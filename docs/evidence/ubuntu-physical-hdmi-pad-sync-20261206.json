@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "applied_at": "2026-12-06T07:52:05+08:00",
+  "ubuntu_source": "78aefaf2",
+  "android_field_version": "v0.1.13",
+  "physical_x11_display": ":0",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "physical_owned_chromium_window": true,
+  "actual_workstation_webgl_preflight_renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (ARL), OpenGL 4.6)",
+  "site_chromium_graphics_arguments": [
+    "--use-gl=angle",
+    "--use-angle=gl"
+  ],
+  "sunshine_encoder": "h264_nvenc",
+  "legacy_hdmi_mirror_disabled_in_site_configuration": true,
+  "pad_reused_original_saved_link": true,
+  "pad_web_shared_one_render_generation": true,
+  "web_observed_resolution": [
+    1920,
+    1080
+  ],
+  "web_initial_decoded_frames": 24,
+  "pad_input_changed_physical_browser_view_to_shared_workspace_and_back": true,
+  "pad_click_coords_on_physical_hdmi_for_shared_workspace": [
+    775,
+    1007
+  ],
+  "pad_click_coords_on_physical_hdmi_for_global_view": [
+    666,
+    1012
+  ],
+  "pad_sole_controller_and_mic_off_after_test": true,
+  "post_change_speech_service_parallel_probe": {
+    "at": "2026-12-06T07:58:20+08:00",
+    "asr_matched": true,
+    "asr_ms": 1974,
+    "tts_first_ms": 113,
+    "direct_hdmi_pad_controller_confirmed_after": true
+  },
+  "gdm_pid_unchanged": true,
+  "persistent_audio_and_legacy_target_separated": {
+    "future_audio_unit_has_no_virtual_display_dependency": true,
+    "virtual_target_wants_only_display_and_window_manager": true,
+    "current_audio_and_stream_kit_pids_unchanged": true,
+    "cold_start_verified": false
+  },
+  "cold_boot_performed": false,
+  "pad_debug_apk_after_facility_change_installed": false,
+  "private_screenshot_sha256": {
+    "physical-hdmi-web-1080.png": "f65f1a85bb0ce8aab3639013ce45feeaa1d8dee52542673b2fc361e83e356d29",
+    "sync-strip.private.png": "3639b7940c73ea67bcdac98debdd7ac4d17c6aaafedd6bc94b22d268c833f0d9",
+    "navigation-before-physical.png": "f78088d516672e3070289284c65e47cfd9744d7d953d7f38f35d78268ca48b43",
+    "navigation-before-pad.png": "3df91e0b6374bf37ac8e2949618414d3dd2f13f128dd72d6aa93a03a3320e95b",
+    "navigation-selected-physical.png": "83489bd7a601828c3825b5b35901576d845879211957a67839bb2754b6243506",
+    "navigation-selected-pad.png": "c449f4deab0885f0465d7d4b4bbe2bbcb21d9f5f8b7687e9c8334544e2a017c7",
+    "navigation-restored-physical.png": "71155c09129a6cd674d0e7103fdb2fe2d25e1adf517c87f6385bf06555a12977",
+    "navigation-restored-pad.png": "26b6de8c86a1541600c345434bdff56c10708bd9562b579f83440b3f36147be9"
+  }
+}

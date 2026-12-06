@@ -45,9 +45,13 @@ sudo bash INSTALLER.run --user RENDER_USER
 
 音频服务重启后，可在该用户环境运行 `/opt/stream-kit/orchestrator/orchestrator prepare-audio`，或重启平台服务；`release-audio` 使用同一归属检查释放。生产包不包含原生录音 probe。
 
-展厅的 HDMI 投影接入使用 [现场启动器](exhibit/run-owned-browser.py) 和 [X11 投影程序](exhibit/project-to-display.py)。两者放在同一私有目录，`presentation-output` 保存目标 X11 输出名称。启动器接收预期 Sunshine 可执行文件及浏览器命令，沿用受管应用的独立 X11 会话。投影使用 `xauth`、GTK 3 和 GStreamer，将同一幅 `1920×1080` 画面显示在选定的物理输出上。桌面登录较晚或会话重建时只重试投影，浏览器与投影随启动它们的 Sunshine 退出。
+### 现场 HDMI 与 Pad
 
-使用 `stream-kit-field-display.service`、`stream-kit-field-wm.service` 和 `stream-kit-field-audio.service` 的展厅可启用 [现场会话目标](exhibit/systemd/stream-kit-field-session.target)。保留原有 `BindsTo=`、`After=`、依赖就绪检查和失败重试。将 [会话成员配置](exhibit/systemd/field-session.conf) 放入 `stream-kit.service.d/`，将 [依赖恢复配置](exhibit/systemd/field-dependency-recovery.conf) 放入三个私有依赖对应的 `.service.d/`，并将目标放在渲染用户的 systemd 用户单元目录启用。私有依赖退出时，主控先随依赖关闭并释放原串流。依赖重新就绪后，只有仍处于运行状态的会话目标会重新拉起主控。整套展厅维护使用 `systemctl --user stop stream-kit-field-session.target` 和 `systemctl --user start stream-kit-field-session.target`。
+现场业务应用在连接 HDMI 的认证 X11 桌面上全屏显示 `1920×1080`。用户服务沿用图形会话的 `DISPLAY` 和 `XAUTHORITY`。在管理端给同一个受管应用选择应用窗口采集，Pad 的固定观看链接指向该应用。Sunshine 以进程归属和窗口身份限定采集范围，并在窗口失去输入焦点时收回远程输入。Pad 和 Web 共享应用的媒体流，控制与麦克风仍由服务端授权。
+
+Chromium 参数由管理端保存。现场 Intel 核显已用 `--use-gl=angle --use-angle=gl` 验证 WebGL 硬件渲染，Sunshine 使用 NVENC 编码。其他主机应通过实际 Chromium 渲染器确认驱动和参数。现场服务仅绑定需要的专用音频服务。这样业务页面、编码器与 ASR/TTS 的音频目标可以分别配置。
+
+旧部署改用物理显示时，备份应用配置、用户服务覆盖和现场数据。移除 `DISPLAY=:90` 一类固定虚拟显示覆盖以及虚拟窗口管理器的服务依赖，在维护期间将 [旧投影程序](exhibit/project-to-display.py) 的 `presentation-output` 移入回退备份。ToDesk 的无屏虚拟显示由现场单独维护。切换后验证 HDMI 全屏、原 Pad 链接、远程输入和 HDMI 画面同步，并回读专用音频及自启配置。整机冷启动通过现场维护窗口实际验收。
 
 ## 网络与更新
 
