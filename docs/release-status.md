@@ -13,8 +13,8 @@
 | 最新公开候选版 | [v0.1.18-rc.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.18-rc.1)，`99a8a6c7` | 14 个公开附件的摘要均已核对，并已匿名下载 Windows、Ubuntu 安装器和 Android APK。[下载核验](evidence/release-0.1.18-rc.1-20261206.json)。两条 Windows 11 重启路径实录均无录音缓冲中断。升级路径零丢包，首装路径丢弃 1 个输出包，未达到正式版要求。签名 Android 客户端与同版本 Windows 的实际串流验证了应用音频端点继承、目标录音和撤权静音；模拟器独立麦克风对照测得静音。[候选版验收](evidence/exhibition-candidate-0.1.18-rc.1.json) |
 | 0.1.17 公开候选版 | [v0.1.17-rc.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.17-rc.1)，`8ff9c926` | 14 个公开附件校验通过，已匿名下载 Windows、Ubuntu 安装器和 Android APK。两个独立 Windows 11 环境在重启后的原生录音检查均报告缓冲中断，稳定发布门槛未通过。[候选版验收](evidence/exhibition-candidate-0.1.17-rc.1.json) · [下载核验](evidence/release-0.1.17-rc.1-20261206.json) |
 | 0.1.14 公开候选版 | [v0.1.14-rc.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.14-rc.1)，`ce1c7c5b` | 已核对 14 个发布附件的摘要，匿名下载 Windows、Ubuntu 安装器和 Android APK 后逐一比对通过。[候选版验收](evidence/exhibition-candidate-0.1.14-rc.1.json) |
-| 本机 Windows | `0.1.15`，`a02e953a` | 已从 0.1.13 原位升级，运行进程和安装清单均与构建产物匹配。管理服务为自动启动，Sunshine 和媒体网关均在运行。三项应用配置和三条永久观看链接摘要逐一匹配。[本机与平板核验](evidence/windows11-android-field-0.1.15-20261206.json) |
-| 本机 Android 平板 | `0.1.18`，`1000057`，`99a8a6c7` | ERAZER M10 4G 已从 0.1.17 通过 USB 覆盖升级。应用 UID 保留，启动器可解析，已从设备回读 APK 并核对签名构建的 SHA-256。最近一次实体设备语音和远端停止的联测版本见下文。[平板安装核验](evidence/android-field-install-0.1.18-20261206.json) |
+| 本机 Windows | `0.1.18`，`99a8a6c7` | 统一安装器已原位升级，三个应用和永久观看链接核对通过。管理服务为开机自动启动，编码器和媒体网关在运行。Example 与当前 UE 应用已保存同一组实测录音端点。[安装与设备实录](evidence/windows11-android-field-0.1.18-20261206.json) |
+| 本机 Android 平板 | `0.1.18`，`1000057`，`99a8a6c7` | 已在 ERAZER M10 4G 上覆盖安装并回读 APK。在固定主机名上启动 Example，新会话自动取得控制权、开麦、静音并继承应用录音端点。Windows 原生录音收到平板麦克风采集的中文测试语音。平板取消停止后串流继续，确认后远端应用与订阅结束，已恢复原书签。[现场联测](evidence/windows11-android-field-0.1.18-20261206.json) |
 
 `0.1.14` 候选已在签名 Android 客户端与真实渲染运行时验证展厅平板一次绑定。冷启动后打开已保存书签，服务端确认新连接独占控制并发送麦克风，客户端播放静音，第二个 Web 客户端保持观看。此项使用官方模拟器和隔离部署；现场 Windows 和实体平板的当前结果见上表。[展厅平板验收](evidence/exhibition-tablet-0.1.14-20261205.json)
 

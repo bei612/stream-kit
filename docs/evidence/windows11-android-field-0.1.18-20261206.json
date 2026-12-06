@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "99a8a6c7b5403eabe2f7b41b9d17b4eef7139f60",
+  "release_version": "0.1.18",
+  "windows": {
+    "schema_version": 1,
+    "passed": true,
+    "source_commit": "99a8a6c7b5403eabe2f7b41b9d17b4eef7139f60",
+    "release_version": "0.1.18",
+    "installer_sha256": "6961b494cbeaf34fe06c3c885a9ac92286437fb1c4038ab048798bb777c90a50",
+    "installed_payload_manifest_sha256": "2f9d284756d6d741715f9bd458cd1230b0f23589a84a8e2178d220dec65acd7e",
+    "previous_running_commit": "a02e953a2d7ccd0726090b90d7c63e814b576737",
+    "setup_exit": 0,
+    "service_running": true,
+    "start_mode": "Auto",
+    "sunshine": "running",
+    "web_server": "running",
+    "registrations_preserved": 3,
+    "permanent_links_preserved": 3,
+    "verified_at": "2026-12-06T15:28:25.7612838Z"
+  },
+  "android": {
+    "schema_version": 1,
+    "passed": true,
+    "source_commit": "99a8a6c7b5403eabe2f7b41b9d17b4eef7139f60",
+    "model": "ERAZER M10 4G",
+    "package": "io.github.bei612.streamkit",
+    "prior_version_code": 1000056,
+    "installed_version_code": 1000057,
+    "installed_version": "0.1.18",
+    "installed_apk_sha256": "0ebcc3056b8e95975039a045ecdd5ebe2547a46cc7316c5e418f403a6a378e10",
+    "package_uid_preserved": true,
+    "ordinary_launcher_activity": "io.github.bei612.streamkit/com.limelight.streamkit.ManagedActivity",
+    "build_run_id": 47659162500,
+    "scope": "In-place upgrade on the physical exhibit tablet with verified installed bytes."
+  },
+  "example": {
+    "windows_commit": "99a8a6c7b5403eabe2f7b41b9d17b4eef7139f60",
+    "pad_version": "0.1.18",
+    "example_joined": true,
+    "upstream_active": true,
+    "initial_role": "controller",
+    "inherited_audio_target": true,
+    "spoken_test_passed": true,
+    "remote_stop_from_pad": true,
+    "cancel_preserved_connection": true,
+    "tablet_sound_muted": true,
+    "auto_control": true,
+    "microphone_live": true,
+    "new_connection": true,
+    "bookmark_restored": true,
+    "tested_origin": "https://volcengine.local:9000"
+  },
+  "application_defaults": {
+    "ue_launched": false,
+    "pair_changed_during_upgrade": false,
+    "stable_origin": "https://volcengine.local:9000",
+    "native_pair_checked": true,
+    "verified_utc": "2026-12-06T15:28:30.5593980Z",
+    "configured_app_count": 2
+  },
+  "physical_acoustic_capture": {
+    "source": "Synthesized Mandarin speech from built-in tablet loudspeaker",
+    "phase": "controller",
+    "capture_endpoint": "线路 (8- Stream Kit Virtual Audio)",
+    "frames": 310560,
+    "dropped": 0,
+    "correlation": 0.41881342595993665,
+    "lag_ms": -50,
+    "overlap_windows": 521,
+    "reference_rms": 0.05087371244412412,
+    "received_rms": 0.0040069749431689075,
+    "reference_variation": 1.7506348108498218,
+    "passed": true,
+    "below_noise_floor": false,
+    "attenuation_db": 22.07353608412831,
+    "digital_silence": false
+  },
+  "management": {
+    "interaction": {
+      "saved_selection": true,
+      "refreshed": true,
+      "stable_origin": true,
+      "desktop": true,
+      "mobile": true,
+      "page_errors": 0
+    },
+    "screenshots": {
+      "desktop": "docs/evidence/management-audio-default-99a8a6c7/default-audio-desktop.png",
+      "mobile": "docs/evidence/management-audio-default-99a8a6c7/default-audio-mobile.png"
+    }
+  },
+  "scope": [
+    "Physical Windows workstation and existing ERAZER tablet, same LAN, original certificate trust and stable hostname.",
+    "Existing Example launched from the tablet. Both Example and the currently selected UE application have the verified Windows audio route saved. UE and the digital-human application were not launched.",
+    "Known synthetic Mandarin spoken signal emitted by the tablet loudspeaker and picked up by its physical microphone. Only aggregate metrics were recorded.",
+    "This field run did not reboot the physical workstation or switch Wi-Fi."
+  ]
+}
