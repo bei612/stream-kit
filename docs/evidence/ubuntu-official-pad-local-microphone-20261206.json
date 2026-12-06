@@ -82,5 +82,27 @@
     "spoken_fixture_played": false,
     "spoken_question_and_answer_verified": false
   },
+  "direct_hdmi_physical_question_retest": {
+    "started_at": "2026-12-06T09:15:34+08:00",
+    "signed_pad_version": "0.1.13",
+    "pad_self_playback_physically_captured_with_three_audio_effects_temporarily_disabled": true,
+    "same_browser_opened_and_closed_capture_on_pad_hold_and_release": true,
+    "ubuntu_dedicated_input_rms_dbfs": -18.59,
+    "complete_question_verified_by_independent_asr": true,
+    "parallel_independent_asr_ms": 2811,
+    "parallel_independent_asr_matched": true,
+    "parallel_independent_tts_first_segment_ms": 232,
+    "observed_proxy_voice_input_status_200_count": 38,
+    "exhibit_api_voice_input_post_status_200_count": 2,
+    "sampled_query_access_count": 0,
+    "business_answer_or_pad_reply_verified": false,
+    "original_web_viewer_preserved": true,
+    "web_playwright_resolution": "1920x1080",
+    "web_playwright_decoded_frame_counts": [12, 4415],
+    "pad_effects_restored_and_exclusive_control_regranted_with_microphone_off": true,
+    "post_restore_microphone_off_samples": 143760,
+    "post_restore_microphone_off_nonzero_samples": 0,
+    "same_render_session_audio_target_and_host_process": true
+  },
   "audio_content_archived": false
 }

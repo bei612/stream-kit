@@ -26,6 +26,18 @@
     "persisted_private_audio_unit_has_no_legacy_display_dependency": true,
     "host_cold_start_performed": false
   },
+  "persistent_private_audio_rehearsal": {
+    "recorded_at": "2026-12-06T09:17:09+08:00",
+    "persisted_hdmi_units_passed_systemd_verify_without_runtime_paths": true,
+    "installed_pulseaudio_command_started_on_a_separate_socket_with_display_unavailable": true,
+    "private_audio_ready_without_display_unit_dependency": true,
+    "installed_orchestrator_prepare_was_idempotent": true,
+    "dedicated_recording_source_became_private_default": true,
+    "tone_frames_detected_at_dedicated_recording_source": 36000,
+    "release_kept_program_audio_server_and_test_socket_was_removed": true,
+    "production_units_gdm_and_system_audio_defaults_unchanged": true,
+    "host_cold_start_performed": false
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,
