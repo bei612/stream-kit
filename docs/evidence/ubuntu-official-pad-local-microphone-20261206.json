@@ -36,8 +36,13 @@
   },
   "speech_application_input_exercise": {
     "business_window_was_fullscreen_when_initially_inspected": true,
-    "different_application_owned_foreground_when_input_was_checked": true,
-    "push_to_talk_input_sent": false,
+    "initial_attempt_skipped_because_another_window_was_foreground": true,
+    "retested_at": "2026-12-06T09:01:16+08:00",
+    "push_to_talk_sent_by_official_pad_on_physical_x11": true,
+    "chromium_opened_dedicated_microphone_while_held": true,
+    "chromium_closed_dedicated_microphone_after_release": true,
+    "pad_microphone_off_during_silent_push_to_talk_retest": true,
+    "same_render_generation_and_control_epoch": true,
     "actual_spoken_question_and_answer_verified_in_this_run": false
   },
   "deployed_management_ui": {
