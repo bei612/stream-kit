@@ -18,6 +18,7 @@ import { StreamPermissions } from "../api_bindings"
 import { selectAudioPipeline } from "./audio/pipeline"
 import { MicrophonePipe, MicrophoneSource } from "./audio/microphone_pipe"
 import { showNotification } from "../component/notification"
+import { stopRemoteApplication } from "./media_access"
 
 export type ExecutionEnvironment = {
     main: boolean
@@ -36,7 +37,8 @@ export type InfoEvent = CustomEvent<
     { type: "streamEnded", graceful: boolean, message: string | null } |
     { type: "addDebugLine", line: string, additional?: LogMessageInfo }
 >
-export type ViewerAuthority = { managed: boolean; control: boolean; microphone: boolean; verified: boolean; ended: boolean }
+export type ViewerAuthority = { managed: boolean; control: boolean; microphone: boolean; canStopRemote: boolean; verified: boolean; ended: boolean }
+type RemoteStopAuthority = { sessionId: string; connectionId: string; epoch: number }
 export type InfoEventListener = (event: InfoEvent) => void
 
 export function getStreamerSize(settings: Settings, viewerScreenSize: [number, number]): [number, number] {
@@ -554,7 +556,30 @@ export class Stream implements Component {
         const managed = managedStreaming()
         const verified = !this.stopped && this.authorityVerified && (!managed || (this.mediaAccess != null && mediaAccessActive(this.mediaAccess)))
         const control = verified && (!managed || this.mediaAccess?.role === "controller")
-        return { managed, verified, control, microphone: control && (!managed || this.mediaAccess?.microphoneEnabled === true), ended: this.stopped }
+        return { managed, verified, control, microphone: control && (!managed || this.mediaAccess?.microphoneEnabled === true),
+            canStopRemote: managed && control && this.mediaAccess?.canStopRemote === true, ended: this.stopped }
+    }
+
+    remoteStopAuthority(): RemoteStopAuthority | null {
+        const access = this.mediaAccess
+        if (!this.getAuthority().canStopRemote || access == null || access.controlEpoch == null) return null
+        return { sessionId: access.sessionId, connectionId: access.connectionId, epoch: access.controlEpoch }
+    }
+
+    hasRemoteStopAuthority(confirmed: RemoteStopAuthority): boolean {
+        const current = this.remoteStopAuthority()
+        return current != null && current.sessionId === confirmed.sessionId &&
+            current.connectionId === confirmed.connectionId && current.epoch === confirmed.epoch
+    }
+
+    async stopRemote(confirmed: RemoteStopAuthority): Promise<"stopped" | "stopping"> {
+        const access = this.mediaAccess
+        if (!access || !this.hasRemoteStopAuthority(confirmed)) {
+            throw new Error("Control authority changed")
+        }
+        const outcome = await stopRemoteApplication(access, confirmed.epoch)
+        if (this.mediaAccess === access) await this.stop().catch(() => {})
+        return outcome
     }
     private publishAuthority() {
         const authority = this.getAuthority()

@@ -29,6 +29,7 @@ func respondSessionError(c *gin.Context, err error) {
 
 type SessionHandler struct {
 	EnsureViewingSession func(context.Context, int64, int64, time.Time) (*session.RenderSession, error)
+	StopFromController   func(context.Context, string, string, uint64) (bool, error)
 	ValidateAudioTarget  func(context.Context, session.AudioTarget) error
 	SyncMedia            func(context.Context) error
 	Manager              *session.Manager

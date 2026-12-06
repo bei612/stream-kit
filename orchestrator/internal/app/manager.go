@@ -535,7 +535,7 @@ func (m *Manager) StopApp(appID string) error {
 
 // stopExecution confirms ownership regardless of cached status. A different
 // owner's execution is left untouched, and uncertain responses remain errors.
-func (m *Manager) stopExecution(app *model.App) error {
+func (m *Manager) stopExecution(app *model.App, expectedInstance string) error {
 	if m.sunClient == nil {
 		if app.SunshineAppID > 0 || app.Status == model.AppStatusRunning {
 			return fmt.Errorf("编码器未配置，无法确认应用已停止")
@@ -549,6 +549,9 @@ func (m *Manager) stopExecution(app *model.App) error {
 		return fmt.Errorf("无法确认编码器运行状态: %w", err)
 	}
 	if active.GameStreamID == 0 || active.AppID != app.ID {
+		return nil
+	}
+	if expectedInstance != "" && active.InstanceID != expectedInstance {
 		return nil
 	}
 	if err := m.sunClient.StopManagedApp(ctx, app.ID, active.InstanceID); err != nil {

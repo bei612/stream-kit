@@ -40,6 +40,7 @@ type ClientConnectionState struct {
 	AppID           int64               `json:"app_id"`
 	Revision        uint64              `json:"revision"`
 	ControlEpoch    uint64              `json:"control_epoch"`
+	CanStopRemote   bool                `json:"can_stop_remote,omitempty"`
 	Connection      *session.Connection `json:"connection"`
 	Audio           ClientAudioPolicy   `json:"audio"`
 	ConnectionToken string              `json:"connection_token"`
@@ -210,6 +211,34 @@ func (h *ClientSessionHandler) Heartbeat(c *gin.Context) {
 	h.Current(c)
 }
 
+func (h *ClientSessionHandler) StopRemote(c *gin.Context) {
+	var req struct {
+		ExpectedEpoch uint64 `json:"expected_epoch"`
+	}
+	if err := decodeRequestJSON(c, &req, 4096, true); err != nil || req.ExpectedEpoch == 0 {
+		requestError(c, err, "CONFIG_INVALID", "expected_epoch is required")
+		return
+	}
+	if h.sessions.StopFromController == nil {
+		errResponse(c, http.StatusServiceUnavailable, "MEDIA_CONTROL_UNAVAILABLE", "managed stop is unavailable")
+		return
+	}
+	accepted, err := h.sessions.StopFromController(c.Request.Context(), c.Param("session_id"), c.Param("connection_id"), req.ExpectedEpoch)
+	if !accepted {
+		if err == nil {
+			err = session.ErrInvalidState
+		}
+		respondSessionError(c, err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	if err != nil {
+		c.JSON(http.StatusAccepted, gin.H{"status": "ok", "data": gin.H{"state": "stopping"}})
+		return
+	}
+	okResponse(c, gin.H{"state": "stopped"})
+}
+
 // Resume validates the connection capability independently of the live lease.
 // It cannot authenticate an invitation, another connection, or an expired token.
 func (h *ClientSessionHandler) Resume(c *gin.Context) {
@@ -245,5 +274,6 @@ func (h *ClientSessionHandler) respondConnection(c *gin.Context, s *session.Rend
 	token := identity.Sign(identity.Connection, identity.Claims{Subject: conn.UserID, SessionID: s.ID, ConnectionID: conn.ID, IssuedAt: now.Unix(), ExpiresAt: now.Add(15 * time.Minute).Unix()}, h.connectionKey)
 	c.Header("Cache-Control", "no-store")
 	okResponse(c, ClientConnectionState{SessionID: s.ID, HostID: s.HostID, AppID: s.AppID, Revision: s.Revision, ControlEpoch: s.ControlEpoch,
-		Connection: conn, Audio: clientAudioPolicy(s.Audio), ConnectionToken: token, TokenExpiresAt: now.Add(15 * time.Minute)})
+		CanStopRemote: h.sessions.StopFromController != nil && s.CanStopFromConnection(conn.ID, now),
+		Connection:    conn, Audio: clientAudioPolicy(s.Audio), ConnectionToken: token, TokenExpiresAt: now.Add(15 * time.Minute)})
 }

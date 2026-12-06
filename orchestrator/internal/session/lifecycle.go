@@ -42,6 +42,33 @@ func (m *Manager) BeginStop(hostID, appID int64) (string, error) {
 	return m.beginStopLocked(current, time.Now(), false)
 }
 
+// CanStopFromConnection is the user-facing projection of the same live
+// authority used to begin a controller stop.
+func (s *RenderSession) CanStopFromConnection(connectionID string, now time.Time) bool {
+	peer := s.Connections[connectionID]
+	return peer != nil && s.ControllerConnectionID == connectionID && now.Before(peer.ExpiresAt) &&
+		s.NativeInstanceID != "" && (s.State == StateRunning || s.State == StateDegraded)
+}
+
+// BeginControllerStop validates the connection and control epoch while holding
+// the same writer lock as transfers, expiry and durable generation revocation.
+func (m *Manager) BeginControllerStop(id, connectionID string, expectedEpoch uint64) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	current := m.sessions[id]
+	if current == nil {
+		return "", ErrNotFound
+	}
+	now := time.Now()
+	if expectedEpoch == 0 || current.ControlEpoch != expectedEpoch || !current.CanStopFromConnection(connectionID, now) {
+		return "", ErrControllerChanged
+	}
+	if _, err := m.beginStopLocked(current, now, false); err != nil {
+		return "", err
+	}
+	return current.NativeInstanceID, nil
+}
+
 // All explicit and observed stops share the same durable revocation boundary.
 // Callers must own mu and have already selected the authoritative generation.
 func (m *Manager) beginStopLocked(current *RenderSession, now time.Time, observed bool) (string, error) {

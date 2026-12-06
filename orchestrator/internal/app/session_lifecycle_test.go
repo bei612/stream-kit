@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stream-kit/orchestrator/internal/config"
 	"github.com/stream-kit/orchestrator/internal/model"
@@ -18,7 +19,7 @@ import (
 )
 
 func TestApplicationStopRevokesBeforeNativeAndRetriesWithoutReadmission(t *testing.T) {
-	for _, operation := range []string{"stop", "delete"} {
+	for _, operation := range []string{"stop", "delete", "controller"} {
 		for _, failure := range []string{"none", "host", "gateway", "native"} {
 			t.Run(operation+"/"+failure, func(t *testing.T) {
 				manager, st, request := localFixture(t)
@@ -34,7 +35,16 @@ func TestApplicationStopRevokesBeforeNativeAndRetriesWithoutReadmission(t *testi
 					t.Fatal(err)
 				}
 				s, _ := sessions.Ensure(1, 771)
-				_, _ = sessions.AddConnection(s.ID, "viewer")
+				peer, _ := sessions.AddConnection(s.ID, "viewer")
+				if operation == "controller" {
+					if err := sessions.Claim(s.ID, peer.ID); err != nil {
+						t.Fatal(err)
+					}
+					if _, err := sessions.ObserveNativeRuntime(1, 771, "1234567890abcdef1234567890abcdef", time.Now()); err != nil {
+						t.Fatal(err)
+					}
+					s, _ = sessions.Get(s.ID)
+				}
 				unrelated, _ := sessions.Ensure(2, 772)
 				var acknowledged, retry atomic.Bool
 				var nativeStops atomic.Int32
@@ -104,7 +114,15 @@ func TestApplicationStopRevokesBeforeNativeAndRetriesWithoutReadmission(t *testi
 				if operation == "delete" {
 					operate = manager.DeleteApp
 				}
-				err = operate(app.ID)
+				if operation == "controller" {
+					accepted, stopErr := manager.StopFromController(context.Background(), s.ID, peer.ID, s.ControlEpoch)
+					if accepted != (failure != "host") {
+						t.Fatalf("accepted %v, error %v", accepted, stopErr)
+					}
+					err = stopErr
+				} else {
+					err = operate(app.ID)
+				}
 				if failure != "none" {
 					if err == nil {
 						t.Fatal("failed operation reported success")

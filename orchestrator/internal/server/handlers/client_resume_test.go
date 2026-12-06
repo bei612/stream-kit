@@ -1,10 +1,13 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +16,86 @@ import (
 	"github.com/stream-kit/orchestrator/internal/session"
 	"github.com/stream-kit/orchestrator/internal/store"
 )
+
+func TestRemoteStopRequiresCurrentControllerAndControlEpoch(t *testing.T) {
+	m := session.NewManager(nil)
+	s, err := m.Ensure(1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := m.AddClientConnection(s.ID, "pad", "android")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := m.AddClientConnection(s.ID, "browser", "web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.ObserveNativeRuntime(1, 2, "owned-generation", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Claim(s.ID, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	first, _ := m.Get(s.ID)
+	h := NewSessionHandler(m, []byte("secret"))
+	h.StopFromController = func(_ context.Context, id, peer string, epoch uint64) (bool, error) {
+		if _, err := m.BeginControllerStop(id, peer, epoch); err != nil {
+			return false, err
+		}
+		return true, m.CompleteStop(id)
+	}
+	client := NewClientSessionHandler(h, []byte("secret"))
+	router := gin.New()
+	const route = "/:session_id/connections/:connection_id"
+	router.POST(route+"/stop", client.Authorize(), client.StopRemote)
+	router.GET(route, client.Authorize(), client.Current)
+	do := func(method string, conn *session.Connection, tokenPeer *session.Connection, epoch uint64) *httptest.ResponseRecorder {
+		t.Helper()
+		url := "/" + s.ID + "/connections/" + conn.ID
+		body := strings.NewReader("")
+		if method == http.MethodPost {
+			url += "/stop"
+			body = strings.NewReader(fmt.Sprintf(`{"expected_epoch":%d}`, epoch))
+		}
+		req := httptest.NewRequest(method, url, body)
+		req.Header.Set("Content-Type", "application/json")
+		now := time.Now()
+		token := identity.Sign(identity.Connection, identity.Claims{
+			Subject: tokenPeer.UserID, SessionID: s.ID, ConnectionID: tokenPeer.ID,
+			IssuedAt: now.Unix(), ExpiresAt: now.Add(time.Minute).Unix(),
+		}, client.connectionKey)
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+	check := func(rec *httptest.ResponseRecorder, code int, text string) {
+		t.Helper()
+		if rec.Code != code || !strings.Contains(rec.Body.String(), text) {
+			t.Fatalf("got HTTP %d %s, want %d containing %s", rec.Code, rec.Body.String(), code, text)
+		}
+	}
+	check(do(http.MethodGet, a, a, 0), 200, `"can_stop_remote":true`)
+	if strings.Contains(do(http.MethodGet, b, b, 0).Body.String(), "can_stop_remote") {
+		t.Fatal("viewer was offered a remote stop")
+	}
+	check(do(http.MethodPost, a, b, first.ControlEpoch), 401, "CONNECTION_UNAUTHORIZED")
+	check(do(http.MethodPost, b, b, first.ControlEpoch), 409, "SESSION_CONFLICT")
+	if err := m.Transfer(s.ID, b.ID, a.ID, first.ControlEpoch); err != nil {
+		t.Fatal(err)
+	}
+	second, _ := m.Get(s.ID)
+	check(do(http.MethodPost, a, a, first.ControlEpoch), 409, "SESSION_CONFLICT")
+	check(do(http.MethodPost, b, b, first.ControlEpoch), 409, "SESSION_CONFLICT")
+	check(do(http.MethodGet, b, b, 0), 200, `"can_stop_remote":true`)
+	check(do(http.MethodPost, b, b, second.ControlEpoch), 200, `"state":"stopped"`)
+	check(do(http.MethodPost, b, b, second.ControlEpoch), 410, "CONNECTION_TERMINATED")
+	after, _ := m.Get(s.ID)
+	if after.State != session.StateStopped || len(after.Connections) != 0 {
+		t.Fatal("remote stop did not fence the shared generation")
+	}
+}
 
 func TestClientResumeCredentialIsolationAndExplicitRevocation(t *testing.T) {
 	st, err := store.New(filepath.Join(t.TempDir(), "state.sqlite"))

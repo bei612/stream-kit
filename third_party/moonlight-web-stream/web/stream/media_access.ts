@@ -9,6 +9,7 @@ export type MediaAccess = {
     expiresAt: string
     role: "viewer" | "controller"
     microphoneEnabled: boolean
+    canStopRemote?: boolean
     revision?: number
     controlEpoch?: number
     lifecycle?: "active" | "released" | "terminated"
@@ -21,6 +22,7 @@ type ConnectionResponse = {
     host_id: number
     app_id: number
     connection_token: string
+    can_stop_remote?: boolean
     connection: { connection_id: string; role: "viewer" | "controller" }
     audio: { microphone_enabled: boolean }
 }
@@ -39,6 +41,7 @@ export function terminateMediaAccess(access: MediaAccess): void {
     access.ticket = ""
     access.expiresAt = ""
     access.microphoneEnabled = false
+    access.canStopRemote = false
 }
 
 export function terminalMediaAccessError(error: unknown): boolean {
@@ -84,9 +87,9 @@ function controlBase(): string {
     return url.toString().replace(/\/$/, "")
 }
 
-async function request<T>(base: string, bearer: string, path: string, method: string, body?: unknown): Promise<T> {
+async function request<T>(base: string, bearer: string, path: string, method: string, body?: unknown, timeout = 10000): Promise<T> {
     const controller = new AbortController()
-    const timer = window.setTimeout(() => controller.abort(), 10000)
+    const timer = window.setTimeout(() => controller.abort(), timeout)
     try {
         const response = await fetch(`${base}/api/v1${path}`, {
             method, signal: controller.signal, credentials: "omit", cache: "no-store",
@@ -124,6 +127,7 @@ export async function acquireMediaAccess(hostId: number, appId: number): Promise
         baseUrl, bearer: joined.connection_token, sessionId: joined.session_id,
         connectionId: joined.connection.connection_id, role: joined.connection.role,
         microphoneEnabled: joined.audio?.microphone_enabled === true,
+        canStopRemote: joined.can_stop_remote === true,
         revision: joined.revision, controlEpoch: joined.control_epoch,
         ticket: "", expiresAt: "",
         lifecycle: "active",
@@ -167,6 +171,17 @@ export async function mediaHeartbeat(access: MediaAccess, microphone: boolean, l
     }
 }
 
+export async function stopRemoteApplication(access: MediaAccess, epoch: number): Promise<"stopped" | "stopping"> {
+    requireActive(access)
+    const result = await request<{ state: "stopped" | "stopping" }>(access.baseUrl, access.bearer,
+        `${path(access)}/stop`, "POST", { expected_epoch: epoch }, 55000)
+    if (result.state !== "stopped" && result.state !== "stopping") {
+        throw new MediaAccessError("Stop response was not recognized", 502)
+    }
+    terminateMediaAccess(access)
+    return result.state
+}
+
 function validateConnectionState(current: ConnectionResponse): void {
     if (!Number.isSafeInteger(current?.revision) || current.revision! < 0 ||
         !Number.isSafeInteger(current?.control_epoch) || current.control_epoch! < 0 ||
@@ -191,6 +206,7 @@ function applyConnectionState(access: MediaAccess, current: ConnectionResponse):
     access.bearer = current.connection_token
     access.role = current.connection.role
     access.microphoneEnabled = current.audio?.microphone_enabled === true
+    access.canStopRemote = current.can_stop_remote === true
     access.revision = current.revision
     access.controlEpoch = current.control_epoch
 }

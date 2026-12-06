@@ -1082,6 +1082,18 @@ class ConnectionInfoModal implements Modal<void> {
     }
 }
 
+class StopRemoteModal extends FormModal<boolean> {
+    constructor() { super(I.stream.stopRemote) }
+    reset(): void {}
+    submit(): boolean { return true }
+    dismiss(): void { this.cancel() }
+    mountForm(form: HTMLFormElement): void {
+        const message = document.createElement("p")
+        message.textContent = I.stream.stopRemoteConfirm
+        form.appendChild(message)
+    }
+}
+
 class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
     private app: ViewerApp
 
@@ -1098,6 +1110,8 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
 
     private statsButton = document.createElement("button")
     private exitStreamButton = document.createElement("button")
+    private stopRemoteButton = document.createElement("button")
+    private dismissStaleStopConfirmation: (() => void) | null = null
 
     private mouseMode: SelectComponent
     private touchMode: SelectComponent
@@ -1182,6 +1196,37 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
         })
         this.buttonDiv.appendChild(this.exitStreamButton)
 
+        this.stopRemoteButton.innerText = I.stream.stopRemote
+        this.stopRemoteButton.hidden = true
+        this.stopRemoteButton.addEventListener("click", async () => {
+            const stream = this.app.getStream()
+            const authority = stream?.remoteStopAuthority()
+            if (!stream || authority == null) return
+            this.stopRemoteButton.disabled = true
+            try {
+                const modal = new StopRemoteModal()
+                this.dismissStaleStopConfirmation = () => {
+                    if (this.app.getStream() !== stream || !stream.hasRemoteStopAuthority(authority)) {
+                        modal.dismiss()
+                    }
+                }
+                const confirmed = await showModal(modal)
+                this.dismissStaleStopConfirmation = null
+                if (!confirmed) return
+                if (this.app.getStream() !== stream) return
+                const outcome = await stream.stopRemote(authority)
+                if (this.app.getStream() !== stream) return
+                if (outcome === "stopping") await showMessage(I.stream.stopRemotePending)
+                exitStreamPage()
+            } catch {
+                showNotification(I.stream.stopRemoteFailed, "error")
+            } finally {
+                this.dismissStaleStopConfirmation = null
+                this.stopRemoteButton.disabled = false
+            }
+        })
+        this.buttonDiv.appendChild(this.stopRemoteButton)
+
         // Select Mouse Mode
         this.mouseMode = new SelectComponent("mouseMode", [
             { value: "relative", name: I.stream.relative },
@@ -1211,6 +1256,8 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
     }
 
     onAuthority(authority: ViewerAuthority) {
+        this.stopRemoteButton.hidden = !authority.canStopRemote
+        this.dismissStaleStopConfirmation?.()
         this.authorityStatus.hidden = !authority.managed
         this.authorityStatus.innerText = authority.ended ? I.stream.viewingEndedDetail : !authority.verified ? I.stream.authorityPendingDetail : !authority.control
             ? I.stream.viewerDetail

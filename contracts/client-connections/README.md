@@ -28,6 +28,8 @@ Legacy `CONNECTION_EXPIRED` may attempt same-identity resume. Definitive resume 
 
 Join, heartbeat and resume return the same authority shape, including `revision` and `control_epoch`. Browser validation requires nonnegative safe-integer versions, connection identity/credential, a known viewer/controller role and boolean microphone policy. Invalid snapshots never replace credentials or authorize capture.
 
+The current controller can stop the shared application when its authority response contains `can_stop_remote: true`. Use `POST /api/v1/client-sessions/{session}/connections/{connection}/stop` with the connection bearer and `{"expected_epoch": <control_epoch>}` from the confirmed action. The server checks live ownership and epoch at durable generation revocation, then recovers any remaining cleanup using the existing application lifecycle. The response reports `stopped` (HTTP 200) or `stopping` (HTTP 202) when revocation committed and native completion remains pending. A viewer can disconnect its own connection.
+
 Lower revisions are ignored and a newer snapshot cannot decrease the control epoch. Resume requests a media ticket only after accepting the current authority snapshot. Media-ticket role is not an alternative authority source.
 
 ## Transport repair versus lease recovery
