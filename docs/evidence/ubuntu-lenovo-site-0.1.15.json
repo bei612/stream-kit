@@ -89,7 +89,72 @@
     "lenovo-015-web-viewer.png": "a5839d27e753500a574981cdd47d3fc8789452fa75ef66125eb6ad0c04651621"
   },
   "open_acceptance": [
-    "Natural spoken question through the new physical Pad with correct business answer",
-    "Cold reboot of field devices, Ubuntu requires maintenance window"
-  ]
+    "Natural spoken question through the new physical Pad with correct business answer"
+  ],
+  "power_cycle_acceptance": {
+    "owner": "Field operator, by explicit request",
+    "agent_performed": false
+  },
+  "field_voice_dialogue": {
+    "source": "Synthesized spoken question played acoustically on the Lenovo and captured by its real microphone while held on the digital human. No direct injection into the recording endpoint.",
+    "pad_speaker_with_original_processing": {
+      "browser_recording": true,
+      "uplink_transcript": "",
+      "program_reply_detected": false
+    },
+    "pad_speaker_with_processing_temporarily_off": {
+      "question": "请查二零二六年十二月二日。当天的到访人次是多少？",
+      "uplink_asr": "请查二零二六年十二月二日当天的访人次是多少。",
+      "real_hdmi_and_pad_result": {
+        "business_day": "2026-12-02",
+        "metric": "到访人次合计",
+        "value": 337
+      },
+      "program_reply_asr": "查询得到一条结果，详细数据请看屏幕。无锡慢剧园区每日运行，数据截至二零二六年十二月二日。",
+      "playback_detected_at": "2026-12-06T19:12:51.544+08:00",
+      "independent_at_playback": {
+        "asr": [
+          "2026-12-06T19:12:51.544+08:00",
+          "2026-12-06T19:12:55.386+08:00",
+          true
+        ],
+        "tts": [
+          "2026-12-06T19:12:51.545+08:00",
+          "2026-12-06T19:12:54.168+08:00",
+          {
+            "first_ms": 902,
+            "duration_s": 3.92,
+            "level_dbfs": -13.24,
+            "rate": 24000
+          }
+        ]
+      },
+      "stream_playback_muted_on_pad": true
+    },
+    "restoration": {
+      "original": {
+        "回声消除": true,
+        "噪声抑制": true,
+        "自动增益": true
+      },
+      "restored": {
+        "回声消除": true,
+        "噪声抑制": true,
+        "自动增益": true
+      },
+      "bound_pad_controller_microphone_live": true
+    },
+    "raw_microphone_audio_retained": false,
+    "screenshot_sha256": {
+      "lenovo-015-voice-answer-pad.png": "903e7616d738b90ae8ab25c6a7f414bba8aa4114d9e0e4a1cf5c7140729e886f",
+      "lenovo-015-voice-answer-hdmi.png": "d03317a23505a472c40b5cf2ec2316ec33df441427b540fd50f93e401cd480c2"
+    },
+    "independent_speaker_with_original_processing": {
+      "source": "Separate Ubuntu analog loudspeaker at its existing output volume",
+      "business_recording_opened": true,
+      "uplink_rms_dbfs": -40.16,
+      "uplink_question_recognised": false,
+      "answer_audible": false
+    }
+  }
 }
