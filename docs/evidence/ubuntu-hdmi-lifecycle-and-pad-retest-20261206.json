@@ -406,6 +406,29 @@
         "authority_revision_and_control_epoch_preserved_while_writer_held": true
       },
       "exact_candidate_linux_build_run": "47609887131"
+    },
+    "exact_candidate_linux_ci_and_local_control_bundle": {
+      "tested_on": "2026-12-06",
+      "source_commit": "955c9e86247360e8cfc9058d44ef8f960b0782b9",
+      "linux_ci_run": "47609887131",
+      "linux_ci_conclusion": "success",
+      "linux_ci_installer_archive_id": 15971026876,
+      "linux_ci_installer_archive_bytes": 62969036,
+      "linux_ci_installer_archive_reported_sha256": "31fb9dc764602b9ae59402506f270ae87d8d44aeb0253152d54325218aaf91ed",
+      "linux_ci_archive_content_verified_locally": false,
+      "github_unauthenticated_archive_request_status": 401,
+      "public_download_relay_status": 500,
+      "independently_built_control_binary_sha256": "9f1b042589941e1b611146db97386cc7b5269e913b566f1c8ed2fa56a942709a",
+      "independently_built_control_bundle_manifest_sha256": "85244c9fce9613aa834af981e31ba7d489e41c088b1463db887ac098942a3491",
+      "independent_control_bundle_source_dirty": false,
+      "independent_control_bundle_integrity_verified": true,
+      "localhost_runs_with_same_private_config_and_db": 2,
+      "health_and_management_html_passed_in_both_runs": true,
+      "admin_auth_and_unauthorized_rejection_passed_in_both_runs": true,
+      "graceful_shutdown_passed_in_both_runs": true,
+      "field_service_changed": false,
+      "field_pad_version_readback": "0.1.13",
+      "field_pad_version_code_readback": 1000052
     }
   },
   "independent_systemd_test": {

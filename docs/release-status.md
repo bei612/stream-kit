@@ -303,6 +303,8 @@ Android 修订将续租和恢复请求各自的等待上限从 `15 s` 缩短到 
 
 另用独立 SQLite 数据库持续占用写锁 `17.2 s`，向修复前后的真实鉴权 HTTP 入口分别发送四次普通心跳。旧版前三次返回 `503`，超过 `15 s` 后返回 `410`，同一连接随后恢复为观看者。修订版 `955c9e86` 四次均返回 `200`，耗时 `0.467–0.801 ms`。释放写锁前控制代次和权限版本均保持原值，租约还剩 `13.317 s`，同一连接恢复后仍是控制者。试验使用临时数据库，现场运行服务和实体 Pad 未换版。[续租对照数据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json) · [同源 Linux 构建](https://github.com/bei612/stream-kit/actions/runs/47609887131)
 
+GitHub Actions 已成功打包 `955c9e86` 的 Ubuntu 安装器并通过 CI 安装初始化检查。免登录下载未取得整包，摘要目前取自 GitHub 元数据。本机从同一干净提交单独构建并校验了主控包。在独立的 localhost 配置和数据库上运行两次，健康接口、管理页面、管理员鉴权、拒绝未鉴权访问和正常退出均通过。现场服务未换版，实体 Pad 回读仍为签名 `v0.1.13`。[构建记录](https://github.com/bei612/stream-kit/actions/runs/47609887131) · [同源主控复验](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+
 ## 修复与验收
 
 | 范围 | 可核验结果 |
