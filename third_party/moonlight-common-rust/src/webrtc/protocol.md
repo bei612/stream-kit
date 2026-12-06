@@ -104,6 +104,7 @@ a=x-moonlight-hdr:1
 |---|---|---|---|
 | `a=x-moonlight-app-name` | `string` | ❌ | The name of the app that was started. |
 | `a=x-moonlight-microphone` | `0` or `1` | ❌ | See [Microphone](#microphone) |
+| `a=x-stream-kit-native-touch` | `0` or `1` | ❌ | Native touchscreen input for the captured application in this upstream generation. Absent on legacy hosts. Only `1` permits native touch packets, subject to the existing controller grant. |
 
 ## Control Stream
 The data channel with the label `moonlight.control` will be added by the server and is used for reliable and ordered control packet transmission.

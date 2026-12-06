@@ -713,6 +713,7 @@ pub async fn webrtc_post(
     let additional_answer = WebRTCSessionAnswer {
         app_name: app_title,
         microphone: host_features.microphone,
+        native_touch: host_features.native_touch,
     };
     additional_answer.apply(&mut answer_sdp);
 

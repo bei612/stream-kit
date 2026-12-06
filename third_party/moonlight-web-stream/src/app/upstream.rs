@@ -369,7 +369,6 @@ impl UpstreamPool {
             AppError::StreamClosed
         })?;
         let mut microphone_peer: Option<MicrophoneGrant> = None;
-        let mut input = super::input::InputRuntime::default();
         let (commands, mut receiver) = mpsc::channel(256);
         let (recovery, mut recoveries) = recovery::channel();
         let (events, _) = broadcast::channel(256);
@@ -377,6 +376,7 @@ impl UpstreamPool {
         // The gateway's session bus accepts microphone independently of the
         // upstream host's Foundation extension. Target delivery is separate.
         features.microphone = true;
+        let mut input = super::input::InputRuntime::new(features.native_touch);
         let shared = Arc::new(Shared {
             authority: authority.clone(),
             key: key.clone(),

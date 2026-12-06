@@ -1,5 +1,5 @@
 use crate::{
-    error::{Error, parse_u32},
+    error::{Error, parse_number_as_bool, parse_u32},
     stream::{
         RawHostFeatures, VideoFormats,
         audio::OpusMultistreamConfig,
@@ -11,6 +11,7 @@ const ERROR_CONTEXT: &str = "parse server sdp";
 
 #[derive(Debug, Default)]
 pub struct ServerSdp {
+    pub native_touch: Option<bool>,
     /// Sample rate is always 48 KHz
     /// Stereo doesn't have any surround-params elements in the RTSP data
     ///
@@ -42,7 +43,15 @@ impl ServerSdp {
         };
 
         for attribute in sdp.attributes {
-            if attribute.key == "x-ss-general.featureFlags"
+            if attribute.key == "x-stream-kit-native-touch"
+                && let Some(value) = attribute.value
+            {
+                parsed.native_touch = Some(parse_number_as_bool(
+                    ERROR_CONTEXT,
+                    "x-stream-kit-native-touch",
+                    &value,
+                )?);
+            } else if attribute.key == "x-ss-general.featureFlags"
                 && let Some(value) = attribute.value
             {
                 parsed.sunshine_feature_flags = Some(RawHostFeatures::from_bits_retain(parse_u32(

@@ -86,6 +86,7 @@ pub fn webrtc_session_offer_apply(
 pub struct WebRTCSessionAnswer {
     pub app_name: Option<String>,
     pub microphone: bool,
+    pub native_touch: Option<bool>,
 }
 
 #[export]

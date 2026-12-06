@@ -412,6 +412,8 @@ pub struct HostProtocolExtensions {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct HostFeatures {
+    /// Native touchscreen availability for this capture generation. None on legacy hosts.
+    pub native_touch: Option<bool>,
     /// The controller limit of the host.
     pub controller_limit: usize,
     /// If the host supports pen events
@@ -430,6 +432,7 @@ impl Default for HostFeatures {
     fn default() -> Self {
         HostFeatures {
             controller_limit: 4,
+            native_touch: None,
             controller_touch: false,
             pen: false,
             touch: false,

@@ -14,6 +14,8 @@ pub struct WebRTCSessionAnswer {
     pub app_name: Option<String>,
     /// If the server supports microphone passthrough.
     pub microphone: bool,
+    /// Generation-specific native touch support. Legacy hosts omit the attribute.
+    pub native_touch: Option<bool>,
 }
 
 impl FromStr for WebRTCSessionAnswer {
@@ -30,6 +32,7 @@ impl WebRTCSessionAnswer {
     pub fn from_sdp(session: &Session) -> Result<Self, Error> {
         let mut app_name = None;
         let mut microphone = false;
+        let mut native_touch = None;
 
         for attr in &session.attributes {
             let Some(value) = &attr.value else {
@@ -42,6 +45,13 @@ impl WebRTCSessionAnswer {
                     microphone =
                         parse_number_as_bool(ERROR_CONTEXT, "x-moonlight-microphone", value)?;
                 }
+                "x-stream-kit-native-touch" => {
+                    native_touch = Some(parse_number_as_bool(
+                        ERROR_CONTEXT,
+                        "x-stream-kit-native-touch",
+                        value,
+                    )?);
+                }
                 _ => {}
             }
         }
@@ -49,12 +59,20 @@ impl WebRTCSessionAnswer {
         Ok(Self {
             app_name,
             microphone,
+            native_touch,
         })
     }
 
     pub fn apply(&self, session: &mut Session) {
         if let Some(app_name) = &self.app_name {
             push(session, "x-moonlight-app-name", app_name);
+        }
+        if let Some(available) = self.native_touch {
+            push(
+                session,
+                "x-stream-kit-native-touch",
+                bool_to_number_str(available),
+            );
         }
         if self.microphone {
             push(session, "x-moonlight-microphone", bool_to_number_str(true));
@@ -85,6 +103,7 @@ mod tests {
         let answer = WebRTCSessionAnswer::from_sdp(&session).unwrap();
 
         assert_eq!(answer.app_name, None);
+        assert_eq!(answer.native_touch, None);
         assert!(!answer.microphone);
     }
 
@@ -142,6 +161,7 @@ mod tests {
         WebRTCSessionAnswer {
             app_name: Some("Steam".to_string()),
             microphone: true,
+            native_touch: Some(true),
         }
         .apply(&mut session);
 
@@ -149,6 +169,7 @@ mod tests {
 
         assert_eq!(parsed.app_name.as_deref(), Some("Steam"));
         assert!(parsed.microphone);
+        assert_eq!(parsed.native_touch, Some(true));
     }
 
     #[test]
@@ -158,6 +179,7 @@ mod tests {
         WebRTCSessionAnswer {
             app_name: Some("Steam".to_string()),
             microphone: false,
+            native_touch: Some(false),
         }
         .apply(&mut session);
 
@@ -165,6 +187,7 @@ mod tests {
 
         assert_eq!(parsed.app_name.as_deref(), Some("Steam"));
         assert!(!parsed.microphone);
+        assert_eq!(parsed.native_touch, Some(false));
     }
 
     #[test]

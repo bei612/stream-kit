@@ -361,6 +361,10 @@ impl MoonlightStreamSetup {
                                 .clone()
                                 .unwrap_or(RawHostFeatures::empty())
                                 .into_host_features(self.server_version);
+                            if let Some(available) = server_sdp.native_touch {
+                                self.host_features.touch = available;
+                                self.host_features.native_touch = Some(available);
+                            }
 
                             let sdp = Sdp {
                                 client_sdp,

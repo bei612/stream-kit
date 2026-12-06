@@ -22,6 +22,7 @@ enum Held {
 
 #[derive(Default)]
 pub struct InputRuntime {
+    native_touch: bool,
     owner: Option<ControlGrant>,
     releases: BTreeMap<Held, ControlPacket>,
     keys: CompactKeyStates,
@@ -29,6 +30,13 @@ pub struct InputRuntime {
 }
 
 impl InputRuntime {
+    pub fn new(native_touch: Option<bool>) -> Self {
+        Self {
+            native_touch: native_touch == Some(true),
+            ..Default::default()
+        }
+    }
+
     /// Must run before every accepted input and periodically for idle owners.
     pub fn reconcile(&mut self, owner: Option<ControlGrant>) -> Vec<ControlPacket> {
         if self.owner == owner {
@@ -131,6 +139,9 @@ impl InputRuntime {
                 pressure_or_distance,
                 ..
             } => {
+                if !self.native_touch {
+                    return vec![];
+                }
                 let held = Held::Touch(*pointer_id);
                 if !self.contact(held, *event_type) {
                     return vec![packet];
@@ -371,7 +382,7 @@ mod tests {
     #[tokio::test]
     async fn releases_all_inputs_and_reinitializes_identical_keyboard_snapshot() {
         let owner = owner().await;
-        let mut input = InputRuntime::default();
+        let mut input = InputRuntime::new(Some(true));
         input.reconcile(Some(owner.clone()));
         let mut keys = CompactKeyStates::default();
         keys.set_pressed(KeyCode(0x41), KeyAction::Down);
@@ -502,8 +513,29 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn unavailable_or_unknown_touch_never_creates_held_contacts() {
+        for capability in [None, Some(false)] {
+            let mut input = InputRuntime::new(capability);
+            input.reconcile(Some(owner().await));
+            assert!(input.accept(touch(0, TouchEventType::Down)).is_empty());
+            let press = ControlPacket::MouseButton {
+                action: MouseButtonAction::Press,
+                button: MouseButton::Left,
+            };
+            assert_eq!(input.accept(press).len(), 1);
+            assert!(matches!(
+                input.reconcile(None).as_slice(),
+                [ControlPacket::MouseButton {
+                    action: MouseButtonAction::Release,
+                    ..
+                }]
+            ));
+        }
+    }
+
+    #[tokio::test]
     async fn contacts_are_bounded_cancelled_and_transport_packets_are_rejected() {
-        let mut input = InputRuntime::default();
+        let mut input = InputRuntime::new(Some(true));
         input.reconcile(Some(owner().await));
         for id in 0..64 {
             assert_eq!(input.accept(touch(id, TouchEventType::Down)).len(), 1);
