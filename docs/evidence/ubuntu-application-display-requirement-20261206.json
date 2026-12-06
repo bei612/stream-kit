@@ -56,5 +56,25 @@
       "file": "application-display-viewer-20261206.png",
       "sha256": "966002c5c5a7b34a9896d48d2fa4dae5e485330ca21131c7486ee66fa706188c"
     }
+  },
+  "direct_browser_lifecycle": {
+    "attempted_at": "2026-12-06T15:47:16.288769+08:00",
+    "encoder_source_commit": "579e6d77663b80f0114b6ab72cf859971f79e7f2",
+    "scenario": "Google Chrome registered directly with its own profile, using an independent X11 Example and actual WebRTC viewing",
+    "picture_before_normal_stop": [
+      1280,
+      720
+    ],
+    "picture_before_encoder_failure": [
+      1280,
+      720
+    ],
+    "direct_child_confirmed": true,
+    "normal_stop_released_chrome": true,
+    "test_failure": "SIGKILL sent to the verified isolated Sunshine instance",
+    "encoder_restarted": true,
+    "browser_alive_four_seconds_after_encoder_restart": true,
+    "test_browser_cleared_after_observation": true,
+    "production_modified": false
   }
 }
