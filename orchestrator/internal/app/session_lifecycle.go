@@ -9,6 +9,7 @@ import (
 	"github.com/stream-kit/orchestrator/internal/model"
 	"github.com/stream-kit/orchestrator/internal/moonlight"
 	"github.com/stream-kit/orchestrator/internal/session"
+	"go.uber.org/zap"
 )
 
 func (m *Manager) resolveRendererStream(ctx context.Context, appID uint32, enroll bool) (*moonlight.StreamURLInfo, error) {
@@ -46,21 +47,9 @@ func (m *Manager) EnsureViewingSession(ctx context.Context, hostID, appID int64,
 	if m.sessions == nil || m.moonClient == nil || m.sunClient == nil {
 		return nil, session.ErrInvalidState
 	}
-	apps, err := m.store.ListApps()
+	target, err := m.appForGameStreamID(appID)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", session.ErrPersistence, err)
-	}
-	var target *model.App
-	for i := range apps {
-		if int64(apps[i].SunshineAppID) == appID {
-			if target != nil {
-				return nil, session.ErrInvalidState
-			}
-			target = &apps[i]
-		}
-	}
-	if target == nil {
-		return nil, session.ErrNotFound
+		return nil, err
 	}
 	switch target.Status {
 	case model.AppStatusReady, model.AppStatusStopped, model.AppStatusCrashed, model.AppStatusRunning:
@@ -90,6 +79,81 @@ func (m *Manager) EnsureViewingSession(ctx context.Context, hostID, appID int64,
 		return nil, err
 	}
 	return m.sessions.EnsureAdmissionWithAudioTarget(hostID, appID, invitationUntil, target.DefaultAudioTarget)
+}
+
+func (m *Manager) appForGameStreamID(appID int64) (*model.App, error) {
+	apps, err := m.store.ListApps()
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", session.ErrPersistence, err)
+	}
+	var app *model.App
+	for i := range apps {
+		if int64(apps[i].SunshineAppID) == appID {
+			if app != nil {
+				return nil, session.ErrInvalidState
+			}
+			app = &apps[i]
+		}
+	}
+	if app == nil {
+		return nil, session.ErrNotFound
+	}
+	return app, nil
+}
+
+// StopFromController returns accepted once the generation is durably fenced.
+// After that point, cleanup survives a disconnected HTTP client.
+func (m *Manager) StopFromController(ctx context.Context, id, connectionID string, expectedEpoch uint64) (accepted bool, err error) {
+	m.runtimeMu.Lock()
+	defer m.runtimeMu.Unlock()
+	if m.sessions == nil || m.syncMedia == nil {
+		return false, session.ErrInvalidState
+	}
+	current, err := m.sessions.Get(id)
+	if err != nil {
+		return false, err
+	}
+	if current.ControlEpoch != expectedEpoch || !current.CanStopFromConnection(connectionID, time.Now()) {
+		return false, session.ErrControllerChanged
+	}
+	app, err := m.appForGameStreamID(current.AppID)
+	if err != nil {
+		return false, err
+	}
+	unlock, err := m.TryLock(app.ID)
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
+	resolve, cancel := context.WithTimeout(ctx, 10*time.Second)
+	target, err := m.resolveRendererStream(resolve, uint32(current.AppID), false)
+	cancel()
+	if err != nil {
+		return false, err
+	}
+	if int64(target.HostID) != current.HostID || int64(target.AppID) != current.AppID {
+		return false, session.ErrInvalidState
+	}
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	instance, err := m.sessions.BeginControllerStop(id, connectionID, expectedEpoch)
+	if err != nil {
+		return false, err
+	}
+	sync, cancelSync := context.WithTimeout(context.Background(), 10*time.Second)
+	err = m.syncMedia(sync)
+	cancelSync()
+	if err != nil {
+		m.logger.Warn("控制端停止已提交，媒体撤权待确认", zap.Error(err))
+		return true, err
+	}
+	if err := m.finishManagedStop(app, id, instance); err != nil {
+		m.logger.Warn("控制端停止已提交，应用停止待确认", zap.Error(err))
+		return true, err
+	}
+	m.store.CreateLog("app", app.ID, "stop", "success", "控制端已停止应用串流", nil)
+	return true, nil
 }
 
 // completePendingStop requires runtimeMu. Finish an already requested stop at
@@ -130,7 +194,19 @@ func (m *Manager) stopManagedExecution(app *model.App) error {
 	if err != nil {
 		return err
 	}
-	if err := m.stopExecution(app); err != nil {
+	var instance string
+	if id != "" {
+		current, err := m.sessions.Get(id)
+		if err != nil {
+			return err
+		}
+		instance = current.NativeInstanceID
+	}
+	return m.finishManagedStop(app, id, instance)
+}
+
+func (m *Manager) finishManagedStop(app *model.App, id, instance string) error {
+	if err := m.stopExecution(app, instance); err != nil {
 		return err
 	}
 	if id != "" {
@@ -166,8 +242,11 @@ func (m *Manager) reconcileObservedSession(app *model.App, nativeInstance string
 		return err
 	}
 	id, err := m.sessions.ObserveNativeRuntime(int64(target.HostID), int64(target.AppID), nativeInstance, time.Now())
-	if err != nil || id == "" {
+	if err != nil {
 		return err
+	}
+	if id == "" {
+		return m.completePendingStop(app)
 	}
 	if err := m.syncMedia(ctx); err != nil {
 		return err

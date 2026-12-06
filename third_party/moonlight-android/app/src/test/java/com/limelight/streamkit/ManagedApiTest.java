@@ -26,6 +26,8 @@ public class ManagedApiTest {
     private String revision = "2";
     private String connectionRole = "viewer";
     private String exhibitionFields = "";
+    private boolean allowRemoteStop;
+    private boolean stopPending;
 
     @Before public void start() throws Exception {
         server = new MockWebServer();
@@ -41,7 +43,8 @@ public class ManagedApiTest {
 
     private String state() {
         return "{\"session_id\":\"session-1\",\"host_id\":" + joinedHost + ",\"app_id\":29," +
-                "\"revision\":" + revision + ",\"control_epoch\":0,\"connection_token\":\"connection-secret\"," +
+                "\"revision\":" + revision + ",\"control_epoch\":" + (allowRemoteStop ? 3 : 0) + "," +
+                (allowRemoteStop ? "\"can_stop_remote\":true," : "") + "\"connection_token\":\"connection-secret\"," +
                 "\"connection\":{\"connection_id\":\"connection-1\",\"role\":\"" + connectionRole + "\"" + exhibitionFields + "}," +
                 "\"audio\":{\"microphone_enabled\":true}}";
     }
@@ -66,6 +69,12 @@ public class ManagedApiTest {
         } else if (path.startsWith("/api/v1/client-sessions/session-1/connections/connection-1")) {
             if (!"Bearer connection-secret".equals(exchange.getHeader("Authorization"))) code = 401;
             if (path.endsWith("/ticket")) response = "{\"ticket\":\"media-secret\",\"expires_at\":\"2026-11-06T12:00:00Z\",\"role\":\"controller\"}";
+            else if (path.endsWith("/stop")) {
+                if (!"POST".equals(exchange.getMethod()) ||
+                        !"{\"expected_epoch\":3}".equals(exchange.getBody().readUtf8())) code = 400;
+                if (code == 200 && stopPending) code = 202;
+                response = stopPending ? "{\"state\":\"stopping\"}" : "{\"state\":\"stopped\"}";
+            }
             else {
                 if (slowAuthority && (path.endsWith("/heartbeat") || path.endsWith("/resume"))) {
                     result.setHeadersDelay(6, TimeUnit.SECONDS);
@@ -83,6 +92,22 @@ public class ManagedApiTest {
         } else code = 404;
         if (path.startsWith("/api/v1/")) response = "{\"status\":\"ok\",\"data\":" + response + "}";
         return result.setResponseCode(code).setBody(response);
+    }
+
+    @Test public void remoteStopUsesTheAuthorizedConnectionAndDistinguishesPendingCleanup() throws Exception {
+        allowRemoteStop = true;
+        ManagedApi api = new ManagedApi(link(), true);
+        ConnectionAuthority viewer = api.open(link()).authority;
+        assertFalse(viewer.canStopRemote);
+        assertThrows(ManagedApi.Failure.class, () -> api.stopRemote(viewer));
+        assertTrue(requests.stream().noneMatch(request -> request.endsWith("/stop")));
+        connectionRole = "controller";
+        ConnectionAuthority controller = api.heartbeat(viewer, false, false);
+        assertTrue(controller.canStopRemote);
+        assertTrue(api.stopRemote(controller));
+        stopPending = true;
+        assertFalse(api.stopRemote(controller));
+        assertEquals(2, requests.stream().filter(request -> request.endsWith("/stop")).count());
     }
 
     @Test public void admissionHeartbeatAndMediaUseSeparateCredentials() throws Exception {

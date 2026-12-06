@@ -9,10 +9,10 @@ export abstract class FormModal<Output> implements Component, Modal<Output | nul
     private submitButton: HTMLButtonElement = document.createElement("button")
     private cancelButton: HTMLButtonElement = document.createElement("button")
 
-    constructor() {
+    constructor(submitLabel?: string) {
         const i = getTranslations(getCurrentLanguage()).modal
         this.submitButton.type = "submit"
-        this.submitButton.innerText = i.ok
+        this.submitButton.innerText = submitLabel ?? i.ok
 
         this.cancelButton.innerText = i.cancel
 

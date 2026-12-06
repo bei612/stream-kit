@@ -181,6 +181,21 @@ public final class ManagedApi {
         }
     }
 
+    public boolean stopRemote(ConnectionAuthority current) throws IOException {
+        if (!current.canStopRemote) throw new Failure(409, "SESSION_CONFLICT");
+        String body = "{\"expected_epoch\":" + current.controlEpoch + "}";
+        try (Response response = execute(startupHttp,
+                controlRequest(connectionPath(current) + "/stop", current.authorization())
+                        .post(RequestBody.create(body, JSON)).build())) {
+            String state = data(response).getString("state");
+            if ("stopped".equals(state)) return true;
+            if ("stopping".equals(state)) return false;
+            throw protocol();
+        } catch (JSONException exception) {
+            throw protocol();
+        }
+    }
+
     public String iceConfiguration(Admission admission, Ticket ticket) throws IOException {
         try (Response response = execute(mediaRequest(admission, ticket, mediaEndpoint(admission, "webrtc"))
                 .method("OPTIONS", null).build())) {
@@ -325,6 +340,8 @@ public final class ManagedApi {
         if (!"viewer".equals(role) && !"controller".equals(role)) throw protocol();
         Object microphone = data.getJSONObject("audio").get("microphone_enabled");
         if (!(microphone instanceof Boolean)) throw protocol();
+        Object stopRemote = data.opt("can_stop_remote");
+        if (stopRemote != null && !(stopRemote instanceof Boolean)) throw protocol();
         boolean exhibition = connection.optBoolean("exhibition", false);
         boolean autoMicrophone = exhibition;
         boolean mutePlayback = exhibition;
@@ -339,7 +356,8 @@ public final class ManagedApi {
         return new ConnectionAuthority(data.getString("session_id"), connection.getString("connection_id"),
                 credential(data, "connection_token"), integer(data, "revision"), integer(data, "control_epoch"),
                 "controller".equals(role) ? ConnectionAuthority.Role.CONTROLLER : ConnectionAuthority.Role.VIEWER,
-                (Boolean) microphone, exhibition, autoMicrophone, mutePlayback);
+                (Boolean) microphone, exhibition, autoMicrophone, mutePlayback,
+                Boolean.TRUE.equals(stopRemote));
     }
 
     private static long integer(JSONObject object, String name) throws JSONException, IOException {

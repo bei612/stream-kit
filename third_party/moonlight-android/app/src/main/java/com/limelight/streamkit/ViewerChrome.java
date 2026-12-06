@@ -22,7 +22,7 @@ final class ViewerChrome {
   private final TextView authorityBadge, authorityDetail;
   final EditText address;
   final Button connect, cancel, changeServer, forget, microphone, disconnect, keyboard, keycode,
-      pointer, fullscreen, stats, settings, sound;
+      pointer, fullscreen, stats, settings, sound, stopRemote;
   final Spinner mouseMode, touchMode;
   private final Activity activity;
   private final FrameLayout shade;
@@ -134,8 +134,11 @@ final class ViewerChrome {
     section("操控方式 · 即时生效");
     mouseMode = select("鼠标模式", new String[] {"相对模式", "跟随", "本地光标", "点击并拖动"});
     touchMode = select("触屏模式", new String[] {"触摸", "相对模式", "本地光标", "点击并拖动"});
-    disconnect = button("退出串流", Color.rgb(68, 35, 44));
+    disconnect = button("仅退出本设备", Color.rgb(68, 35, 44));
     actions.addView(disconnect, spacedRow());
+    stopRemote = button("停止远端应用并退出", Color.rgb(68, 35, 44));
+    stopRemote.setVisibility(View.GONE);
+    actions.addView(stopRemote, spacedRow());
     FrameLayout.LayoutParams panel = new FrameLayout.LayoutParams(
         Math.min(dp(312), activity.getResources().getDisplayMetrics().widthPixels - dp(44)), -1,
         Gravity.LEFT);
@@ -161,6 +164,8 @@ final class ViewerChrome {
     sidebarStatus.setText(state.connectionId == null ? state.status : state.status + " · " + state.connectionId.substring(0, Math.min(6, state.connectionId.length())).toUpperCase(java.util.Locale.ROOT));
     connect.setEnabled(!state.running);
     cancel.setVisibility(state.running ? View.VISIBLE : View.GONE);
+    stopRemote.setVisibility(state.canStopRemote ? View.VISIBLE : View.GONE);
+    stopRemote.setEnabled(state.canStopRemote && !state.remoteStopPending);
     boolean firstFrame = !connected && state.videoReady;
     connected = state.videoReady;
     authorityBadge.setVisibility(connected ? View.VISIBLE : View.GONE);

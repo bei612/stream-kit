@@ -212,6 +212,20 @@ public final class ManagedActivity extends Activity {
       releaseAudioFocus();
       video.clearImage();
     });
+    chrome.stopRemote.setOnClickListener(view -> {
+      ConnectionAuthority confirmed = session.remoteStopAuthority();
+      if (confirmed == null)
+        return;
+      new android.app.AlertDialog.Builder(this)
+          .setTitle("停止远端应用并退出")
+          .setMessage("这会停止远端应用，并结束所有设备的串流。")
+          .setNegativeButton("取消", null)
+          .setPositiveButton("停止并退出", (dialog, which) -> {
+            resumeOnStart = false;
+            session.stopRemote(confirmed);
+          })
+          .show();
+    });
     chrome.cancel.setOnClickListener(view -> disconnect.performClick());
     microphone.setEnabled(false);
     microphone.setOnClickListener(view -> {

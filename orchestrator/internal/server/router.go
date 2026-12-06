@@ -205,6 +205,9 @@ func (s *Server) setupRoutes() {
 		}
 		if s.MediaControl != nil {
 			sh.SyncMedia = s.MediaControl.Sync
+			if s.AppManager != nil {
+				sh.StopFromController = s.AppManager.StopFromController
+			}
 			sh.ValidateAudioTarget = s.MediaControl.ValidateAudioTarget
 			authed.GET("/media-control", func(c *gin.Context) {
 				c.JSON(http.StatusOK, gin.H{"status": "ok", "data": s.MediaControl.Status()})
@@ -225,6 +228,7 @@ func (s *Server) setupRoutes() {
 		clients := api.Group("/client-sessions/:session_id/connections/:connection_id", clientHandler.Authorize())
 		clients.GET("", clientHandler.Current)
 		clients.POST("/heartbeat", clientHandler.Heartbeat)
+		clients.POST("/stop", clientHandler.StopRemote)
 		clients.POST("/ticket", sh.MediaTicket)
 		clients.DELETE("", sh.Disconnect)
 		authed.PUT("/exhibition-device", sh.ExhibitionDevice)

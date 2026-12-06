@@ -12,6 +12,7 @@ public final class ConnectionAuthority {
     public final boolean exhibition;
     public final boolean exhibitionAutoMicrophone;
     public final boolean exhibitionMutePlayback;
+    public final boolean canStopRemote;
     private final String connectionToken;
 
     public ConnectionAuthority(String sessionId, String connectionId, String connectionToken,
@@ -28,6 +29,13 @@ public final class ConnectionAuthority {
     public ConnectionAuthority(String sessionId, String connectionId, String connectionToken,
                                long revision, long controlEpoch, Role role, boolean microphoneEnabled,
                                boolean exhibition, boolean autoMicrophone, boolean mutePlayback) {
+        this(sessionId, connectionId, connectionToken, revision, controlEpoch, role, microphoneEnabled,
+                exhibition, autoMicrophone, mutePlayback, false);
+    }
+
+    public ConnectionAuthority(String sessionId, String connectionId, String connectionToken,
+                               long revision, long controlEpoch, Role role, boolean microphoneEnabled,
+                               boolean exhibition, boolean autoMicrophone, boolean mutePlayback, boolean canStopRemote) {
         if (!identifier(sessionId) || !identifier(connectionId) || connectionToken == null ||
                 connectionToken.isEmpty() || connectionToken.length() > 8192 ||
                 connectionToken.matches("(?s).*\\s.*") || role == null ||
@@ -44,6 +52,7 @@ public final class ConnectionAuthority {
         this.exhibition = exhibition && role == Role.CONTROLLER;
         this.exhibitionAutoMicrophone = this.exhibition && autoMicrophone;
         this.exhibitionMutePlayback = this.exhibition && mutePlayback;
+        this.canStopRemote = canStopRemote && role == Role.CONTROLLER;
     }
 
     private static boolean identifier(String value) {

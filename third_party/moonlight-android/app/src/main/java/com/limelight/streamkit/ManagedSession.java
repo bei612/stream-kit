@@ -28,11 +28,11 @@ public final class ManagedSession implements AutoCloseable {
     public final boolean exhibitionAutoMicrophone, exhibitionMutePlayback;
     public final String connectionId;
     public final boolean running, control, microphoneAllowed, microphoneRequested, microphoneLive,
-        videoReady, awaitingAuthority;
+        videoReady, awaitingAuthority, canStopRemote, remoteStopPending;
     ViewState(String status, String connectionId, String exhibitionConnection, long exhibitionEpoch,
         boolean exhibitionAutoMicrophone, boolean exhibitionMutePlayback, boolean running, boolean control,
         boolean microphoneAllowed, boolean microphoneRequested, boolean microphoneLive, boolean videoReady,
-        boolean awaitingAuthority) {
+        boolean awaitingAuthority, boolean canStopRemote, boolean remoteStopPending) {
       this.status = status;
       this.connectionId = connectionId;
       this.exhibitionConnection = exhibitionConnection;
@@ -46,6 +46,8 @@ public final class ManagedSession implements AutoCloseable {
       this.microphoneLive = microphoneLive;
       this.videoReady = videoReady;
       this.awaitingAuthority = awaitingAuthority;
+      this.canStopRemote = canStopRemote;
+      this.remoteStopPending = remoteStopPending;
     }
   }
   private final Handler main = new Handler(Looper.getMainLooper());
@@ -78,6 +80,7 @@ public final class ManagedSession implements AutoCloseable {
   private boolean closed;
   private boolean heartbeatPending;
   private boolean recovering;
+  private boolean remoteStopPending;
   private boolean microphoneLive;
   private boolean videoReady;
   private boolean audible;
@@ -414,6 +417,49 @@ public final class ManagedSession implements AutoCloseable {
   public boolean canControl() {
     return authority.canSendInput();
   }
+  public ConnectionAuthority remoteStopAuthority() {
+    checkThread();
+    ConnectionAuthority current = authority.snapshot();
+    return canControl() && current != null && current.canStopRemote ? current : null;
+  }
+
+  public void stopRemote(ConnectionAuthority confirmed) {
+    checkThread();
+    ConnectionAuthority current = remoteStopAuthority();
+    if (remoteStopPending || confirmed == null || current == null ||
+        !confirmed.sessionId.equals(current.sessionId) || !confirmed.connectionId.equals(current.connectionId) ||
+        confirmed.controlEpoch != current.controlEpoch)
+      return;
+    ManagedApi client = api;
+    ConnectionLifetime owner = lifetime;
+    long op = operation;
+    remoteStopPending = true;
+    muteMicrophone();
+    show("正在停止远端应用…");
+    submit(() -> {
+      try {
+        boolean stopped = client.stopRemote(current);
+        main.post(() -> {
+          boolean sameConnection = valid(op) || (!closed && !running && operation == op + 1 && owner.terminated);
+          if (!sameConnection)
+            return;
+          owner.terminated = true;
+          if (running)
+            stop();
+          show(stopped ? "远端应用和串流已停止" : "已退出串流，服务器仍在确认远端应用是否停止");
+        });
+      } catch (IOException error) {
+        main.post(() -> {
+          if (!valid(op))
+            return;
+          remoteStopPending = false;
+          nextHeartbeat = 0;
+          show("未确认远端应用已停止，请先查看当前串流状态");
+        });
+      }
+    });
+  }
+
   public boolean microphoneRequested() {
     return authority.canSendMicrophone();
   }
@@ -452,6 +498,7 @@ public final class ManagedSession implements AutoCloseable {
     ++operation;
     running = false;
     recovering = false;
+    remoteStopPending = false;
     heartbeatPending = false;
     main.removeCallbacks(pulse);
     cancelRetry();
@@ -562,7 +609,8 @@ public final class ManagedSession implements AutoCloseable {
         current != null && current.exhibitionAutoMicrophone,
         current != null && current.exhibitionMutePlayback, running, control,
         control && current != null && current.microphoneEnabled, authority.canSendMicrophone(),
-        microphoneLive, videoReady, authority.isAwaitingRefresh()));
+        microphoneLive, videoReady, authority.isAwaitingRefresh(),
+        control && current != null && current.canStopRemote, remoteStopPending));
   }
   private void submit(Runnable task) {
     checkThread();
