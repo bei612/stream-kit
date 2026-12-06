@@ -1,0 +1,53 @@
+{
+    "schema_version":  1,
+    "passed":  true,
+    "source_commit":  "99a8a6c7b5403eabe2f7b41b9d17b4eef7139f60",
+    "version":  "0.1.18",
+    "tablet":  "ERAZER M10 4G",
+    "target":  "Windows 11 installed Example",
+    "input":  "ADB input touchscreen on physical Android tablet",
+    "role":  {
+                 "value":  "controller",
+                 "PSPath":  "D:\\Projects\\fuzhougulou\\stream-kit\\.local\\field-release-0.1.18\\touch-20261207\\ready.txt",
+                 "PSParentPath":  "D:\\Projects\\fuzhougulou\\stream-kit\\.local\\field-release-0.1.18\\touch-20261207",
+                 "PSChildName":  "ready.txt",
+                 "PSDrive":  {
+                                 "CurrentLocation":  "Projects\\fuzhougulou\\stream-kit",
+                                 "Name":  "D",
+                                 "Provider":  "Microsoft.PowerShell.Core\\FileSystem",
+                                 "Root":  "D:\\",
+                                 "Description":  "DATA1",
+                                 "MaximumSize":  null,
+                                 "Credential":  "System.Management.Automation.PSCredential",
+                                 "DisplayRoot":  null
+                             },
+                 "PSProvider":  {
+                                    "ImplementingType":  "Microsoft.PowerShell.Commands.FileSystemProvider",
+                                    "HelpFile":  "System.Management.Automation.dll-Help.xml",
+                                    "Name":  "FileSystem",
+                                    "PSSnapIn":  "Microsoft.PowerShell.Core",
+                                    "ModuleName":  "Microsoft.PowerShell.Core",
+                                    "Module":  null,
+                                    "Description":  "",
+                                    "Capabilities":  52,
+                                    "Home":  "C:\\Users\\fuzho",
+                                    "Drives":  "C D E"
+                                },
+                 "ReadCount":  1
+             },
+    "mode":  "触摸",
+    "menu_visible_on_tablet":  true,
+    "native_list_open":  true,
+    "native_options":  5,
+    "native_selected_before":  -1,
+    "native_selected_after":  0,
+    "native_list_closed_after_selection":  true,
+    "drag_delta_x":  144,
+    "drag_delta_y":  58,
+    "window_position_restored":  true,
+    "bookmark_restored":  true,
+    "active_apps_after":  0,
+    "image":  "docs/evidence/android-native-touch-0.1.18-20261207.png",
+    "image_sha256":  "6dc5d7515691de217ef373f8b48773babce0ad548d05bc876287b7352a7c8187",
+    "scope":  "Single-finger tap, native Windows dropdown selection and title-bar drag in Example. Physical finger contact, multitouch and UE widgets were not exercised."
+}

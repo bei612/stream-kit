@@ -73,6 +73,7 @@ Windows、Ubuntu 各交付一个服务端安装器，Android 提供原生签名 
 
 ## 持续边界
 
+- 2026-12-07 在同为 0.1.18 的现场 Windows 与实体 ERAZER 平板上验证了 Example 的原生单指触摸。控制者在「触摸」模式展开下拉框，平板可见 5 个选项，点选后 Windows 原生控件的选中索引从 -1 变为 0。拖动标题栏使窗口移动 144 × 58 像素，结束后已恢复位置和原平板书签。输入由 ADB 发送，范围限于 Example。[实测记录](evidence/android-native-touch-0.1.18-20261207.json) · [平板截图](evidence/android-native-touch-0.1.18-20261207.png)
 - `v0.1.9` 指定程序串流曾在 Windows 能打开下拉框、Pad 看不到选项。`0.1.10` Windows 候选已在原生采集、双浏览器串流和实体 Pad 上验证列表可见。Windows 原生测试也验证了系统菜单可见、无关测试窗口被排除。下拉选择和拖动使用 Example，实际 UE5 窗口及应用内界面需按各自交互验收。[Windows 原生采集及浏览器串流](evidence/windows11-wgc-secondary-windows-20261201.json) · [现场覆盖安装与 Pad 原生触摸](evidence/windows11-android-dropdown-0.1.10-20261201.json)
 - Windows 与实体平板均使用 `v0.1.9` 时，同一 Wi-Fi 上通过两路可信 HTTPS，Pad 从固定链接启动 Example 并播放画面和程序音。授予控制权后，Pad 的按键和「点击并拖动」操作均到达 Windows Example，撤权后两项计数保持不变。Pad 成为控制者并开麦后，Windows 原生录音端点和另一 Web 观看端均收到测试音，撤权后回落至接近基线。[v0.1.9 本机升级记录](evidence/windows11-field-upgrade-0.1.9-20261130.json) · [Pad 实机播放](evidence/android-field-playback-0.1.9-20261201.json) · [Pad 实机麦克风](evidence/android-field-audio-0.1.9-20261201.json) · [Pad 实机输入](evidence/android-field-input-0.1.9-20261201.json) · [输入计数截图](evidence/android-field-input-0.1.9-20261201.png)
 - 现场 Windows v0.1.9 已使用独立 Example 和两个实际 Web 观看端验证应用启动、同源画面、程序音、受权按键送达目标、控制权交接及撤销。两个 Web 观看端的临时测试应用已停止并移除。后续 Pad 在同一 Wi-Fi 上从既有固定链接打开已登记的 Example，实际解码及播放，现场验收未执行换网恢复测试。[Windows 实机功能记录](evidence/windows11-field-web-function-0.1.9-20261201.json) · [Pad 实机播放](evidence/android-field-playback-0.1.9-20261201.json)
