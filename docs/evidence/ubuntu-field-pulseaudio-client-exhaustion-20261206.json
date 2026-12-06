@@ -55,6 +55,32 @@
     },
     "test_runtime_touched_field_services": false
   },
+  "isolated_fixed_ubuntu_package": {
+    "source_commit": "80d332db5b469d86702bfae04d6380a7ba4628d2",
+    "ci_run_id": 47630120162,
+    "archive_sha256": "bf092a97a6d076e60dd1dc4f6918b9ee32d830033056eb1e0c2d81ef595d04ce",
+    "installer_sha256": "27d341c18b8ada0ee7dd328352e3dcb366e81270b24ff15bd05cb35b9c203b19",
+    "debian_payload_sha256": "e587051f572b79c49495f9993bc34d199482c93d08535c44ba3f7e4694d77570",
+    "fresh_private_initialization_and_offline_enablement": true,
+    "successful_signed_device_queries_while_idle": 80,
+    "idle_gateway_pulse_connections_before_and_after": [0, 0],
+    "successful_signed_device_queries_during_webrtc": 16,
+    "streaming_gateway_pulse_connections_before_and_after": [1, 1],
+    "decoded_video_size": [1920, 1080],
+    "additional_decoded_frames_during_program_and_inventory_checks": 75,
+    "web_program_tone_hz": 997,
+    "web_program_tone_peak_db": -32.85,
+    "web_program_tone_qualifying_blocks_out_of_20": 20,
+    "original_watch_entry_recovered_1080p_after_test_encoder_crash": true,
+    "old_session_and_connections_revoked": true,
+    "playwright_cli_screenshot_sha256": {
+      "first_stream": "43fe63e06c243bc2172025c89fbe9959fb71e5de497cdad0310cf7de0f2a5abf",
+      "before_encoder_exit": "15eaa171e11fcb66a2c99dd206512e91bc8758d3ebbfff6945605b9a23113ed4",
+      "recovered_stream": "07f4b58686078f14704a3485b5ebc9fd9eaaf0ee1489ba6bd761b2c7fccc1f73"
+    },
+    "physical_screen_or_pad_used": false,
+    "installed_on_field_host": false
+  },
   "field_gateway_restarted": false,
   "field_installation_changed": false
 }
