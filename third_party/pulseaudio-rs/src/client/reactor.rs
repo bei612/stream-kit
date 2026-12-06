@@ -4,7 +4,7 @@ use std::{
     pin::Pin,
     sync::{
         Arc, Mutex, Weak,
-        atomic::{self, AtomicU32},
+        atomic::{self, AtomicBool, AtomicU32},
         mpsc::{Receiver, Sender, TryRecvError},
     },
     task::{Context, Poll},
@@ -47,15 +47,38 @@ struct ReactorState {
 struct SharedState {
     protocol_version: u16,
     next_seq: AtomicU32,
+    outgoing: Sender<(u32, protocol::Command)>,
+    waker: Arc<Waker>,
     _thread_handle: JoinHandle<super::Result<()>>,
 }
 
+impl Drop for SharedState {
+    fn drop(&mut self) {
+        // Dropping the last command sender does not wake mio's idle poll.
+        // Publish shutdown before waking so the socket closes even if a write is blocked.
+        self.waker.shutdown.store(true, atomic::Ordering::Release);
+        let _ = self.waker.inner.wake();
+    }
+}
+
 // We need to wrap this to implement futures::task::ArcWake.
-struct Waker(mio::Waker);
+struct Waker {
+    inner: mio::Waker,
+    shutdown: AtomicBool,
+}
+
+impl Waker {
+    fn new(registry: &mio::Registry) -> io::Result<Self> {
+        Ok(Self {
+            inner: mio::Waker::new(registry, WAKER)?,
+            shutdown: AtomicBool::new(false),
+        })
+    }
+}
 
 impl futures::task::ArcWake for Waker {
     fn wake_by_ref(arc_self: &Arc<Self>) {
-        let _ = arc_self.0.wake();
+        let _ = arc_self.inner.wake();
     }
 }
 
@@ -63,8 +86,6 @@ impl futures::task::ArcWake for Waker {
 pub(super) struct ReactorHandle {
     state: Weak<Mutex<ReactorState>>,
     shared: Arc<SharedState>,
-    outgoing: Sender<(u32, protocol::Command)>,
-    waker: Arc<Waker>,
 }
 
 impl ReactorHandle {
@@ -231,10 +252,11 @@ impl ReactorHandle {
     }
 
     fn write_command(&self, seq: u32, cmd: protocol::Command) -> Result<(), ClientError> {
-        self.outgoing
+        self.shared
+            .outgoing
             .send((seq, cmd))
             .map_err(|_| ClientError::Disconnected)?;
-        self.waker.0.wake()?;
+        self.shared.waker.inner.wake()?;
 
         Ok(())
     }
@@ -281,7 +303,7 @@ impl Reactor {
         protocol_version: u16,
     ) -> Result<ReactorHandle, ClientError> {
         let poll = mio::Poll::new()?;
-        let waker = Arc::new(Waker(mio::Waker::new(poll.registry(), WAKER)?));
+        let waker = Arc::new(Waker::new(poll.registry())?);
         poll.registry().register(
             &mut socket,
             SOCKET,
@@ -314,11 +336,11 @@ impl Reactor {
 
         Ok(ReactorHandle {
             state: Arc::downgrade(&state),
-            outgoing: cmd_tx,
-            waker,
             shared: Arc::new(SharedState {
                 protocol_version,
                 next_seq: AtomicU32::new(1024),
+                outgoing: cmd_tx,
+                waker,
                 _thread_handle: reactor_thread,
             }),
         })
@@ -331,6 +353,9 @@ impl Reactor {
         loop {
             self.poll
                 .poll(&mut events, receive_pending.then_some(Duration::ZERO))?;
+            if self.waker.shutdown.load(atomic::Ordering::Acquire) {
+                return Ok(());
+            }
             receive_pending = self.recv()?;
 
             // Handle any requested writes.
@@ -470,8 +495,7 @@ impl Reactor {
                         self.protocol_version,
                     )?;
                 }
-                Err(TryRecvError::Empty) => return Ok(()),
-                Err(TryRecvError::Disconnected) => return Err(ClientError::Disconnected),
+                Err(TryRecvError::Empty | TryRecvError::Disconnected) => return Ok(()),
             };
         }
     }
@@ -584,14 +608,14 @@ fn read_tagstruct<R: protocol::CommandReply>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
+    use std::io::{Read, Write};
     use std::sync::atomic::AtomicUsize;
 
     fn fixture() -> (Reactor, std::os::unix::net::UnixStream) {
         let (socket, peer) = std::os::unix::net::UnixStream::pair().unwrap();
         socket.set_nonblocking(true).unwrap();
         let poll = mio::Poll::new().unwrap();
-        let waker = Arc::new(Waker(mio::Waker::new(poll.registry(), WAKER).unwrap()));
+        let waker = Arc::new(Waker::new(poll.registry()).unwrap());
         let (_, outgoing) = std::sync::mpsc::channel();
         (
             Reactor {
@@ -623,6 +647,35 @@ mod tests {
         .unwrap();
         bytes.extend_from_slice(&[1, 2, 3, 4]);
         bytes
+    }
+
+    #[test]
+    fn last_client_closes_idle_connection() {
+        let (socket, mut peer) = std::os::unix::net::UnixStream::pair().unwrap();
+        socket.set_nonblocking(true).unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+
+        let handle = Reactor::spawn(UnixStream::from_std(socket), 35).unwrap();
+        let last_client = handle.clone();
+        drop(handle);
+        last_client
+            .write_command(1024, protocol::Command::GetServerInfo)
+            .unwrap();
+        let descriptor = protocol::read_descriptor(&mut peer).unwrap();
+        let mut body = vec![0; descriptor.length as usize];
+        peer.read_exact(&mut body).unwrap();
+
+        peer.set_read_timeout(Some(Duration::from_millis(100)))
+            .unwrap();
+        let idle_error = peer.read(&mut [0]).unwrap_err();
+        assert!(matches!(
+            idle_error.kind(),
+            io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+        ));
+
+        drop(last_client);
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        assert_eq!(peer.read(&mut [0]).unwrap(), 0);
     }
 
     #[test]
