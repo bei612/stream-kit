@@ -322,5 +322,54 @@
       "microphone_off_nonzero_samples": 0
     }
   },
+  "identical_acoustic_input_raw_and_signed_pad_comparison": {
+    "android_signed_version": "0.1.13",
+    "separate_first_raw_only_attempt": {
+      "played_at": "2026-12-06T12:03:20.009+08:00",
+      "recognized_intended_date_and_metric": true,
+      "pad_raw_mic_rms_dbfs": -64.73,
+      "full_comparison_stopped_after_unrelated_host_sink_input_list_changed": true
+    },
+    "comparison_input_pcm_sha256": "7508ffe228dea439a74cc1675c385a430c2a7bd4163ccfb6912d976a7a745a5c",
+    "reference_phrase_recognized_before_speaker_playback": true,
+    "same_pcm_played_from_same_host_analog_speaker": true,
+    "pad_raw_usb_capture": {
+      "played_at": "2026-12-06T12:04:34.066+08:00",
+      "matched_both_acoustic_markers": true,
+      "capture_rms_dbfs": -59.45,
+      "recognized_intended_date_and_metric": false
+    },
+    "live_pad_default_effects": {
+      "played_at": "2026-12-06T12:05:12.273+08:00",
+      "dedicated_ubuntu_capture_rms_dbfs": -33.32,
+      "recognized_intended_date_and_metric": false,
+      "nonzero_samples_after_mic_off": 0
+    },
+    "live_pad_effects_temporarily_disabled": {
+      "played_at": "2026-12-06T12:06:24.913+08:00",
+      "dedicated_ubuntu_capture_rms_dbfs": -18.39,
+      "recognized_intended_date_and_metric": false,
+      "nonzero_samples_after_mic_off": 0
+    },
+    "host_default_audio_and_volume_unchanged": true,
+    "all_three_pad_effects_verified_restored_at": "2026-12-06T12:07:58.368+08:00",
+    "pad_exclusive_controller_and_mic_off_after_restoration": true,
+    "no_business_push_to_talk_or_desktop_input": true,
+    "raw_recording_retained": false
+  },
+  "pad_local_speaker_outside_streamkit_default_processing_control": {
+    "played_at": "2026-12-06T12:09:55.059+08:00",
+    "android_signed_version": "0.1.13",
+    "synthetic_fixture_played_by_separate_android_audiotrack": true,
+    "not_routed_into_streamkit_program_audio": true,
+    "all_three_pad_mic_effects_enabled": true,
+    "dedicated_ubuntu_capture_rms_dbfs": -56.14,
+    "recognized_intended_date_and_metric": false,
+    "closed_mic_sample_count": 86448,
+    "nonzero_samples_after_mic_off": 0,
+    "temporary_pad_audio_fixture_removed": true,
+    "host_audio_and_existing_app_session_preserved": true,
+    "raw_recording_retained": false
+  },
   "audio_content_archived": false
 }

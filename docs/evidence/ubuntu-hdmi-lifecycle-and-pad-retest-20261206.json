@@ -259,6 +259,48 @@
     "earlier_prolonged_lease_gap_recurred": false,
     "probes_detached_on_exit": true
   },
+  "signed_pad_additional_expired_lease_resume": {
+    "android_signed_version": "0.1.13",
+    "retained_verified_commit_rows": 333,
+    "verified_wal_frames": 999,
+    "adjacent_committed_revisions": [3496, 3497],
+    "checkpointed_heartbeat_at": "2026-12-06T11:58:41.576540073+08:00",
+    "checkpointed_lease_deadline": "2026-12-06T11:58:56.576540073+08:00",
+    "committed_resume_as_viewer_at": "2026-12-06T11:59:30.927102724+08:00",
+    "gap_between_heartbeat_times_visible_in_checkpoints_seconds": 49.350562651,
+    "same_pad_connection_restored_as_viewer_with_mic_off": true,
+    "kernel_window_showed_no_storage_reset_io_error_link_down_or_oom": true,
+    "pad_android_event_and_system_buffers_cover_interval": true,
+    "pad_android_main_buffer_covers_interval": false,
+    "matched_pad_disconnect_or_idle_event": false,
+    "earlier_slow_sqlite_sync_does_not_establish_cause_of_this_expiry": true,
+    "assigned_same_pad_control_again_at": "2026-12-06T12:02:41.418+08:00",
+    "controller_with_microphone_off_verification_samples": 3
+  },
+  "post_expiry_authority_tcp_and_wal_correlation": {
+    "started_at": "2026-12-06T12:08:21.462+08:00",
+    "duration_seconds": 190.123,
+    "recovered_pad_kept_exclusive_control": true,
+    "observed_pad_renewals_matched_to_handler_and_wal_sync": 39,
+    "max_accepted_renewal_gap_seconds": 5.813,
+    "all_observed_heartbeat_handler_arrivals_in_window_had_nearby_pad_tcp_data": true,
+    "heartbeat_handler_arrivals_in_window": 41,
+    "max_handler_entry_to_acceptance_ms": 986.923,
+    "wal_sync_in_slowest_paired_renewal_ms": 980.1,
+    "pad_management_port_tcp_resets": 0,
+    "probes_removed_and_packet_payload_not_retained": true
+  },
+  "post_expiry_real_web_and_pad_shared_render": {
+    "resolution": [1920, 1080],
+    "same_live_render_session_read_back": true,
+    "signed_pad_controller_with_mic_off": true,
+    "web_read_back_as_viewer": true,
+    "playwright_same_viewer_frame_counts": [13, 220],
+    "screenshot_sha256": {
+      "after-expiry-start.png": "616c3e37aa890cc9db363ecee64019fd0358f3c37715389d9f3444f5e4e92852",
+      "after-expiry-finish.png": "e26f75fc4351209e195a3b8a84679cbec7f6080480046347df326ccb8299c435"
+    }
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,
