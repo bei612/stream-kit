@@ -16,6 +16,8 @@ on:
       - 'components/**'
       - 'third_party/moonlight-web-stream/**'
       - 'third_party/moonlight-common-rust/**'
+      - 'third_party/cpal/**'
+      - 'third_party/pulseaudio-rs/**'
       - 'third_party/webrtc-rs/**'
       - 'scripts/build-control-plane.mjs'
       - 'scripts/build-gateway*.mjs'
