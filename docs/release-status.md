@@ -311,6 +311,8 @@ WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe �
 
 `579e6d77` 增加了 Web 和 Android 的控制端停止操作。原退出操作断开当前设备。当前唯一控制者可以确认停止远端应用并退出，服务端提交时检查实时控制权和控制代次。已取得并校验同一提交的 Ubuntu CI 安装器、Debian 负载和三个原生组件。用同一整包在独立 Example 上运行 Playwright CLI，验证两个客户端实际观看、仅退出本设备后另一端继续观看、按钮随控制权移交、移动布局确认和取消。确认停止后远端应用结束，两条连接均失效，已归档桌面与移动截图。Android 已构建调试 APK，27 项正式变体单测通过。Ubuntu 预览包的 Debian 版本低于现场 `0.1.14`，现场换版需要对应正式发布产物。物理 HDMI 和签名 Lenovo APK 的新功能验收仍待换版。[功能验收证据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json) · [Ubuntu CI 构建](https://github.com/bei612/stream-kit/actions/runs/47615557063) · [Android CI 构建](https://github.com/bei612/stream-kit/actions/runs/47615557064)
 
+用同一 Ubuntu 预览包和独立 Example，将隔离客户端和 Ubuntu 一起切到另一私有子网。旧地址不可达，客户端通过 mDNS 重新解析原 `.local` 名称。管理端和媒体网关在约 14 秒内用同一 CA 提供包含新 IP 的新证书。原观看链接和连接凭证继续有效，三项服务进程保持原 PID。该轮覆盖换址后的发现、HTTPS 和连接恢复接口。换址后实际解码、实体 Pad 和现场冷启动仍需实机联验。通过 USB 回读核对实体 Pad 的正式 `v0.1.13` 安装包及签名证书。也已下载同源的 Android CI 调试 APK，校验了归档、APK 和调试证书。调试包有独立应用 ID。现场原位升级需要正式签名产物。[隔离换网与 APK 校验](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+
 ## 修复与验收
 
 | 范围 | 可核验结果 |

@@ -469,6 +469,48 @@
     },
     "field_installed_ubuntu_or_pad_updated": false
   },
+  "candidate_same_subnet_readdress_and_field_apk_signature": {
+    "linux_preview_source_commit": "579e6d77663b80f0114b6ab72cf859971f79e7f2",
+    "linux_preview_installer_sha256": "eac14316a40257b548b5530aa960d0fdbf681e2e2abe6227ecde2b94d0871020",
+    "isolated_network_namespaces_with_no_default_routes": true,
+    "before": {
+      "observed_at": "2026-12-06T14:45:55.489709+08:00",
+      "server_address": "172.30.65.10",
+      "client_address": "172.30.65.20"
+    },
+    "after": {
+      "observed_at": "2026-12-06T14:46:09.358169+08:00",
+      "server_address": "172.31.66.10",
+      "client_address": "172.31.66.20"
+    },
+    "same_mdns_hostname_resolved_by_client_before_and_after": true,
+    "old_server_address_unreachable_after_switch": true,
+    "existing_ca_and_permanent_watch_link_preserved": true,
+    "management_and_media_gateway_verified_with_same_rotated_certificate": true,
+    "original_connection_identity_and_watch_capability_accepted_after_switch": true,
+    "component_process_ids_preserved": true,
+    "scope": "Two isolated network namespaces using the exact Linux CI preview and actual Avahi mDNS. Checks HTTPS, stored viewing capability and the normal API resume. Does not measure media decode after address change or change the live field host or Lenovo Pad network.",
+    "installed_lenovo_pad_package": {
+      "version": "0.1.13",
+      "version_code": 1000052,
+      "apk_sha256": "8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba",
+      "signing_certificate_sha256": "2dcccab9fddfb420a47cb1ef870e8bae96b4a8025a4e42156528cc3e07d28d4f",
+      "verified_from_installed_binary_read_through_usb": true
+    },
+    "matching_android_debug_package": {
+      "workflow_run": "47615557064",
+      "artifact_id": 15973103459,
+      "archive_sha256": "423befce85fdb9b06467a6dbe94c5068a9637102e0a2bd6c650eedcc8f753fd9",
+      "apk_sha256": "41a280dbd99821fc2387841420e807ac86bbacefa5cfbc5e55ecc3fed0890885",
+      "application_id": "io.github.bei612.streamkit.debug",
+      "version": "0.1.0-dev",
+      "version_code": 1000000,
+      "signing_certificate_sha256": "c371e6783dcf00aa00c96f739771e8fc17a4b29457c4fef8493acae7f1ea8eb3",
+      "apk_signature_and_archive_digest_verified": true,
+      "eligible_for_in_place_upgrade_of_installed_release_app": false,
+      "apk_installed_on_physical_pad": false
+    }
+  },
   "lease_only_heartbeat_source_verification": {
     "unchanged_microphone_heartbeat_renewed_when_session_database_writes_were_rejected": true,
     "gateway_projection_carried_new_deadline_at_existing_revision_and_control_epoch": true,
