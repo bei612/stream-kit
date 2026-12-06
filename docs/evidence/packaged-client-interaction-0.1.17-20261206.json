@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "8ff9c9263aa2dc5dab8ae8d4f0f35b08039b4c2b",
+  "management": {
+    "runtime": "Isolated packaged Linux server, real Example and two WebRTC viewers",
+    "workflow_run": 47656895346,
+    "checks": [
+      "trusted HTTPS and exact deployed control commit",
+      "same permanent link visible in English and Chinese before launch",
+      "real Example launch and two decoded WebRTC viewers",
+      "UI grant, transfer and revoke with server authority checks",
+      "canonical en/zh viewer authority, lifecycle-only connection prompts and ready UI pipelines",
+      "ended viewers have no stale permission notifications",
+      "Example stop; UI argument edit/save and original argument restoration with actual API agreement; read-only history",
+      "desktop/mobile screenshots and console errors"
+    ],
+    "screenshot_paths": [
+      "docs/evidence/management-audio-default-8ff9c926/app-before-launch-desktop.png",
+      "docs/evidence/management-audio-default-8ff9c926/app-before-launch-mobile.png"
+    ],
+    "report_sha256": "9740e1de6fba3cca8c66b64d13549e241e61c707357b50377abe7bd22f74610f"
+  },
+  "windows_android": {
+    "runtime": "Packaged Windows services exercising the signed Android application on a Windows-hosted emulator, native recorder and a Web viewer. This test does not modify the installed workstation service.",
+    "apk_sha256": "bd9cd430681656b075b1dbf5130bbf04cab50ca8f46b32d9038daa05b8b43e85",
+    "native_watch_link_opened": true,
+    "microphone_route_observed": true,
+    "authorized_web_1499_db": -21.325122833251953,
+    "revoked_web_1499_db": -126.65016174316406,
+    "emulator_stopped": true,
+    "private_avd_removed": true,
+    "private_tls_removed": true,
+    "report_sha256": "00da085af8a8d052edb1df24ee7e18057c0d787195776367832f59bb3080c879"
+  }
+}
