@@ -78,6 +78,25 @@
       "before_encoder_exit": "15eaa171e11fcb66a2c99dd206512e91bc8758d3ebbfff6945605b9a23113ed4",
       "recovered_stream": "07f4b58686078f14704a3485b5ebc9fd9eaaf0ee1489ba6bd761b2c7fccc1f73"
     },
+    "two_viewer_native_microphone_routing": {
+      "input": "1499 Hz file-backed Chromium microphone over real WebRTC",
+      "capture": "isolated native PulseAudio target source",
+      "viewer_gesture_denied": true,
+      "transfer_changed_epoch_with_one_controller": true,
+      "both_web_views_continued_decoding_1920x1080": true,
+      "recorded_microphone_amplitude": {
+        "viewer": 0.0,
+        "first_controller": 0.217401,
+        "first_controller_after_transfer": 0.0,
+        "second_controller": 0.217335,
+        "after_revocation": 0.0
+      },
+      "maximum_program_tone_amplitude_at_target_capture": 0.000064,
+      "playwright_cli_screenshot_sha256": [
+        "02a4962a9eab09d21190b47c0aaa34e5fa5bed79d78a65f3e1dc1a40e033da9d",
+        "982f48d3b8dfe9001fcf7a769313a6b7fbe8b3a2f8b6025b211de5c6fbde52fe"
+      ]
+    },
     "physical_screen_or_pad_used": false,
     "installed_on_field_host": false
   },
