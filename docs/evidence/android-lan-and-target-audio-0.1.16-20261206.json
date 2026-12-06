@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "android_commit": "be2b3ae2dd7d0928d900bb0d50f1f29e66bdb6dd",
+  "android_version_code": 1000055,
+  "android_apk_sha256": "6b2e7dcf8f45d3c8465b888d6cadcdf2abb8803135e7d2c919563b73699f5628",
+  "windows_commit": "a02e953a2d7ccd0726090b90d7c63e814b576737",
+  "device_model": "ERAZER M10 4G",
+  "entry": {
+    "name": "volcengine.local",
+    "scheme": "https",
+    "requires_reverse_dns_for_tablet": false,
+    "old_field_stack": "Linux.getnameinfo via InetAddress.getHostName in JmDNS HostInfo.newHostInfo",
+    "mdns_source_port": 5353,
+    "diagnostic_control_https_status": 200,
+    "diagnostic_media_https_status": 200,
+    "fixed_discovery_init_ms": 17,
+    "observed_advertisement_ms": 3024
+  },
+  "example": {
+    "example_joined": true,
+    "upstream_active": true,
+    "auto_control": true,
+    "microphone_live": true,
+    "tablet_sound_muted": true,
+    "new_connection": true,
+    "remote_stop_from_pad": true,
+    "cancel_preserved_connection": true,
+    "bookmark_restored": true
+  },
+  "audio": {
+    "source": "Known synthesized Mandarin sentence emitted by the physical Android built-in speaker; captured by the controller microphone over the real WebRTC connection. Native Windows Example recorder independently opened the checked Stream Kit virtual input. No speech waveform from the microphone was saved.",
+    "default_upstream_target_observed": "unconfigured",
+    "temporary_verified_local_route": true,
+    "controller": {
+      "frames": 310080,
+      "dropped": 0,
+      "correlation": 0.5115124817778122,
+      "lag_ms": 220,
+      "overlap_windows": 521,
+      "received_rms": 0.004711093285543403,
+      "passed": true
+    },
+    "disconnected": {
+      "frames": 311520,
+      "dropped": 0,
+      "correlation": 0.0241516834804213,
+      "received_rms": 1.0363589787970914e-05,
+      "below_noise_floor": true,
+      "passed": true
+    },
+    "speech_received_test_passed_without_configured_target": false
+  },
+  "limits": [
+    "No Wi-Fi change or workstation reboot in this field run",
+    "No human speech recognition or UE launch",
+    "Old server needed a live route selection each time a new session was created"
+  ]
+}
