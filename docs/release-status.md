@@ -321,6 +321,8 @@ WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe �
 
 ## 修复与验收
 
+`358a921d` 将显示就绪移入按应用保存的可选启动条件。管理端从渲染桌面读取输出列表，保存后由同一检查服务于管理启动、固定观看入口和 Sunshine 的进程启动。独立部署以 Playwright CLI 验证桌面及移动字段、保存回读、1080p 下拒绝 4K 要求、阻止时没有创建会话、改成实际模式后解码 `1920×1080`、清除条件及保留原链接。独立 X11 4K 输出通过程序检查。现场旧用户服务仍待原位迁移，实体设备 4K 编码和解码待验收。[验收数据](evidence/ubuntu-application-display-requirement-20261206.json) · [桌面](evidence/application-display-desktop-20261206.png) · [移动](evidence/application-display-mobile-20261206.png) · [观看端](evidence/application-display-viewer-20261206.png)
+
 | 范围 | 可核验结果 |
 | --- | --- |
 | 正式 `v0.1.9` Windows 11 | 独立 Win11 静默首装、图形化原位升级、故障回滚、整机重启自启和双端切换子网通过。原观看链接在新网段恢复实际画面和声音。[首装与双端换址](evidence/windows11-startup-and-lan-a830e5da-20261130.json) · [图形化升级](evidence/windows11-upgrade-a830e5da-20261130.json) |

@@ -1,0 +1,60 @@
+{
+  "attempted_at": "2026-12-06T15:41:32.164875+08:00",
+  "native_bundle_commit": "579e6d77663b80f0114b6ab72cf859971f79e7f2",
+  "isolated_network_interfaces": [
+    "lo",
+    "eth0",
+    "sk-peer0"
+  ],
+  "private_x11": true,
+  "private_audio": true,
+  "installer_sha256": "eac14316a40257b548b5530aa960d0fdbf681e2e2abe6227ecde2b94d0871020",
+  "scope": "locally compiled orchestrator and management frontend with verified Ubuntu native components in an isolated Example deployment",
+  "physical_screen_or_pad_used": false,
+  "installed_on_production": false,
+  "private_dedicated_microphone_source_exists": true,
+  "component_states": {
+    "sunshine": "running",
+    "media_gateway": "running"
+  },
+  "packaged_orchestrator_gateway_and_renderer_actual_ports_responded": true,
+  "authenticated_media_authority_channel_acknowledged": true,
+  "web_playwright": {
+    "existing_apps_unrestricted": true,
+    "management_saved_and_restored_4k_condition": true,
+    "wrong_mode_rejected_by_admin_and_viewer": true,
+    "blocked_attempt_created_no_stream": true,
+    "correct_mode_launched_real_1080p": true,
+    "decoded_frames": 11,
+    "native_preparation_executed": true,
+    "condition_cleared": true,
+    "permanent_viewer_link_preserved": true,
+    "mobile_viewport": 390
+  },
+  "all_three_listeners_released_on_shutdown": true,
+  "private_audio_released_without_losing_base_sink": true,
+  "control_web_source_commit": "358a921d74bb54d59770051d020b707d8e4a8f36",
+  "control_build_label": "display-requirement-local",
+  "control_binary_sha256": "04b176e68bdb05f88cc3adfd1a5f4a5c53696be6ccda690f817848d5f5742bc3",
+  "native_x11_4k_output_check": {
+    "resolution": "3840x2160",
+    "actual_output": "Xvfb X11 screen",
+    "matching_and_unrestricted_mode_accepted": true,
+    "wrong_mode_and_missing_output_rejected": true,
+    "physical_4k_encoding_or_pad_decoding_exercised": false
+  },
+  "screenshots": {
+    "desktop": {
+      "file": "application-display-desktop-20261206.png",
+      "sha256": "b6c9a2671ab852f504e8ec01fc2598620cdf863bd71ed3df4956f856b0bcac02"
+    },
+    "mobile": {
+      "file": "application-display-mobile-20261206.png",
+      "sha256": "2c0ebdecbec33ecf8681549c878678ea7a405194a9479f5728bdd7e39abfc778"
+    },
+    "viewer": {
+      "file": "application-display-viewer-20261206.png",
+      "sha256": "966002c5c5a7b34a9896d48d2fa4dae5e485330ca21131c7486ee66fa706188c"
+    }
+  }
+}
