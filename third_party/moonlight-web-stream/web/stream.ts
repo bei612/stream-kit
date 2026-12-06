@@ -1021,7 +1021,7 @@ class ConnectionInfoModal implements Modal<void> {
             this.conditionalErrorDescription = null
             this.debugLog(text)
 
-            showModal(null)
+            this.onClose()
         } else if (data.type == "addDebugLine") {
             const message = data.line.trim()
             if (message) {
@@ -1065,12 +1065,14 @@ class ConnectionInfoModal implements Modal<void> {
     }
 
     onClose() {
-        showModal(null)
+        this.eventTarget.dispatchEvent(new Event("dismiss"))
     }
 
     onFinish(abort: AbortSignal): Promise<void> {
-        return new Promise((resolve, reject) => {
-            this.eventTarget.addEventListener("ml-connected", () => resolve(), { once: true, signal: abort })
+        return new Promise(resolve => {
+            if (abort.aborted) return resolve()
+            abort.addEventListener("abort", () => resolve(), { once: true })
+            this.eventTarget.addEventListener("dismiss", () => resolve(), { once: true, signal: abort })
         })
     }
 
@@ -1083,7 +1085,11 @@ class ConnectionInfoModal implements Modal<void> {
 }
 
 class StopRemoteModal extends FormModal<boolean> {
-    constructor() { super(I.stream.stopRemote) }
+    readonly label = I.stream.stopRemote
+    constructor() {
+        super(I.stream.stopRemote)
+        this.cancelButton.autofocus = true
+    }
     reset(): void {}
     submit(): boolean { return true }
     dismiss(): void { this.cancel() }
@@ -1201,8 +1207,7 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
         this.stopRemoteButton.addEventListener("click", async () => {
             const stream = this.app.getStream()
             const authority = stream?.remoteStopAuthority()
-            if (!stream || authority == null) return
-            this.stopRemoteButton.disabled = true
+            if (!stream || authority == null || this.dismissStaleStopConfirmation) return
             try {
                 const modal = new StopRemoteModal()
                 this.dismissStaleStopConfirmation = () => {
@@ -1214,6 +1219,7 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
                 this.dismissStaleStopConfirmation = null
                 if (!confirmed) return
                 if (this.app.getStream() !== stream) return
+                this.stopRemoteButton.disabled = true
                 const outcome = await stream.stopRemote(authority)
                 if (this.app.getStream() !== stream) return
                 if (outcome === "stopping") await showMessage(I.stream.stopRemotePending)

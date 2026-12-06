@@ -4,13 +4,13 @@ import { getCurrentLanguage, getTranslations } from "../../i18n"
 import { FormModal } from "./form"
 
 export interface Modal<Output> extends Component {
+    readonly label?: string
     onFinish(abort: AbortSignal): Promise<Output>
 }
 
 let modalAbort: AbortController | null = null
 const modalBackground = document.getElementById("modal-overlay")
 const modalParent = document.getElementById("modal-parent")
-let previousModal: Modal<unknown> | null = null
 
 // Don't allow context menu event through this background
 modalBackground?.addEventListener("contextmenu", event => {
@@ -21,46 +21,36 @@ export function getModalBackground(): HTMLElement | null {
     return modalBackground
 }
 
-export async function showModal<Output>(modal: Modal<Output> | null): Promise<Output | null> {
-    const i = getTranslations(getCurrentLanguage()).common
-    if (modalParent == null) {
-        showNotification(i.missingModalParent)
-        return null
-    }
-    if (modalBackground == null) {
-        showNotification(i.missingModalOverlay)
-    }
-
-    if (modalAbort != null) {
-        modalBackground?.classList.add("modal-disabled")
-        modalAbort.abort()
-        modalAbort = null
-    }
-
-    if (!modal) {
+export async function showModal<Output>(modal: Modal<Output>): Promise<Output | null> {
+    if (!modalParent || !(modalBackground instanceof HTMLDialogElement)) {
+        const i = getTranslations(getCurrentLanguage()).common
+        showNotification(modalParent ? i.missingModalOverlay : i.missingModalParent)
         return null
     }
 
-    if (previousModal) {
-        previousModal.unmount(modalParent)
-    }
-    previousModal = modal
-
-    const abortController = new AbortController()
-
-    modalAbort = abortController
+    modalAbort?.abort()
+    const owner = new AbortController()
+    const dialog = modalBackground
+    modalAbort = owner
+    if (modal.label) dialog.setAttribute("aria-label", modal.label)
+    else dialog.removeAttribute("aria-label")
     modal.mount(modalParent)
-    modalBackground?.classList.remove("modal-disabled")
-
-    const output = await modal.onFinish(abortController.signal)
-
-    if (modalAbort === abortController) {
-        modalBackground?.classList.add("modal-disabled")
+    owner.signal.addEventListener("abort", () => {
+        dialog.close()
+        modal.unmount(modalParent)
         modalAbort = null
+    }, { once: true })
+    dialog.addEventListener("cancel", event => {
+        event.preventDefault()
+        owner.abort()
+    }, { signal: owner.signal })
+    try {
+        dialog.showModal()
+        const output = await modal.onFinish(owner.signal)
+        return owner.signal.aborted ? null : output
+    } finally {
+        owner.abort()
     }
-    abortController.abort()
-
-    return output
 }
 
 /// --- Helper Modals
@@ -146,25 +136,12 @@ class MessageModal implements Component, Modal<void> {
     }
 
     onFinish(abort: AbortSignal): Promise<void> {
-        return new Promise((resolve, reject) => {
-            let customController: AbortController | null = null
-
-            if (this.signal) {
-                customController = new AbortController()
-                this.signal.addEventListener("abort", () => {
-                    resolve()
-                    customController?.abort()
-                }, { once: true, signal: customController.signal })
-            }
-
-            this.okButton.addEventListener("click", () => {
-                resolve()
-                customController?.abort()
-            }, { signal: customController?.signal })
-
-            if (customController) {
-                abort.addEventListener("abort", customController.abort.bind(customController))
-            }
+        return new Promise(resolve => {
+            if (abort.aborted || this.signal?.aborted) return resolve()
+            const finish = () => resolve()
+            abort.addEventListener("abort", finish, { once: true })
+            this.signal?.addEventListener("abort", finish, { once: true, signal: abort })
+            this.okButton.addEventListener("click", finish, { once: true, signal: abort })
         })
     }
 }

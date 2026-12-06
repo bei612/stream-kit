@@ -325,7 +325,9 @@ WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe �
 
 `80d332db` Ubuntu 测试包已逐项核验 ZIP、安装器、Debian 负载及组件源码身份。用同一份整包在独立 Example 中验证。空闲时 `80` 次音频设备查询全部通过，网关音频连接回到零。串流中再查 `16` 次，网关仍只持有实际录音目标使用的一个连接。Playwright CLI 解码 `1920×1080`，在 Web 音轨测得持续的 `997 Hz` 节目声。两个 Web 客户端共享观看时，只有当前控制者的 `1499 Hz` 测试麦克风信号进入 Ubuntu 专用录音端点，移交和撤权后录音恢复静音。强制结束测试编码器后，旧会话失效，原观看入口恢复实际 `1920×1080` 画面。现场网关仍运行 `78aefaf2`，现场更新和实体 Pad 联验待维护窗口。[整包验收](evidence/ubuntu-field-pulseaudio-client-exhaustion-20261206.json) · [免登录下载测试包](https://nightly.link/bei612/stream-kit/actions/artifacts/15980030804.zip)
 
-Ubuntu 24.04 amd64 独立预发布使用 `ubuntu-preview-YYYYMMDD.N` 标签。`ubuntu-preview-20261206.1`（`72311e1a`）已触发独立预发布构建，该流程使用标签提交构建，校验安装器摘要及上传后的资产再公开。[Ubuntu 预发布构建](https://github.com/bei612/stream-kit/actions/runs/47632544298)
+Ubuntu 24.04 amd64 预发布 `ubuntu-preview-20261206.1` 已公开，标签指向 `72311e1a`。GitHub 发布 API 确认为已发布的预览版，包含安装器、安装清单和 SHA256SUMS。安装器共 63,560,131 字节，SHA-256 为 `afe73da862acaa070ac0717b2422b54525ea5cdee8c2e9b9d16f1c48f501cdc1`。现场现装 Debian 版本为 `0.1.14`，客户升版使用递增版本号的 Ubuntu 候选包。[公开预发布与下载](https://github.com/bei612/stream-kit/releases/tag/ubuntu-preview-20261206.1)
+
+Web 观看页的连接提示、控制者停止确认与普通消息共用一个弹框生命周期。连接完成只关闭自己的提示。以 `80d332db` 的已核验服务端二进制和本次重建的 Web 资源部署独立 Example，Playwright CLI 验证两个观看者、仅退出本设备、移交控制时关闭旧确认框，以及新控制者停止应用后两端退出。390 像素宽的确认框默认聚焦“取消”，Esc 关闭后焦点回到原按钮，应用和两条订阅继续运行。此轮使用真实 Web 客户端，Lenovo 的原生验收单独进行。[旧控制端撤权截图](evidence/ubuntu-review-revoked-desktop-20261206.png) · [移动端停止确认截图](evidence/ubuntu-review-stop-mobile-20261206.png)
 
 `358a921d` 将显示就绪移入按应用保存的可选启动条件。管理端从渲染桌面读取输出列表，保存后由同一检查服务于管理启动、固定观看入口和 Sunshine 的进程启动。独立部署以 Playwright CLI 验证桌面及移动字段、保存回读、1080p 下拒绝 4K 要求、阻止时没有创建会话、改成实际模式后解码 `1920×1080`、清除条件及保留原链接。独立 X11 4K 输出通过程序检查。现场旧用户服务仍待原位迁移，实体设备 4K 编码和解码待验收。[验收数据](evidence/ubuntu-application-display-requirement-20261206.json) · [桌面](evidence/application-display-desktop-20261206.png) · [移动](evidence/application-display-mobile-20261206.png) · [观看端](evidence/application-display-viewer-20261206.png)
 

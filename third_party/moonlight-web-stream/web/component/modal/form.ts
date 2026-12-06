@@ -7,13 +7,14 @@ export abstract class FormModal<Output> implements Component, Modal<Output | nul
     private formElement: HTMLFormElement = document.createElement("form")
     private mounted: boolean = false
     private submitButton: HTMLButtonElement = document.createElement("button")
-    private cancelButton: HTMLButtonElement = document.createElement("button")
+    protected readonly cancelButton: HTMLButtonElement = document.createElement("button")
 
     constructor(submitLabel?: string) {
         const i = getTranslations(getCurrentLanguage()).modal
         this.submitButton.type = "submit"
         this.submitButton.innerText = submitLabel ?? i.ok
 
+        this.cancelButton.type = "button"
         this.cancelButton.innerText = i.cancel
 
         this.formElement.addEventListener("submit", (event) => event.preventDefault())
@@ -33,6 +34,7 @@ export abstract class FormModal<Output> implements Component, Modal<Output | nul
             this.mountForm(this.formElement)
             this.formElement.appendChild(this.submitButton)
             this.formElement.appendChild(this.cancelButton)
+            this.mounted = true
         }
 
         this.reset()
