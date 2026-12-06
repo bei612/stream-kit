@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "tag": "v0.1.17-rc.1",
+  "passed": true,
+  "source_commit": "8ff9c9263aa2dc5dab8ae8d4f0f35b08039b4c2b",
+  "checks": {
+    "hosted_maintenance_rollback": {
+      "run": 47655231807,
+      "report_sha256": "2c9d4fc4982e9dbce2995ca07383f043e438dbd18d0ab96c183e20fd1931c67c",
+      "original_state_preserved": true,
+      "rollback_restored_runtime": true
+    },
+    "isolated_lan_migration": {
+      "run": 47655181572,
+      "client_report_sha256": "d564397c6da0320c43737af050aaccf5ace5a2fbb3cda2d2be44b79647dce206",
+      "same_page_recovered": true
+    },
+    "android_upgrade": {
+      "run": 47652662160,
+      "report_sha256": "6211e6b72b4238ef2293a2fb1cc5d32b0b5ae6ef73f1af3f036ef8f64726644d"
+    },
+    "android_input_lifecycle": {
+      "run": 47652662160,
+      "exhibition_test_passed": true
+    },
+    "android_media_input_audio": {
+      "runtime": "Packaged Windows services exercising the signed Android application on a Windows-hosted emulator, native recorder and a Web viewer. This test does not modify the installed workstation service.",
+      "apk_sha256": "bd9cd430681656b075b1dbf5130bbf04cab50ca8f46b32d9038daa05b8b43e85",
+      "native_watch_link_opened": true,
+      "microphone_route_observed": true,
+      "authorized_web_1499_db": -21.325122833251953,
+      "revoked_web_1499_db": -126.65016174316406,
+      "emulator_stopped": true,
+      "private_avd_removed": true,
+      "private_tls_removed": true,
+      "report_sha256": "00da085af8a8d052edb1df24ee7e18057c0d787195776367832f59bb3080c879"
+    },
+    "dependency_review": {
+      "prior_release": "v0.1.13",
+      "source_sbom_sha256": "4cebe06014c384c4151442eb42595f644fe30967dd131e90b839787846494454",
+      "coordinate_changes": [],
+      "management_runtime_advisories": 0,
+      "media_web_runtime_advisories": 0,
+      "verified_kernel_signature": true
+    },
+    "cleanup_verified": {
+      "windows_installer_run": 47654820317,
+      "upgrade_uninstall_completed": true,
+      "private_emulator_removed": true
+    }
+  },
+  "full_windows_clean_result": {
+    "run": 47655181572,
+    "passed": false,
+    "pcm_dropped": 1,
+    "pcm_verification": {
+      "passed": false,
+      "submitted_packets": 150,
+      "first_error_after_frames": 164160,
+      "capture_error_kind": "xrun",
+      "playback_pacing": {
+        "overruns": 2,
+        "maximum_lateness_us": 81085,
+        "time_limit_reached": false
+      },
+      "baseline": {
+        "captured_frames": 24000,
+        "tone_amplitude": 8.772706585683166e-08,
+        "rms": 2.0666131971797438e-05,
+        "peak": 6.103515625e-05,
+        "quiet": true
+      },
+      "tone": {
+        "captured_frames": 142080,
+        "tone_amplitude": 0.09277543755785693,
+        "rms": 0.0689052272820405,
+        "peak": 0.10003662109375,
+        "quiet": false
+      },
+      "after_clear": {
+        "captured_frames": 24480,
+        "tone_amplitude": 1.6810331388654796e-07,
+        "rms": 2.0596871817282484e-05,
+        "peak": 6.103515625e-05,
+        "quiet": true
+      },
+      "target": {
+        "device_open": true,
+        "device_sample_frames": 224832,
+        "xruns": 0,
+        "realtime_denied": false,
+        "has_error": false
+      },
+      "closed_after_drop": true
+    },
+    "error": "Installed native pair failed PCM verification\n\nfalse !== true\n"
+  },
+  "full_windows_upgrade_result": {
+    "run": 47655231807,
+    "passed": false,
+    "reason": "Installed native pair failed PCM verification\n\nfalse !== true\n",
+    "pcm_dropped": 0
+  }
+}

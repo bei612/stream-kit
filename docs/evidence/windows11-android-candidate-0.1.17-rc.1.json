@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "tag": "v0.1.17-rc.1",
+  "source_commit": "8ff9c9263aa2dc5dab8ae8d4f0f35b08039b4c2b",
+  "installer_sha256": "c657c7f9872e5a3855ec5ad62641f29fba9a7564307b9462fa850e6b6bcd9eb5",
+  "linux_installer_sha256": "b966c4c222c7b3416d1cf2ad05f74381afb00bfe399f36989ee567d1ffcab72f",
+  "apk_sha256": "bd9cd430681656b075b1dbf5130bbf04cab50ca8f46b32d9038daa05b8b43e85",
+  "android_version_code": 1000056,
+  "checks": {
+    "hosted_maintenance_rollback": {
+      "passed": true,
+      "evidence": "docs/evidence/exhibition-candidate-0.1.17-rc.1.json"
+    },
+    "isolated_lan_migration": {
+      "passed": true,
+      "evidence": "docs/evidence/exhibition-candidate-0.1.17-rc.1.json"
+    },
+    "android_upgrade": {
+      "passed": true,
+      "evidence": "docs/evidence/exhibition-candidate-0.1.17-rc.1.json"
+    },
+    "android_input_lifecycle": {
+      "passed": true,
+      "evidence": "docs/evidence/exhibition-candidate-0.1.17-rc.1.json"
+    },
+    "android_media_input_audio": {
+      "passed": true,
+      "evidence": "docs/evidence/exhibition-candidate-0.1.17-rc.1.json"
+    },
+    "dependency_review": {
+      "passed": true,
+      "evidence": "docs/evidence/exhibition-candidate-0.1.17-rc.1.json"
+    },
+    "cleanup_verified": {
+      "passed": true,
+      "evidence": "docs/evidence/exhibition-candidate-0.1.17-rc.1.json"
+    }
+  }
+}
