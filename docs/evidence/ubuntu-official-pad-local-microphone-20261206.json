@@ -104,5 +104,40 @@
     "post_restore_microphone_off_nonzero_samples": 0,
     "same_render_session_audio_target_and_host_process": true
   },
+  "completed_voice_turn_and_pad_playback": {
+    "started_at": "2026-12-06T09:31:38+08:00",
+    "signed_pad_version": "0.1.13",
+    "physical_pad_microphone_with_temporary_audio_effects_disabled": true,
+    "ubuntu_dedicated_input_rms_dbfs": -18.72,
+    "business_voice_commands_and_receipts": [
+      {"command": "begin", "receipt": "listening", "at": "2026-12-06T09:32:32.087+08:00"},
+      {"command": "end", "receipt": "submitted", "at": "2026-12-06T09:32:42.087+08:00"}
+    ],
+    "business_voice_run_finished": true,
+    "business_speech_delivery_completed": true,
+    "business_playback_started_at": "2026-12-06T09:32:45.431926+08:00",
+    "business_playback_completed_at": "2026-12-06T09:32:48.155782+08:00",
+    "business_transcript_missed_enterprise_subject": true,
+    "reply_reported_no_matching_metric": true,
+    "same_reply_observed_in_hdmi_program_audio_and_physical_pad_playback": true,
+    "metric_value_answer_returned": false,
+    "same_run_isolated_load_attempt": {
+      "independent_asr_ms": 2621,
+      "independent_asr_matched": true,
+      "independent_tts_first_segment_ms": 273,
+      "confirmed_playback_overlap": false
+    },
+    "default_pad_audio_effects_restored": true,
+    "pad_exclusive_control_restored_and_mic_off": true,
+    "recording_samples_after_mic_off": 2109854,
+    "nonzero_recording_samples_after_mic_off": 0,
+    "same_host_process_and_render_session": true,
+    "web_playwright_decoded_frame_counts_at_1920x1080": [13, 5412],
+    "screenshot_sha256": {
+      "reply-hdmi.png": "6e66dba274bab4d9c7f937d4ae033a6af855a78c65eaf84c9696d5829cd1d2fd",
+      "reply-pad.png": "1258f8db1cda815fa61fb2d537ab15501a912a3e4eabbf19c7a6b32d833e7157",
+      "voice-keeper-after.png": "33ad60ef30b9b0973a8531e56011169556cb9a80d792347ac9112eebcd511c23"
+    }
+  },
   "audio_content_archived": false
 }
