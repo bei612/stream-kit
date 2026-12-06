@@ -243,6 +243,8 @@ Android 修订将续租和恢复请求各自的等待上限从 `15 s` 缩短到 
 
 09:01，业务窗口回到 HDMI 前台后，正式 Pad 长按数字人的说话控件，Chromium 打开 `StreamKit-Microphone` 录音，松手后关闭。长按试验期间 Pad 麦克风保持关闭，画面和控制代次保持。正式 Pad 的实际语音问答仍待验收。[正式版录音回传、长按和路由证据](evidence/ubuntu-official-pad-local-microphone-20261206.json)
 
+09:09，正式 Pad 在语音复测中通过原入口重连。准备长按时，物理桌面前台已切到另一个 Chrome 窗口，测试在远程输入和播放问句前停止。Pad 的三项麦克风处理已读回原值，仍为独占控制且麦克风关闭。同期 Playwright CLI 的首末截图均为业务应用的 `1920×1080` 串流，解码计数从 `12` 增至 `2,678`。应用窗口与物理桌面前台一致时，才计入 HDMI 与 Pad 同步操作验收。[正式版现场复验](evidence/ubuntu-official-pad-local-microphone-20261206.json)
+
 ## 修复与验收
 
 | 范围 | 可核验结果 |

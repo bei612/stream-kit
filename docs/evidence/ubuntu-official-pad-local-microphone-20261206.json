@@ -67,5 +67,20 @@
       }
     ]
   },
+  "direct_hdmi_voice_attempt": {
+    "started_at": "2026-12-06T09:09:47+08:00",
+    "signed_pad_version": "0.1.13",
+    "web_viewer_resolution": "1920x1080",
+    "web_playwright_decoded_frame_counts": [12, 2678],
+    "original_render_session_and_host_process_preserved": true,
+    "pad_audio_processing_settings_read_back_after_restoration": true,
+    "pad_back_to_controller_with_microphone_off": true,
+    "foreground_window_changed_before_input": true,
+    "followup_hdmi_remained_primary_at_1920x1080": true,
+    "followup_foreground_samples": 21,
+    "followup_samples_owned_by_business_window": 0,
+    "spoken_fixture_played": false,
+    "spoken_question_and_answer_verified": false
+  },
   "audio_content_archived": false
 }
