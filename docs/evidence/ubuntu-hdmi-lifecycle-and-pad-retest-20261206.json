@@ -104,6 +104,22 @@
     "android_log_available_for_maximum_gap": false,
     "cause_of_previous_control_loss_confirmed": false
   },
+  "signed_pad_historical_control_loss_window": {
+    "latest_verified_controller_before_second_loss": "2026-12-06T10:09:21+08:00",
+    "first_observed_retained_commit_as_viewer": "2026-12-06T10:10:15.172286+08:00",
+    "same_android_connection_in_retained_commit": true,
+    "retained_commit_has_no_controller_and_pad_as_viewer": true,
+    "checksum_checked_wal_frames": 1001,
+    "matching_committed_session_rows": 334,
+    "next_traced_admin_regrant": "2026-12-06T10:16:46.281412+08:00",
+    "next_traced_admin_regrant_revision_is_consecutive": true,
+    "host_kernel_or_network_manager_failure_matched_in_window": false,
+    "android_framework_network_history_covers_window": true,
+    "android_framework_reported_wifi_disconnection_in_window": false,
+    "actual_causing_commit_retained": false,
+    "root_cause_confirmed": false,
+    "raw_wal_and_android_logs_retained": false
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,
