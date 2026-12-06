@@ -1,0 +1,44 @@
+{
+  "observed_at": "2026-12-06T16:39:16+08:00",
+  "field_ubuntu_commit": "78aefaf2",
+  "field_lenovo_pad": { "release": "v0.1.13", "version_code": 1000052 },
+  "physical_display": { "connected": true, "mode": "1920x1080" },
+  "pad": {
+    "saved_lan_hostname_resolved_to_wired_host": true,
+    "reopened_existing_watch_entry": true,
+    "reconnect_overlay_with_no_live_video": true,
+    "screenshot_sha256": "ca9f78c1b097bc9637a00eb9eb8e8fdbca97f20df26888ca3f980ee4f7d120c6"
+  },
+  "web": {
+    "method": "playwright-cli on installed field deployment with its CA trusted",
+    "watch_entry_http_status": 200,
+    "decoded_video_present": false,
+    "screenshot_sha256": "e44b18378684d7e668c83dffd1b3c647e8931d6ba82810ea22c1b13b300e95b3"
+  },
+  "media": {
+    "authorization_lease_valid": true,
+    "upstream_active": false,
+    "active_subscribers": 0,
+    "gateway_error": "AudioTargetUnavailable (connection reset by peer)"
+  },
+  "private_pulseaudio": {
+    "rejected_connections_due_to_client_limit": true,
+    "established_socket_count": 64,
+    "established_sockets_by_process": { "web-server": 63, "chrome": 1 }
+  },
+  "isolated_reproduction_and_fix": {
+    "baseline": "b7e97df3",
+    "fix_commit": "09b48f78da6f751f3444e4fb4fa0846f517286d1",
+    "baseline_idle_socket_read_after_last_client_drop": "timed out",
+    "fixed_idle_socket_read_after_last_client_drop": "EOF",
+    "fixed_library_tests_passed": 67,
+    "pulse_server_version": "16.1",
+    "baseline_completed_cycles_before_rejection": 63,
+    "baseline_clients_at_rejection": 64,
+    "fixed_completed_cycles": 96,
+    "fixed_observer_client_count_at_start": 1,
+    "fixed_observer_client_count_at_end": 1
+  },
+  "field_gateway_restarted": false,
+  "field_installation_changed": false
+}
