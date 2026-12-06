@@ -1,0 +1,109 @@
+name: ubuntu-preview-release
+
+on:
+  push:
+    tags: ['ubuntu-preview-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ubuntu-preview-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/linux-sunshine-build.yml
+
+  publish:
+    name: Publish verified Ubuntu preview
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-product-installer-${{ github.sha }}
+          path: artifacts/ubuntu-preview
+      - name: Verify installer and source identity
+        id: installer
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ $RELEASE_TAG =~ ^ubuntu-preview-[0-9]{8}\.[1-9][0-9]*$ ]]
+          [[ $(git rev-parse HEAD) == "$GITHUB_SHA" ]]
+          grep -Fxq 'Native Linux package extraction, three-component initialization, configuration and data preservation passed. No media service started.' artifacts/ubuntu-preview/installer-acceptance.log
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { createHash } from 'node:crypto'
+          import { appendFileSync, readFileSync, statSync } from 'node:fs'
+          import { manifestRelease } from './scripts/lib/product-release.mjs'
+
+          const directory = 'artifacts/ubuntu-preview/installer'
+          const manifest = JSON.parse(readFileSync(`${directory}/installer-manifest.json`, 'utf8'))
+          const release = manifestRelease(manifest)
+          assert.equal(manifest.commit, process.env.GITHUB_SHA)
+          assert.equal(release.channel, 'preview')
+          assert.equal(manifest.release_version, release.version)
+          assert.equal(manifest.platform, 'linux')
+          assert.equal(manifest.distribution, 'ubuntu-24.04')
+          assert.equal(manifest.architecture, 'amd64')
+          assert.equal(manifest.payload_profile, 'runtime')
+          const filename = `${release.prefix}-ubuntu24.04-amd64-setup.run`
+          const path = `${directory}/${filename}`
+          assert.equal(manifest.installer.file, filename)
+          assert.equal(statSync(path).size, manifest.installer.bytes)
+          const digest = createHash('sha256').update(readFileSync(path)).digest('hex')
+          assert.equal(digest, manifest.installer.sha256)
+          assert.equal(readFileSync(`${directory}/SHA256SUMS`, 'utf8'), `${digest}  ${filename}\n`)
+          appendFileSync(process.env.GITHUB_OUTPUT, `file=${filename}\n`)
+          JS
+      - name: Publish the checked installer and verify uploaded assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          INSTALLER_FILE: ${{ steps.installer.outputs.file }}
+        working-directory: artifacts/ubuntu-preview/installer
+        run: |
+          set -euo pipefail
+          assets=("$INSTALLER_FILE" installer-manifest.json SHA256SUMS)
+          cat > "$RUNNER_TEMP/ubuntu-preview-notes.md" <<EOF
+          Stream Kit Ubuntu 24.04 amd64 测试安装包，源码提交 $GITHUB_SHA。
+
+          安装器已通过原生初始化和数据保留检查。现场安装、物理大屏与平板联验另行记录。
+
+          [本次构建](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+          EOF
+          draft=true
+          if release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease 2>/dev/null); then
+            jq -e '.isPrerelease' <<< "$release" >/dev/null
+            draft=$(jq -r '.isDraft' <<< "$release")
+            if [[ $draft == true ]]; then
+              gh release upload "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+            fi
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --draft --prerelease --latest=false \
+              --title "Stream Kit $RELEASE_TAG" --notes-file "$RUNNER_TEMP/ubuntu-preview-notes.md"
+          fi
+          release_id=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json databaseId --jq .databaseId)
+          uploaded=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")
+          jq -e 'length == 3' <<< "$uploaded" >/dev/null
+          for file in "${assets[@]}"; do
+            digest=$(sha256sum "$file" | cut -d ' ' -f 1)
+            size=$(stat -c %s "$file")
+            jq -e --arg name "$file" --arg digest "sha256:$digest" --argjson size "$size" \
+              'any(.[]; .name == $name and .state == "uploaded" and .digest == $digest and .size == $size)' \
+              <<< "$uploaded" >/dev/null
+          done
+          if [[ $draft == true ]]; then
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          fi
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,url \
+            --jq 'select(.isPrerelease and (.isDraft | not)) | .url' | grep '^https://github.com/'
