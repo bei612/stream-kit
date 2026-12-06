@@ -378,7 +378,35 @@
     "authenticated_resume_did_not_reuse_previous_controller_authority": true,
     "go_test_packages": ["internal/session", "internal/mediacontrol", "internal/server/handlers"],
     "targeted_session_race_checks_passed": true,
-    "field_service_updated_or_restarted": false
+    "field_service_updated_or_restarted": false,
+    "http_sqlite_writer_contention_comparison": {
+      "tested_on": "2026-12-06",
+      "scope": "Authenticated HTTP connection heartbeat through the real session manager and SQLite store, with an independent writer holding BEGIN IMMEDIATE on a disposable database. No physical client, live state, injected storage sync delay, or competing session-manager mutation.",
+      "baseline_commit": "f537d166",
+      "candidate_commit": "955c9e86",
+      "short_writer_lock_duration_ms_range": [650.083, 652.877],
+      "baseline_short_heartbeat_ms": [835.779, 798.346],
+      "candidate_short_heartbeat_ms": [0.760, 0.897],
+      "baseline_short_heartbeats_completed_before_writer_release": false,
+      "candidate_short_heartbeats_completed_before_writer_release": true,
+      "connection_lease_ms": 15000,
+      "full_lease_baseline": {
+        "writer_hold_ms": 17207,
+        "heartbeat_http_status": [503, 503, 503, 410],
+        "heartbeat_latency_ms": [5029.783, 5059.087, 5087.377, 0.711],
+        "lease_remaining_at_writer_release_ms": -2226,
+        "same_connection_role_after_resume": "viewer"
+      },
+      "full_lease_candidate": {
+        "writer_hold_ms": 17208,
+        "heartbeat_http_status": [200, 200, 200, 200],
+        "heartbeat_latency_ms": [0.801, 0.652, 0.467, 0.501],
+        "lease_remaining_at_writer_release_ms": 13317,
+        "same_connection_role_after_resume": "controller",
+        "authority_revision_and_control_epoch_preserved_while_writer_held": true
+      },
+      "exact_candidate_linux_build_run": "47609887131"
+    }
   },
   "independent_systemd_test": {
     "test_units_only": true,
