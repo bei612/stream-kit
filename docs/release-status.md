@@ -1,6 +1,6 @@
 # 发布与部署基线
 
-核对日期 2026-12-05。版本以实际运行进程、GitHub Release 和构建清单各自的源码标识为准。部署方法见 [Windows 安装](../deploy/windows/README.md)、[Ubuntu 安装](../deploy/linux/README.md)和[局域网地址与证书](lan-address-configuration.md)。
+核对日期 2026-12-06。版本以实际运行进程、GitHub Release 和构建清单各自的源码标识为准。部署方法见 [Windows 安装](../deploy/windows/README.md)、[Ubuntu 安装](../deploy/linux/README.md)和[局域网地址与证书](lan-address-configuration.md)。
 
 ## 当前版本
 
@@ -11,10 +11,12 @@
 | 公开正式版 | [v0.1.13](https://github.com/bei612/stream-kit/releases/tag/v0.1.13)，`b9251ee2` | 已核对 14 个公开附件的摘要，并匿名下载 Windows、Ubuntu 安装器和 Android APK（`1000052`）逐一验证。[下载核验](evidence/release-0.1.13-20261202.json) · [发布验收](evidence/windows11-android-release-0.1.13.json) |
 | 上一正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | [公开下载核验](evidence/release-0.1.9-20261130.json) |
 | 0.1.14 公开候选版 | [v0.1.14-rc.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.14-rc.1)，`ce1c7c5b` | 已核对 14 个发布附件的摘要，匿名下载 Windows、Ubuntu 安装器和 Android APK 后逐一比对通过。[候选版验收](evidence/exhibition-candidate-0.1.14-rc.1.json) |
-| 本机 Windows | `v0.1.13`，`b9251ee2` | 已原位升级，安装器报告无需重启。管理服务运行且开机自启，Sunshine 和媒体网关均在运行。运行提交号、安装清单摘要与正式版一致。升级前后的三项应用配置及三条永久观看链接摘要逐一匹配。[本机安装核验](evidence/windows11-field-upgrade-0.1.13-20261203.json) |
-| 本机 Android 平板 | `0.1.14` 签名候选，`1000053`，`ce1c7c5b` | ERAZER M10 4G 已原位升级，回读 APK 摘要与签名构建一致，UID 和系统录音授权保留。USB 和已配对的无线 TLS 调试均可执行命令。平板打开现场 Example 后，Windows 0.1.13 观测到编码与订阅，已恢复原书签。自动控制、自动开麦需要同版本服务端。[平板安装与兼容核验](evidence/android-field-install-0.1.14-20261205.json) |
+| 本机 Windows | `0.1.15`，`a02e953a` | 已从 0.1.13 原位升级，运行进程和安装清单均与构建产物匹配。管理服务为自动启动，Sunshine 和媒体网关均在运行。三项应用配置和三条永久观看链接摘要逐一匹配。[本机与平板核验](evidence/windows11-android-field-0.1.15-20261206.json) |
+| 本机 Android 平板 | `0.1.15`，`1000054`，`a02e953a` | ERAZER M10 4G 回读 APK 摘要匹配。通过局域网 IP 打开 Example，首次绑定后重新连接自动取得控制权，麦克风处于发送状态，播放静音。取消停止后原连接保留，确认后应用、上游和本机订阅结束，原书签已恢复。[实体设备联测](evidence/windows11-android-field-0.1.15-20261206.json) |
 
-`0.1.14` 候选已在签名 Android 客户端与真实渲染运行时验证展厅平板一次绑定。冷启动后打开已保存书签，服务端确认新连接独占控制并发送麦克风，客户端播放静音，第二个 Web 客户端保持观看。此项使用官方模拟器和隔离部署；现场 Windows 仍需升级并绑定实体平板。[展厅平板验收](evidence/exhibition-tablet-0.1.14-20261205.json)
+`0.1.14` 候选已在签名 Android 客户端与真实渲染运行时验证展厅平板一次绑定。冷启动后打开已保存书签，服务端确认新连接独占控制并发送麦克风，客户端播放静音，第二个 Web 客户端保持观看。此项使用官方模拟器和隔离部署；现场 Windows 和实体平板的当前结果见上表。[展厅平板验收](evidence/exhibition-tablet-0.1.14-20261205.json)
+
+本次实体平板通过固定主机名 `volcengine.local` 打开 Example，在 90 秒内没有建立订阅。编码器已登记 mDNS 服务，平板查询主机地址和串流服务时均未收到应答。通过同一 Wi-Fi 的数字 IP 已实际完成串流与远端停止。更换网络后的名称解析和恢复仍待验收。本次仅核验麦克风发送状态，未测目标程序的可辨语音，也未重启整机。
 
 正式 tag 锁定产物的源代码。后续文档或验收工具提交可更新 `main`，安装器与 APK 的源码标识、签名和 SHA-256 取自对应发布清单。
 

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "source_commit": "a02e953a2d7ccd0726090b90d7c63e814b576737",
+  "version": "0.1.15",
+  "windows": {
+    "installer_sha256": "10fd13e4e7e933d2ce9adbc2214e9768c57019b2ed664963337e3cf24199b9a0",
+    "installed_payload_manifest_sha256": "fba0bde74e0d4ab17db58bb037dc06bcca19dd07ab8145dce956329dc1bc62e3",
+    "previous_running_commit": "b9251ee24fae106093f69a11d6aa7da35a04fb2c",
+    "service_running": true,
+    "start_mode": "Auto",
+    "sunshine": "running",
+    "web_server": "running",
+    "registrations_preserved": 3,
+    "permanent_links_preserved": 3,
+    "verified_at": "2026-12-06T12:16:58.5616831Z"
+  },
+  "android": {
+    "model": "ERAZER M10 4G",
+    "prior_version_code": 1000053,
+    "installed_version_code": 1000054,
+    "installed_apk_sha256": "42f84600e13ee1da9941d2517b2b97f074a72daf5a34c9f3d2494cf6c9481118",
+    "package_uid_preserved": true
+  },
+  "physical_example_on_lan_ipv4": {
+    "example_joined": true,
+    "upstream_active": true,
+    "initial_role": "viewer",
+    "remote_stop_from_pad": true,
+    "cancel_preserved_connection": true,
+    "tablet_sound_muted": true,
+    "auto_control": true,
+    "microphone_live": true,
+    "new_connection": true,
+    "bookmark_restored": true
+  },
+  "after_remote_stop": {
+    "example_stopped": true,
+    "upstream_stopped": true,
+    "pad_showed_remote_app_and_stream_stopped": true,
+    "manager_and_components_running": true
+  },
+  "fixed_name": {
+    "hostname": "volcengine.local",
+    "first_attempt_subscribed_within_90s": false,
+    "sunshine_reported_mdns_registration": true,
+    "android_system_name_connect_timed_out": true,
+    "tablet_received_mdns_a_response": false,
+    "tablet_received_mdns_service_ptr_response": false,
+    "underlying_cause_isolated": false
+  },
+  "scope": {
+    "application": "Example",
+    "microphone_evidence": "server reported microphone_live for the automatically assigned controller",
+    "intelligible_speech_received_by_target_verified": false,
+    "physical_reboot_this_run": false,
+    "network_change_this_run": false,
+    "ue_launched": false
+  }
+}
