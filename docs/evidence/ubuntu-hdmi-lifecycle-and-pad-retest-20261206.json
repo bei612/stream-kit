@@ -74,6 +74,36 @@
     "no_microphone_live_in_witness": true,
     "management_websocket_error": false
   },
+  "signed_pad_lan_and_runtime_configuration_checks": {
+    "fixed_lan_host_tls_verified_for_management_and_media": true,
+    "official_pad_installed_apk_sha_matches_release": true,
+    "pad_and_ubuntu_wired_interface_share_prefix": true,
+    "pad_gateway_connection_seen_on_wired_host_interface": true,
+    "pad_display_awake_and_app_holds_display_wake_lock": true,
+    "legacy_pad_device_proof_present": false,
+    "legacy_pad_startup_preferences_supported": false,
+    "backed_up_configuration_passed_installed_validator": true,
+    "rollback_install_simulation_only_selected_stream_kit": true,
+    "host_network_audio_and_service_configuration_unchanged": true
+  },
+  "signed_pad_passive_control_watch": {
+    "started_at": "2026-12-06T02:23:09.616Z",
+    "watch_duration_seconds": 515.03,
+    "event_and_readback_total": 106,
+    "unique_accepted_heartbeats": 102,
+    "maximum_accepted_heartbeat_interval_seconds": 13.337,
+    "configured_connection_lease_seconds": 15,
+    "unspent_lease_at_next_observed_heartbeat_seconds": 1.663,
+    "same_authenticated_connection_kept_controller": true,
+    "control_epoch_unchanged": true,
+    "microphone_off_throughout": true,
+    "controller_grant_changed_by_observer": false,
+    "role_loss_reproduced": false,
+    "administrative_websocket_error": false,
+    "kernel_storage_oom_or_host_link_transition_matched_during_maximum_gap": false,
+    "android_log_available_for_maximum_gap": false,
+    "cause_of_previous_control_loss_confirmed": false
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,
