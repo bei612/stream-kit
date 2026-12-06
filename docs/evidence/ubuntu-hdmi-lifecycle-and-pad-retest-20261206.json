@@ -120,6 +120,43 @@
     "root_cause_confirmed": false,
     "raw_wal_and_android_logs_retained": false
   },
+  "live_default_audio_save_guard": {
+    "at": "2026-12-06T10:45:31+08:00",
+    "installed_source": "78aefaf2",
+    "request_only_supplied_default_audio_target": true,
+    "app_running_before_and_after": true,
+    "http_status": 400,
+    "app_must_stop_before_default_can_be_saved": true,
+    "saved_default_present_after_attempt": false,
+    "same_live_route_render_generation_and_service_process": true,
+    "pad_controller_and_mic_off_after_request": true
+  },
+  "hdmi_independent_acoustic_source_recheck": {
+    "idle_hdmi_sink_selected": true,
+    "physical_tablet_raw_microphone_was_observed": true,
+    "two_calibration_tones_detected_on_host_hdmi_monitor": true,
+    "host_calibration_tone_peak_dbfs": -2.7,
+    "same_calibrated_pattern_present_in_pad_microphone": false,
+    "analog_output_in_use_by_other_applications": true,
+    "audio_route_and_sink_settings_preserved": true,
+    "raw_recording_retained": false
+  },
+  "live_lan_selected_ice_pair_recheck": {
+    "screenshot_recorded_at": "2026-12-06T10:48:26+08:00",
+    "browser_request_and_websocket_allowlists_limited_to_lan_host": true,
+    "external_http_requests_blocked": 0,
+    "nonlan_websockets_observed": 0,
+    "selected_local_ice_candidate_type": "host",
+    "selected_remote_ice_candidate_type": "host",
+    "selected_remote_address_scope": "private-ipv4",
+    "transport_protocol": "udp",
+    "width": 1920,
+    "height": 1080,
+    "browser_decoded_frame_counts": [15, 101],
+    "inbound_audio_bytes_observed": 54160,
+    "physical_pad_and_browser_same_active_generation": true,
+    "screenshot_sha256": "f91a33868093f21166f2491d83b10f4d7105d97686d2f05f2e7fed38cb8abf3a"
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,

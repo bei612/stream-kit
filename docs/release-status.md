@@ -263,6 +263,10 @@ Android 修订将续租和恢复请求各自的等待上限从 `15 s` 缩短到 
 
 只读核对保留的 SQLite WAL 帧，将第二次控制权回落缩小到约 `10:09:21` 至 `10:10:15`。后一个时间的已提交状态中，同一 Pad 连接仍在线，角色为观看者，独占控制者为空。核验了 `1,001` 个 WAL 帧与 `334` 条同会话状态，触发回落的提交已经超出保留区间。该时间窗口的宿主内核、NetworkManager 和 Pad Wi‑Fi 框架历史未记录明确断连，原因仍未确认。当前 Pad 仍可控制，麦克风关闭。[历史控制状态核验](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
 
+10:45，现场管理 API 接收仅包含默认录音目标的请求，并以 HTTP 400 提示要先停止串流。主控进程、渲染代次、现用音频路由及 Pad 控制保持，应用默认值待维护窗口保存。随后复核空闲的 SHARP HDMI 音频。Ubuntu 的输出监听检出两段校准音，峰值约 `−2.7 dBFS`，Pad 原始麦克风未检出对应的时间和频率组合。系统音量和音频路由保持，默认麦克风效果下的语音仍待用独立声源验证。[现场配置及声源复核](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+
+10:48，在只允许固定局域网主机 HTTP 和 WebSocket 请求的 Playwright CLI 会话中，Web 与实体 Pad 观看同一 `1920×1080` 串流。Web 实际选中的 WebRTC 两端均为 `host` 候选，远端为局域网 IPv4 地址，媒体通过 UDP 传输。解码计数由 `15` 增至 `101`，收到 `54,160` 字节音频，保存了实际画面截图。[局域网媒体证据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+
 ## 修复与验收
 
 | 范围 | 可核验结果 |
