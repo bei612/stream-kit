@@ -63,6 +63,17 @@
     "same_host_process": true,
     "drop_cause_identified": false
   },
+  "signed_pad_control_followup_subscription": {
+    "grant_checked_at": "2026-12-06T02:16:46.291Z",
+    "watch_duration_seconds": 195.0,
+    "event_and_readback_total": 43,
+    "unique_heartbeats_while_controller": 40,
+    "longest_accepted_heartbeat_gap_seconds": 5.902,
+    "no_role_loss_observed_during_watch": true,
+    "controller_still_granted_at_end": true,
+    "no_microphone_live_in_witness": true,
+    "management_websocket_error": false
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,
