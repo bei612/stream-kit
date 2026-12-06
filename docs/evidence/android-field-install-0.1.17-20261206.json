@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "source_commit": "8ff9c9263aa2dc5dab8ae8d4f0f35b08039b4c2b",
+  "model": "ERAZER M10 4G",
+  "package": "io.github.bei612.streamkit",
+  "prior_version_code": 1000055,
+  "installed_version_code": 1000056,
+  "installed_version": "0.1.17",
+  "installed_apk_sha256": "bd9cd430681656b075b1dbf5130bbf04cab50ca8f46b32d9038daa05b8b43e85",
+  "package_uid_preserved": true,
+  "ordinary_launcher_activity": "io.github.bei612.streamkit/com.limelight.streamkit.ManagedActivity",
+  "build_run_id": 47651596171,
+  "scope": "USB in-place upgrade on the physical exhibit tablet with verified installed bytes."
+}

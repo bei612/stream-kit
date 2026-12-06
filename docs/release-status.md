@@ -12,7 +12,7 @@
 | 上一正式版 | [v0.1.9](https://github.com/bei612/stream-kit/releases/tag/v0.1.9)，`a830e5da` | [公开下载核验](evidence/release-0.1.9-20261130.json) |
 | 0.1.14 公开候选版 | [v0.1.14-rc.1](https://github.com/bei612/stream-kit/releases/tag/v0.1.14-rc.1)，`ce1c7c5b` | 已核对 14 个发布附件的摘要，匿名下载 Windows、Ubuntu 安装器和 Android APK 后逐一比对通过。[候选版验收](evidence/exhibition-candidate-0.1.14-rc.1.json) |
 | 本机 Windows | `0.1.15`，`a02e953a` | 已从 0.1.13 原位升级，运行进程和安装清单均与构建产物匹配。管理服务为自动启动，Sunshine 和媒体网关均在运行。三项应用配置和三条永久观看链接摘要逐一匹配。[本机与平板核验](evidence/windows11-android-field-0.1.15-20261206.json) |
-| 本机 Android 平板 | `0.1.15`，`1000054`，`a02e953a` | ERAZER M10 4G 回读 APK 摘要匹配。通过局域网 IP 打开 Example，首次绑定后重新连接自动取得控制权，麦克风处于发送状态，播放静音。取消停止后原连接保留，确认后应用、上游和本机订阅结束，原书签已恢复。[实体设备联测](evidence/windows11-android-field-0.1.15-20261206.json) |
+| 本机 Android 平板 | `0.1.17`，`1000056`，`8ff9c926` | ERAZER M10 4G 已从 0.1.16 原位升级，应用身份保留，回读 APK 摘要与正式签名构建匹配。工作站原位升级等待 Windows 管理员确认。上次实体串流与录音联测的两端版本见下文。[平板安装核验](evidence/android-field-install-0.1.17-20261206.json) |
 
 `0.1.14` 候选已在签名 Android 客户端与真实渲染运行时验证展厅平板一次绑定。冷启动后打开已保存书签，服务端确认新连接独占控制并发送麦克风，客户端播放静音，第二个 Web 客户端保持观看。此项使用官方模拟器和隔离部署；现场 Windows 和实体平板的当前结果见上表。[展厅平板验收](evidence/exhibition-tablet-0.1.14-20261205.json)
 
