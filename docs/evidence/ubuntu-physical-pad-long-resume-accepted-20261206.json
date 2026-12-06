@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-12-06T08:37:18+08:00",
+  "candidate": {
+    "android_source": "c5d48c20dcd5dfe98a02fe57f0d0e573bc0dfd28",
+    "android_debug_identity": {
+      "version": "0.1.0-dev",
+      "version_code": 1000000,
+      "source_commit": "c5d48c20dcd5dfe98a02fe57f0d0e573bc0dfd28",
+      "source_dirty": false,
+      "apk_sha256": "60484afc99433c302ccbee6259335bb72ce60dc20d8b4dc6995f2721db777318",
+      "certificate_sha256": "070264817fbe862d497405d6e78481c59c60a4e09c775c029d7fddf248ff7d4e",
+      "package": "io.github.bei612.streamkit.debug"
+    },
+    "isolated_ubuntu_source": "60e7136a",
+    "android_release_build_updated": false
+  },
+  "before_android_consent": {
+    "controller_authorized_by_server": true,
+    "platform_audio_operation": "ignore",
+    "microphone_started": false
+  },
+  "android_runtime_permission_prompt": {
+    "user_scope": "while_in_use",
+    "platform_audio_operation": "foreground",
+    "microphone_started_with_manual_first_request": true
+  },
+  "outage_retest": {
+    "configured_control_hold_seconds": 24,
+    "elapsed_to_first_successful_resume_ack_seconds": 25.291,
+    "old_expired_and_restored_control_epochs": [
+      18,
+      40,
+      44
+    ],
+    "same_authenticated_pad_resumed_same_connection": true,
+    "pad_reapplied_automatic_microphone_on_and_playback_mute": true,
+    "example_web_kept_viewer_role_on_same_1920x1080_video_track": true,
+    "example_web_frames_added_on_same_video_track": 1182,
+    "ubuntu_target_recording": {
+      "before_fault": {
+        "samples": 59808,
+        "rms_dbfs": -43.86
+      },
+      "expired": {
+        "samples": 59784,
+        "rms_dbfs": null
+      },
+      "after_resume": {
+        "samples": 59592,
+        "rms_dbfs": -45.52
+      },
+      "after_device_unbind": {
+        "samples": 59736,
+        "rms_dbfs": null
+      }
+    },
+    "unbind_kept_viewing_and_revoked_controller_and_microphone": true
+  },
+  "official_android": {
+    "installed_version": "0.1.13",
+    "lenovo_previous_policy": "ask_every_time_and_one_time_grant_expired",
+    "runtime_microphone_granted": true,
+    "appops_uid_mode": "foreground",
+    "one_time_flag": false,
+    "retained_foreground_permission_after_return_to_official_player": true,
+    "signed_v0_1_13_connection_provided_device_identity": false
+  },
+  "official_hdmi": {
+    "media_lease_valid": true,
+    "original_render_session": true,
+    "official_pad_controller": true,
+    "official_pad_microphone_off": true,
+    "observed_web_video_track_changed_during_test": true,
+    "observed_web_resolution_after_test": [
+      1920,
+      1080
+    ],
+    "real_pad_control_restored_with_original_bookmark": true,
+    "later_legacy_role_loss_required_regrant": true,
+    "later_regrant_at": "2026-12-06T08:40:19+08:00"
+  },
+  "private_screenshots_sha256": {
+    "pad-bound-before-long-outage.png": "68c82f1c50e0e85911c9c0af221469fa98c0d2769f1ad62cd40e1ee6b6c4ebc1",
+    "pad-during-long-outage.png": "566ef19f013a1b567d1e75ad9f77134f7fd9ec956086058113d4f8afaad9fad0",
+    "pad-bound-after-long-outage.png": "9f2b0928848f0f20a8eac827839937b328b8304a8d095328b6d688c5b19f7594",
+    "pad-unbound-after-automatic-recovery.png": "70f5be1f18608ab0d9fc3d7975be4180bcefe07a100c303091a061dfccfae5de",
+    "pad-local-mic-disabled-before-manual.png": "28468049bd98944be1588d70819f9656481f3d5f28c243eab423649b0244bc84"
+  }
+}
