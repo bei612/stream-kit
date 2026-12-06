@@ -1,0 +1,95 @@
+{
+  "verified_at": "2026-12-06T19:05:05+08:00",
+  "field_release": {
+    "project": "Ubuntu 大屏与 Lenovo 展厅平板",
+    "version": "0.1.15",
+    "source_commit": "e70e4a9f6020c272b686e32e67ba57147c76c229",
+    "artifacts": [
+      {
+        "platform": "ubuntu-24.04-amd64",
+        "name": "stream-kit-0.1.15-e70e4a9f6020-ubuntu24.04-amd64-setup.run",
+        "sha256": "e6900185ef100e72609200616a59ae8a9cdf3f8984597a1550d73f90eb724bbb"
+      },
+      {
+        "platform": "android",
+        "name": "stream-kit-android-0.1.15-1000054-site.apk",
+        "sha256": "f15600a26977b36fcd06142742ba2f7a519135c19f88a5655bc69ba3913594e2",
+        "application_id": "io.github.bei612.streamkit",
+        "version_code": 1000054,
+        "signing_certificate_sha256": "bb4ef3e190e4b5ce5cfff65cc6788e88792a134eab73fe37237fdbb7f5d08f01"
+      }
+    ]
+  },
+  "physical_install": {
+    "model": "Lenovo TB335FC",
+    "release": {
+      "kind": "local-field-signed-apk",
+      "source_commit": "e70e4a9f6020c272b686e32e67ba57147c76c229",
+      "version": "0.1.15",
+      "version_code": 1000054,
+      "application_id": "io.github.bei612.streamkit",
+      "unsigned_sha256": "15e1aa3bb20e1a760186e39d4622d917d21771b7d2be954010a0305e73557ec6",
+      "signed_sha256": "f15600a26977b36fcd06142742ba2f7a519135c19f88a5655bc69ba3913594e2",
+      "signing_certificate_sha256": "bb4ef3e190e4b5ce5cfff65cc6788e88792a134eab73fe37237fdbb7f5d08f01",
+      "unsigned_entries_byte_identical": true
+    },
+    "installed_apk_readback_sha256": "f15600a26977b36fcd06142742ba2f7a519135c19f88a5655bc69ba3913594e2",
+    "record_audio_permission_granted": true,
+    "previous_local_data_removed_by_authorized_signer_change": true
+  },
+  "web_video": {
+    "width": 1920,
+    "height": 1080,
+    "frameStart": 21,
+    "frameEnd": 65
+  },
+  "binding_and_audio": {
+    "reopened_from_saved_local_bookmark": true,
+    "same_stable_device_identity": true,
+    "startup_controller_mic_live": true,
+    "toolbar_sound_off_mic_on": true,
+    "configured_app_recording_route": "pulseaudio:stream_kit_microphone_capture",
+    "physical_input": "Independent host analog speaker played calibrated speech to tablet microphone; read only dedicated Stream Kit source; no raw microphone retained.",
+    "authorized": {
+      "frames": 145752,
+      "nonzero": 135429,
+      "rms_dbfs": -36.02,
+      "asr_keyword_matched": false,
+      "asr_ms": 1126
+    },
+    "revoked": {
+      "frames": 145608,
+      "nonzero": 0,
+      "rms_dbfs": null,
+      "asr_keyword_matched": false,
+      "asr_ms": null
+    },
+    "revoked_pad_has_no_remote_stop": true,
+    "revoked_pad_cannot_enable_mic": true,
+    "host_audio_settings_unchanged": true
+  },
+  "remote_stop_and_relaunch": {
+    "two_real_viewers_before_stop": true,
+    "web_view_only_no_microphone": true,
+    "pad_confirmed_remote_stop_in_native_ui": true,
+    "old_session_stopped_all_connections_removed": true,
+    "application_stopped": true,
+    "original_bookmark_relaunched_app": true,
+    "new_session_new_connection_same_device": true,
+    "unique_control_mic_on_and_local_sound_off_restored": true,
+    "saved_app_recording_endpoint_inherited": true
+  },
+  "sqlite_persistent_binding_and_preferences_match": true,
+  "original_bookmark_verified": true,
+  "final_single_android_controller_mic_live": true,
+  "screenshots_local_sha256": {
+    "lenovo-015-controller.png": "babe2f8b8697c9dd47675b6c81a21b921e68bbffd42332e080e805660417eb85",
+    "lenovo-015-hdmi.png": "36c842a7c73e64be3917f6ff76b538f874290502975c83a3be744a4fc154f4d3",
+    "lenovo-015-remote-stop.png": "ca3dfff634c1fbd02bf8479109c25c6b6936ebd7c4341e354a96efbca0a855ba",
+    "lenovo-015-web-viewer.png": "a5839d27e753500a574981cdd47d3fc8789452fa75ef66125eb6ad0c04651621"
+  },
+  "open_acceptance": [
+    "Natural spoken question through the new physical Pad with correct business answer",
+    "Cold reboot of field devices, Ubuntu requires maintenance window"
+  ]
+}
