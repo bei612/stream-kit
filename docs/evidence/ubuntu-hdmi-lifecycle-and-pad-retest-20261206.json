@@ -200,6 +200,22 @@
     "post_grant_observation_seconds": 20,
     "raw_wal_and_android_logs_retained": false
   },
+  "signed_pad_passive_tcp_and_authority_correlation": {
+    "started_at": "2026-12-06T11:27:11.315+08:00",
+    "duration_seconds": 235.077,
+    "capture_limited_to_linux_lan_route_for_pad": true,
+    "same_pad_owned_control_throughout": true,
+    "distinct_observed_heartbeat_timestamps": 49,
+    "maximum_interarrival_seconds": 6.516,
+    "median_interarrival_seconds": 5.020,
+    "tcp_packets_on_the_pad_management_path": 300,
+    "nearby_ingress_tcp_payload_observed_for_all_overlapping_heartbeats": true,
+    "heartbeats_with_wire_time_overlap": 48,
+    "tcp_resets": 0,
+    "expired_lease_recurred": false,
+    "route_and_service_configuration_modified": false,
+    "captured_aggregates_contain_no_addresses_or_packet_payload": true
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,

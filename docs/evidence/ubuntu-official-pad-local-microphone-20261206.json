@@ -220,5 +220,85 @@
     "owned_hdmi_window_stable_in_foreground": false,
     "pad_microphone_opened_or_fixture_played": false
   },
+  "default_processing_uplink_without_business_input": {
+    "started_at": "2026-12-06T11:29:41.946+08:00",
+    "signed_pad_version": "0.1.13",
+    "pad_echo_cancellation_noise_suppression_and_auto_gain_enabled": true,
+    "first_mic_enable_attempt_did_not_reach_server_live_state": true,
+    "next_attempt_confirmed_android_native_start_and_server_live_state": true,
+    "only_the_test_recorder_opened_the_dedicated_ubuntu_input": true,
+    "business_push_to_talk_or_desktop_input_used": false,
+    "separate_host_analog_speaker_played_a_preverified_synthetic_question": true,
+    "sample_count": 246032,
+    "input_rms_dbfs": -38.48,
+    "transcript_match_before_and_after_normalization": false,
+    "normalization_multiplier": 5.019,
+    "mic_off_samples": 86472,
+    "mic_off_nonzero_samples": 0,
+    "pad_control_and_host_audio_configuration_preserved": true,
+    "raw_audio_retained": false,
+    "shorter_question_recheck": {
+      "started_at": "2026-12-06T11:37:52.487+08:00",
+      "server_confirmed_mic_live": true,
+      "input_rms_dbfs": -35.95,
+      "recognition_matched_before_or_after_level_normalization": false,
+      "closed_microphone_samples": 86400,
+      "closed_microphone_nonzero_samples": 0
+    }
+  },
+  "different_demo_date_physical_hdmi_voice_result": {
+    "started_at": "2026-12-06T11:32:23+08:00",
+    "signed_pad_version": "0.1.13",
+    "ubuntu_running_candidate": "78aefaf2",
+    "pad_echo_cancellation_noise_suppression_and_auto_gain_stayed_enabled": true,
+    "older_test_result_closed_before_new_pad_push_to_talk": true,
+    "analog_speaker_played_new_synthetic_question": true,
+    "requested_business_day": "2026-12-01",
+    "read_only_expected_demo_visits": 280,
+    "business_transcript": "是。 哦。",
+    "hdmi_and_pad_showed_business_day": "2026-12-02",
+    "hdmi_and_pad_showed_demo_visits": 337,
+    "independent_uplink_asr_preserved_date_and_metric_before_or_after_normalization": false,
+    "ubuntu_dedicated_input_rms_dbfs": -33.78,
+    "both_devices_played_the_same_business_reply": true,
+    "business_playback_started_at": "2026-12-06T11:32:53.700869+08:00",
+    "business_playback_finished_at": "2026-12-06T11:33:01.743395+08:00",
+    "overlapping_independent_asr_matched_new_question_ms": 3438,
+    "overlapping_independent_tts_first_segment_ms": 879,
+    "playwright_resolution": "1920x1080",
+    "playwright_same_viewer_decoded_frame_counts": [13, 3225],
+    "recording_after_mic_off_samples": 2186380,
+    "recording_after_mic_off_nonzero_samples": 0,
+    "same_ubuntu_process_and_pad_control_at_end": true,
+    "screenshot_sha256": {
+      "after-reply-hdmi.png": "7e54cde5598ab1825ba5e1b78d2e9557683c5e04fcfbd437391e5945f7626009",
+      "after-reply-pad.png": "fcd6e6ac2fdcdb17f86f8b8234582ff635f5992a588a87a99fcaa708496064b5",
+      "voice-keeper-after.png": "1ffa3a637670cc8c9df8abc8c22873c332a0bcf5ed9f1889623102ef81a77e98"
+    }
+  },
+  "standalone_android_platform_acoustic_comparison": {
+    "same_synthetic_question_waveform_played_through_same_host_analog_speaker": true,
+    "direct_digital_reference_asr_matched_date_and_metric": true,
+    "captured_by_pad_microphone_without_the_streamkit_android_uplink": true,
+    "modes": [
+      {
+        "mode": "mic-unprocessed",
+        "tested_at": "2026-12-06T11:35:26.097+08:00",
+        "pad_detected_both_acoustic_markers": true,
+        "rms_dbfs": -61.68,
+        "recognized_both_date_and_metric_even_after_normalization": false
+      },
+      {
+        "mode": "mic-voice-communication",
+        "tested_at": "2026-12-06T11:35:46.587+08:00",
+        "pad_detected_both_acoustic_markers": true,
+        "rms_dbfs": -38.76,
+        "recognized_both_date_and_metric_even_after_normalization": false
+      }
+    ],
+    "streamkit_microphone_disabled_during_platform_capture": true,
+    "same_host_audio_configuration_and_authority_preserved": true,
+    "raw_audio_retained": false
+  },
   "audio_content_archived": false
 }
