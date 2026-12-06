@@ -440,6 +440,14 @@
   "controller_stop_application_candidate": {
     "source_commit": "579e6d77663b80f0114b6ab72cf859971f79e7f2",
     "linux_preview_build_run": "47615557063",
+    "linux_preview_artifact_id": 15973632736,
+    "linux_preview_archive_sha256": "ae11ddf0a554d57e323bc9e7952f48df2ae82e8645c36eeb382d0dc0ff9c971e",
+    "linux_preview_installer_sha256": "eac14316a40257b548b5530aa960d0fdbf681e2e2abe6227ecde2b94d0871020",
+    "linux_preview_payload_sha256": "acddb597aacc9d86da01ebea164f625dd2fcb22279fa70a8795532f87d5a8b95",
+    "linux_preview_platform_and_three_component_manifests_verified": true,
+    "linux_preview_initialized_checked_config_and_preserved_existing_private_runtime": true,
+    "linux_preview_debian_package_version": "0.1.0~preview.1796536675.579e6d77663b",
+    "current_ubuntu_debian_package_version": "0.1.14",
     "android_debug_build_and_release_unit_test_run": "47615557064",
     "android_unit_test_report_archive_sha256": "d58e5ed62fe1fd1f83c4f5d178fa69bf13af12b9d6809d77f062bafbef7a45e3",
     "android_unit_tests_passed": 27,
@@ -447,7 +455,8 @@
     "server_runtime_and_permission_tests_passed": true,
     "targeted_server_race_tests_passed": true,
     "isolated_web_test": {
-      "tested_at": "2026-12-06T14:24:00.060315+08:00",
+      "tested_at": "2026-12-06T14:33:18.999477+08:00",
+      "used_exact_ci_package_with_isolated_network_display_and_audio": true,
       "used_playwright_cli_with_real_example_and_native_media_stack": true,
       "two_viewers_decoded_example": true,
       "neither_viewer_had_remote_stop_before_grant": true,
@@ -455,8 +464,8 @@
       "remote_stop_action_followed_control_transfer": true,
       "mobile_confirmation_fit_the_viewport_and_cancel_preserved_viewing": true,
       "new_controller_confirmed_native_stop_and_both_connections_were_revoked": true,
-      "private_desktop_screenshot_sha256": "4a14fd143e64eb25cab38ea362bdc4ae6630891c78a27e0c6cff0cb4904e585e",
-      "private_mobile_screenshot_sha256": "758b94f0bca896b16be228691935710a3f4906be1fda77d0197e6246348eaf4d"
+      "private_desktop_screenshot_sha256": "360a81c85b81289101b55b2e2e49eb7a78629950ada31c135f286560ec837d52",
+      "private_mobile_screenshot_sha256": "843ef197c865a0b2b82870e17a52134b5fc393c49ebccbee6cefb0c39338954f"
     },
     "field_installed_ubuntu_or_pad_updated": false
   },
