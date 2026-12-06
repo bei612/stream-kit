@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stream-kit/orchestrator/internal/app"
 	"github.com/stream-kit/orchestrator/internal/component"
+	"github.com/stream-kit/orchestrator/internal/display"
 	"github.com/stream-kit/orchestrator/internal/session"
 	"github.com/stream-kit/orchestrator/internal/store"
 )
@@ -32,6 +33,23 @@ func (h *AppHandler) CaptureCapabilities(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	okResponse(c, capabilities)
+}
+
+func (h *AppHandler) DisplayOutputs(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	okResponse(c, h.Manager.DisplayOutputs(c.Request.Context()))
+}
+
+func displayNotReady(c *gin.Context, err error, management bool) bool {
+	if !errors.Is(err, display.ErrUnavailable) {
+		return false
+	}
+	message := "应用正在等待现场显示器就绪"
+	if management {
+		message = err.Error()
+	}
+	errResponse(c, http.StatusConflict, "DISPLAY_NOT_READY", message)
+	return true
 }
 
 func (h *AppHandler) RegisterLocal(c *gin.Context) {
@@ -221,7 +239,7 @@ func (h *AppHandler) Launch(c *gin.Context) {
 
 	streamURL, err := h.Manager.LaunchApp(id)
 	if err != nil {
-		if operationConflict(c, err) {
+		if displayNotReady(c, err, true) || operationConflict(c, err) {
 			return
 		}
 		msg := err.Error()

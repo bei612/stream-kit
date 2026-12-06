@@ -12,6 +12,7 @@ export const managementKeys = {
   health: ['management', 'health'] as const,
   components: ['management', 'components'] as const,
   apps: ['management', 'apps'] as const,
+  displayOutputs: ['management', 'display-outputs'] as const,
   app: (id: string | undefined) => ['management', 'app', id ?? null] as const,
   candidates: (id: string | undefined) => ['management', 'candidates', id ?? null] as const,
   overview: ['management', 'stream-session-overview'] as const,

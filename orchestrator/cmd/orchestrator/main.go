@@ -90,6 +90,12 @@ func main() {
 			}
 			fmt.Println("Configuration and configured TLS key pair validated; no services started or files created")
 			return
+		case "check-display":
+			if err := checkDisplay(os.Args[2:]); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			return
 		case "verify-bundle":
 			if len(os.Args) != 3 {
 				fmt.Fprintln(os.Stderr, "usage: orchestrator verify-bundle DIRECTORY")

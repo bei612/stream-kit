@@ -4,6 +4,12 @@ import type { AudioEndpointSelection } from './sessions'
 // Management projections mirror the Go producers. A stored application and its
 // lifecycle view are distinct: command responses do not add lifecycle grants.
 export type ApplicationStatus = 'uploading' | 'extracting' | 'detecting' | 'registering' | 'register_failed' | 'ready' | 'running' | 'stopped' | 'crashed' | 'error'
+export interface DisplayRequirement { output: string; resolution?: string }
+export interface DisplayInventory {
+  supported: boolean
+  available: boolean
+  outputs: { name: string; connected: boolean; resolution?: string }[]
+}
 export interface ApplicationRecord {
   id: string
   name: string
@@ -15,6 +21,7 @@ export interface ApplicationRecord {
   args: string
   args_template: string | null
   default_audio_target?: AudioEndpointSelection
+  display_requirement?: DisplayRequirement
   app_dir: string
   working_dir: string
   sunshine_app_name: string
@@ -31,6 +38,7 @@ export interface ApplicationView extends ApplicationRecord {
 }
 export interface ApplicationUpdate {
   default_audio_target?: AudioEndpointSelection
+  display_requirement?: DisplayRequirement
   name?: string
   args?: string
   args_template?: string

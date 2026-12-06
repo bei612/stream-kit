@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 
 	"github.com/google/uuid"
 )
@@ -59,6 +60,9 @@ func (c *Client) managedRequest(ctx context.Context, method, id string, app *Sun
 	}
 	if method != http.MethodDelete && result.App.ManagedID != id {
 		return ManagedApp{}, fmt.Errorf("编码器返回的应用归属不匹配")
+	}
+	if app != nil && !slices.Equal(result.App.Preparation, app.Preparation) {
+		return ManagedApp{}, fmt.Errorf("编码器未确认应用启动检查")
 	}
 	return result, nil
 }

@@ -65,6 +65,18 @@ func (m *Manager) EnsureViewingSession(ctx context.Context, hostID, appID int64,
 	if int64(registered.GameStreamID) != appID {
 		return nil, session.ErrInvalidState
 	}
+	if err := m.confirmDisplayPreparation(target, registered); err != nil {
+		return nil, err
+	}
+	if target.DisplayRequirement != nil {
+		running, err := m.sunClient.Runtime(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if err := m.requireDisplayForLaunch(ctx, target, running); err != nil {
+			return nil, err
+		}
+	}
 	stream, err := m.resolveRendererStream(ctx, uint32(appID), false)
 	if err != nil {
 		return nil, err

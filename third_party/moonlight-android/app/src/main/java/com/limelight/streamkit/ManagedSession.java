@@ -140,7 +140,9 @@ public final class ManagedSession implements AutoCloseable {
         main.post(() -> {
           if (!valid(op))
             return;
-          if (error instanceof ManagedApi.Failure && ((ManagedApi.Failure) error).status == 503
+          if (error instanceof ManagedApi.Failure && "DISPLAY_NOT_READY".equals(((ManagedApi.Failure) error).code))
+            fail("应用正在等待现场显示器就绪，请稍后重试");
+          else if (error instanceof ManagedApi.Failure && ((ManagedApi.Failure) error).status == 503
               && SystemClock.elapsedRealtime() < openDeadline)
             scheduleRetry(op, () -> open(op), 2500);
           else

@@ -99,6 +99,9 @@ func (h *ClientSessionHandler) invite(c *gin.Context, hostID, appID int64) {
 	expires := now.Add(2 * time.Minute)
 	s, err := h.sessions.EnsureViewingSession(c.Request.Context(), hostID, appID, expires)
 	if err != nil {
+		if displayNotReady(c, err, false) {
+			return
+		}
 		respondSessionError(c, err)
 		return
 	}

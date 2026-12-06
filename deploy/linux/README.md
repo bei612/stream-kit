@@ -49,7 +49,7 @@ sudo bash INSTALLER.run --user RENDER_USER
 
 ### 现场 HDMI 与 Pad
 
-现场业务应用在连接 HDMI 的认证 X11 桌面上全屏显示 `1920×1080`。用户服务沿用图形会话的 `DISPLAY` 和 `XAUTHORITY`。在管理端给同一个受管应用选择应用窗口采集，Pad 的固定观看链接指向该应用。Sunshine 以进程归属和窗口身份限定采集范围，并在窗口失去输入焦点时收回远程输入。Pad 和 Web 共享应用的媒体流，控制与麦克风仍由服务端授权。
+现场业务应用在连接 HDMI 的认证 X11 桌面上全屏显示。用户服务沿用图形会话的 `DISPLAY` 和 `XAUTHORITY`。在管理端给同一个受管应用选择应用窗口采集，Pad 的固定观看链接指向该应用。Sunshine 以进程归属和窗口身份限定采集范围，并在窗口失去输入焦点时收回远程输入。Pad 和 Web 共享应用的媒体流，控制与麦克风仍由服务端授权。
 
 Chromium 参数由管理端保存。现场 Intel 核显已用 `--use-gl=angle --use-angle=gl` 验证 WebGL 硬件渲染，Sunshine 使用 NVENC 编码。其他主机应通过实际 Chromium 渲染器确认驱动和参数。现场服务仅绑定需要的专用音频服务。这样业务页面、编码器与 ASR/TTS 的音频目标可以分别配置。
 
@@ -57,7 +57,9 @@ Chromium 参数由管理端保存。现场 Intel 核显已用 `--use-gl=angle --
 
 物理 HDMI 展厅使用 [图形会话目标](exhibit/systemd/stream-kit-hdmi-session.target) 自动启动。将目标安装到渲染用户的 systemd 用户单元目录，将 [会话成员配置](exhibit/systemd/hdmi-session.conf) 放入 `stream-kit.service.d/`。如现场运行独立的 `stream-kit-field-audio.service`，将 [音频恢复配置](exhibit/systemd/hdmi-audio-recovery.conf) 放入该单元的覆盖目录，保留其现有音频就绪检查和失败重试。验证 HDMI 目标可启动后，保留 `graphical-session.target` 对它的启用链接，停用 `default.target` 下的旧 `stream-kit.service` 和 `stream-kit-field-session.target` 启动入口。只调整下次启动时可使用 `systemctl --user --no-reload disable`，把正在运行的旧音频或虚拟显示单元换代留在维护窗口。专用音频恢复后，只有仍在运行的 HDMI 会话目标才会重新启动串流服务。结束 HDMI 会话时停止该目标。
 
-将 [输出检查](exhibit/require-hdmi.sh) 安装到渲染用户的 `~/.local/share/stream-kit/exhibit/`，同目录的 `hdmi-output` 保存通过 `xrandr --current` 确认的现场输出名。将 [显示条件](exhibit/systemd/hdmi-display.conf) 放入 `stream-kit.service.d/`。服务启动时要求该输出已连接、为主显示器并工作在 `1920×1080`。物理屏未连接时，ToDesk 继续由自己的配置管理。
+在应用详情的「采集与启动配置」选择「显示启动条件」。默认不限制。按需选择输出，并填写原生分辨率，例如 `1920x1080` 或 `3840x2160`。留空时接受该输出当前的显示模式。停止应用后保存，下次创建应用进程时检查。物理输出未就绪时，管理端仍可访问，观看者会看到等待显示器就绪的提示。实际窗口位置和显示模式由系统及应用配置决定。
+
+旧展厅迁移时，先用新安装包保存对应应用的条件，再备份并移除用户服务的旧 `hdmi-display.conf` 覆盖项。可在应用详情直接登记浏览器可执行文件、独立用户数据目录、站点地址与启动参数。现场原有 Chrome 配置、系统音频和 ToDesk 的虚拟显示需按各自配置迁移。
 
 ## 网络与更新
 

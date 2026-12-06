@@ -2,7 +2,7 @@ import { API_BASE, getToken, clearToken } from '@/lib/utils'
 import type { RenderSession, SessionAudio, SessionPolicy, MediaControlStatus, AudioTarget, StreamSessionOverview, TimedStreamSessionOverview, ExhibitionConfiguration, ExhibitionStartup } from './sessions'
 import type { AudioInventory, AudioPairCheckResult } from './audio-devices'
 import type { ConfigurationView, GatewayConfigurationView, EncoderConfigurationView, EncoderConfigurationAcknowledgement, EncoderStartupState, ConfigValue } from './configuration'
-import type { ApplicationRecord, ApplicationView, ApplicationUpdate, ExecutableCandidate, ArchiveUpload, ComponentInfo, HealthStatus, OperationLog, SanitizedConfiguration } from './management'
+import type { ApplicationRecord, ApplicationView, ApplicationUpdate, DisplayInventory, ExecutableCandidate, ArchiveUpload, ComponentInfo, HealthStatus, OperationLog, SanitizedConfiguration } from './management'
 import { decodeApiResponse, type ApiResponse } from './response'
 
 export class UploadTimeoutError extends Error {}
@@ -160,6 +160,7 @@ export const api = {
     request<{ ticket: string; expires_at: string; role: 'viewer' | 'controller' }>(`/stream-sessions/${sessionId}/connections/${connectionId}/ticket`, { method: 'POST' }),
 
   // Apps
+  displayOutputs: (signal?: AbortSignal) => request<DisplayInventory>('/apps/display-outputs', { signal }),
   captureCapabilities: () => request<{schema_version:number; capture_modes:('desktop'|'application')[]; capture_mode_apply:'application_restart'}>('/apps/capture-capabilities'),
   registerLocalApp: (data: { name:string; exe_path:string; working_dir:string; args:string; args_template:string; capture_mode:'desktop'|'application' }) =>
     request<{id:string}>('/apps/local', { method:'POST', body:JSON.stringify(data) }),

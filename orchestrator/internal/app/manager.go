@@ -320,6 +320,12 @@ func (m *Manager) registerWithSunshine(appID string) error {
 		return err
 	}
 
+	preparation, err := m.displayPreparation(app.DisplayRequirement)
+	if err != nil {
+		m.updateStatus(appID, model.AppStatusRegisterFailed, err.Error())
+		return err
+	}
+
 	if m.sunClient == nil {
 		if err := m.updateStatus(appID, model.AppStatusReady, ""); err != nil {
 			return err
@@ -359,6 +365,7 @@ func (m *Manager) registerWithSunshine(appID string) error {
 		WaitAll:     true,
 		ExitTimeout: 10,
 		Elevated:    false,
+		Preparation: preparation,
 	}
 
 	registration, err := m.sunClient.UpsertManagedApp(ctx, app.ID, sunApp)
@@ -464,6 +471,9 @@ func (m *Manager) LaunchApp(appID string) (string, error) {
 		if info.GameStreamID > 0 && (info.AppID != app.ID || info.GameStreamID != app.SunshineAppID) {
 			return "", fmt.Errorf("已有应用正在串流中，请先停止当前串流")
 		}
+		if err := m.requireDisplayForLaunch(m.workCtx, app, info); err != nil {
+			return "", err
+		}
 	}
 
 	// Get stream info from Moonlight-Web
@@ -491,6 +501,9 @@ func (m *Manager) LaunchApp(appID string) (string, error) {
 	}
 	if registered.GameStreamID != app.SunshineAppID {
 		return "", fmt.Errorf("编码器应用身份与本地记录不一致，请重新注册")
+	}
+	if err := m.confirmDisplayPreparation(app, registered); err != nil {
+		return "", err
 	}
 	streamInfo, err := m.resolveRendererStream(ctx2, uint32(app.SunshineAppID), true)
 	if err != nil {
@@ -759,6 +772,7 @@ type AppUpdate struct {
 	WorkingDir   *string            `json:"working_dir"`
 
 	DefaultAudioTarget *model.AudioEndpointSelection `json:"default_audio_target"`
+	DisplayRequirement *model.DisplayRequirement     `json:"display_requirement"`
 }
 
 // UpdateApp saves the application's desired configuration and synchronizes the same encoder registration.
@@ -818,6 +832,22 @@ func (m *Manager) UpdateApp(appID string, req AppUpdate) error {
 		}
 	}
 	needsReRegister := false
+	if requirement := req.DisplayRequirement; requirement != nil {
+		if _, err := m.displayPreparation(requirement); err != nil {
+			return err
+		}
+		if requirement.Enabled() && (app.DisplayRequirement == nil || *app.DisplayRequirement != *requirement) {
+			encoded, err := json.Marshal(requirement)
+			if err != nil {
+				return err
+			}
+			fields["display_requirement"] = string(encoded)
+			needsReRegister = true
+		} else if !requirement.Enabled() && app.DisplayRequirement != nil {
+			fields["display_requirement"] = nil
+			needsReRegister = true
+		}
+	}
 	if req.ExePath != nil || req.WorkingDir != nil {
 		if app.Source != model.AppSourceLocal {
 			return fmt.Errorf("%w：仅本机程序可修改入口和工作目录", ErrInvalidLocalApp)

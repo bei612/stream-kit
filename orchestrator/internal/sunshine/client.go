@@ -32,6 +32,11 @@ type SunshineApp struct {
 	ExitTimeout int               `json:"exit-timeout"`
 	Elevated    bool              `json:"elevated"`
 	ImagePath   string            `json:"image-path,omitempty"`
+	Preparation []AppPreparation  `json:"prep-cmd,omitempty"`
+}
+
+type AppPreparation struct {
+	Do string `json:"do"`
 }
 
 type Client struct {

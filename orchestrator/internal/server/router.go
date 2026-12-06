@@ -158,6 +158,7 @@ func (s *Server) setupRoutes() {
 		authed.POST("/apps/local", ah.RegisterLocal)
 		authed.GET("/apps/upload-status", uh.UploadStatus)
 		authed.GET("/apps/capture-capabilities", ah.CaptureCapabilities)
+		authed.GET("/apps/display-outputs", ah.DisplayOutputs)
 		apps := authed.Group("/apps")
 		apps.GET("", ah.List)
 		apps.GET("/:app_id", ah.Get)

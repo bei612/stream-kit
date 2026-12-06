@@ -65,4 +65,5 @@ type App struct {
 	UpdatedAt          time.Time   `json:"updated_at"`
 
 	DefaultAudioTarget *AudioEndpointSelection `json:"default_audio_target,omitempty" gorm:"serializer:json"`
+	DisplayRequirement *DisplayRequirement     `json:"display_requirement,omitempty" gorm:"serializer:json"`
 }

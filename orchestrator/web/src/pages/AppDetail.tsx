@@ -6,7 +6,7 @@ import { useConfigurationDraft } from '@/hooks/useConfigurationDraft'
 import { ContentGrid, Page } from '@/components/layout/Page'
 import QueryWrapper from '@/components/QueryWrapper'
 import { api } from '@/api/client'
-import type { ApplicationUpdate } from '@/api/management'
+import type { ApplicationUpdate, DisplayRequirement } from '@/api/management'
 import { hasCompleteAudioEndpointSelection, sameAudioEndpointSelection, type AudioEndpointSelection } from '@/api/sessions'
 import { managementKeys } from '@/api/query-client'
 import { openViewingStream } from '@/lib/stream-access'
@@ -20,9 +20,15 @@ import { Alert } from '@/components/ui/alert'
 import { formatBytes, formatTime, argsToLines, linesToArgs } from '@/lib/utils'
 import { ArrowLeft, Trash2, Save, RotateCcw, Play, Square, Users, ArrowUpRight } from 'lucide-react'
 import CaptureModeField, { type CaptureMode } from '@/components/CaptureModeField'
+import ApplicationDisplayField from '@/components/ApplicationDisplayField'
 import { useManagementLocale } from '@/i18n'
 
 const upstreamAudioTarget: AudioEndpointSelection = {mode: 'upstream', render_device_id: '', capture_device_id: ''}
+const unrestrictedDisplay: DisplayRequirement = { output: '' }
+
+function sameDisplayRequirement(a: DisplayRequirement, b: DisplayRequirement) {
+  return a.output === b.output && (a.resolution ?? '') === (b.resolution ?? '')
+}
 
 export default function AppDetail() {
   const { id } = useParams<{ id: string }>()
@@ -37,11 +43,11 @@ function AppDetailContent({id}: {id: string | undefined}) {
     queryFn: useCallback((signal: AbortSignal) => api.getApp(id!, signal), [id]), enabled: !!id, pollInterval: 5000,
     wsInvalidateEvents: ['app_status', 'stream_session_state_changed', 'stream_session_created'],
   })
-  const settingsDraft = useConfigurationDraft<{args: string; captureMode: CaptureMode; exePath: string; workingDir: string; audioTarget: AudioEndpointSelection}>(
-    { args: argsToLines(app?.args ?? ''), captureMode: app?.capture_mode ?? 'desktop', exePath: app?.exe_path ?? '', workingDir: app?.working_dir ?? '', audioTarget: app?.default_audio_target ?? upstreamAudioTarget },
-    (a, b) => a.args === b.args && a.captureMode === b.captureMode && a.exePath === b.exePath && a.workingDir === b.workingDir && sameAudioEndpointSelection(a.audioTarget, b.audioTarget),
+  const settingsDraft = useConfigurationDraft<{args: string; captureMode: CaptureMode; exePath: string; workingDir: string; audioTarget: AudioEndpointSelection; display: DisplayRequirement}>(
+    { args: argsToLines(app?.args ?? ''), captureMode: app?.capture_mode ?? 'desktop', exePath: app?.exe_path ?? '', workingDir: app?.working_dir ?? '', audioTarget: app?.default_audio_target ?? upstreamAudioTarget, display: app?.display_requirement ?? unrestrictedDisplay },
+    (a, b) => a.args === b.args && a.captureMode === b.captureMode && a.exePath === b.exePath && a.workingDir === b.workingDir && sameAudioEndpointSelection(a.audioTarget, b.audioTarget) && sameDisplayRequirement(a.display, b.display),
   )
-  const {args, captureMode, exePath, workingDir, audioTarget} = settingsDraft.value
+  const {args, captureMode, exePath, workingDir, audioTarget, display} = settingsDraft.value
   const settingsDirty = settingsDraft.dirty
   const [readingAudioDevices, setReadingAudioDevices] = useState(false)
   const command = useAppCommand(refresh)
@@ -65,6 +71,7 @@ function AppDetailContent({id}: {id: string | undefined}) {
     if (args !== settingsDraft.baseline.args) params.args = linesToArgs(args)
     if (captureMode !== app.capture_mode) params.capture_mode = captureMode
     if (!sameAudioEndpointSelection(audioTarget, settingsDraft.baseline.audioTarget)) params.default_audio_target = audioTarget
+    if (!sameDisplayRequirement(display, settingsDraft.baseline.display)) params.display_requirement = {...display, resolution: display.resolution?.trim()}
     if (app.source === 'local') {
       if (exePath !== app.exe_path) params.exe_path = exePath
       if (workingDir !== app.working_dir) params.working_dir = workingDir
@@ -205,6 +212,8 @@ function AppDetailContent({id}: {id: string | undefined}) {
             placeholder={t('appDetail.noLaunchArgs')}
             className="font-mono"
           />
+          <ApplicationDisplayField value={display} disabled={settingsDisabled}
+            onChange={value => { settingsDraft.edit({...settingsDraft.value, display:value}); setSaveNotice(null) }} />
           <fieldset className="space-y-3 border-t border-border pt-3" disabled={settingsDisabled}>
             <legend className="text-sm font-medium">{t('appDetail.defaultAudioTarget')}</legend>
             <p className="text-xs text-muted-foreground">{t('appDetail.defaultAudioTargetHint')}</p>

@@ -76,6 +76,9 @@ func (h *WatchHandler) Open(c *gin.Context) {
 	// Viewer query strings cannot override the command or its arguments.
 	path, err := h.launcher.LaunchApp(app.ID)
 	if err != nil {
+		if displayNotReady(c, err, false) {
+			return
+		}
 		errResponse(c, 503, "APP_UNAVAILABLE", "应用暂时无法启动，请联系管理员或稍后重试")
 		return
 	}
