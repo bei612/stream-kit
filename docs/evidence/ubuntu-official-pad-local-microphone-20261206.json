@@ -300,5 +300,27 @@
     "same_host_audio_configuration_and_authority_preserved": true,
     "raw_audio_retained": false
   },
+  "analog_speaker_to_raw_pad_band_measurement": {
+    "played_at": "2026-12-06T11:47:38.067+08:00",
+    "stimulus_seconds": 5.01,
+    "host_monitor_tone_level_range_dbfs": [-2.7, -2.69],
+    "frequency_hz": [687, 300, 475, 800, 1100, 1550, 2150, 2900, 3600, 580],
+    "pad_raw_microphone_peaks_dbfs": [-60.99, -76.25, -68.86, -64.71, -59.7, -63.3, -74.48, -53.72, -50.44, -67.32],
+    "pad_tones_above_background_db": [33.7, 17.15, 21.44, 32.32, 36.23, 32.43, 22.72, 44.34, 49.09, 28.36],
+    "host_analog_hardware_volume_trim_db": -23.88,
+    "existing_app_sound_present_before_first_attempt_so_playback_skipped": true,
+    "streamkit_uplink_closed_and_host_audio_settings_preserved": true,
+    "raw_audio_retained": false,
+    "same_site_short_question_after_test_waveform_equalization": {
+      "played_at": "2026-12-06T11:51:12.831+08:00",
+      "original_and_equalized_digital_fixtures_detected_by_independent_asr": true,
+      "equalization_applied_only_to_synthetic_stimulus": true,
+      "signed_pad_default_effects_kept_enabled": true,
+      "input_rms_dbfs": -30.1,
+      "received_phrase_recognized_before_or_after_normalization": false,
+      "microphone_off_samples": 86400,
+      "microphone_off_nonzero_samples": 0
+    }
+  },
   "audio_content_archived": false
 }
