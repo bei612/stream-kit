@@ -1,0 +1,128 @@
+{
+  "release_date": "2026-12-07",
+  "source_commit": "bc882da5c9edc297c33df3e3e4c30d079f36bed3",
+  "installed_linux_version": "0.1.16",
+  "ubuntu_installer_sha256": "7f96617ef72377f52c1e44a53ac74742d0b07d345e923ceadbfcf63ea360c401",
+  "ubuntu_debian_sha256": "e620e5c05a0fe108df5c5aa0b4bcc8fefe9801b315c9acf28b9a02b5d0bf034e",
+  "verified_installed_platform": true,
+  "hdmi_graphical_target_enabled": true,
+  "encoder": "h264_nvenc",
+  "android_installed": {
+    "version": "0.1.16",
+    "version_code": 1000055,
+    "sha256_read_back": "3298bba7943c86d887845a873734d679584037dcd16298de33e14a7d373b0a0f"
+  },
+  "isolated_pad_native_touch": {
+    "gtk_event_count": 12,
+    "gtk_events_sha256": "e588e7db22cd6db1876b5530dfe5d8227b8515153afcba5f4278268eed2e773a",
+    "device_injection": "Android UiAutomation touchscreen MotionEvents, two pointers",
+    "sequences": [
+      65537,
+      65538
+    ],
+    "authorized_pair": "each BEGIN UPDATE END",
+    "revoked_while_held_ms": 7500,
+    "held_termination": "each CANCEL before physical release",
+    "control_epoch_before": 7,
+    "control_epoch_after": 9,
+    "viewer_retry_produced_new_gtk_events": false
+  },
+  "production_hdmi": {
+    "application": "数字人大屏",
+    "display": "DP-1-0",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "refresh_hz": 60,
+    "android_logical_screen": [
+      2560,
+      1600
+    ],
+    "active_android_connections": 1,
+    "sole_controller": "Android",
+    "control_epoch": 2,
+    "video_frames": 672,
+    "video_packets": 7213,
+    "video_fresh": true,
+    "program_audio": "off",
+    "ui_action": "tap 入驻企业介绍 expansion; tap close; physical desktop and Lenovo displayed the same modal content",
+    "pad_open_image": "pad-open.png",
+    "ubuntu_x11_open_image": "hdmi-open.png",
+    "web_sdp_same_shared_upstream": "a=x-stream-kit-native-touch:1",
+    "pad_toolbar": {
+      "finger_preference": "直接操作",
+      "negotiated_mode": "原生多点触控",
+      "controller": "展厅平板 · 已自动获得控制",
+      "playout": "声音已关闭",
+      "microphone": "麦克风开启中",
+      "screenshot": "pad-production-toolbar.png"
+    }
+  },
+  "web_viewer": {
+    "touch": [
+      "a=x-stream-kit-native-touch:1"
+    ],
+    "secure": true,
+    "peer": "connected",
+    "inbound": [
+      {
+        "kind": "audio",
+        "packetsReceived": 2713,
+        "bytesReceived": 673304
+      },
+      {
+        "kind": "video",
+        "frameWidth": 1920,
+        "frameHeight": 1080,
+        "framesDecoded": 1658,
+        "packetsReceived": 22285,
+        "bytesReceived": 23640572
+      }
+    ],
+    "localTracks": [
+      null,
+      null
+    ]
+  },
+  "after_web_exit": {
+    "oneOnline": true,
+    "controller": true,
+    "padOnline": true,
+    "padMic": true,
+    "running": true,
+    "viewer": false
+  },
+  "web_capture_sha256": {
+    "admin-desktop-clients.png": "5af307868a74968f3cee0b78e5be9c73b6558085b3e5ff1f75ac4b0d10e04a1c",
+    "admin-desktop.png": "b7f87cfd1ec661a313592eb7de84e88dfb6bbd75bcce6f057be4e027be52e0be",
+    "viewer-1080p.png": "96eea7501a0519a17ffbe3808467bafe42067df1035cd44b66097362a68ec2ae",
+    "admin-mobile-clients.png": "96b486dc22064111fa845c23717718b2cc1242922fe3222400082492440e9bf1",
+    "admin-mobile.png": "db1b7d79b37df3ed0bd16a814fa163cb1fc2c9a6598c3b978ea4eacc09f3ac93"
+  },
+  "cold_power_cycle": "field_operator_owned",
+  "physical_pad_screen_sha256": {
+    "pad-production-toolbar.png": "e4124ae20dff9f2978199801ab328ae212b3b8f8fb8e222736f704a56c10ee6d",
+    "pad-open.png": "ae103372645fec274a54aaa5d29fecd0ec9c6bfc80d3137c244e576d46a68b78",
+    "hdmi-open.png": "5199712bffab54ba1247a63a83ca8925aeb1f5d6d56c60bb7b9282ae5fe2b2b0"
+  },
+  "field_speech": {
+    "acoustic_source": "Independent speaker played synthesized speech through air to the Lenovo microphone under original processing settings",
+    "successful_voice_submissions_and_asr_requests": 4,
+    "canonical_trial": {
+      "synthetic_utterance": "请查二零二六年十二月二日。当天的到访人次是多少？",
+      "target_browser_opened_microphone_during_physical_hold": true,
+      "browser_released_microphone": true,
+      "clean_fixture_reference_transcript": "请查二零二六年十二月二日当天的到访人次是多少。",
+      "heard_on_uplink": "济南二零二六年十二月二日，当天的百分比是多少？",
+      "audible_program_transcript": "请说明要查询哪个已发布指标。",
+      "uplink_dbfs": -30.84,
+      "program_reply_dbfs": -40.12,
+      "analog_config_unchanged": true,
+      "raw_audio_retained": false
+    },
+    "expected_answer_337_verified": false,
+    "human_near_field_tested": false,
+    "business_internal_asr_transcript_available": false
+  }
+}
