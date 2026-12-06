@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T08:19:38+08:00",
+  "site_graphical_startup": {
+    "graphical_target_active": true,
+    "graphical_target_enabled": true,
+    "old_default_target_start_removed": true,
+    "live_stream_kit_and_audio_pids_unchanged": true,
+    "persisted_unit_graph_verified": true,
+    "cold_start_verified": false
+  },
+  "site_hdmi_startup_check": {
+    "real_physical_output_passed_under_service_apparmor": true,
+    "missing_output_refused": true,
+    "no_graphical_display_refused": true,
+    "installed_startup_condition": true,
+    "live_stream_and_audio_pids_unchanged": true
+  },
+  "independent_systemd_test": {
+    "test_units_only": true,
+    "start_graphical_session_started_both": true,
+    "private_audio_failure_restarted_both": true,
+    "graphical_stop_left_all_units_inactive": true,
+    "production_pids_unchanged": true
+  },
+  "native_teardown_observation": {
+    "attached_probe_count": 9,
+    "normal_teardown_observed": true,
+    "join_through_final_cleanup_ms": 0.404,
+    "watchdog_fired_during_observation": false
+  },
+  "physical_pad_candidate_retest": {
+    "android_debug": {
+      "version": "0.1.0-dev",
+      "version_code": 1000000,
+      "source_commit": "c5d48c20dcd5dfe98a02fe57f0d0e573bc0dfd28",
+      "source_dirty": false,
+      "apk_sha256": "60484afc99433c302ccbee6259335bb72ce60dc20d8b4dc6995f2721db777318",
+      "certificate_sha256": "070264817fbe862d497405d6e78481c59c60a4e09c775c029d7fddf248ff7d4e",
+      "package": "io.github.bei612.streamkit.debug"
+    },
+    "ubuntu_source": "60e7136a",
+    "unbound_tablet_started_as_viewer": true,
+    "bound_tablet_granted_exclusive_control": true,
+    "server_granted_microphone_and_saved_auto_microphone_preference": true,
+    "pad_reported_microphone_requested_or_live": false,
+    "long_outage_injected": false,
+    "primary_hdmi_media": {
+      "identical_video_track": true,
+      "width": 1920,
+      "height": 1080,
+      "frames_added": 6805
+    },
+    "official_pad_restoration": {
+      "at": "2026-12-06T08:16:24+08:00",
+      "same_physical_session": true,
+      "pad_controller_mic_off": true,
+      "manual_regrant_was_required_after_later_lease_loss": true
+    },
+    "debug_apk_removed": true
+  }
+}

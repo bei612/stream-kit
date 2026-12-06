@@ -1,0 +1,9 @@
+[Unit]
+Description=Stream Kit on the physical graphical session
+DefaultDependencies=no
+Wants=stream-kit.service
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Install]
+WantedBy=graphical-session.target
