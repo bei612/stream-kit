@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "signed_pad_live_route_retest": {
+    "ts": "2026-12-06T08:48:48+08:00",
+    "official_signed_version": "0.1.13",
+    "prior_audio_mode": "upstream",
+    "new_audio_mode": "local",
+    "browser_and_encoder_on_physical_x11": true,
+    "isolated_source_pre_test": {
+      "samples": 99840,
+      "nonzero": 0,
+      "rms_dbfs": null
+    },
+    "active_target_epoch": 883,
+    "captured_with_pad_mic_on": {
+      "samples": 143736,
+      "nonzero": 130573,
+      "rms_dbfs": -51.74
+    },
+    "capture_after_ui_mic_off": {
+      "samples": 143736,
+      "nonzero": 0,
+      "rms_dbfs": null
+    },
+    "same_render_generation_and_same_controller": true,
+    "site_session_kept_local_target": true,
+    "completed": true
+  },
+  "post_retest_site_readback": {
+    "official_pad_controller_and_mic_off": true,
+    "gateway_media_lease_valid": true,
+    "active_route_persisted_for_current_session": true,
+    "site_private_pulse_default_is_dedicated_input": true,
+    "system_default_uses_separate_input": true,
+    "application_default_audio_target_configured": false
+  },
+  "speech_application_input_exercise": {
+    "business_window_was_fullscreen_when_initially_inspected": true,
+    "different_application_owned_foreground_when_input_was_checked": true,
+    "push_to_talk_input_sent": false,
+    "actual_spoken_question_and_answer_verified_in_this_run": false
+  },
+  "deployed_management_ui": {
+    "tool": "playwright-cli",
+    "audio_route_section_opened": true,
+    "local_mode_and_persisted_endpoints_match": true,
+    "device_inventory_read": true,
+    "screenshots": [
+      {
+        "artifact": "deployed-audio-target-desktop.png",
+        "width": 1440,
+        "height": 900,
+        "fits_viewport": true,
+        "sha256": "129135934e922a900a813cf60fdcaa67ca33381136be4cad3c5d7dc582602e7e"
+      },
+      {
+        "artifact": "deployed-audio-target-mobile.png",
+        "width": 390,
+        "height": 844,
+        "fits_viewport": true,
+        "sha256": "f5549b0950497c7eb594db362d0e4bbee1cdd19bd41a0eb38f2f5071b37920dc"
+      }
+    ]
+  },
+  "audio_content_archived": false
+}
