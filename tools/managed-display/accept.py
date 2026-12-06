@@ -24,6 +24,12 @@ def gtk_client(directory, role):
     from gi.repository import Gdk, Gtk
 
     window = Gtk.Window(title=role)
+    entry = Gtk.Entry()
+    entry.connect("changed", lambda widget: (directory / (role + ".text")).write_text(widget.get_text()))
+    contents = Gtk.Fixed()
+    contents.put(entry, 0, 0)
+    window.add(contents)
+    entry.grab_focus()
     window.add_events(Gdk.EventMask.TOUCH_MASK | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
                       | Gdk.EventMask.KEY_PRESS_MASK | Gdk.EventMask.KEY_RELEASE_MASK | Gdk.EventMask.SCROLL_MASK
                       | Gdk.EventMask.SMOOTH_SCROLL_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
@@ -39,7 +45,8 @@ def gtk_client(directory, role):
             info = [name, event.keyval if name.startswith("GDK_KEY") else 0, int(event.state)]
             with (directory / (role + ".devices")).open("a") as output:
                 print(json.dumps(info), file=output)
-            return True
+            # Let GTK deliver key events to the actual input widget.
+            return not name.startswith("GDK_KEY")
         return False
 
     window.connect("event", receive)
@@ -132,6 +139,19 @@ def verify(binary, backend):
                 return {"GDK_BUTTON_PRESS", "GDK_BUTTON_RELEASE", "GDK_SCROLL", "GDK_KEY_RELEASE"} <= names and any(
                     n == "GDK_KEY_PRESS" and key == ord("A") and (flags & 1) for n, key, flags in rows)
             await_condition(delivered, lambda: (backend, "key/button/scroll", read_events(devices)[before:]))
+            # Exercise the standard GTK Unicode compose sequence on the private seat.
+            # These are the evdev key codes of Ctrl+Shift+U, 4e2d, Enter.
+            text = d / "owner.text"
+            previous = text.read_text() if text.exists() else ""
+            send(2, 3)
+            for key, down in [(29, 1), (42, 1), (22, 1), (22, 0), (42, 0), (29, 0)]:
+                send(13, 3, key, down)
+            for key in [5, 18, 3, 32, 28]:
+                send(13, 3, key, 1)
+                send(13, 3, key, 0)
+            await_condition(lambda: text.exists() and text.read_text() == previous + "中",
+                            lambda: (backend, "GTK entry Unicode result", text.read_text() if text.exists() else None))
+            assert not (d / "foreign.text").exists(), "foreign application received text"
             assert not read_events(d / "foreign.events"), "foreign application received touch"
             assert not read_events(d / "foreign.devices"), "foreign application received keyboard/pointer"
         finally:
