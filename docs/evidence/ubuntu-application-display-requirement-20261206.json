@@ -106,6 +106,29 @@
       }
     },
     "installed_on_production": false,
-    "packaged_sunshine_and_real_webrtc_retest": "pending"
+    "packaged_sunshine_and_real_webrtc_retest": {
+      "build_run_id": 47626419937,
+      "archive_sha256": "ef927327c3761adb327d089d02519e05d8a259a9419810ebc99f6435ab0623cd",
+      "installer_sha256": "ed0ff2bfa43fe77713a994bc53e3a4f9d5b7ec86197713ae1f152f13463eee17",
+      "debian_payload_sha256": "ead0f0dad25465e1cb3ffa4b08b3f8a40e8e8d91c27e607c1557160a1703aafe",
+      "component_manifests_stamped_with_same_commit": true,
+      "private_install_initialization_and_repeated_init_preservation": true,
+      "private_offline_user_service_enablement": true,
+      "scope": "isolated X11, PulseAudio, real Chrome Example and Playwright CLI viewers from the exact verified Ubuntu CI package",
+      "decoded_resolution_before_stop_before_crash_and_after_recovery": [[1920, 1080], [1920, 1080], [1920, 1080]],
+      "normal_stop_processes_released": 18,
+      "forced_encoder_exit_processes_released": 21,
+      "detached_descendants_released_on_forced_encoder_exit": 2,
+      "forced_encoder_exit_release_seconds": 0.067,
+      "old_session_stopped_and_connections_revoked": true,
+      "same_watch_entry_started_a_new_stream_and_native_capture": true,
+      "after_restart_normal_stop_processes_released": 21,
+      "private_listeners_and_audio_route_released": true,
+      "playwright_screenshot_sha256": {
+        "first_view": "bfd5e077a889ee7e08e138c55095bf8b7aab15af04d75e0753fd76bc66744d9c",
+        "before_forced_encoder_exit": "0733e9a98be4dd9e73d0234f8d15fe5783c29025ce9e40736960094e74ff6ea2",
+        "after_recovery": "a40c10a36c6e6059a9cf583479b52eb6727a304e25be465d9abeb3dbb8f6aa2e"
+      }
+    }
   }
 }

@@ -321,13 +321,13 @@ WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe �
 
 ## 修复与验收
 
-12 月 6 日 16:38，现场 `78aefaf2` 的 Pad 重开原观看入口仍停在重连。使用部署 CA 的 Playwright CLI 打开同一现场页面，HTTP 返回 `200`，未解码视频。服务端媒体授权有效，上游未启动，订阅数为零。Stream Kit 专用 PulseAudio 的 `64` 个连接由媒体网关占用 `63` 个、Chrome 占用 `1` 个。网关打开配置的录音目标时连接被重置。已用 `579e6d77` Ubuntu 整包在隔离环境复现。管理端音频设备查询累积 `64` 个连接后返回 `503`，配置同类录音目标的 Example 在 Playwright CLI 中也收到 WebRTC `503`，未解码视频。修订 `09b48f78` 在最后一个客户端句柄释放时唤醒等待线程，关闭连接。在独立 PulseAudio 16.1 中连续完成 `96` 轮，结束时仅保留原有的观测连接，`67` 项库测试通过。Ubuntu 整包由 `80d332db` 触发构建。现场网关仍运行原版，原位更新及恢复验收待维护窗口。[现场故障与对照证据](evidence/ubuntu-field-pulseaudio-client-exhaustion-20261206.json) · [Ubuntu 整包构建](https://github.com/bei612/stream-kit/actions/runs/47630120162)
+12 月 6 日 16:38，现场 `78aefaf2` 的 Pad 重开原观看入口仍停在重连。使用部署 CA 的 Playwright CLI 打开同一现场页面，HTTP 返回 `200`，未解码视频。服务端媒体授权有效，上游未启动，订阅数为零。Stream Kit 专用 PulseAudio 的 `64` 个连接由媒体网关占用 `63` 个、Chrome 占用 `1` 个。网关打开配置的录音目标时连接被重置。已用 `579e6d77` Ubuntu 整包在隔离环境复现。管理端音频设备查询累积 `64` 个连接后返回 `503`，配置同类录音目标的 Example 在 Playwright CLI 中也收到 WebRTC `503`，未解码视频。修订 `09b48f78` 在最后一个客户端句柄释放时唤醒等待线程，关闭连接。在独立 PulseAudio 16.1 中连续完成 `96` 轮，结束时仅保留原有的观测连接，`67` 项库测试通过。Ubuntu 整包 `80d332db` 已通过 CI 构建与安装初始化检查，下载后的独立 Example 联验进行中。现场网关仍运行原版，原位更新及恢复验收待维护窗口。[现场故障与对照证据](evidence/ubuntu-field-pulseaudio-client-exhaustion-20261206.json) · [Ubuntu 整包构建](https://github.com/bei612/stream-kit/actions/runs/47630120162)
 
 `358a921d` 将显示就绪移入按应用保存的可选启动条件。管理端从渲染桌面读取输出列表，保存后由同一检查服务于管理启动、固定观看入口和 Sunshine 的进程启动。独立部署以 Playwright CLI 验证桌面及移动字段、保存回读、1080p 下拒绝 4K 要求、阻止时没有创建会话、改成实际模式后解码 `1920×1080`、清除条件及保留原链接。独立 X11 4K 输出通过程序检查。现场旧用户服务仍待原位迁移，实体设备 4K 编码和解码待验收。[验收数据](evidence/ubuntu-application-display-requirement-20261206.json) · [桌面](evidence/application-display-desktop-20261206.png) · [移动](evidence/application-display-mobile-20261206.png) · [观看端](evidence/application-display-viewer-20261206.png)
 
 在同一隔离部署直接登记 Google Chrome，使用独立的浏览器配置和 Example 页面。两次启动均实际解码，正常停止释放 Chrome。强制结束独立 Sunshine 后，主控重启编码器，但原 Chrome 在新编码器启动四秒后仍存活。已清理测试浏览器。正式展屏的浏览器启动包装仍在运行，替换前需验证产品对异常退出的原生进程回收。[直接启动和异常回收证据](evidence/ubuntu-application-display-requirement-20261206.json)
 
-`22a94db9` 将 Linux 应用的异常回收纳入 Sunshine 的受管进程生命周期。新启动的组长监视编码器进程，并回收应用及脱离启动进程组后由其接管的子进程。以同源的原生启动和回收代码在独立 X11 测试真实 Google Chrome，正常停止和强制结束编码器两轮均观察到原来的 17 个进程退出，其中各有两个脱离原进程组的子进程。五项原生用例连续八轮通过。Ubuntu 整包和真实 WebRTC 复验仍待同源构建，现场版本未变。[原生验证数据](evidence/ubuntu-application-display-requirement-20261206.json) · [Ubuntu 构建](https://github.com/bei612/stream-kit/actions/runs/47626419937)
+`22a94db9` 让 Sunshine 管理 Linux 应用的进程组及其接管的子进程。已校验同源 Ubuntu 安装器和三个组件，在独立环境完成初始化与自启登记，并运行真实 Chrome Example。Playwright CLI 在正常停止前、模拟编码器崩溃前和恢复后均解码 `1920×1080`。正常停止回收 `18` 个进程。强制结束测试编码器后回收 `21` 个进程，其中 `2` 个已脱离原进程组。主控结束旧会话并清空连接，原观看入口启动新的串流和采集实例。现场版本未变。[整包及恢复证据](evidence/ubuntu-application-display-requirement-20261206.json) · [Ubuntu 构建](https://github.com/bei612/stream-kit/actions/runs/47626419937)
 
 | 范围 | 可核验结果 |
 | --- | --- |
