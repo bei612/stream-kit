@@ -126,7 +126,9 @@
   },
   "screenshots_sha256": {
     "ubuntu-0.1.15-rc1-controller-mobile.png": "a82a98c3b1483902cea566fe8e33b7deaf07bb48be1de405ca36fb7e66cb540b",
-    "ubuntu-0.1.15-rc1-revoked-desktop.png": "1b0fcc139f5f4939061e6272b931f683ff5cdb617601f35e02ae7a841bc37e6f"
+    "ubuntu-0.1.15-rc1-revoked-desktop.png": "1b0fcc139f5f4939061e6272b931f683ff5cdb617601f35e02ae7a841bc37e6f",
+    "ubuntu-0.1.15-rc1-apps-desktop.png": "bf248255186388f6d0a1273977ed53689356ee02a232351b8db4a8a02ba70bc4",
+    "ubuntu-0.1.15-rc1-sessions-mobile.png": "e3fdfa6671aa567794767d32d394a1dd2fc7f62bab8dfa0a93ca2c800ac952e6"
   },
   "android_signing_input": {
     "artifact_id": 15980719665,
@@ -134,5 +136,14 @@
     "unsigned_apk_sha256": "15e1aa3bb20e1a760186e39d4622d917d21771b7d2be954010a0305e73557ec6",
     "version_code": 1000054,
     "signature_returned": false
+  },
+  "management_ui": {
+    "admin_login": true,
+    "application_navigation": true,
+    "optional_display_defaults_unrestricted": true,
+    "unsaved_4k_draft_survived_resize": true,
+    "reload_discarded_unsaved_draft": true,
+    "mobile_session_navigation": true,
+    "mobile_pages_fit": true
   }
 }

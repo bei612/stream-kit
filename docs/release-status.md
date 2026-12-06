@@ -15,6 +15,8 @@
 | 大屏配套新 Pad | `v0.1.13`，`1000052` | Lenovo TB335FC 已通过 USB 安装并启动正式应用。回读安装 APK 的 SHA-256 为 `8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba`，与 Release 一致。Ubuntu 部署 CA 已在 Android 用户可信凭据中核实，Pad 已通过可信 HTTPS 加入 Ubuntu 的共享串流。 |
 | Ubuntu + Lenovo 客户候选 | [Ubuntu 0.1.15 RC1](https://github.com/bei612/stream-kit/releases/tag/ubuntu-v0.1.15-rc.1)，`e70e4a9f`，Android `1000054` | 已匿名下载并校验 Ubuntu 安装器。包内三组件通过独立 Example 的 1080p、节目声、双端控制、目标录音与撤权、编码器异常重启恢复。Android 同源待签 APK 已构建并核对摘要，签名服务入口和签回产物待取得。两台生产设备仍为上表现场版本。[新版整包实测](evidence/ubuntu-0.1.15-rc1-package-validation.json) · [撤权后的桌面](evidence/ubuntu-0.1.15-rc1-revoked-desktop.png) · [移动端确认](evidence/ubuntu-0.1.15-rc1-controller-mobile.png) |
 
+同一 `0.1.15` 安装包上的管理后台已通过 Playwright CLI 实际登录、应用列表到设置的导航及窄屏会话导航。应用的显示条件默认关闭。选择输出并输入 `3840x2160` 后，缩窄页面保留编辑草稿，重新加载恢复原保存值。两种布局均未出现页面水平溢出。[桌面应用页](evidence/ubuntu-0.1.15-rc1-apps-desktop.png) · [移动端会话页](evidence/ubuntu-0.1.15-rc1-sessions-mobile.png)
+
 12 月 6 日 17:56 至 17:57，现场系统盘再次记录三次 NVMe 读超时和两次块读失败。Stream Kit 主控仍为原进程，物理输出为 `DP-1-0`、`1920×1080`。现场数据库的已绑定设备数为零。出错后已将 22 项回滚文件复制到私有内存目录，逐项校验通过，又从运行库在线备份并通过 SQLite 一致性检查。内存副本随关机丢失，已有持久副本与运行库位于同一 NVMe。控制器自报介质错误计数为零，底层读失败的原因仍待诊断。客户现场交付尚未通过。
 
 `0.1.14` 候选已在签名 Android 客户端与真实渲染运行时验证展厅平板一次绑定。冷启动后打开已保存书签，服务端确认新连接独占控制并发送麦克风，客户端播放静音，第二个 Web 客户端保持观看。此项使用官方模拟器和隔离部署；现场 Windows 仍需升级并绑定实体平板。[展厅平板验收](evidence/exhibition-tablet-0.1.14-20261205.json)
