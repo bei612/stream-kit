@@ -305,6 +305,8 @@ Android 修订将续租和恢复请求各自的等待上限从 `15 s` 缩短到 
 
 GitHub Actions 已成功打包 `955c9e86` 的 Ubuntu 安装器并通过 CI 安装初始化检查。免登录下载未取得整包，摘要目前取自 GitHub 元数据。本机从同一干净提交单独构建并校验了主控包。在独立的 localhost 配置和数据库上运行两次，健康接口、管理页面、管理员鉴权、拒绝未鉴权访问和正常退出均通过。现场服务未换版，实体 Pad 回读仍为签名 `v0.1.13`。[构建记录](https://github.com/bei612/stream-kit/actions/runs/47609887131) · [同源主控复验](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
 
+WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe 读超时始于 13:09:51，控制器在 13:10:36 重置。13:10:38，BuildKit 容器控制组因内存限制终止了两个 Node 进程，Stream Kit 主控仍为原进程。按 XFS 当前分配回查两轮的六笔读失败，其中两笔分别对应 Codex 和 VS Code 服务的程序文件，其余四笔涉及三个待确认的文件。六笔均未命中当前 Stream Kit 的 SQLite 数据库、WAL 或共享内存文件。当前分配可确认受影响的文件，提交 I/O 的进程和磁盘故障的底层原因仍未确定。13:15 已恢复同一 Pad 的独占控制，三次回读确认麦克风关闭且媒体租约有效。13:16 的实体截图确认业务画面及控制者标识。[时间线、块映射和现场恢复](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+
 ## 修复与验收
 
 | 范围 | 可核验结果 |

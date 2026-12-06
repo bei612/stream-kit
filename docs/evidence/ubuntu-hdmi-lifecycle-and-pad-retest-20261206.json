@@ -370,6 +370,50 @@
     "same_pad_regranted_at": "2026-12-06T12:42:08+08:00",
     "verified_exclusive_controller_mic_off_samples": 3
   },
+  "second_nvme_event_and_field_pad_recovery": {
+    "tracked_ubuntu_service_pid": 3979403,
+    "tracked_ubuntu_service_remained_active": true,
+    "adjacent_verified_wal_session_revisions": [4277, 4278],
+    "last_accepted_controller_heartbeat": "2026-12-06T13:03:39.920574325+08:00",
+    "controller_lease_expired_at": "2026-12-06T13:03:54.920574325+08:00",
+    "same_connection_recorded_as_viewer_at": "2026-12-06T13:03:56.096179846+08:00",
+    "first_subsequent_nvme_read_timeout": "2026-12-06T13:09:51+08:00",
+    "nvme_controller_reset_at": "2026-12-06T13:10:36+08:00",
+    "nvme_failed_read_requests_at_reset": 2,
+    "separate_buildkit_memory_cgroup_kills": {
+      "recorded_at": "2026-12-06T13:10:38+08:00",
+      "process_name": "node",
+      "processes_killed": 2,
+      "in_stream_kit_service_cgroup": false
+    },
+    "on_disk_reverse_mapping": {
+      "method": "Read-only XFS reverse lookup of failed sectors relative to the root partition, then comparison with current database inodes and process file metadata. This is current allocation, not an I/O issuer trace.",
+      "root_partition_start_sectors": 4202496,
+      "sector_size_bytes": 512,
+      "scope_excludes_historical_initiator_and_cause": true,
+      "failed_sector_ranges": [
+        {"start": 611942664, "length": 240, "current_inode_owner": "Codex application server binary"},
+        {"start": 555254696, "length": 256, "current_inode_owner": "unresolved regular file A"},
+        {"start": 555254952, "length": 256, "current_inode_owner": "unresolved regular file A"},
+        {"start": 111875592, "length": 16, "current_inode_owner": "VS Code server Node binary"},
+        {"start": 427810136, "length": 8, "current_inode_owner": "unresolved regular file B"},
+        {"start": 572757568, "length": 8, "current_inode_owner": "unresolved regular file C"}
+      ],
+      "matched_current_orchestrator_db_wal_or_shm": false
+    },
+    "recovery_confirmed_at": "2026-12-06T13:15:01.930820+08:00",
+    "same_android_connection_regranted_without_other_controller": true,
+    "recovery_control_epoch": 4400,
+    "verified_controller_mic_off_and_media_lease_valid_samples": 3,
+    "pad_actual_dashboard_and_controller_badge_screen": {
+      "captured_at": "2026-12-06T13:16:27+08:00",
+      "tablet_screenshot_pixels": [2560, 1600],
+      "sha256": "90666fb4646a406ee5e76a505f975dd26be4da4e2a968c9343cb010df4fede8a",
+      "private_field_screenshot_retained": true
+    },
+    "service_restarted": false,
+    "storage_or_audio_configuration_changed": false
+  },
   "lease_only_heartbeat_source_verification": {
     "unchanged_microphone_heartbeat_renewed_when_session_database_writes_were_rejected": true,
     "gateway_projection_carried_new_deadline_at_existing_revision_and_control_epoch": true,
