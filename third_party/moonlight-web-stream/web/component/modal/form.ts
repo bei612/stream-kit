@@ -24,6 +24,10 @@ export abstract class FormModal<Output> implements Component, Modal<Output | nul
 
     abstract mountForm(form: HTMLFormElement): void
 
+    protected cancel(): void {
+        this.cancelButton.click()
+    }
+
     mount(parent: Element): void {
         if (!this.mounted) {
             this.mountForm(this.formElement)
@@ -40,10 +44,15 @@ export abstract class FormModal<Output> implements Component, Modal<Output | nul
     }
 
     onFinish(signal: AbortSignal): Promise<Output | null> {
+        if (signal.aborted) return Promise.resolve(null)
         const abortController = new AbortController()
-        signal.addEventListener("abort", abortController.abort.bind(abortController))
 
-        return new Promise((resolve, reject) => {
+        return new Promise(resolve => {
+            signal.addEventListener("abort", () => {
+                abortController.abort()
+                resolve(null)
+            }, { once: true, signal: abortController.signal })
+
             this.formElement.addEventListener("submit", event => {
                 const output = this.submit()
 

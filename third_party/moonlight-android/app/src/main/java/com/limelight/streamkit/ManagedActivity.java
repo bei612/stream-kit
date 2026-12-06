@@ -2,6 +2,7 @@ package com.limelight.streamkit;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -41,6 +42,8 @@ public final class ManagedActivity extends Activity {
   private int entryGeneration;
   private boolean resumeOnStart;
   private AuthorityState.MicrophoneRequest pendingMicrophoneRequest;
+  private AlertDialog remoteStopDialog;
+  private ConnectionAuthority remoteStopConfirmation;
   private int microphonePermissionCode = 100;
   private ViewerPointer touch;
   private RemoteKeyboard remoteKeyboard;
@@ -110,6 +113,8 @@ public final class ManagedActivity extends Activity {
         this, egl.getEglBaseContext(), video, width, height, BuildConfig.DEBUG, stateView -> {
           boolean firstVideo = entry.getVisibility() != View.GONE && stateView.videoReady;
           chrome.state(stateView);
+          if (remoteStopDialog != null && !session.hasRemoteStopAuthority(remoteStopConfirmation))
+            remoteStopDialog.dismiss();
           if (!java.util.Objects.equals(exhibitionConnection, stateView.exhibitionConnection) ||
               exhibitionEpoch != stateView.exhibitionEpoch) {
             exhibitionConnection = stateView.exhibitionConnection;
@@ -214,17 +219,28 @@ public final class ManagedActivity extends Activity {
     });
     chrome.stopRemote.setOnClickListener(view -> {
       ConnectionAuthority confirmed = session.remoteStopAuthority();
-      if (confirmed == null)
+      if (confirmed == null || remoteStopDialog != null)
         return;
-      new android.app.AlertDialog.Builder(this)
+      AlertDialog prompt = new AlertDialog.Builder(this)
           .setTitle("停止远端应用并退出")
           .setMessage("这会停止远端应用，并结束所有设备的串流。")
           .setNegativeButton("取消", null)
           .setPositiveButton("停止并退出", (dialog, which) -> {
+            if (!session.hasRemoteStopAuthority(confirmed))
+              return;
             resumeOnStart = false;
             session.stopRemote(confirmed);
           })
-          .show();
+          .create();
+      prompt.setOnDismissListener(dialog -> {
+        if (remoteStopDialog == prompt) {
+          remoteStopDialog = null;
+          remoteStopConfirmation = null;
+        }
+      });
+      remoteStopDialog = prompt;
+      remoteStopConfirmation = confirmed;
+      prompt.show();
     });
     chrome.cancel.setOnClickListener(view -> disconnect.performClick());
     microphone.setEnabled(false);
@@ -447,6 +463,8 @@ public final class ManagedActivity extends Activity {
     resumed = false;
     resumeOnStart = false;
     pendingMicrophoneRequest = null;
+    if (remoteStopDialog != null)
+      remoteStopDialog.dismiss();
     releaseAudioFocus();
     devices.unregisterInputDeviceListener(keyboard);
     bookmarks.close();

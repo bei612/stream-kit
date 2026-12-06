@@ -566,11 +566,15 @@ export class Stream implements Component {
         return { sessionId: access.sessionId, connectionId: access.connectionId, epoch: access.controlEpoch }
     }
 
+    hasRemoteStopAuthority(confirmed: RemoteStopAuthority): boolean {
+        const current = this.remoteStopAuthority()
+        return current != null && current.sessionId === confirmed.sessionId &&
+            current.connectionId === confirmed.connectionId && current.epoch === confirmed.epoch
+    }
+
     async stopRemote(confirmed: RemoteStopAuthority): Promise<"stopped" | "stopping"> {
         const access = this.mediaAccess
-        const current = this.remoteStopAuthority()
-        if (!access || !current || current.sessionId !== confirmed.sessionId ||
-            current.connectionId !== confirmed.connectionId || current.epoch !== confirmed.epoch) {
+        if (!access || !this.hasRemoteStopAuthority(confirmed)) {
             throw new Error("Control authority changed")
         }
         const outcome = await stopRemoteApplication(access, confirmed.epoch)

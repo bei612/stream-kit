@@ -1086,6 +1086,7 @@ class StopRemoteModal extends FormModal<boolean> {
     constructor() { super(I.stream.stopRemote) }
     reset(): void {}
     submit(): boolean { return true }
+    dismiss(): void { this.cancel() }
     mountForm(form: HTMLFormElement): void {
         const message = document.createElement("p")
         message.textContent = I.stream.stopRemoteConfirm
@@ -1110,6 +1111,7 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
     private statsButton = document.createElement("button")
     private exitStreamButton = document.createElement("button")
     private stopRemoteButton = document.createElement("button")
+    private dismissStaleStopConfirmation: (() => void) | null = null
 
     private mouseMode: SelectComponent
     private touchMode: SelectComponent
@@ -1202,7 +1204,15 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
             if (!stream || authority == null) return
             this.stopRemoteButton.disabled = true
             try {
-                if (!await showModal(new StopRemoteModal())) return
+                const modal = new StopRemoteModal()
+                this.dismissStaleStopConfirmation = () => {
+                    if (this.app.getStream() !== stream || !stream.hasRemoteStopAuthority(authority)) {
+                        modal.dismiss()
+                    }
+                }
+                const confirmed = await showModal(modal)
+                this.dismissStaleStopConfirmation = null
+                if (!confirmed) return
                 if (this.app.getStream() !== stream) return
                 const outcome = await stream.stopRemote(authority)
                 if (this.app.getStream() !== stream) return
@@ -1211,6 +1221,7 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
             } catch {
                 showNotification(I.stream.stopRemoteFailed, "error")
             } finally {
+                this.dismissStaleStopConfirmation = null
                 this.stopRemoteButton.disabled = false
             }
         })
@@ -1246,6 +1257,7 @@ class ViewerSidebar implements Component, Sidebar, ScreenKeyboardListener {
 
     onAuthority(authority: ViewerAuthority) {
         this.stopRemoteButton.hidden = !authority.canStopRemote
+        this.dismissStaleStopConfirmation?.()
         this.authorityStatus.hidden = !authority.managed
         this.authorityStatus.innerText = authority.ended ? I.stream.viewingEndedDetail : !authority.verified ? I.stream.authorityPendingDetail : !authority.control
             ? I.stream.viewerDetail

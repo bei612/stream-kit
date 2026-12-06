@@ -423,13 +423,17 @@ public final class ManagedSession implements AutoCloseable {
     return canControl() && current != null && current.canStopRemote ? current : null;
   }
 
+  public boolean hasRemoteStopAuthority(ConnectionAuthority confirmed) {
+    ConnectionAuthority current = remoteStopAuthority();
+    return confirmed != null && current != null && confirmed.sessionId.equals(current.sessionId) &&
+        confirmed.connectionId.equals(current.connectionId) && confirmed.controlEpoch == current.controlEpoch;
+  }
+
   public void stopRemote(ConnectionAuthority confirmed) {
     checkThread();
-    ConnectionAuthority current = remoteStopAuthority();
-    if (remoteStopPending || confirmed == null || current == null ||
-        !confirmed.sessionId.equals(current.sessionId) || !confirmed.connectionId.equals(current.connectionId) ||
-        confirmed.controlEpoch != current.controlEpoch)
+    if (remoteStopPending || !hasRemoteStopAuthority(confirmed))
       return;
+    ConnectionAuthority current = remoteStopAuthority();
     ManagedApi client = api;
     ConnectionLifetime owner = lifetime;
     long op = operation;
