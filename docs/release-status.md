@@ -13,9 +13,11 @@
 | 本机 Android 平板 | `0.1.14` 签名候选，`1000053`，`ce1c7c5b` | ERAZER M10 4G 已原位升级，回读 APK 摘要与签名构建一致，UID 和系统录音授权保留。USB 和已配对的无线 TLS 调试均可执行命令。平板打开现场 Example 后，Windows 0.1.13 观测到编码与订阅，已恢复原书签。自动控制、自动开麦需要同版本服务端。[平板安装与兼容核验](evidence/android-field-install-0.1.14-20261205.json) |
 | 大屏 Ubuntu 主机 | 已安装 Ubuntu 现场修订候选 `0.1.14`，`78aefaf2` | 同一批已核验的 Sunshine、媒体网关和主控已原位部署。SHARP 物理 HDMI 直连，已启用 GDM 自动登录后的图形会话自启，沿用原固定观看入口和部署 CA。整机冷启动仍待维护窗口。 |
 | 大屏配套新 Pad | `v0.1.13`，`1000052` | Lenovo TB335FC 已通过 USB 安装并启动正式应用。回读安装 APK 的 SHA-256 为 `8487892dd4d5dfafedf49315b23e38c8c268114a80f236a4c8f9d4fd413605ba`，与 Release 一致。Ubuntu 部署 CA 已在 Android 用户可信凭据中核实，Pad 已通过可信 HTTPS 加入 Ubuntu 的共享串流。 |
-| Ubuntu + Lenovo 客户候选 | [Ubuntu 0.1.15 RC1](https://github.com/bei612/stream-kit/releases/tag/ubuntu-v0.1.15-rc.1)，`e70e4a9f`，Android `1000054` | 已匿名下载并校验 Ubuntu 安装器。包内三组件通过独立 Example 的 1080p、节目声、双端控制、目标录音与撤权、编码器异常重启恢复。Android 同源待签 APK 已构建并核对摘要，签名服务入口和签回产物待取得。两台生产设备仍为上表现场版本。[新版整包实测](evidence/ubuntu-0.1.15-rc1-package-validation.json) · [撤权后的桌面](evidence/ubuntu-0.1.15-rc1-revoked-desktop.png) · [移动端确认](evidence/ubuntu-0.1.15-rc1-controller-mobile.png) |
+| Ubuntu + Lenovo 客户候选 | [Ubuntu 0.1.15 RC1](https://github.com/bei612/stream-kit/releases/tag/ubuntu-v0.1.15-rc.1)，`e70e4a9f`，Android `1000054` | 已匿名下载并校验 Ubuntu 安装器。包内三组件通过独立 Example 的 1080p、节目声、双端控制、目标录音与撤权、编码器异常重启恢复。Android 同源待签 APK 已下载到本机交付目录的 `android-signing-input/`，已核对包名、版本、ARM64 库、依赖清单和未签名状态。待取得项目原证书签回的 APK。两台生产设备仍为上表现场版本。[新版整包实测](evidence/ubuntu-0.1.15-rc1-package-validation.json) · [撤权后的桌面](evidence/ubuntu-0.1.15-rc1-revoked-desktop.png) · [移动端确认](evidence/ubuntu-0.1.15-rc1-controller-mobile.png) |
 
 同一 `0.1.15` 安装包上的管理后台已通过 Playwright CLI 实际登录、应用列表到设置的导航及窄屏会话导航。应用的显示条件默认关闭。选择输出并输入 `3840x2160` 后，缩窄页面保留编辑草稿，重新加载恢复原保存值。两种布局均未出现页面水平溢出。[桌面应用页](evidence/ubuntu-0.1.15-rc1-apps-desktop.png) · [移动端会话页](evidence/ubuntu-0.1.15-rc1-sessions-mobile.png)
+
+现场只读预检已使用候选安装包内的主控程序读取现有配置和 TLS 文件。物理输出 `DP-1-0` 满足 1080p 条件，4K 条件被正确拒绝。检查前后显示模式、配置文件、证书和服务进程均保持一致。APT 模拟升级只涉及 `stream-kit`。在现场库的独立副本上，候选存储代码连续两次打开并关闭数据库。逐列比对后，1 项应用、79 条会话和 447 条操作记录全部保留，新显示条件默认为空，既有观看密钥保持一致。[现场预检及数据库副本核验](evidence/ubuntu-0.1.15-rc1-package-validation.json)
 
 12 月 6 日 17:56 至 17:57，现场系统盘再次记录三次 NVMe 读超时和两次块读失败。Stream Kit 主控仍为原进程，物理输出为 `DP-1-0`、`1920×1080`。现场数据库的已绑定设备数为零。出错后已将 22 项回滚文件复制到私有内存目录，逐项校验通过，又从运行库在线备份并通过 SQLite 一致性检查。内存副本随关机丢失，已有持久副本与运行库位于同一 NVMe。控制器自报介质错误计数为零，底层读失败的原因仍待诊断。客户现场交付尚未通过。
 

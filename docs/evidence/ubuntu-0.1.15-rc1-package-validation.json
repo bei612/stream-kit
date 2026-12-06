@@ -135,7 +135,25 @@
     "archive_sha256": "d5b5126764e0160dd94829f2ccf9e98666e809973ee1c78b31324748cf7b611f",
     "unsigned_apk_sha256": "15e1aa3bb20e1a760186e39d4622d917d21771b7d2be954010a0305e73557ec6",
     "version_code": 1000054,
-    "signature_returned": false
+    "signature_returned": false,
+    "application_id": "io.github.bei612.streamkit",
+    "embedded_build": {
+      "version": "0.1.15",
+      "version_code": 1000054,
+      "source_commit": "e70e4a9f6020c272b686e32e67ba57147c76c229",
+      "source_dirty": false
+    },
+    "archive_and_internal_checksums_verified": true,
+    "non_debuggable": true,
+    "apk_alignment_16k_verified": true,
+    "apksigner_reports_unsigned": true,
+    "field_device_primary_abi": "arm64-v8a",
+    "matching_abi_native_library_count": 2,
+    "pinned_runtime_dependencies_checked": 15,
+    "native_build_archives_checked": 8,
+    "bundled_notices_checked": 15,
+    "installed_apk_signer_sha256": "2dcccab9fddfb420a47cb1ef870e8bae96b4a8025a4e42156528cc3e07d28d4f",
+    "local_signing_input_staged_and_reread": true
   },
   "management_ui": {
     "admin_login": true,
@@ -145,5 +163,42 @@
     "reload_discarded_unsaved_draft": true,
     "mobile_session_navigation": true,
     "mobile_pages_fit": true
+  },
+  "field_readonly_preflight": {
+    "tested_at": "2026-12-06T18:28:06.206448+08:00",
+    "verified_candidate_control_commit": "e70e4a9f6020c272b686e32e67ba57147c76c229",
+    "candidate_control_binary_sha256": "48c31a8b1edc4fd496c5a6d339ff9679943722146441b2bd3549845c6d4b2887",
+    "field_display_output": "DP-1-0",
+    "field_display_mode": "1920x1080",
+    "field_1080p_condition_passed": true,
+    "field_4k_condition_correctly_rejected": true,
+    "xrandr_output_identical_after_validation": true,
+    "current_site_configuration_and_tls_validated_by_candidate": true,
+    "site_configuration_and_tls_bytes_preserved": true,
+    "running_control_pid_preserved": true,
+    "apt_simulation_packages_to_install_or_upgrade": [
+      "stream-kit"
+    ],
+    "apt_simulation_packages_to_remove": [],
+    "field_package_changed": false
+  },
+  "field_database_copy_upgrade": {
+    "candidate_store_open_close_cycles": 2,
+    "fixture": "Private copy of the online field database backup",
+    "all_existing_columns_and_rows_identical": true,
+    "integrity_check": "PRAGMA quick_check: ok",
+    "row_counts": {
+      "apps": 1,
+      "exhibition_bindings": 0,
+      "operation_logs": 447,
+      "stream_sessions": 79,
+      "upload_archives": 0
+    },
+    "added_columns": {
+      "apps": [
+        "display_requirement"
+      ]
+    },
+    "existing_application_has_no_display_constraint": true
   }
 }
