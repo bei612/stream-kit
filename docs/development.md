@@ -6,7 +6,7 @@
 
 依赖告警按实际运行入口评估：管理端是静态 SPA 的 `BrowserRouter` 声明式模式，后端为 Go，不运行 React Router Framework/SSR/RSC 服务。不能把仅适用于这些服务模式的告警直接当作本机后端漏洞，也不能仅凭扫描数量为零宣布安全。客户端跳转仍须检查所有真实导航调用者；引入新模式或外部可控跳转前重新审查。保留原始扫描、上游公告、源码依据和未修补的包状态，定向升级而不执行无差别 `audit fix`。当前有版本边界的记录见[管理依赖审查](evidence/management-dependency-review-20261119.json)。
 
-生产源码为 `orchestrator/`、`third_party/sunshine/`、`third_party/moonlight-web-stream/`、`third_party/moonlight-android/` 及其纳管依赖。不要从 `docs/src/` 构建或用下载的原版二进制替换二开运行时。Moonlight Qt 是纳管参考组件，不是当前统一客户端发布入口。
+生产源码为 `orchestrator/`、`third_party/sunshine/`、`third_party/moonlight-web-stream/`、`third_party/moonlight-android/` 及其纳管依赖。构建使用上述纳管源码及锁定依赖。Moonlight Qt 是纳管参考组件，不是当前统一客户端发布入口。
 
 全部上游按普通文件纳管，不执行 `git submodule update`。来源清单记录导入时的上游版本、提交和归档摘要，不表示二开后文件仍与原归档逐字节相同，也不是部署状态索引。
 
@@ -77,7 +77,7 @@ cd third_party/moonlight-android
 ./gradlew :app:testNonRootReleaseUnitTest :app:assembleNonRootDebug
 ```
 
-在 Windows 从 Android 目录使用 `gradlew.bat`。正式签名与发布使用 `.github/workflows/android-release.yml` 及 `scripts/android/`；项目持久签名密钥单独保管，不自动新建替换、不得入库或输出。debug APK 不当作正式客户端。
+在 Windows 从 Android 目录使用 `gradlew.bat`。公开渠道的签名与发布使用 `.github/workflows/android-release.yml` 及 `scripts/android/`；项目持久签名密钥单独保管，不自动新建替换、不得入库或输出。debug APK 不当作正式客户端。
 
 本机调试使用官方 Android SDK/Emulator，复用已有 AVD；实体平板通过正常 USB 授权接入，离线不代表可发送操作。不改 ToDesk，不安装第三方游戏模拟器，不为验证擅自重启宿主机。
 
@@ -126,7 +126,9 @@ Win11 的完整串流音频联验向同一脚本传入已校验的 Windows 载�
 
 ## 发布与来源
 
-现有 Actions 包括跨平台源码、统一产品、Windows 精确安装、管理页 CLI、Android 构建/发布和定向媒体/网络任务。统一产品工作流支持发布已成功原始产物，不因测试或文档变化重新构建运行时。准确参数参见[Windows CI 发布](../deploy/windows/CI-RELEASE.md)。
+Ubuntu 与 Lenovo 独立交付时，冻结同一源码提交，生成 Ubuntu 安装器与 release APK，使用现场持久签名，通过 `apksigner verify --verbose --print-certs` 核对证书。两端版本、产物摘要及安装回读结果登记到[现场基线](release-status.md)。
+
+公开发行使用的 Actions 包括跨平台源码、统一产品、Windows 精确安装、管理页 CLI、Android 构建/发布和定向媒体/网络任务。统一产品工作流支持发布已成功原始产物，不因测试或文档变化重新构建运行时。准确参数参见[Windows CI 发布](../deploy/windows/CI-RELEASE.md)。
 
 发布时核对标签、源码、安装器/API验收身份、附件大小和 SHA-256，并提供依赖来源及许可证。上游保留的静态库不是本项目重编译证明；签名上游驱动不是本项目自签内核模块。未解决的许可/来源边界必须如实保留。
 

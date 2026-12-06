@@ -22,7 +22,7 @@ Stream Kit 是一体化云端应用串流平台。管理员在浏览器中发布
 
 ## 安装与首次访问
 
-从 [GitHub Releases](https://github.com/bei612/stream-kit/releases) 下载对应平台的安装器并核对 SHA-256。每个平台一个服务端安装包，包含管理服务、Sunshine 和媒体网关。运行不要求宿主机安装 Node.js/npm、Go、Rust 或 CMake，也不依赖 VB-CABLE。
+现场 Ubuntu 大屏和 Lenovo Pad 从本地交付目录分别安装服务端和 APK，按清单核对 SHA-256。路径、版本、签名及安装结果见[现场部署基线](docs/release-status.md)。每个平台一个服务端安装包，包含管理服务、Sunshine 和媒体网关。运行不要求宿主机安装 Node.js/npm、Go、Rust 或 CMake，也不依赖 VB-CABLE。
 
 Windows 双击下载的 EXE，在系统授权提示后完成向导。支持原位升级的发行版会识别现有部署并显示「升级」。适用版本见[发布与部署基线](docs/release-status.md)，批量部署参数见[Windows 安装说明](deploy/windows/README.md#向导与静默部署)。
 
@@ -53,6 +53,6 @@ sudo bash INSTALLER.run --user RENDER_USER
 
 ## 源码与边界
 
-`third_party/` 直接纳管二开源码及必要依赖，不使用 submodule；来源见 [上游清单](third_party-manifests/README.md)。`docs/src/` 仅是历史参考，不是生产构建入口。Example 与验收工具独立于生产包。
+`third_party/` 直接纳管二开源码及必要依赖，不使用 submodule；来源见 [上游清单](third_party-manifests/README.md)。Example 与验收工具独立于生产包。
 
-正式版及候选版从 [GitHub Releases](https://github.com/bei612/stream-kit/releases) 下载。[发布与部署基线](docs/release-status.md)分别记录安装包对应源码、现场安装版本和已取得的验收证据。
+其他环境的公开发行包可从 [GitHub Releases](https://github.com/bei612/stream-kit/releases) 下载。[发布与部署基线](docs/release-status.md)分别记录安装包对应源码、现场安装版本和已取得的验收证据。

@@ -137,7 +137,11 @@ Windows Sunshine 的原生启动仍要求可执行文件旁存在空 `config` �
 
 卸载只处理本平台匹配的服务和程序，保留运行数据；外部本机程序也不应删除。Windows 如报告需重启，按维护窗口人工重启，不强制结束其他项目。Linux 用 `sudo apt-get remove stream-kit`，保留记录的渲染用户数据。
 
-## Windows 11 与 Android 正式发布
+## 本地 Ubuntu 与 Lenovo 交付
+
+两端使用同一现场交付目录，先核对清单和文件摘要，再核对服务及平板的已安装版本。已有现场保留图形会话目标、部署 CA、数据库、设备书签和签名身份。[现场版本与启动关系](../docs/release-status.md)
+
+## 公开发行渠道
 
 从同一提交生成 Windows 安装器、Ubuntu 安装器和签名 Android APK。用独立安装验收任务检查原始 Windows EXE，并核对 Windows 11 安装及恢复、局域网换址和 Android 官方模拟器的实际媒体、权限、音频和覆盖升级证据。晋升时提供 `promote_run_id`、`installer_acceptance_run_id`、`android_run_id`、同源的 `linux_run_id` 和同版本的 `release_tag`。任务从已有产物生成 Release 草稿，在 GitHub 校验各附件的尺寸与 SHA-256 后公开。
 
