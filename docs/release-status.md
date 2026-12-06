@@ -233,6 +233,8 @@ Android 修订将续租和恢复请求各自的等待上限从 `15 s` 缩短到 
 
 07:52，现场已切换到物理 HDMI 上的一个 `1920×1080` 受管 Chromium 窗口。实际预检确认 Chromium 的 ANGLE 使用 Intel 硬件渲染，正式 Sunshine 日志显示 NVENC。Pad 通过原书签恢复并保持独占控制和麦克风关闭。实体 Pad 触控改变了物理 X11 指针，并将业务视图切到「共享工位区」再恢复「全局」。两侧截图确认选区同步。Playwright CLI 以观众身份在同一串流验证 `1920×1080`。随后并发 ASR 命中预期词汇，用时 `1,974 ms`，TTS 首段 `113 ms`。GDM 保持原进程。新启动配置已将专用音频与虚拟显示服务分开，当前运行的音频单元延续其当次启动配置，整机冷启动待维护窗口。ToDesk 由现场维护。[直连 HDMI、实体 Pad 与并载证据](evidence/ubuntu-physical-hdmi-pad-sync-20261206.json)
 
+现场当前清单只有「数字人大屏」一项，正在运行。实际由 `launch-kiosk` 启动 Google Chrome，加载本机展屏站点，使用独立浏览器配置。现场应用参数为 `--use-gl=angle --use-angle=gl`，启动器另传入 `--ozone-platform=x11 --kiosk`。已回读物理图形会话 `:0` 的主屏为 `1920×1080 @ 60 Hz`。启动器也保留 Firefox 备用分支。
+
 物理 HDMI 现场自启入口已迁到图形会话目标。实际 HDMI 在运行服务的 AppArmor 约束下通过启动检查。缺少指定输出或无法连接 X11 时，Stream Kit 跳过启动。独立 systemd 演练验证了图形会话启动、专用音频故障后恢复、主动退出后保持停止。部署时正式主控、音频和 GDM 进程保持运行。对物理直连版本的只读观察取得一次完整的 Sunshine 清理返回，用时约 `0.404 ms`。已备份并停用旧虚拟屏会话的 `default.target` 自启链接，HDMI 自启链接保持启用，当前正式主控、专用音频、遗留显示和 GDM 均保持原进程。正在运行的专用音频仍保留当次启动的旧依赖。整机冷启动、屏幕热拔插及旧音频进程换代仍待实机验证。[物理 HDMI 自启和运行证据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
 
 `c5d48c20` 调试 APK 在独立 Example 的长断线复验通过。前一轮的开麦阻塞已定位到 Android 录音权限。系统弹窗选择「仅在使用应用时允许」后，Pad 可以正常采音。隔离入口停止提供续租和恢复响应 `24 s`。Pad 在 `25.291 s` 收到恢复确认，保留原连接并更换控制代次，自动开麦且本机静音。租约过期和管理员解绑后，Ubuntu 专用目标分别收到 `59,784` 和 `59,736` 个全零样本。独立 Web 仍是观众，原 `1920×1080` 视频轨新增 `1,182` 帧。[实体 Pad 长断线复验](evidence/ubuntu-physical-pad-long-resume-accepted-20261206.json)
@@ -311,7 +313,9 @@ WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe �
 
 `579e6d77` 增加了 Web 和 Android 的控制端停止操作。原退出操作断开当前设备。当前唯一控制者可以确认停止远端应用并退出，服务端提交时检查实时控制权和控制代次。已取得并校验同一提交的 Ubuntu CI 安装器、Debian 负载和三个原生组件。用同一整包在独立 Example 上运行 Playwright CLI，验证两个客户端实际观看、仅退出本设备后另一端继续观看、按钮随控制权移交、移动布局确认和取消。确认停止后远端应用结束，两条连接均失效，已归档桌面与移动截图。Android 已构建调试 APK，27 项正式变体单测通过。Ubuntu 预览包的 Debian 版本低于现场 `0.1.14`，现场换版需要对应正式发布产物。物理 HDMI 和签名 Lenovo APK 的新功能验收仍待换版。[功能验收证据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json) · [Ubuntu CI 构建](https://github.com/bei612/stream-kit/actions/runs/47615557063) · [Android CI 构建](https://github.com/bei612/stream-kit/actions/runs/47615557064)
 
-用同一 Ubuntu 预览包和独立 Example，将隔离客户端和 Ubuntu 一起切到另一私有子网。旧地址不可达，客户端通过 mDNS 重新解析原 `.local` 名称。管理端和媒体网关在约 14 秒内用同一 CA 提供包含新 IP 的新证书。原观看链接和连接凭证继续有效，三项服务进程保持原 PID。该轮覆盖换址后的发现、HTTPS 和连接恢复接口。换址后实际解码、实体 Pad 和现场冷启动仍需实机联验。通过 USB 回读核对实体 Pad 的正式 `v0.1.13` 安装包及签名证书。也已下载同源的 Android CI 调试 APK，校验了归档、APK 和调试证书。调试包有独立应用 ID。现场原位升级需要正式签名产物。[隔离换网与 APK 校验](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+用同一 Ubuntu 预览包和独立 Example，将隔离客户端和 Ubuntu 一起切到另一私有子网。旧地址不可达，客户端通过 mDNS 重新解析原 `.local` 名称。管理端和媒体网关在约 14 秒内用同一 CA 提供包含新 IP 的新证书。原观看链接和连接凭证继续有效，三项服务进程保持原 PID。该轮覆盖换址后的发现、HTTPS 和连接恢复接口。实体 Pad 换网和现场冷启动仍需实机联验。通过 USB 回读核对实体 Pad 的正式 `v0.1.13` 安装包及签名证书。也已下载同源的 Android CI 调试 APK，校验了归档、APK 和调试证书。调试包有独立应用 ID。现场原位升级需要正式签名产物。[隔离换网与 APK 校验](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+
+同一 `579e6d77` Ubuntu 整包在独立 Example 上完成双端换网的实际音视频复验。两端从 `172.30.65.0/24` 切到 `172.31.66.0/24`，仅有同网段与本地组播路由。原观看页保持打开，约 `26.1 s` 后确认新地址继续解码 `1920×1080` 并收到 `997 Hz` 节目音。浏览器保留原页面、书签、会话和连接，主控与媒体组件沿用原进程和部署 CA。本轮为独立 Web 验收。[验收数据](evidence/ubuntu-lan-1080p-media-recovery-579e6d77-20261206.json) · [换网前](evidence/ubuntu-lan-1080p-before-20261206.png) · [换网后](evidence/ubuntu-lan-1080p-after-20261206.png)
 
 `f1331ba3` 让 Web 和 Android 在控制权失效或控制代次变化时关闭已打开的远端停止确认框。用本地重建的 Web 资源和已核验的 `579e6d77` Ubuntu 后端运行独立 Example。Playwright CLI 确认移交后旧控制端的按钮和确认框消失，两个设备继续观看。新控制端确认停止后，应用停止，两条订阅失效，控制端退出观看页，主控仍可访问。Android 协议检查通过，仍需用正式签名 APK 验收实体 Pad 上的确认框和停止动作。[验收数据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json) · [旧控制端桌面截图](evidence/controller-stop-revocation-ubuntu-desktop-20261206.png) · [新控制端移动截图](evidence/controller-stop-revocation-ubuntu-mobile-20261206.png)
 

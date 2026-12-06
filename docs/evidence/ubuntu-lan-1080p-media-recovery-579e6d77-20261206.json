@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "runtime": {
+    "attempted_at": "2026-12-06T15:20:28.914474+08:00",
+    "source_commit": "579e6d77663b80f0114b6ab72cf859971f79e7f2",
+    "isolated_network_interfaces": [
+      "lo",
+      "eth0"
+    ],
+    "private_x11": true,
+    "private_audio": true,
+    "installer_sha256": "eac14316a40257b548b5530aa960d0fdbf681e2e2abe6227ecde2b94d0871020",
+    "scope": "exact CI preview binaries in a private isolated runtime",
+    "physical_screen_or_pad_used": false,
+    "same_subnet_addresses_differ_from_production": true,
+    "installed_on_production": false,
+    "private_dedicated_microphone_source_exists": true,
+    "component_states": {
+      "sunshine": "running",
+      "media_gateway": "running"
+    },
+    "packaged_orchestrator_gateway_and_renderer_actual_ports_responded": true,
+    "authenticated_media_authority_channel_acknowledged": true,
+    "watch_link_and_ca_unchanged": true,
+    "same_component_pids": true,
+    "all_three_listeners_released_on_shutdown": true,
+    "private_audio_released_without_losing_base_sink": true
+  },
+  "network": {
+    "client_before": "172.30.65.20/24",
+    "server_before": "172.30.65.10/24",
+    "client_after": "172.31.66.20/24",
+    "server_after": "172.31.66.10/24",
+    "default_route_present": false,
+    "local_multicast_route": "224.0.0.0/4 dev eth0",
+    "wan_present": false,
+    "separate_kernel_network_namespaces": true
+  },
+  "browser": {
+    "cli": "playwright-cli",
+    "test_ca_trusted_in_private_browser_store": true,
+    "ignore_tls_errors": false,
+    "manual_reload_or_navigation_after_switch": false,
+    "decode_target": [
+      1920,
+      1080
+    ],
+    "requested_fps": 15,
+    "audio_verification": "Spectral peak at the Example 997 Hz tone in the decoded browser audio track, growing RTP and PCM sample counts",
+    "result": {
+      "measured_at": "2026-12-06T15:21:07.345652+08:00",
+      "address_change_completed_at": "2026-12-06T15:20:41.280375+08:00",
+      "seconds_from_address_change_until_verified": 26.065,
+      "mdns_new_ip_verified": true,
+      "same_document": true,
+      "same_bookmark_url": true,
+      "same_stream_session": true,
+      "same_native_capture_instance": true,
+      "same_viewer_connection": true,
+      "before": {
+        "first": {
+          "width": 1920,
+          "height": 1080,
+          "decoded": 33,
+          "audioPackets": 162,
+          "audioBytes": 18409,
+          "audioSamples": 103680,
+          "programTone997HzDb": -28.371599197387695,
+          "remote": "172.30.65.10"
+        },
+        "last": {
+          "width": 1920,
+          "height": 1080,
+          "decoded": 43,
+          "audioPackets": 195,
+          "audioBytes": 26610,
+          "audioSamples": 134880,
+          "programTone997HzDb": -28.315086364746094,
+          "remote": "172.30.65.10"
+        }
+      },
+      "after": {
+        "first": {
+          "width": 1920,
+          "height": 1080,
+          "decoded": 11,
+          "audioPackets": 88,
+          "audioBytes": 14505,
+          "audioSamples": 36480,
+          "programTone997HzDb": -28.31856918334961,
+          "remote": "172.31.66.10"
+        },
+        "last": {
+          "width": 1920,
+          "height": 1080,
+          "decoded": 21,
+          "audioPackets": 121,
+          "audioBytes": 22648,
+          "audioSamples": 67680,
+          "programTone997HzDb": -28.380231857299805,
+          "remote": "172.31.66.10"
+        }
+      }
+    }
+  },
+  "screenshots": {
+    "before": {
+      "file": "ubuntu-lan-1080p-before-20261206.png",
+      "sha256": "77327ea21b87265203d2766d4ec341aa3362ee5caa8c0a0eb91b2a80fa72def2",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "after": {
+      "file": "ubuntu-lan-1080p-after-20261206.png",
+      "sha256": "835c1574058f5a096d9a4e7a95c132c37732d1af5c6497eefb792307395dff69",
+      "viewport": [
+        1280,
+        720
+      ]
+    }
+  }
+}
