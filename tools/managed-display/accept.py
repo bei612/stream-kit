@@ -87,6 +87,7 @@ def verify(binary, backend):
             local.sendall(PACKET.pack(MAGIC, 1, op, 0, generation, identifier, x, y))
 
         try:
+            assert local.recv(24) == PACKET.pack(MAGIC, 1, 15, 0, 0, 0, 0, 0), "private seat not created"
             assert local.recv(24) == PACKET.pack(MAGIC, 1, 1, 0, 0, 0, 0, 0), "owned surface not ready"
             await_condition((d / "owner.mapped").exists, "owner did not start")
             # A second process shares the UID and private addresses but is outside the app tree.

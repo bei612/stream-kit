@@ -193,6 +193,15 @@ outer_focused(struct managed_display *d)
 	return focused;
 }
 
+static bool
+report_state(struct cg_server *s, enum sk_display_op op)
+{
+	struct sk_display_packet p = {
+		.magic = htole32(SK_DISPLAY_INPUT_MAGIC), .version = SK_DISPLAY_INPUT_VERSION, .op = op
+	};
+	return send(s->managed.fd, &p, sizeof(p), MSG_NOSIGNAL | MSG_DONTWAIT) == sizeof(p);
+}
+
 static void
 publish_availability(struct cg_server *s)
 {
@@ -200,11 +209,7 @@ publish_availability(struct cg_server *s)
 	if (s->managed.ready == ready) return;
 	if (!ready) cancel_inputs(s);
 	s->managed.ready = ready;
-	struct sk_display_packet p = {
-		.magic = htole32(SK_DISPLAY_INPUT_MAGIC), .version = SK_DISPLAY_INPUT_VERSION,
-		.op = ready ? SK_DISPLAY_READY : SK_DISPLAY_UNAVAILABLE
-	};
-	if (send(s->managed.fd, &p, sizeof(p), MSG_NOSIGNAL | MSG_DONTWAIT) != sizeof(p))
+	if (!report_state(s, ready ? SK_DISPLAY_READY : SK_DISPLAY_UNAVAILABLE))
 		wl_display_terminate(s->wl_display);
 }
 
@@ -352,5 +357,5 @@ managed_channel_init(struct cg_server *s)
 		if (!s->managed.outer_events) return false;
 	}
 	s->managed.source = wl_event_loop_add_fd(loop, s->managed.fd, WL_EVENT_READABLE, receive_input, s);
-	return s->managed.source != NULL;
+	return s->managed.source && report_state(s, SK_DISPLAY_CREATED);
 }
