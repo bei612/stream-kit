@@ -79,7 +79,7 @@ Windows 受保护配置和 SCM 重启需要管理员权限/UAC；这不是重新
 
 Android 可直接导入固定主机名链接，也可在入口「修改服务器地址」把已保存的数字 IP 更新为固定主机名和 HTTPS 端口，保留观看密钥。原部署 CA 未更换时沿用原信任。平板绑定随 Android 安装身份与服务器 TLS 公钥识别；自动更新地址证书沿用原私钥。重新连接时服务端按保存的绑定分配可用控制权。
 
-平板打开已保存的固定 `.local` 观看链接时，App 优先在当前 Wi‑Fi 或以太网上通过 mDNS 查找 Sunshine 公布的同名主机，使用发现的地址连接。网络或本机网卡地址改变后会重新发现，找不到匹配记录时再使用 Android 系统解析。管理服务和同名媒体网关都按链接中的主机名校验 HTTPS。其他主机名走系统解析。[RFC 6762 的 `.local` 解析规则](https://www.rfc-editor.org/rfc/rfc6762.html#section-3)
+平板打开已保存的固定 `.local` 观看链接时，App 优先在当前 Wi‑Fi 或以太网上通过 mDNS 查找 Sunshine 公布的同名主机，使用发现的地址连接。发现请求绑定平板当前局域网接口；客户端根据自身接口地址生成本地名称，即使 Wi-Fi 没有为平板登记反向 DNS，也能查询工作站。网络或本机网卡地址改变后会重新发现，找不到匹配记录时再使用 Android 系统解析。管理服务和同名媒体网关都按链接中的主机名校验 HTTPS。其他主机名走系统解析。[RFC 6762 的 `.local` 解析规则](https://www.rfc-editor.org/rfc/rfc6762.html#section-3)
 
 使用稳定主机名可减少改书签，但依赖 LAN DNS/mDNS 和客户端解析。复用 Sunshine 的 Windows `DnsServiceRegister` 或 Linux Avahi 发布 `电脑名.local`，不要再加发现守护进程。访客 Wi-Fi、跨 VLAN、组播隔离及某些设备解析支持会影响可达，需实际验证；证书必须覆盖同一主机名。
 

@@ -1,6 +1,7 @@
 package com.limelight.streamkit;
 
 import java.net.InetAddress;
+import java.net.Inet4Address;
 import java.util.Collections;
 import java.util.List;
 import okhttp3.Dns;
@@ -10,6 +11,16 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public final class ManagedLanDnsTest {
+    @Test
+    public void discoveryInterfaceHasALocalNameAndTracksTheActualLinkAddress() throws Exception {
+        for (String ip : new String[] {"192.168.10.42", "10.20.30.40"}) {
+            Inet4Address link = (Inet4Address) InetAddress.getByName(ip);
+            InetAddress named = ManagedLanDns.discoveryInterfaceAddress(link);
+            assertEquals(link, named);
+            assertEquals("streamkit-" + ip.replace('.', '-'), named.getHostName());
+        }
+    }
+
     @Test
     public void discoveryIsLimitedToTheOriginalLocalAuthority() {
         assertTrue(ManagedLanDns.allowsDiscovery("RENDER.local.", "render.local"));

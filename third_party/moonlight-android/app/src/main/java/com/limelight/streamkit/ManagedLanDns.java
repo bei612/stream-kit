@@ -56,6 +56,13 @@ final class ManagedLanDns implements Dns {
         return lower.endsWith(".") ? lower.substring(0, lower.length() - 1) : lower;
     }
 
+    static InetAddress discoveryInterfaceAddress(Inet4Address address) throws UnknownHostException {
+        // JmDNS asks the supplied address for its host name even with an explicit
+        // instance name. A WLAN without reverse DNS must still reach discovery.
+        String label = "streamkit-" + address.getHostAddress().replace('.', '-');
+        return InetAddress.getByAddress(label, address.getAddress());
+    }
+
     static List<InetAddress> serviceAddresses(String hostname, ServiceInfo[] services) {
         String wanted = canonicalName(hostname);
         Set<InetAddress> addresses = new LinkedHashSet<>();
@@ -115,11 +122,11 @@ final class ManagedLanDns implements Dns {
         boolean onWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
         if (!onWifi && !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
             return Collections.emptyList();
-        InetAddress local = null;
+        Inet4Address local = null;
         for (LinkAddress entry : link.getLinkAddresses()) {
             InetAddress address = entry.getAddress();
             if (address instanceof Inet4Address && address.isSiteLocalAddress()) {
-                local = address;
+                local = (Inet4Address) address;
                 break;
             }
         }
@@ -128,10 +135,11 @@ final class ManagedLanDns implements Dns {
                 && SystemClock.elapsedRealtime() < cacheExpiresAt) {
             return cachedAddresses;
         }
+        InetAddress namedInterface = discoveryInterfaceAddress(local);
         WifiManager.MulticastLock lock = onWifi && wifi != null ?
                 wifi.createMulticastLock("Stream Kit LAN discovery") : null;
         if (lock != null) lock.acquire();
-        try (JmDNS dns = JmDNS.create(local)) {
+        try (JmDNS dns = JmDNS.create(namedInterface, namedInterface.getHostName())) {
             List<InetAddress> addresses = serviceAddresses(watchHostname, dns.list(SERVICE_TYPE, DISCOVERY_MS));
             if (!network.equals(connectivity.getActiveNetwork())) return Collections.emptyList();
             cachedNetwork = network;
