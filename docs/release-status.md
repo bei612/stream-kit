@@ -325,6 +325,8 @@ WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe �
 
 在同一隔离部署直接登记 Google Chrome，使用独立的浏览器配置和 Example 页面。两次启动均实际解码，正常停止释放 Chrome。强制结束独立 Sunshine 后，主控重启编码器，但原 Chrome 在新编码器启动四秒后仍存活。已清理测试浏览器。正式展屏的浏览器启动包装仍在运行，替换前需验证产品对异常退出的原生进程回收。[直接启动和异常回收证据](evidence/ubuntu-application-display-requirement-20261206.json)
 
+`22a94db9` 将 Linux 应用的异常回收纳入 Sunshine 的受管进程生命周期。新启动的组长监视编码器进程，并回收应用及脱离启动进程组后由其接管的子进程。以同源的原生启动和回收代码在独立 X11 测试真实 Google Chrome，正常停止和强制结束编码器两轮均观察到原来的 17 个进程退出，其中各有两个脱离原进程组的子进程。五项原生用例连续八轮通过。Ubuntu 整包和真实 WebRTC 复验仍待同源构建，现场版本未变。[原生验证数据](evidence/ubuntu-application-display-requirement-20261206.json) · [Ubuntu 构建](https://github.com/bei612/stream-kit/actions/runs/47626419937)
+
 | 范围 | 可核验结果 |
 | --- | --- |
 | 正式 `v0.1.9` Windows 11 | 独立 Win11 静默首装、图形化原位升级、故障回滚、整机重启自启和双端切换子网通过。原观看链接在新网段恢复实际画面和声音。[首装与双端换址](evidence/windows11-startup-and-lan-a830e5da-20261130.json) · [图形化升级](evidence/windows11-upgrade-a830e5da-20261130.json) |

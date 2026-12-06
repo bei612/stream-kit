@@ -76,5 +76,36 @@
     "browser_alive_four_seconds_after_encoder_restart": true,
     "test_browser_cleared_after_observation": true,
     "production_modified": false
+  },
+  "native_ownership_fix": {
+    "source_commit": "22a94db98dce072b16492abf74842acfa3795bee",
+    "scope": "actual native application launch and ownership sources, compiled into an isolated launcher harness without the full Sunshine package",
+    "standalone_native_checks": {
+      "exact_linux_application_owner_and_launch_sources_compiled": true,
+      "argument_with_spaces_preserved": true,
+      "invalid_target_synchronously_rejected": true,
+      "normal_stop_released_group": true,
+      "encoder_sigkill_released_group": true
+    },
+    "unit_tests_per_iteration": 5,
+    "successful_iterations": 8,
+    "isolated_x11_real_google_chrome": {
+      "regular_stop": {
+        "real_x11_chrome_window": true,
+        "owned_process_count": 17,
+        "detached_descendant_count": 2,
+        "all_tracked_processes_released": true,
+        "seconds_until_reaped": 0.029
+      },
+      "encoder_crash": {
+        "real_x11_chrome_window": true,
+        "owned_process_count": 17,
+        "detached_descendant_count": 2,
+        "all_tracked_processes_released": true,
+        "seconds_until_reaped": 0.043
+      }
+    },
+    "installed_on_production": false,
+    "packaged_sunshine_and_real_webrtc_retest": "pending"
   }
 }
