@@ -39,6 +39,22 @@
     "fixed_observer_client_count_at_start": 1,
     "fixed_observer_client_count_at_end": 1
   },
+  "isolated_packaged_gateway_reproduction": {
+    "source_commit": "579e6d77663b80f0114b6ab72cf859971f79e7f2",
+    "installer_sha256": "eac14316a40257b548b5530aa960d0fdbf681e2e2abe6227ecde2b94d0871020",
+    "successful_signed_management_inventory_requests_before_http_503": 64,
+    "management_inventory_error_code": "audio_inventory_unavailable",
+    "example_with_validated_local_microphone_target": {
+      "gateway_audio_connections_before_inventory_requests": 1,
+      "successful_inventory_requests_before_http_503": 63,
+      "gateway_audio_connections_at_rejection": 64,
+      "webrtc_offer_status_from_playwright_cli": 503,
+      "decoded_video_present": false,
+      "gateway_logged_audio_target_connection_reset": true,
+      "screenshot_sha256": "7dec4af196289afa02fed11f9c30273a09c80fe71ea1937c8b5c1840ad2d0dd8"
+    },
+    "test_runtime_touched_field_services": false
+  },
   "field_gateway_restarted": false,
   "field_installation_changed": false
 }

@@ -321,7 +321,7 @@ WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe �
 
 ## 修复与验收
 
-12 月 6 日 16:38，现场 `78aefaf2` 的 Pad 重开原观看入口仍停在重连。使用部署 CA 的 Playwright CLI 打开同一现场页面，HTTP 返回 `200`，未解码视频。服务端媒体授权有效，上游未启动，订阅数为零。Stream Kit 专用 PulseAudio 报告已达到 `64` 个连接上限。套接字归属为媒体网关 `63` 个、Chrome `1` 个。网关在打开配置的录音目标时连接被重置，Web 与 Pad 均无法出画。修订 `09b48f78` 在最后一个客户端句柄释放时唤醒等待线程，关闭连接。用独立 PulseAudio 16.1 复现旧代码在完成 `63` 轮后连接耗尽。修复后连续完成 `96` 轮，结束时仅保留原有的观测连接，`67` 项库测试通过。Ubuntu 整包由 `80d332db` 触发构建。现场网关仍运行原版，原位更新及恢复验收待维护窗口。[现场故障与对照证据](evidence/ubuntu-field-pulseaudio-client-exhaustion-20261206.json) · [Ubuntu 整包构建](https://github.com/bei612/stream-kit/actions/runs/47630120162)
+12 月 6 日 16:38，现场 `78aefaf2` 的 Pad 重开原观看入口仍停在重连。使用部署 CA 的 Playwright CLI 打开同一现场页面，HTTP 返回 `200`，未解码视频。服务端媒体授权有效，上游未启动，订阅数为零。Stream Kit 专用 PulseAudio 的 `64` 个连接由媒体网关占用 `63` 个、Chrome 占用 `1` 个。网关打开配置的录音目标时连接被重置。已用 `579e6d77` Ubuntu 整包在隔离环境复现。管理端音频设备查询累积 `64` 个连接后返回 `503`，配置同类录音目标的 Example 在 Playwright CLI 中也收到 WebRTC `503`，未解码视频。修订 `09b48f78` 在最后一个客户端句柄释放时唤醒等待线程，关闭连接。在独立 PulseAudio 16.1 中连续完成 `96` 轮，结束时仅保留原有的观测连接，`67` 项库测试通过。Ubuntu 整包由 `80d332db` 触发构建。现场网关仍运行原版，原位更新及恢复验收待维护窗口。[现场故障与对照证据](evidence/ubuntu-field-pulseaudio-client-exhaustion-20261206.json) · [Ubuntu 整包构建](https://github.com/bei612/stream-kit/actions/runs/47630120162)
 
 `358a921d` 将显示就绪移入按应用保存的可选启动条件。管理端从渲染桌面读取输出列表，保存后由同一检查服务于管理启动、固定观看入口和 Sunshine 的进程启动。独立部署以 Playwright CLI 验证桌面及移动字段、保存回读、1080p 下拒绝 4K 要求、阻止时没有创建会话、改成实际模式后解码 `1920×1080`、清除条件及保留原链接。独立 X11 4K 输出通过程序检查。现场旧用户服务仍待原位迁移，实体设备 4K 编码和解码待验收。[验收数据](evidence/ubuntu-application-display-requirement-20261206.json) · [桌面](evidence/application-display-desktop-20261206.png) · [移动](evidence/application-display-mobile-20261206.png) · [观看端](evidence/application-display-viewer-20261206.png)
 
