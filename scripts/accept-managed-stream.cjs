@@ -785,6 +785,25 @@ async function main() {
     });
     fs.writeFileSync(path.join(output, 'application-frame.png'), Buffer.from(picture, 'base64'));
     if (!androidAudio) {
+      if (observePulseTarget && result.program_audio_db.some(level => level <= -65)) {
+        // Preserve the original spectrum and verdict. Distinguish a late first
+        // decoded sample from a receiver that stays silent on an established peer.
+        result.program_audio_followup = await Promise.all(pages.map(async (page, index) => {
+          if (result.program_audio_db[index] > -65) return null;
+          const started = Date.now();
+          try {
+            await waitForPageCondition(page, async () => {
+              const peer = window.__acceptancePeers.at(-1);
+              if (peer?.connectionState !== 'connected') return false;
+              return [...(await peer.getStats()).values()].some(stat =>
+                stat.type === 'inbound-rtp' && stat.kind === 'audio' && stat.totalAudioEnergy > 0);
+            }, null, {timeout: 15000});
+            return {first_energy_wait_ms: Date.now() - started, tone_db: await measureViewerTone(page)};
+          } catch (error) {
+            return {elapsed_ms: Date.now() - started, error: error.message};
+          }
+        }));
+      }
       assert.ok(result.program_audio_db.every(level => level > -65), 'Every viewer must receive the example process-tree 997 Hz tone');
       if(!microphoneTest)await Promise.all(pages.map(page=>page.evaluate(()=>window.__toneProbe.context.close())));
     }
