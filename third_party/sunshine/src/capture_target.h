@@ -4,6 +4,10 @@
  */
 #pragma once
 
+#ifdef __linux__
+#include "platform/linux/display_touch.h"
+#endif
+
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -33,6 +37,10 @@ namespace capture {
   class target_t {
   public:
     virtual ~target_t() = default;
+#ifdef __linux__
+    // Assigned before publication and never replaced for the lifetime of this target.
+    std::shared_ptr<display_touch_t> display_touch;
+#endif
 
     /**
      * @brief Read the original launch root process identifier.
@@ -63,6 +71,9 @@ namespace capture {
     /** @brief Permanently revoke capture before stopping or replacing this launch. */
     void retire() {
       retired_.store(true, std::memory_order_release);
+#ifdef __linux__
+      if (display_touch) display_touch->cancel();
+#endif
     }
 
   protected:

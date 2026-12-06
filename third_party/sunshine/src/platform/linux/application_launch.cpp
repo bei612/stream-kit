@@ -20,15 +20,21 @@
 namespace platf {
   namespace bp = boost::process::v1;
 
-  bp::child run_managed_application(const std::string &cmd, boost::filesystem::path &working_dir, const bp::environment &env, FILE *file, std::error_code &ec, bp::group &group) {
+  bp::child run_managed_application(int display_fd, const std::string &cmd, boost::filesystem::path &working_dir, const bp::environment &env, FILE *file, std::error_code &ec, bp::group &group) {
     int channel[2];
     if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, channel) != 0) {
       ec = {errno, std::generic_category()};
       return {};
     }
     file_t receiver(channel[0]), sender(channel[1]);
-    const std::vector<std::string> arguments {"--managed-application-worker", std::to_string(getpid()), cmd};
+    std::vector<std::string> arguments {"--managed-application-worker", std::to_string(getpid()), cmd};
+    if (display_fd >= 0) arguments.emplace_back("--private-display");
     auto launch = [&](const auto &output) {
+      if (display_fd >= 0) {
+        return bp::child(bp::exe = "/proc/self/exe", bp::args = arguments, env, bp::start_dir(working_dir),
+          bp::posix::fd.bind(STDIN_FILENO, sender.el), bp::posix::fd.bind(3, display_fd),
+          bp::std_out > output, bp::std_err > output, bp::limit_handles, ec, group);
+      }
       return bp::child(bp::exe = "/proc/self/exe", bp::args = arguments, env, bp::start_dir(working_dir),
         bp::posix::fd.bind(STDIN_FILENO, sender.el), bp::std_out > output, bp::std_err > output, bp::limit_handles, ec, group);
     };
@@ -54,7 +60,8 @@ namespace platf {
   }
 
   int managed_application_worker(int argc, char *argv[]) {
-    if (argc != 4 || getuid() != geteuid() || getgid() != getegid()) {
+    const bool private_display = argc == 5 && std::strcmp(argv[4], "--private-display") == 0;
+    if ((argc != 4 && !private_display) || getuid() != geteuid() || getgid() != getegid()) {
       return 1;
     }
     const auto end = argv[2] + std::strlen(argv[2]);
@@ -77,13 +84,27 @@ namespace platf {
     }
     return application_owner::supervise(owner, [&](const sigset_t &mask) -> pid_t {
       std::error_code ec;
-      auto child = bp::child(std::string(argv[3]), bp::std_in < bp::null,
-        bp::posix::fd.bind(STDOUT_FILENO, STDOUT_FILENO), bp::posix::fd.bind(STDERR_FILENO, STDERR_FILENO), bp::limit_handles,
-        bp::extend::on_exec_setup = [&](auto &executor) {
-          if (sigprocmask(SIG_SETMASK, &mask, nullptr) < 0) {
-            executor.set_error({errno, std::generic_category()}, "reset application signal mask");
-          }
-        }, ec);
+      const auto reset_signals = bp::extend::on_exec_setup = [&](auto &executor) {
+        if (sigprocmask(SIG_SETMASK, &mask, nullptr) < 0) {
+          executor.set_error({errno, std::generic_category()}, "reset application signal mask");
+        }
+      };
+      auto launch = [&]() {
+        if (private_display) {
+          const auto helper = std::filesystem::read_symlink("/proc/self/exe", ec).parent_path() / "stream-kit-managed-display";
+          if (ec) return bp::child {};
+          // Keep the original Boost command-line parser and quoting for the application argv.
+          auto command = "\"" + helper.string() + "\" --input-fd 3 -- " + argv[3];
+          return bp::child(command, bp::std_in < bp::null, bp::posix::fd.bind(3, 3),
+            bp::posix::fd.bind(STDOUT_FILENO, STDOUT_FILENO), bp::posix::fd.bind(STDERR_FILENO, STDERR_FILENO),
+            bp::limit_handles, reset_signals, ec);
+        }
+        return bp::child(std::string(argv[3]), bp::std_in < bp::null,
+          bp::posix::fd.bind(STDOUT_FILENO, STDOUT_FILENO), bp::posix::fd.bind(STDERR_FILENO, STDERR_FILENO),
+          bp::limit_handles, reset_signals, ec);
+      };
+      auto child = launch();
+      if (private_display) close(3);
       if (ec) {
         std::fprintf(stderr, "Application could not start: %s\n", ec.message().c_str());
         return -1;

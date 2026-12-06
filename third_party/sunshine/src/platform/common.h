@@ -935,7 +935,7 @@ namespace platf {
    * @param group The existing application process group to initialize.
    * @return The process tracked by the native application lifecycle.
    */
-  boost::process::v1::child run_managed_application(const std::string &cmd, boost::filesystem::path &working_dir, const boost::process::v1::environment &env, FILE *file, std::error_code &ec, boost::process::v1::group &group);
+  boost::process::v1::child run_managed_application(int display_fd, const std::string &cmd, boost::filesystem::path &working_dir, const boost::process::v1::environment &env, FILE *file, std::error_code &ec, boost::process::v1::group &group);
 #endif
 
   /**

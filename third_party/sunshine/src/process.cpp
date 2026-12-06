@@ -4,6 +4,11 @@
  */
 #define BOOST_BIND_GLOBAL_PLACEHOLDERS
 
+#ifdef __linux__
+#include <sys/socket.h>
+#include "platform/linux/misc.h"
+#endif
+
 // standard includes
 #include <filesystem>
 #include <string>
@@ -336,8 +341,18 @@ namespace proc {
                                               boost::filesystem::path(_app.working_dir);
       BOOST_LOG(info) << "Executing: ["sv << _app.cmd << "] in ["sv << working_dir << ']';
 #ifdef __linux__
+      std::shared_ptr<capture::display_touch_t> display_touch;
       if (!_app.managed_id.empty() && _app.wait_all && !_app.auto_detach && _app.detached.empty()) {
-        _process = platf::run_managed_application(_app.cmd, working_dir, _env, _pipe.get(), ec, _process_group);
+        int channel[2] {-1, -1};
+        if (_app.application_capture) {
+          if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, channel) < 0) {
+            BOOST_LOG(error) << "Could not create the private application input channel";
+            return 503;
+          }
+          display_touch = std::make_shared<capture::display_touch_t>(channel[0]);
+        }
+        ::file_t compositor_fd(channel[1]);
+        _process = platf::run_managed_application(compositor_fd.el, _app.cmd, working_dir, _env, _pipe.get(), ec, _process_group);
       } else
 #endif
       {
@@ -363,6 +378,13 @@ namespace proc {
           BOOST_LOG(error) << "Could not retain the application's process identity";
           return 503;
         }
+#ifdef __linux__
+        if (display_touch && !display_touch->wait_created()) {
+          BOOST_LOG(error) << "Private display seat failed to initialize";
+          return 503;
+        }
+        target->display_touch = std::move(display_touch);
+#endif
         launch_session->capture_target = target;
         _capture_target.replace(std::move(target));
       }

@@ -13,6 +13,9 @@ extern "C" {
 #include <bitset>
 #include <chrono>
 #include <cmath>
+#ifdef __linux__
+#include <linux/input-event-codes.h>
+#endif
 #include <cstring>
 #include <functional>
 #include <list>
@@ -35,6 +38,9 @@ extern "C" {
 #include "logging.h"
 #include "platform/common.h"
 #include "platform/virtualhid_input.h"
+#ifdef __linux__
+  #include <libvirtualhid/linux_keyboard.hpp>
+#endif
 #include "thread_pool.h"
 #include "utility.h"
 
@@ -288,6 +294,9 @@ namespace input {
     }
 
     capture::target_ptr target;  ///< Input-worker-owned application identity; null means desktop mode.
+#ifdef __linux__
+    decltype(key_press) seat_keys;  ///< Private key state never participates in host device cleanup.
+#endif
 
     // Keep track of alt+ctrl+shift key combo
     int shortcutFlags;  ///< Shortcut flags.
@@ -309,6 +318,9 @@ namespace input {
 
     input::touch_port_t touch_port;  ///< Touch coordinate bounds for the current stream.
 
+#ifdef __linux__
+    bool private_pointer_in_bounds = true;
+#endif
     int32_t accumulated_vscroll_delta;  ///< Accumulated vscroll delta.
     int32_t accumulated_hscroll_delta;  ///< Accumulated hscroll delta.
   };
@@ -409,6 +421,14 @@ namespace input {
    * @param target Capture identity for the resumed application.
    */
   void rebind_input(const std::shared_ptr<input_t> &input, const safe::mail_t &mail, capture::target_ptr target) {
+#ifdef __linux__
+    if (input->target && input->target->display_touch) {
+      input->target->display_touch->cancel();
+      input->seat_keys.clear();
+      task_pool.cancel(key_press_repeat_id);
+      key_press_repeat_id = nullptr;
+    }
+#endif
     platf::virtualhid::reset_pointer_state(platf::virtualhid::get_client_context(input->client_context.get()));
     input->target = std::move(target);
     input->touch_port = {};
@@ -728,6 +748,13 @@ namespace input {
       return;
     }
 
+#ifdef __linux__
+    if (input->target && input->target->display_touch) {
+      input->private_pointer_in_bounds = true;
+      input->target->display_touch->event(SK_DISPLAY_POINTER_REL, 0, util::endian::big(packet->deltaX), util::endian::big(packet->deltaY));
+      return;
+    }
+#endif
     input->mouse_left_button_timeout = DISABLE_LEFT_BUTTON_DELAY;
     platf::move_mouse(platf_input, util::endian::big(packet->deltaX), util::endian::big(packet->deltaY));
   }
@@ -831,6 +858,23 @@ namespace input {
     return {multiply_polar_by_cartesian_scalar(major, angle, scalar), multiply_polar_by_cartesian_scalar(minor, angle + (M_PI / 2), scalar)};
   }
 
+#ifdef __linux__
+  std::optional<std::pair<uint16_t, uint16_t>> private_display_position(
+    const std::shared_ptr<input_t> &input, float x, float y, bool reject_margins) {
+    if (input->touch_port_event->peek()) input->touch_port = *input->touch_port_event->pop();
+    const auto &port = input->touch_port;
+    if (!port || !capture::input_origin(input->target, &port.capture_viewport)) return std::nullopt;
+    const float width = port.width - 2.f * port.client_offsetX;
+    const float height = port.height - 2.f * port.client_offsetY;
+    if (width <= 0 || height <= 0) return std::nullopt;
+    x = (x * port.width - port.client_offsetX) / width;
+    y = (y * port.height - port.client_offsetY) / height;
+    if (!std::isfinite(x) || !std::isfinite(y) || (reject_margins && (x < 0 || y < 0 || x > 1 || y > 1))) return std::nullopt;
+    const auto coordinate = [](float v) { return static_cast<uint16_t>(std::lround(std::clamp(v, 0.f, 1.f) * 65535.f)); };
+    return std::pair {coordinate(x), coordinate(y)};
+  }
+#endif
+
   /**
    * @brief Forward a client input packet directly to the platform backend.
    *
@@ -860,6 +904,14 @@ namespace input {
     auto width = (float) util::endian::big(packet->width);
     auto height = (float) util::endian::big(packet->height);
 
+#ifdef __linux__
+    if (input->target && input->target->display_touch) {
+      auto pos = private_display_position(input, x / width, y / height, true);
+      input->private_pointer_in_bounds = pos.has_value();
+      if (pos) input->target->display_touch->event(SK_DISPLAY_POINTER_ABS, 0, pos->first, pos->second);
+      return;
+    }
+#endif
     auto tpcoords = client_to_touchport(input, {x, y}, {width, height});
     if (!tpcoords) {
       return;
@@ -902,6 +954,14 @@ namespace input {
 
     auto release = util::endian::little(packet->header.magic) == MOUSE_BUTTON_UP_EVENT_MAGIC_GEN5;
     auto button = util::endian::big(packet->button);
+#ifdef __linux__
+    if (input->target && input->target->display_touch) {
+      static constexpr uint16_t codes[] {0, BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, BTN_SIDE, BTN_EXTRA};
+      if (button > 0 && button < std::size(codes) && (release || input->private_pointer_in_bounds))
+        input->target->display_touch->event(SK_DISPLAY_BUTTON, codes[button], !release, 0);
+      return;
+    }
+#endif
     if (button > 0 && button < mouse_press.size()) {
       if (mouse_press[button] != release) {
         // button state is already what we want
@@ -1085,6 +1145,21 @@ namespace input {
     }
   }
 
+  bool has_private_keyboard([[maybe_unused]] const input_t *input) {
+#ifdef __linux__
+    return input && input->target && input->target->display_touch;
+#else
+    return false;
+#endif
+  }
+
+  auto &pressed_keys([[maybe_unused]] input_t *input) {
+#ifdef __linux__
+    if (has_private_keyboard(input)) return input->seat_keys;
+#endif
+    return key_press;
+  }
+
   /**
    * @brief Deliver one keyboard event to the platform backend.
    *
@@ -1094,10 +1169,17 @@ namespace input {
    * @param release Whether the key event is a release.
    * @param flags Bit flags that modify the requested operation.
    */
-  void emit_keyboard_update(uint16_t key_code, bool release, uint8_t flags) {
+  void emit_keyboard_update([[maybe_unused]] input_t *input, uint16_t key_code, bool release, uint8_t flags) {
 #ifdef SUNSHINE_TESTS
     if (keyboard_sink()) {
       keyboard_sink()(testing::keyboard_event_t {key_code, release, flags});
+      return;
+    }
+#endif
+#ifdef __linux__
+    if (has_private_keyboard(input)) {
+      const int evdev = lvh::linux_keyboard::key_code_to_linux(key_code);
+      if (evdev >= 0) input->target->display_touch->event(SK_DISPLAY_KEY, evdev, !release, 0);
       return;
     }
 #endif
@@ -1112,32 +1194,32 @@ namespace input {
    * @param flags Bit flags that modify the requested operation.
    * @param synthetic_modifiers Synthetic modifiers.
    */
-  void send_key_and_modifiers(uint16_t key_code, bool release, uint8_t flags, uint8_t synthetic_modifiers) {
+  void send_key_and_modifiers(input_t *input, uint16_t key_code, bool release, uint8_t flags, uint8_t synthetic_modifiers) {
     if (!release) {
       // Press any synthetic modifiers required for this key
       if (synthetic_modifiers & MODIFIER_SHIFT) {
-        emit_keyboard_update(VKEY_SHIFT, false, flags);
+        emit_keyboard_update(input, VKEY_SHIFT, false, flags);
       }
       if (synthetic_modifiers & MODIFIER_CTRL) {
-        emit_keyboard_update(VKEY_CONTROL, false, flags);
+        emit_keyboard_update(input, VKEY_CONTROL, false, flags);
       }
       if (synthetic_modifiers & MODIFIER_ALT) {
-        emit_keyboard_update(VKEY_MENU, false, flags);
+        emit_keyboard_update(input, VKEY_MENU, false, flags);
       }
     }
 
-    emit_keyboard_update(map_keycode(key_code), release, flags);
+    emit_keyboard_update(input, map_keycode(key_code), release, flags);
 
     if (!release) {
       // Raise any synthetic modifier keys we pressed
       if (synthetic_modifiers & MODIFIER_SHIFT) {
-        emit_keyboard_update(VKEY_SHIFT, true, flags);
+        emit_keyboard_update(input, VKEY_SHIFT, true, flags);
       }
       if (synthetic_modifiers & MODIFIER_CTRL) {
-        emit_keyboard_update(VKEY_CONTROL, true, flags);
+        emit_keyboard_update(input, VKEY_CONTROL, true, flags);
       }
       if (synthetic_modifiers & MODIFIER_ALT) {
-        emit_keyboard_update(VKEY_MENU, true, flags);
+        emit_keyboard_update(input, VKEY_MENU, true, flags);
       }
     }
   }
@@ -1180,17 +1262,18 @@ namespace input {
    * @param synthetic_modifiers Synthetic modifiers.
    */
   void repeat_key(std::weak_ptr<input_t> owner, uint16_t key_code, uint8_t flags, uint8_t synthetic_modifiers) {
-    if (!application_input_admitted(owner.lock())) {
+    const auto input = owner.lock();
+    if (!application_input_admitted(input)) {
       key_press_repeat_id = nullptr;
       return;
     }
     // If key no longer pressed, stop repeating
-    if (!key_press[make_kpid(key_code, flags)]) {
+    if (!pressed_keys(input.get())[make_kpid(key_code, flags)]) {
       key_press_repeat_id = nullptr;
       return;
     }
 
-    send_key_and_modifiers(key_code, false, flags, synthetic_modifiers);
+    send_key_and_modifiers(input.get(), key_code, false, flags, synthetic_modifiers);
 
     key_press_repeat_id = task_pool.pushDelayed(repeat_key, config::input.key_repeat_period, owner, key_code, flags, synthetic_modifiers).task_id;
   }
@@ -1232,12 +1315,12 @@ namespace input {
       }
     }
 
-    auto &pressed = key_press[make_kpid(keyCode, packet->flags)];
+    auto &pressed = pressed_keys(input.get())[make_kpid(keyCode, packet->flags)];
     if (!pressed) {
       if (!release) {
         // A new key has been pressed down, we need to check for key combo's
         // If a key-combo has been pressed down, don't pass it through
-        if (input->shortcutFlags == input_t::SHORTCUT && apply_shortcut(keyCode) > 0) {
+        if (!has_private_keyboard(input.get()) && input->shortcutFlags == input_t::SHORTCUT && apply_shortcut(keyCode) > 0) {
           return;
         }
 
@@ -1259,7 +1342,7 @@ namespace input {
 
     pressed = !release;
 
-    send_key_and_modifiers(keyCode, release, packet->flags, synthetic_modifiers);
+    send_key_and_modifiers(input.get(), keyCode, release, packet->flags, synthetic_modifiers);
 
     // Track the modifier state the client is holding, not the remapped host key.
     // This is compared against packet->modifiers above, which is client-side, so a
@@ -1277,6 +1360,12 @@ namespace input {
       return;
     }
 
+#ifdef __linux__
+    if (input->target && input->target->display_touch) {
+      input->target->display_touch->event(SK_DISPLAY_SCROLL, 0, 0, -util::endian::big(packet->scrollAmt1));
+      return;
+    }
+#endif
     if (config::input.high_resolution_scrolling) {
       platf::scroll(platf_input, util::endian::big(packet->scrollAmt1));
     } else {
@@ -1300,6 +1389,12 @@ namespace input {
       return;
     }
 
+#ifdef __linux__
+    if (input->target && input->target->display_touch) {
+      input->target->display_touch->event(SK_DISPLAY_SCROLL, 0, util::endian::big(packet->scrollAmount), 0);
+      return;
+    }
+#endif
     if (config::input.high_resolution_scrolling) {
       platf::hscroll(platf_input, util::endian::big(packet->scrollAmount));
     } else {
@@ -1325,6 +1420,19 @@ namespace input {
     }
 
     int size = util::endian::big(packet->header.size) - sizeof(packet->header.magic);
+#ifdef __linux__
+    if (has_private_keyboard(input.get())) {
+      if (size > 0) {
+        lvh::linux_keyboard::type_text_with_unicode_hex(
+          std::string_view {packet->text, static_cast<std::size_t>(size)},
+          [&input](const lvh::KeyboardEvent &event) {
+            emit_keyboard_update(input.get(), event.key_code, !event.pressed, 0);
+            return lvh::OperationStatus::success();
+          });
+      }
+      return;
+    }
+#endif
     platf::unicode(platf_input, packet->text, size);
   }
 
@@ -1467,6 +1575,34 @@ namespace input {
    * @param packet The touch packet.
    */
   void passthrough(std::shared_ptr<input_t> &input, PSS_TOUCH_PACKET packet) {
+#ifdef __linux__
+    if (input->target) {
+      const auto &seat = input->target->display_touch;
+      if (!seat) return;
+      if (!config::input.mouse || !config::input.native_pen_touch || !input->target->alive()) {
+        seat->cancel();
+        return;
+      }
+      if (packet->eventType == LI_TOUCH_EVENT_CANCEL_ALL || packet->eventType == LI_TOUCH_EVENT_CANCEL) {
+        seat->event(SK_DISPLAY_CANCEL_TOUCH, 0, 0, 0);
+        return;
+      }
+      sk_display_op op;
+      switch (packet->eventType) {
+        case LI_TOUCH_EVENT_DOWN: op = SK_DISPLAY_DOWN; break;
+        case LI_TOUCH_EVENT_MOVE: op = SK_DISPLAY_MOVE; break;
+        case LI_TOUCH_EVENT_UP: op = SK_DISPLAY_UP; break;
+        default: return;
+      }
+      auto position = private_display_position(input, from_netfloat(packet->x), from_netfloat(packet->y), op == SK_DISPLAY_DOWN);
+      if (!position) {
+        if (op != SK_DISPLAY_DOWN) seat->event(SK_DISPLAY_CANCEL_TOUCH, 0, 0, 0);
+        return;
+      }
+      seat->event(op, util::endian::little(packet->pointerId), position->first, position->second);
+      return;
+    }
+#endif
     const auto pointer_data = prepare_absolute_pointer_data(input, packet);
     if (!pointer_data) {
       return;
@@ -2132,8 +2268,23 @@ namespace input {
       return;
     }
 
+    const auto type = util::endian::little(payload->magic);
+#ifdef __linux__
+    // These global virtual devices cannot be scoped to a private compositor seat.
+    if (input->target && input->target->display_touch) {
+      switch (type) {
+        case SS_PEN_MAGIC:
+        case MULTI_CONTROLLER_MAGIC_GEN5:
+        case SS_CONTROLLER_ARRIVAL_MAGIC:
+        case SS_CONTROLLER_TOUCH_MAGIC:
+        case SS_CONTROLLER_MOTION_MAGIC:
+        case SS_CONTROLLER_BATTERY_MAGIC:
+          return;
+      }
+    }
+#endif
     // Send the batched input to the OS
-    switch (util::endian::little(payload->magic)) {
+    switch (type) {
       case MOUSE_MOVE_REL_MAGIC_GEN5:
         passthrough(input, (PNV_REL_MOUSE_MOVE_PACKET) payload);
         break;
@@ -2223,13 +2374,13 @@ namespace input {
   /**
    * @brief Release every pressed keyboard key tracked by Sunshine.
    */
-  void reset_keyboard_keys() {
-    for (auto &[key, pressed] : key_press) {
+  void reset_keyboard_keys(input_t *input = nullptr) {
+    for (auto &[key, pressed] : pressed_keys(input)) {
       if (pressed) {
         // key_press is keyed on the client's unmapped virtual-key code, but the press was
         // emitted through map_keycode(). Release the host key that actually went down,
         // otherwise a remapped modifier stays latched after the client disconnects.
-        emit_keyboard_update(map_keycode(vk_from_kpid(key) & 0x00FF), true, flags_from_kpid(key));
+        emit_keyboard_update(input, map_keycode(vk_from_kpid(key) & 0x00FF), true, flags_from_kpid(key));
         pressed = false;
       }
     }
@@ -2265,9 +2416,18 @@ namespace input {
    * @param input Retained stream input state to reset.
    */
   void reset_input_state(const std::shared_ptr<input_t> &input) {
+#ifdef __linux__
+    if (input->target && input->target->display_touch) {
+      input->target->display_touch->cancel();
+      input->private_pointer_in_bounds = false;
+      input->seat_keys.clear();
+      reset_gamepads(input);
+      return;
+    }
+#endif
     platf::virtualhid::reset_pointer_state(platf::virtualhid::get_client_context(input->client_context.get()));
     reset_mouse_buttons();
-    reset_keyboard_keys();
+    reset_keyboard_keys(input.get());
     reset_gamepads(input);
   }
 
