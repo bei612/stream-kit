@@ -62,10 +62,12 @@ public final class Observer extends Instrumentation {
         Bundle result = new Bundle();
         try {
             if (twoFingerRequested) {
-                snapshot();
+                observeVisibleRole();
+                String observedRole = role;
+                boolean closed = closeToolbar();
                 if (!("controller".equals(expectedTouchRole) || "viewer".equals(expectedTouchRole))
                         || contactHoldMs < 100 || contactHoldMs > 10000
-                        || !"client".equals(rootKind) || !expectedTouchRole.equals(role)
+                        || !"client".equals(rootKind) || !expectedTouchRole.equals(observedRole) || !closed
                         || toolbarVisible || window.isEmpty()) {
                     result.putString("two_finger", "foreground_role_or_arguments_invalid");
                     finish(Activity.RESULT_CANCELED, result);
@@ -73,7 +75,7 @@ public final class Observer extends Instrumentation {
                 }
                 boolean injected = twoFinger(new Rect(window));
                 result.putString("two_finger", injected ? "sequence_injected" : "injection_failed");
-                result.putString("role_at_start", role);
+                result.putString("role_at_start", observedRole);
                 result.putInt("hold_ms", contactHoldMs);
                 finish(injected ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
                 return;
@@ -118,25 +120,13 @@ public final class Observer extends Instrumentation {
                 finish(Activity.RESULT_OK, result);
                 return;
             }
-            // A streaming UI need not become globally idle. Observe its current
-            // accessibility tree through the public instrumentation API instead.
-            snapshot();
-            // New releases collapse their ordinary toolbar during playback.
-            // Open it as a user would, read the visible role, then restore it.
-            boolean opened = "other".equals(role) && clickDescription("打开串流工具栏");
-            if (opened) {
-                try {
-                    for (int attempt = 0; attempt < 10 && "other".equals(role); attempt++) {
-                        android.os.SystemClock.sleep(50);
-                        snapshot();
-                    }
-                } finally { closeToolbar(); }
-            }
+            boolean opened = observeVisibleRole();
+            String observedRole = role;
             // A queued accessibility click is not proof that the panel closed.
             // An open panel intentionally owns keyboard input in the product.
             // Re-observe a client root before handing control back to adb input.
             boolean toolbarClosed = closeToolbar();
-            result.putString("role", role);
+            result.putString("role", observedRole);
             result.putString("state", state);
             result.putString("root", rootKind);
             result.putString("foreground", foreground);
@@ -279,6 +269,18 @@ public final class Observer extends Instrumentation {
                 properties, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
         try { return getUiAutomation().injectInputEvent(event, true); }
         finally { event.recycle(); }
+    }
+
+    private boolean observeVisibleRole() {
+        boolean opened = false;
+        long deadline = SystemClock.elapsedRealtime() + 1500;
+        do {
+            snapshot();
+            if (!"other".equals(role)) break;
+            if (!opened && toolbarHandleVisible) opened = clickDescription("打开串流工具栏");
+            SystemClock.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        return opened;
     }
 
     private void snapshot() {
