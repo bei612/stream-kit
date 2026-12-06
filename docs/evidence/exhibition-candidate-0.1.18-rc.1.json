@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "tag": "v0.1.18-rc.1",
+  "source_commit": "99a8a6c7b5403eabe2f7b41b9d17b4eef7139f60",
+  "scope": "Candidate promotion only",
+  "checks": {
+    "hosted_maintenance_rollback": {
+      "run": 47663094264,
+      "original_state_preserved": true,
+      "rollback_restored_runtime": true
+    },
+    "isolated_lan_migration": {
+      "run": 47663094228,
+      "same_page_recovered": true
+    },
+    "android_upgrade": {
+      "run": 47660863146,
+      "in_place": true
+    },
+    "android_input_lifecycle": {
+      "passed": true,
+      "reopened_bookmark": true,
+      "new_exclusive_connection": true,
+      "automatic_live_microphone": true,
+      "tablet_playback_muted": true
+    },
+    "android_media_input_audio": {
+      "scope": "Packaged Windows runtime, signed Android APK in disposable guest, native Windows recorder, additional Web receiver.",
+      "inherited_application_audio_target": true,
+      "microphone_route_observed": true,
+      "target_recording_passed": true,
+      "authorized_web_db": -51.424957275390625,
+      "revoked_web_db": -130.08810424804688,
+      "report_sha256": "2e2430d15cc4f4996293395cd6f5efbcebea5acc5af911ef5d25e81aa087485a"
+    },
+    "dependency_review": {
+      "prior_release": "v0.1.13",
+      "source_sbom_sha256": "da7046dee23c4165bf4f434d189703b2d628d11778fd9858d55d737077b929c6",
+      "coordinate_changes": [],
+      "management_runtime_advisories": 0,
+      "media_web_runtime_advisories": 0,
+      "verified_kernel_signature": true
+    },
+    "cleanup_verified": {
+      "hosted": 47663069921,
+      "both_windows_uninstalled": true,
+      "private_avd_removed": true,
+      "private_tls_removed": true
+    }
+  },
+  "windows_clean": {
+    "run": 47663094228,
+    "workflow_conclusion": "failure",
+    "report_sha256": "6f173cd5f428b5c978fcf959c9e2c20098255aa1968b64dfdff78def2cb0e78d",
+    "passed": true,
+    "error": null,
+    "pcm_frames": 142560,
+    "pcm_dropped": 1,
+    "pcm_verification": {
+      "passed": true,
+      "submitted_packets": 150,
+      "first_error_after_frames": null,
+      "playback_pacing": {
+        "overruns": 1,
+        "maximum_lateness_us": 72157,
+        "time_limit_reached": false
+      },
+      "baseline": {
+        "captured_frames": 24480,
+        "tone_amplitude": 3.6137465320017664e-08,
+        "rms": 2.064668294641552e-05,
+        "peak": 6.103515625e-05,
+        "quiet": true
+      },
+      "tone": {
+        "captured_frames": 142560,
+        "tone_amplitude": 0.09588073121902602,
+        "rms": 0.06940352233849689,
+        "peak": 0.10003662109375,
+        "quiet": false
+      },
+      "after_clear": {
+        "captured_frames": 24000,
+        "tone_amplitude": 1.2680485996036794e-07,
+        "rms": 2.0749522048068495e-05,
+        "peak": 6.103515625e-05,
+        "quiet": true
+      },
+      "target": {
+        "device_open": true,
+        "device_sample_frames": 222912,
+        "xruns": 0,
+        "realtime_denied": false,
+        "has_error": false
+      },
+      "closed_after_drop": true
+    }
+  },
+  "windows_upgrade": {
+    "run": 47663094264,
+    "workflow_conclusion": "success",
+    "report_sha256": "0099e2f437d82ad3ba9d7ab16bd057df711169ecfad376445e5b3cff34bff14f",
+    "passed": true,
+    "error": null,
+    "pcm_frames": 144000,
+    "pcm_dropped": 0,
+    "pcm_verification": {
+      "passed": true,
+      "submitted_packets": 150,
+      "first_error_after_frames": null,
+      "playback_pacing": {
+        "overruns": 0,
+        "maximum_lateness_us": 3248,
+        "time_limit_reached": false
+      },
+      "baseline": {
+        "captured_frames": 24000,
+        "tone_amplitude": 8.772706585683166e-08,
+        "rms": 2.0666131971797438e-05,
+        "peak": 6.103515625e-05,
+        "quiet": true
+      },
+      "tone": {
+        "captured_frames": 144000,
+        "tone_amplitude": 0.09817148408715153,
+        "rms": 0.0700544095464206,
+        "peak": 0.10003662109375,
+        "quiet": false
+      },
+      "after_clear": {
+        "captured_frames": 24000,
+        "tone_amplitude": 1.1152990275142035e-07,
+        "rms": 2.068771442530779e-05,
+        "peak": 6.103515625e-05,
+        "quiet": true
+      },
+      "target": {
+        "device_open": true,
+        "device_sample_frames": 222336,
+        "xruns": 0,
+        "realtime_denied": false,
+        "has_error": false
+      },
+      "closed_after_drop": true
+    }
+  },
+  "android_field": {
+    "schema_version": 1,
+    "passed": true,
+    "source_commit": "99a8a6c7b5403eabe2f7b41b9d17b4eef7139f60",
+    "model": "ERAZER M10 4G",
+    "package": "io.github.bei612.streamkit",
+    "prior_version_code": 1000056,
+    "installed_version_code": 1000057,
+    "installed_version": "0.1.18",
+    "installed_apk_sha256": "0ebcc3056b8e95975039a045ecdd5ebe2547a46cc7316c5e418f403a6a378e10",
+    "package_uid_preserved": true,
+    "ordinary_launcher_activity": "io.github.bei612.streamkit/com.limelight.streamkit.ManagedActivity",
+    "build_run_id": 47659162500,
+    "scope": "In-place upgrade on the physical exhibit tablet with verified installed bytes."
+  },
+  "emulator_fixture": {
+    "overall": false,
+    "standalone_signal_control": false,
+    "failure": "CONTROL_GUEST_MICROPHONE_SIGNAL_MISSING",
+    "independent_playout": true,
+    "product_stream": true
+  },
+  "linux_web_audio": {
+    "initial_run": 47660862638,
+    "initial_passed": false,
+    "initial_db": [
+      -140,
+      -30.492797523084654
+    ],
+    "followup_run": 47661647326,
+    "followup_passed": true,
+    "followup_db": [
+      -26.669408038782706,
+      -29.12326840230651
+    ],
+    "cause": "Undetermined"
+  }
+}
