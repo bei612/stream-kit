@@ -1,0 +1,46 @@
+name: Ubuntu and Android delivery candidate
+
+on:
+  push:
+    branches: [ubuntu]
+    paths: ['deploy/releases/ubuntu-android-candidate.json']
+
+permissions:
+  contents: read
+
+jobs:
+  identity:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      code: ${{ steps.release.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: release
+        name: Validate the version shared by both packages
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { readFileSync, appendFileSync } from 'node:fs'
+          import { productRelease } from './scripts/lib/product-release.mjs'
+          const {version, android_version_code: code} = JSON.parse(readFileSync('deploy/releases/ubuntu-android-candidate.json'))
+          const release = productRelease(process.env.GITHUB_SHA, version)
+          assert.equal(release.channel, 'stable')
+          assert(Number.isSafeInteger(code) && code > 0 && code <= 999999999)
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${release.version}\ncode=${code}\n`)
+          JS
+
+  linux:
+    needs: identity
+    uses: ./.github/workflows/linux-sunshine-build.yml
+    with:
+      release_version: ${{ needs.identity.outputs.version }}
+
+  android:
+    needs: identity
+    uses: ./.github/workflows/android-client.yml
+    with:
+      version: ${{ needs.identity.outputs.version }}
+      version_code: ${{ needs.identity.outputs.code }}

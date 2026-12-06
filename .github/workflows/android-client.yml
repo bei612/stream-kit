@@ -19,6 +19,14 @@ on:
       - 'scripts/test-android-protocol.mjs'
       - '.github/workflows/android-client.yml'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      version_code:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -41,7 +49,7 @@ jobs:
       - run: python3 scripts/android/test-release-inventory.py
 
   native-debug-build:
-    name: Android debug build and release managed HTTP tests
+    name: Build native Android client and test release protocol
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -58,12 +66,47 @@ jobs:
       - name: Install pinned build SDK
         run: android --sdk="$ANDROID_HOME" sdk install 'platforms;android-37' 'build-tools;37.0.0' 'ndk;29.0.14206865'
       - name: Build native client and test managed HTTP boundaries
+        if: inputs.version == ''
         working-directory: third_party/moonlight-android
         run: |
           set -o pipefail
           ./gradlew :app:testNonRootReleaseUnitTest :app:assembleNonRootDebug \
             -PstreamKitSourceCommit="$GITHUB_SHA" -PstreamKitSourceDirty=false \
             --no-daemon --max-workers=2 --console=plain 2>&1 | tee "$RUNNER_TEMP/stream-kit-android-build.log"
+      - name: Build release input for the project signing service
+        if: inputs.version != ''
+        working-directory: third_party/moonlight-android
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testNonRootReleaseUnitTest :app:assembleNonRootRelease :app:writeManagedRuntimeInventory \
+            "-PstreamKitVersionName=$RELEASE_VERSION" "-PstreamKitVersionCode=$RELEASE_CODE" \
+            "-PstreamKitSourceCommit=$GITHUB_SHA" -PstreamKitSourceDirty=false \
+            --no-daemon --max-workers=2 --console=plain
+          apk=app/build/outputs/apk/nonRoot/release/app-nonRoot-release-unsigned.apk
+          sdk="$ANDROID_HOME/build-tools/37.0.0"
+          "$sdk/zipalign" -c -P 16 4 "$apk"
+          "$sdk/aapt2" dump badging "$apk" > "$RUNNER_TEMP/candidate-badging"
+          grep -Fq "package: name='io.github.bei612.streamkit' versionCode='$RELEASE_CODE' versionName='$RELEASE_VERSION'" "$RUNNER_TEMP/candidate-badging"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/candidate-badging"; then exit 1; fi
+          unzip -p "$apk" assets/stream-kit-build.json | jq -e \
+            --arg sha "$GITHUB_SHA" --arg version "$RELEASE_VERSION" --argjson code "$RELEASE_CODE" \
+            '.source_commit == $sha and .source_dirty == false and .version == $version and .version_code == $code'
+          output="$GITHUB_WORKSPACE/artifacts/android-signing-input"
+          mkdir -p "$output"
+          cp "$apk" "$output/"
+          cp app/build/reports/stream-kit-runtime-dependencies.json "$output/"
+          cd "$output"
+          sha256sum app-nonRoot-release-unsigned.apk stream-kit-runtime-dependencies.json > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: inputs.version != ''
+        with:
+          name: android-signing-input-${{ github.sha }}
+          path: artifacts/android-signing-input/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -72,7 +115,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref_name == 'ubuntu'
+        if: inputs.version == '' && github.event_name == 'push' && github.ref_name == 'ubuntu'
         with:
           name: android-field-debug-${{ github.sha }}
           path: third_party/moonlight-android/app/build/outputs/apk/nonRoot/debug/*.apk
