@@ -127,10 +127,12 @@ pub fn verify_pair(pair: &EndpointPair) -> Result<serde_json::Value, Box<dyn std
     let frames_received = Arc::new(AtomicU64::new(0));
     let first_error_frame = Arc::new(AtomicU64::new(u64::MAX));
     eprintln!("audio-pair: opening capture stream");
-    let stream = match config.sample_format() {
+    let sample_format = config.sample_format();
+    let config = crate::recording_stream_config(capture_id.host(), &config);
+    let stream = match sample_format {
         SampleFormat::F32 => capture::<f32>(
             &device,
-            config.into(),
+            config,
             result.clone(),
             failed.clone(),
             frames_received.clone(),
@@ -138,7 +140,7 @@ pub fn verify_pair(pair: &EndpointPair) -> Result<serde_json::Value, Box<dyn std
         )?,
         SampleFormat::I16 => capture::<i16>(
             &device,
-            config.into(),
+            config,
             result.clone(),
             failed.clone(),
             frames_received.clone(),
@@ -146,7 +148,7 @@ pub fn verify_pair(pair: &EndpointPair) -> Result<serde_json::Value, Box<dyn std
         )?,
         SampleFormat::I32 => capture::<i32>(
             &device,
-            config.into(),
+            config,
             result.clone(),
             failed.clone(),
             frames_received.clone(),

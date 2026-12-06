@@ -32,6 +32,25 @@ pub struct EndpointPair {
     pub capture_device_id: String,
 }
 
+/// Configuration for a recorder that drains the selected input endpoint.
+pub fn recording_stream_config(
+    _host: cpal::HostId,
+    format: &cpal::SupportedStreamConfig,
+) -> cpal::StreamConfig {
+    let config = format.config();
+    #[cfg(windows)]
+    if _host == cpal::HostId::Wasapi {
+        // Shared WASAPI still signals at the device period. Reserve space for
+        // unread input if the recorder misses a callback (81 ms in field testing).
+        let frames = (u64::from(config.sample_rate) * 120).div_ceil(1000) as u32;
+        return cpal::StreamConfig {
+            buffer_size: cpal::BufferSize::Fixed(frames),
+            ..config
+        };
+    }
+    config
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("audio platform: {0}")]
@@ -341,6 +360,21 @@ fn record_error(shared: &Shared, error: cpal::Error) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn wasapi_recorder_reserves_input_beyond_the_engine_period() {
+        let format = cpal::SupportedStreamConfig::new(
+            2,
+            48_000,
+            cpal::SupportedBufferSize::Range { min: 480, max: 480 },
+            SampleFormat::F32,
+        );
+        let input = recording_stream_config(cpal::HostId::Wasapi, &format);
+        assert_eq!(input.buffer_size, cpal::BufferSize::Fixed(5_760));
+        assert_eq!(input.sample_rate, 48_000);
+        assert_eq!(input.channels, 2);
+    }
 
     #[test]
     fn pcm_submission_waits_for_the_callback_to_release_its_queue() {

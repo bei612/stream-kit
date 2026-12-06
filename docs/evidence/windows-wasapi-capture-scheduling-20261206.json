@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "original_source": "8ff9c9263aa2dc5dab8ae8d4f0f35b08039b4c2b",
+  "guest_failures": [
+    {
+      "run": 47655181572,
+      "first_error_frame": 164160,
+      "pacing_jitter_us": 81085,
+      "capture_error_kind": "xrun",
+      "discarded_output_packets": 1
+    },
+    {
+      "run": 47655231807,
+      "first_error_frame": 53760,
+      "pacing_jitter_us": 63981,
+      "capture_error_kind": "xrun",
+      "discarded_output_packets": 0
+    }
+  ],
+  "physical_windows_experiment": {
+    "scope": "Same product-owned capture endpoint, shared event-driven WASAPI, 48 kHz. Pause only the independent reader once after 650 ms; drain all available packets. Count post-first-packet discontinuities and device-position frame gaps; no microphone samples saved. The pause reproduces consumer delay, not the complete VM scheduler.",
+    "measurements": [
+      {
+        "requested_ms": 0,
+        "capacity_frames": 1056,
+        "rate": 48000,
+        "consumer_pause_ms": 81,
+        "captured_frames": 102816,
+        "discontinuities": 2,
+        "skipped_position_frames": 3264
+      },
+      {
+        "requested_ms": 120,
+        "capacity_frames": 5760,
+        "rate": 48000,
+        "consumer_pause_ms": 81,
+        "captured_frames": 105120,
+        "discontinuities": 0,
+        "skipped_position_frames": 0
+      }
+    ]
+  },
+  "corrected_native_pair": {
+    "frames": 144000,
+    "first_error_after_frames": null,
+    "dropped_packets": 0,
+    "target_xruns": 0,
+    "quiet_baseline": true,
+    "quiet_after_clear": true,
+    "closed_after_drop": true
+  },
+  "coverage": "End-to-end physical and VM outcomes after packaging are tracked separately. This experiment does not establish the cause of the independent render packet drop."
+}

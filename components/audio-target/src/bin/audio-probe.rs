@@ -160,7 +160,7 @@ impl Default for Probe {
 fn device_config(
     id: &str,
     input: bool,
-) -> Result<(cpal::Device, cpal::SupportedStreamConfig), String> {
+) -> Result<(cpal::Device, SampleFormat, cpal::StreamConfig), String> {
     if id.is_empty() {
         return Err("Select an explicit audio device first".into());
     }
@@ -193,7 +193,13 @@ fn device_config(
         })
         .ok_or("Device must support 48 kHz mono/stereo f32, i16 or i32")?
         .with_sample_rate(RATE as u32);
-    Ok((device, config))
+    let format = config.sample_format();
+    let stream_config = if input {
+        stream_kit_audio_target::recording_stream_config(id.host(), &config)
+    } else {
+        config.config()
+    };
+    Ok((device, format, stream_config))
 }
 
 fn capture<T: cpal::SizedSample>(
@@ -357,7 +363,7 @@ impl Probe {
         }
         let input = command.op == "capture";
         validate_start(&command.op, self.input.is_some(), self.output.is_some())?;
-        let (device, config) = device_config(&command.device_id, input)?;
+        let (device, format, config) = device_config(&command.device_id, input)?;
         let failed = Arc::new(AtomicBool::new(false));
         let frames = Arc::new(AtomicU64::new(0));
         let complete = Arc::new(AtomicBool::new(false));
@@ -368,14 +374,14 @@ impl Probe {
                 ($t:ty) => {
                     capture::<$t>(
                         &device,
-                        config.into(),
+                        config,
                         self.recording.clone(),
                         failed.clone(),
                         complete.clone(),
                     )
                 };
             }
-            match config.sample_format() {
+            match format {
                 SampleFormat::F32 => open!(f32),
                 SampleFormat::I16 => open!(i16),
                 SampleFormat::I32 => open!(i32),
@@ -395,7 +401,7 @@ impl Probe {
                 ($t:ty) => {
                     output::<$t>(
                         &device,
-                        config.into(),
+                        config,
                         source,
                         failed.clone(),
                         frames.clone(),
@@ -403,7 +409,7 @@ impl Probe {
                     )
                 };
             }
-            match config.sample_format() {
+            match format {
                 SampleFormat::F32 => open!(f32),
                 SampleFormat::I16 => open!(i16),
                 SampleFormat::I32 => open!(i32),
