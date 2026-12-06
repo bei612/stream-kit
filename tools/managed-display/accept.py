@@ -51,6 +51,19 @@ def gtk_client(directory, role):
 
     window.connect("event", receive)
     window.show_all()
+    if role == "owner":
+        def painted(clock):
+            display = window.get_display()
+            monitor = display.get_monitor_at_window(window.get_window()).get_geometry()
+            if window.get_allocated_width() < monitor.width or window.get_allocated_height() < monitor.height:
+                return
+            # Wayland can map the entry at its natural size before applying the
+            # compositor's output-sized configure. Wait for that buffer's commit.
+            display.sync()
+            (directory / "owner.painted").touch()
+            clock.disconnect(handler)
+
+        handler = window.get_frame_clock().connect("after-paint", painted)
     (directory / (role + ".mapped")).write_text(json.dumps({
         key: os.environ[key] for key in ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR")
     }))
@@ -98,6 +111,7 @@ def verify(binary, backend):
             else:
                 await_condition(lambda: foreign.poll() is not None, "foreign Wayland globals visible")
 
+            await_condition((d / "owner.painted").exists, "owner did not render an output-sized frame")
             events = d / "owner.events"
             send(2, 1)
             send(3, 1, 12, 14000, 25000)
