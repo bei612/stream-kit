@@ -157,6 +157,31 @@
     "physical_pad_and_browser_same_active_generation": true,
     "screenshot_sha256": "f91a33868093f21166f2491d83b10f4d7105d97686d2f05f2e7fed38cb8abf3a"
   },
+  "physical_hdmi_topology_recheck": {
+    "active_graphical_session_type": "x11",
+    "live_stream_kit_display": ":0",
+    "active_physical_output": "DP-1-0",
+    "active_physical_output_size": [1920, 1080],
+    "running_application_capture_mode": "application",
+    "managed_browser_fullscreen_observed": true,
+    "other_browser_foreground_also_observed": true,
+    "physical_graphical_session_startup_enabled_on_disk": true,
+    "legacy_virtual_session_startup_disabled_on_disk": true,
+    "old_virtual_display_still_running_because_live_private_audio_binds_to_it": true,
+    "todesk_settings_modified": false
+  },
+  "analog_independent_acoustic_source": {
+    "playback_at": "2026-12-06T10:58:57.785+08:00",
+    "host_preplay_monitor_peak_out_of_32768": 2,
+    "playback_seconds": 3.167,
+    "input": "physical tablet microphone, unprocessed calibration via USB",
+    "speaker_markers_present_in_tablet_recording_hz": [863, 1709],
+    "tablet_marker_levels_dbfs": [-60.32, -72.3],
+    "synthetic_fixture_asr_matched": true,
+    "synthetic_fixture_asr_ms": 1427,
+    "host_audio_route_and_sink_settings_preserved": true,
+    "raw_recording_retained": false
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,

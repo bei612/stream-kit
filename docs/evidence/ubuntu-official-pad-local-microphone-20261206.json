@@ -185,5 +185,34 @@
       "voice-keeper-after.png": "2bf98d4c57678e70c9f80f4eb4ed35a6d037a9784bec0a2908a74c41e5d255d7"
     }
   },
+  "external_speaker_default_effects_first_voice_turn": {
+    "started_at": "2026-12-06T11:09:10+08:00",
+    "signed_pad_version": "0.1.13",
+    "ubuntu_running_candidate": "78aefaf2",
+    "host_analog_speaker_played_synthetic_question_to_physical_pad_microphone": true,
+    "pad_echo_cancellation_noise_suppression_and_auto_gain_enabled_throughout": true,
+    "same_managed_hdmi_browser_recording_opened_on_pad_hold_and_closed_on_release": true,
+    "ubuntu_dedicated_input_rms_dbfs": -35.35,
+    "question_detected_by_independent_asr_on_uplink": false,
+    "business_transcript": "嗯。",
+    "business_run_finished_and_playback_completed": true,
+    "same_spoken_reply_confirmed_in_hdmi_program_audio_and_pad_playback": true,
+    "displayed_total_from_previously_asked_demo_date_visible_on_both": 337,
+    "intended_spoken_question_verified": false,
+    "business_playback_started_at": "2026-12-06T11:09:38.204797+08:00",
+    "business_playback_finished_at": "2026-12-06T11:09:46.594654+08:00",
+    "overlapping_independent_asr_ms": 4757,
+    "overlapping_independent_tts_first_segment_ms": 2288,
+    "web_playwright_decoded_frame_counts_at_1920x1080": [15, 3183],
+    "same_host_process_running_session_and_audio_routes": true,
+    "pad_controller_and_microphone_off_after_test": true,
+    "recording_samples_after_confirmed_mic_off": 2204527,
+    "nonzero_recording_samples_after_confirmed_mic_off": 0,
+    "screenshot_sha256": {
+      "after-reply-hdmi.png": "4e3584e464975722e5283169cd792c298004831edd53db80aa2e49a87a4d849d",
+      "after-reply-pad.png": "c303cdb7fda2e0e7f141b7ca0f05e099b29687ec0354fb3a845830b63ca1ef77",
+      "voice-keeper-after.png": "d56dbd8f66b56ff1d7cdde91c58cb7d8af084ed386908d61e912cf5aa349c0d4"
+    }
+  },
   "audio_content_archived": false
 }
