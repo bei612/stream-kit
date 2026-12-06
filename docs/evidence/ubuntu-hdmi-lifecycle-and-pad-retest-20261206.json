@@ -38,6 +38,31 @@
     "production_units_gdm_and_system_audio_defaults_unchanged": true,
     "host_cold_start_performed": false
   },
+  "current_field_maintenance_precheck": {
+    "checked_at": "2026-12-06T10:03:03+08:00",
+    "installed_source_short": "78aefaf2",
+    "backup_files_have_matching_checksums": 27,
+    "online_sqlite_backup_quick_check_ok": true,
+    "copied_current_session_route_matches_live_local_endpoints": true,
+    "app_default_unset_in_live_state_and_backup": true,
+    "current_rollback_payload_matches_installed_source_and_manifest": true,
+    "future_admin_request_staged_and_endpoint_directions_checked": true,
+    "staged_admin_request_sent": false,
+    "same_host_service_process_and_active_app": true,
+    "host_reboot_performed": false
+  },
+  "post_acceptance_signed_pad_control_recovery": {
+    "at": "2026-12-06T10:08:49+08:00",
+    "initial_signed_pad_was_viewer_and_mic_off": true,
+    "admin_granted_same_pad_connection": true,
+    "valid_controller_mic_off_samples": 9,
+    "samples": 9,
+    "control_recheck_seconds": 32,
+    "stable_controller_after_admin_regrant": true,
+    "same_render_generation_and_audio_route": true,
+    "same_host_process": true,
+    "drop_cause_identified": false
+  },
   "independent_systemd_test": {
     "test_units_only": true,
     "start_graphical_session_started_both": true,
