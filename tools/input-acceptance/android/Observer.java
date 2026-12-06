@@ -8,6 +8,9 @@ import android.graphics.Rect;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
@@ -19,6 +22,9 @@ public final class Observer extends Instrumentation {
     private static final String NUMBER = "[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?";
     private static final java.util.regex.Pattern AUDIO_FORMAT = java.util.regex.Pattern.compile("^音频编码 · ([A-Za-z][A-Za-z0-9_-]{0,31}|不可用) · 时钟 ([0-9]+ Hz|不可用) · 声道 ([0-9]+|不可用)$");
     private static final java.util.regex.Pattern AUDIO_QUALITY = java.util.regex.Pattern.compile("^音频样本 · 接收 ([0-9]+|不可用) · 补偿样本 ([0-9]+|不可用) · 累计时长 (" + NUMBER + " s|不可用) · 累计能量 (" + NUMBER + "|不可用)$");
+    private boolean twoFingerRequested;
+    private int contactHoldMs;
+    private String expectedTouchRole;
     private String role = "other";
     private String state = "unknown";
     private String rootKind = "no_root";
@@ -43,12 +49,35 @@ public final class Observer extends Instrumentation {
         microphoneControlRequested = arguments != null && "microphone-control".equals(arguments.getString("action"));
         denyRequested = arguments != null && "deny-microphone".equals(arguments.getString("action"));
         bookmarkRequested = arguments != null && "open-bookmark".equals(arguments.getString("action"));
+        twoFingerRequested = arguments != null && "two-finger".equals(arguments.getString("action"));
+        if (twoFingerRequested) {
+            try { contactHoldMs = Integer.parseInt(arguments.getString("hold_ms", "450")); }
+            catch (NumberFormatException ignored) { contactHoldMs = -1; }
+            expectedTouchRole = arguments.getString("expected_role", "controller");
+        }
         start();
     }
 
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
+            if (twoFingerRequested) {
+                snapshot();
+                if (!("controller".equals(expectedTouchRole) || "viewer".equals(expectedTouchRole))
+                        || contactHoldMs < 100 || contactHoldMs > 10000
+                        || !"client".equals(rootKind) || !expectedTouchRole.equals(role)
+                        || toolbarVisible || window.isEmpty()) {
+                    result.putString("two_finger", "foreground_role_or_arguments_invalid");
+                    finish(Activity.RESULT_CANCELED, result);
+                    return;
+                }
+                boolean injected = twoFinger(new Rect(window));
+                result.putString("two_finger", injected ? "sequence_injected" : "injection_failed");
+                result.putString("role_at_start", role);
+                result.putInt("hold_ms", contactHoldMs);
+                finish(injected ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
+                return;
+            }
             if (volumeCalibrationRequested) {
                 result = calibrateVolume();
                 finish(Activity.RESULT_OK, result);
@@ -198,6 +227,58 @@ public final class Observer extends Instrumentation {
             result.putLong("tone_finished_elapsed_ms", android.os.SystemClock.elapsedRealtime());
         }
         return result;
+    }
+
+    /** Sends touchscreen MotionEvents through Android's public test API. Verify delivery in the target app. */
+    private boolean twoFinger(Rect bounds) {
+        long start = SystemClock.uptimeMillis();
+        int count = 0;
+        try {
+            if (!injectContact(bounds, start, MotionEvent.ACTION_DOWN, 1, false)) return false;
+            count = 1;
+            SystemClock.sleep(60);
+            if (!injectContact(bounds, start, MotionEvent.ACTION_POINTER_DOWN |
+                    (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2, false)) return false;
+            count = 2;
+            SystemClock.sleep(60);
+            if (!injectContact(bounds, start, MotionEvent.ACTION_MOVE, 2, true)) return false;
+            SystemClock.sleep(contactHoldMs);
+            if (!injectContact(bounds, start, MotionEvent.ACTION_POINTER_UP |
+                    (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2, true)) return false;
+            count = 1;
+            if (!injectContact(bounds, start, MotionEvent.ACTION_UP, 1, true)) return false;
+            count = 0;
+            return true;
+        } finally {
+            if (count > 0) injectContact(bounds, start, MotionEvent.ACTION_CANCEL, count, true);
+        }
+    }
+
+    private boolean injectContact(Rect bounds, long start, int action, int count, boolean moved) {
+        AccessibilityNodeInfo active = getUiAutomation().getRootInActiveWindow();
+        if (active == null) return false;
+        try {
+            if (!CLIENT.contentEquals(String.valueOf(active.getPackageName()))) return false;
+        } finally { active.recycle(); }
+        MotionEvent.PointerProperties[] properties = new MotionEvent.PointerProperties[count];
+        MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[count];
+        for (int slot = 0; slot < count; slot++) {
+            MotionEvent.PointerProperties property = new MotionEvent.PointerProperties();
+            property.id = slot == 0 ? 3 : 8;
+            property.toolType = MotionEvent.TOOL_TYPE_FINGER;
+            properties[slot] = property;
+            MotionEvent.PointerCoords point = new MotionEvent.PointerCoords();
+            float offset = moved ? .18f : .12f;
+            point.x = bounds.left + bounds.width() * (.5f + (slot == 0 ? -offset : offset));
+            point.y = bounds.top + bounds.height() * (slot == 0 ? .45f : .55f);
+            point.pressure = 1f;
+            point.size = .05f;
+            coords[slot] = point;
+        }
+        MotionEvent event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, count,
+                properties, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        try { return getUiAutomation().injectInputEvent(event, true); }
+        finally { event.recycle(); }
     }
 
     private void snapshot() {
