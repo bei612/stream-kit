@@ -303,9 +303,11 @@ Android 修订将续租和恢复请求各自的等待上限从 `15 s` 缩短到 
 
 另用独立 SQLite 数据库持续占用写锁 `17.2 s`，向修复前后的真实鉴权 HTTP 入口分别发送四次普通心跳。旧版前三次返回 `503`，超过 `15 s` 后返回 `410`，同一连接随后恢复为观看者。修订版 `955c9e86` 四次均返回 `200`，耗时 `0.467–0.801 ms`。释放写锁前控制代次和权限版本均保持原值，租约还剩 `13.317 s`，同一连接恢复后仍是控制者。试验使用临时数据库，现场运行服务和实体 Pad 未换版。[续租对照数据](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json) · [同源 Linux 构建](https://github.com/bei612/stream-kit/actions/runs/47609887131)
 
-GitHub Actions 已成功打包 `955c9e86` 的 Ubuntu 安装器并通过 CI 安装初始化检查。免登录下载未取得整包，摘要目前取自 GitHub 元数据。本机从同一干净提交单独构建并校验了主控包。在独立的 localhost 配置和数据库上运行两次，健康接口、管理页面、管理员鉴权、拒绝未鉴权访问和正常退出均通过。现场服务未换版，实体 Pad 回读仍为签名 `v0.1.13`。[构建记录](https://github.com/bei612/stream-kit/actions/runs/47609887131) · [同源主控复验](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+GitHub Actions 已成功打包 `955c9e86`。已下载原始归档，逐一核对 ZIP、安装器、Debian 负载及三个组件的摘要和源码标识。本机用同一份整包验证初始化、保留已有配置和离线自启登记，再在只有回环接口的独立环境启动主控、媒体网关和 Sunshine。三者都响应，网关确认收到签名授权，独立录音端点正常创建和释放，停止后三个监听口均关闭。同一提交的本机主控包也已通过两次启动、管理页和鉴权检查。现场服务未换版，实体 Pad 回读仍为签名 `v0.1.13`。[构建记录](https://github.com/bei612/stream-kit/actions/runs/47609887131) · [整包及同源主控复验](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
 
 WAL 相邻提交显示 Pad 在 13:03:56 已以观看者恢复。下一轮 NVMe 读超时始于 13:09:51，控制器在 13:10:36 重置。13:10:38，BuildKit 容器控制组因内存限制终止了两个 Node 进程，Stream Kit 主控仍为原进程。按 XFS 当前分配回查两轮的六笔读失败，其中两笔分别对应 Codex 和 VS Code 服务的程序文件，其余四笔涉及三个待确认的文件。六笔均未命中当前 Stream Kit 的 SQLite 数据库、WAL 或共享内存文件。当前分配可确认受影响的文件，提交 I/O 的进程和磁盘故障的底层原因仍未确定。13:15 已恢复同一 Pad 的独占控制，三次回读确认麦克风关闭且媒体租约有效。13:16 的实体截图确认业务画面及控制者标识。[时间线、块映射和现场恢复](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
+
+核对升版后的自启登记时发现，安装器会再次启用默认用户会话目标。已用独立 systemd 配置验证现场覆盖项，安装器启用 Stream Kit 后，依赖仍由图形会话的 HDMI 目标拉起。13:28 已保存现场的安装期覆盖项，主控、专用音频、HDMI 目标和 GDM 保持原运行状态。13:30 更新并校验了 28 项回滚备份，SQLite 在线快照检查通过，备份中的录音目标与现用会话一致，原安装包的源码及摘要与现场版本匹配。Debian 原位升级即使带 `--no-start` 也会先停止正在运行的 Stream Kit。现场换版与整机冷启动仍待可中断大屏的维护窗口。[自启登记演练与回滚准备](evidence/ubuntu-hdmi-lifecycle-and-pad-retest-20261206.json)
 
 ## 修复与验收
 
