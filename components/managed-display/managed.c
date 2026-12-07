@@ -178,6 +178,9 @@ cancel_contacts(struct cg_server *s)
 static void
 cancel_inputs(struct cg_server *s)
 {
+	s->managed.pending_press.op = 0;
+	s->managed.pending_tail.op = 0;
+	s->managed.pointer_position.op = 0;
 	cancel_contacts(s);
 	managed_release_devices(s, timestamp_ms());
 }
@@ -205,7 +208,9 @@ report_state(struct cg_server *s, enum sk_display_op op)
 static void
 publish_availability(struct cg_server *s)
 {
-	bool ready = s->managed.target && outer_focused(&s->managed);
+	struct managed_display *d = &s->managed;
+	bool ready = d->target && (!d->outer || d->window);
+	d->focused = ready && outer_focused(d);
 	if (s->managed.ready == ready) return;
 	if (!ready) cancel_inputs(s);
 	s->managed.ready = ready;
@@ -223,6 +228,8 @@ managed_select(struct cg_server *s, struct cg_view *target)
 	publish_availability(s);
 }
 
+static void complete_activation(struct cg_server *s);
+
 static int
 outer_event(int fd, uint32_t mask, void *data)
 {
@@ -235,8 +242,10 @@ outer_event(int fd, uint32_t mask, void *data)
 	}
 	if (mask & (WL_EVENT_HANGUP | WL_EVENT_ERROR) || xcb_connection_has_error(s->managed.outer))
 		wl_display_terminate(s->wl_display);
-	else
+	else {
 		publish_availability(s);
+		complete_activation(s);
+	}
 	return 0;
 }
 
@@ -259,30 +268,10 @@ locate_surface(struct wlr_scene_buffer *buffer, int x, int y, void *data)
 }
 
 static void
-process_input(struct cg_server *s, const struct sk_display_packet *p)
+deliver_input(struct cg_server *s, const struct sk_display_packet *p)
 {
 	struct managed_display *d = &s->managed;
-	uint64_t generation = le64toh(p->generation);
-	if (!generation) return;
-	if (p->op == SK_DISPLAY_BEGIN) {
-		if (generation > d->generation) {
-			cancel_inputs(s);
-			d->generation = generation;
-		}
-		return;
-	}
-	if (generation != d->generation || !d->target) return;
-	if (p->op == SK_DISPLAY_CANCEL_TOUCH) {
-		cancel_contacts(s);
-		return;
-	}
-	if (p->op == SK_DISPLAY_CANCEL_ALL) {
-		cancel_inputs(s);
-		return;
-	}
 	struct wlr_seat *seat = s->seat->seat;
-	if (p->op == SK_DISPLAY_DOWN || p->op == SK_DISPLAY_BUTTON || p->op == SK_DISPLAY_KEY) publish_availability(s);
-	if (!d->ready) return;
 	if (p->op == SK_DISPLAY_FRAME) {
 		wlr_seat_touch_notify_frame(seat);
 		return;
@@ -323,6 +312,91 @@ process_input(struct cg_server *s, const struct sk_display_packet *p)
 			if (loc.found) wlr_seat_touch_notify_motion(seat, ms, slot, x - loc.x, y - loc.y);
 			else cancel_inputs(s);
 		}
+	}
+}
+
+/* The window manager arbitrates activation (including grabs or a locked session).
+ * All user input stays on the private Wayland seat even after GNOME grants focus. */
+static void
+request_activation(struct managed_display *d)
+{
+	xcb_client_message_event_t event = {.response_type = XCB_CLIENT_MESSAGE, .format = 32,
+		.window = d->window, .type = x_atom(d->outer, "_NET_ACTIVE_WINDOW")};
+	event.data.data32[0] = 2; /* a user's explicit foreground request */
+	xcb_send_event(d->outer, false, d->screen->root,
+		XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT | XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY, (const char *)&event);
+	xcb_flush(d->outer);
+}
+
+static void
+complete_activation(struct cg_server *s)
+{
+	struct managed_display *d = &s->managed;
+	if (!d->pending_press.op) return;
+	if (timestamp_ms() - d->pending_since > 750 || !d->target ||
+	    le64toh(d->pending_press.generation) != d->generation) {
+		d->pending_press.op = 0;
+		return;
+	}
+	if (!d->focused || !outer_focused(d)) return;
+	if (d->pending_press.op == SK_DISPLAY_BUTTON && d->pointer_position.op)
+		deliver_input(s, &d->pointer_position);
+	deliver_input(s, &d->pending_press);
+	wlr_seat_touch_notify_frame(s->seat->seat);
+	if (d->pending_tail.op) {
+		deliver_input(s, &d->pending_tail);
+		wlr_seat_touch_notify_frame(s->seat->seat);
+	}
+	d->pending_press.op = 0;
+	d->pending_tail.op = 0;
+}
+
+static void
+process_input(struct cg_server *s, const struct sk_display_packet *p)
+{
+	struct managed_display *d = &s->managed;
+	uint64_t generation = le64toh(p->generation);
+	if (!generation) return;
+	if (p->op == SK_DISPLAY_BEGIN) {
+		if (generation > d->generation) {
+			cancel_inputs(s);
+			d->generation = generation;
+			d->generation_active = true;
+		}
+		return;
+	}
+	if (generation != d->generation || !d->generation_active) return;
+	if (p->op == SK_DISPLAY_CANCEL_TOUCH) {
+		if (d->pending_press.op == SK_DISPLAY_DOWN) d->pending_press.op = 0;
+		cancel_contacts(s);
+		return;
+	}
+	if (p->op == SK_DISPLAY_CANCEL_ALL) {
+		d->generation_active = false;
+		cancel_inputs(s);
+		return;
+	}
+	if (!d->ready) return;
+	bool press = p->op == SK_DISPLAY_DOWN || (p->op == SK_DISPLAY_BUTTON &&
+		le16toh(p->x) == 1 && le32toh(p->contact_id) >= BTN_LEFT && le32toh(p->contact_id) <= BTN_TASK);
+	if (d->outer && (press || p->op == SK_DISPLAY_KEY || d->pending_press.op)) {
+		outer_event(0, 0, s);
+	}
+	if (d->focused) {
+		deliver_input(s, p);
+		return;
+	}
+	if (press && !d->pending_press.op && x_window_pid(d->outer, d->window) == getpid()) {
+		d->pending_press = *p;
+		d->pending_tail.op = 0;
+		d->pending_since = timestamp_ms();
+		request_activation(d);
+	} else if (d->pending_press.op && d->pending_press.contact_id == p->contact_id &&
+		   ((d->pending_press.op == SK_DISPLAY_DOWN && (p->op == SK_DISPLAY_MOVE || p->op == SK_DISPLAY_UP)) ||
+		    (d->pending_press.op == SK_DISPLAY_BUTTON && p->op == SK_DISPLAY_BUTTON && !p->x))) {
+		d->pending_tail = *p;
+	} else if (p->op == SK_DISPLAY_POINTER_ABS && !d->pending_press.op) {
+		d->pointer_position = *p;
 	}
 }
 

@@ -81,13 +81,17 @@ def read_events(path):
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
-def verify(binary, backend):
+def verify(binary, backend, outer=False):
     with tempfile.TemporaryDirectory() as temp:
         d = Path(temp)
         client = [sys.executable, str(Path(__file__).resolve()), "--client", temp]
         env = dict(os.environ, WLR_BACKENDS="headless", WLR_RENDERER="gles2",
                    WLR_HEADLESS_OUTPUTS="1", XDG_RUNTIME_DIR=temp, GDK_BACKEND=backend)
-        env.pop("DISPLAY", None)
+        if outer:
+            env.update(WLR_BACKENDS="x11", WLR_RENDERER="pixman")
+            assert env["DISPLAY"] != ":0", "use a dedicated X display for this test"
+        else:
+            env.pop("DISPLAY", None)
         env.pop("WAYLAND_DISPLAY", None)
         local, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
         local.settimeout(8)
@@ -137,6 +141,36 @@ def verify(binary, backend):
             send(6, 2)
             await_condition(lambda: len(read_events(events)) >= 8, "new controller's complete click")
             assert len(read_events(events)) == 8, read_events(events)
+            if outer:
+                # Ask a real outer WM to focus an unrelated top level while the contact is held.
+                send(3, 2, 45, 14000, 25000)
+                send(6, 2)
+                await_condition(lambda: len(read_events(events)) == 9, "active gesture")
+                host_window = subprocess.Popen([*client, "outside"], env={**os.environ, "GDK_BACKEND":"x11"})
+                try:
+                    await_condition(lambda: len(read_events(events)) == 10, "losing focus cancels the gesture")
+                    assert read_events(events)[-1][0] in ("GDK_TOUCH_CANCEL", "GDK_TOUCH_END")
+                    send(4, 2, 45, 15000, 25000)
+                    send(5, 2, 45)
+                    send(6, 2)
+                    send(3, 1, 22, 14000, 25000)  # already retired before the focus loss
+                    send(6, 1)
+                    time.sleep(.2)
+                    assert len(read_events(events)) == 10
+                    focus = lambda: subprocess.check_output(["xprop", "-root", "_NET_ACTIVE_WINDOW"])
+                    outside_focus = focus()
+                    send(3, 2, 46, 14000, 25000)
+                    send(6, 2)
+                    send(5, 2, 46)
+                    send(6, 2)
+                    await_condition(lambda: len(read_events(events)) == 12, "same activation tap delivered")
+                    assert [row[0] for row in read_events(events)[-2:]] == ["GDK_TOUCH_BEGIN", "GDK_TOUCH_END"]
+                    assert focus() != outside_focus, "WM did not return the managed window to the front"
+                    assert not read_events(d / "outside.events")
+                    assert not read_events(d / "outside.devices")
+                finally:
+                    host_window.terminate()
+                    host_window.wait(timeout=5)
             devices = d / "owner.devices"
             before = len(read_events(devices))
             send(9, 2, 0, 26000, 26000)
@@ -154,6 +188,9 @@ def verify(binary, backend):
                 return {"GDK_BUTTON_PRESS", "GDK_BUTTON_RELEASE", "GDK_SCROLL", "GDK_KEY_RELEASE"} <= names and any(
                     n == "GDK_KEY_PRESS" and key == ord("A") and (flags & 1) for n, key, flags in rows)
             await_condition(delivered, lambda: (backend, "key/button/scroll", read_events(devices)[before:]))
+            contacts_before = len(read_events(events))
+            send(3, 2, 42, 14000, 25000)  # A cancelled generation cannot reclaim the display.
+            send(6, 2)
             # Exercise the standard GTK Unicode compose sequence on the private seat.
             # These are the evdev key codes of Ctrl+Shift+U, 4e2d, Enter.
             text = d / "owner.text"
@@ -166,6 +203,7 @@ def verify(binary, backend):
                 send(13, 3, key, 0)
             await_condition(lambda: text.exists() and text.read_text() == previous + "中",
                             lambda: (backend, "GTK entry Unicode result", text.read_text() if text.exists() else None))
+            assert len(read_events(events)) == contacts_before, "retired generation delivered a touch"
             assert not (d / "foreign.text").exists(), "foreign application received text"
             assert not read_events(d / "foreign.events"), "foreign application received touch"
             assert not read_events(d / "foreign.devices"), "foreign application received keyboard/pointer"
@@ -181,6 +219,8 @@ def verify(binary, backend):
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "--client":
         gtk_client(Path(sys.argv[2]), sys.argv[3])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--outer":
+        verify(str(Path(sys.argv[2]).resolve()), "wayland", outer=True)
     elif len(sys.argv) == 2:
         for client_backend in ("wayland", "x11"):
             verify(str(Path(sys.argv[1]).resolve()), client_backend)

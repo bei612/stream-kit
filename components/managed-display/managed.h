@@ -2,6 +2,7 @@
 #define SK_MANAGED_DISPLAY_H
 #include <stdbool.h>
 #include <stdint.h>
+#include "input_protocol.h"
 #include <sys/types.h>
 #include <xcb/xcb.h>
 #include <linux/input-event-codes.h>
@@ -30,7 +31,10 @@ struct managed_display {
 	struct wl_event_source *outer_events;
 	pid_t child;
 	uint64_t generation;
-	bool ready;
+	bool ready, focused, generation_active;
+	/* Only the initiating press and its matching tail survive the WM handshake. */
+	struct sk_display_packet pending_press, pending_tail, pointer_position;
+	uint32_t pending_since;
 	struct wl_event_source *source;
 	struct cg_view *target;
 };
