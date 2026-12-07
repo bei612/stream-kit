@@ -179,7 +179,8 @@ static void
 cancel_inputs(struct cg_server *s)
 {
 	s->managed.pending_press.op = 0;
-	s->managed.pending_tail.op = 0;
+	s->managed.pending_motion.op = 0;
+	s->managed.pending_release.op = 0;
 	s->managed.pointer_position.op = 0;
 	cancel_contacts(s);
 	managed_release_devices(s, timestamp_ms());
@@ -338,17 +339,20 @@ complete_activation(struct cg_server *s)
 		d->pending_press.op = 0;
 		return;
 	}
-	if (!d->focused || !outer_focused(d)) return;
+	if (!d->focused || !outer_focused(d) || x_window_pid(d->outer, d->window) != getpid()) return;
 	if (d->pending_press.op == SK_DISPLAY_BUTTON && d->pointer_position.op)
 		deliver_input(s, &d->pointer_position);
 	deliver_input(s, &d->pending_press);
 	wlr_seat_touch_notify_frame(s->seat->seat);
-	if (d->pending_tail.op) {
-		deliver_input(s, &d->pending_tail);
+	if (d->pending_motion.op) {
+		deliver_input(s, &d->pending_motion);
+		wlr_seat_touch_notify_frame(s->seat->seat);
+	}
+	if (d->pending_release.op) {
+		deliver_input(s, &d->pending_release);
 		wlr_seat_touch_notify_frame(s->seat->seat);
 	}
 	d->pending_press.op = 0;
-	d->pending_tail.op = 0;
 }
 
 static void
@@ -388,13 +392,15 @@ process_input(struct cg_server *s, const struct sk_display_packet *p)
 	}
 	if (press && !d->pending_press.op && x_window_pid(d->outer, d->window) == getpid()) {
 		d->pending_press = *p;
-		d->pending_tail.op = 0;
+		d->pending_motion.op = 0;
+		d->pending_release.op = 0;
 		d->pending_since = timestamp_ms();
 		request_activation(d);
 	} else if (d->pending_press.op && d->pending_press.contact_id == p->contact_id &&
 		   ((d->pending_press.op == SK_DISPLAY_DOWN && (p->op == SK_DISPLAY_MOVE || p->op == SK_DISPLAY_UP)) ||
 		    (d->pending_press.op == SK_DISPLAY_BUTTON && p->op == SK_DISPLAY_BUTTON && !p->x))) {
-		d->pending_tail = *p;
+		if (p->op == SK_DISPLAY_MOVE) d->pending_motion = *p;
+		else d->pending_release = *p;
 	} else if (p->op == SK_DISPLAY_POINTER_ABS && !d->pending_press.op) {
 		d->pointer_position = *p;
 	}

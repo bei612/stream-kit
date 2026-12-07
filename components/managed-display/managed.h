@@ -33,7 +33,7 @@ struct managed_display {
 	uint64_t generation;
 	bool ready, focused, generation_active;
 	/* Only the initiating press and its matching tail survive the WM handshake. */
-	struct sk_display_packet pending_press, pending_tail, pointer_position;
+	struct sk_display_packet pending_press, pending_motion, pending_release, pointer_position;
 	uint32_t pending_since;
 	struct wl_event_source *source;
 	struct cg_view *target;

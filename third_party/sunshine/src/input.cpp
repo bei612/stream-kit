@@ -2263,16 +2263,26 @@ namespace input {
     // Print the final input packet
     input::print((void *) payload);
 
-    // Check after batching, immediately before dispatch, for every protocol input kind.
-    if (!application_input_admitted(input)) {
-      return;
-    }
-
     const auto type = util::endian::little(payload->magic);
+    // The private compositor arbitrates explicit activation and rechecks ownership
+    // before delivery. A foreground check here would discard the gesture needed
+    // to regain focus. Every other path retains its existing foreground guard.
+    bool private_pointer = false;
 #ifdef __linux__
-    // These global virtual devices cannot be scoped to a private compositor seat.
     if (input->target && input->target->display_touch) {
       switch (type) {
+        case SS_TOUCH_MAGIC:
+        case MOUSE_MOVE_ABS_MAGIC:
+        case MOUSE_MOVE_REL_MAGIC_GEN5:
+        case MOUSE_BUTTON_DOWN_EVENT_MAGIC_GEN5:
+        case MOUSE_BUTTON_UP_EVENT_MAGIC_GEN5:
+          if (!input->target->alive()) {
+            input->target->display_touch->cancel();
+            return;
+          }
+          private_pointer = true;
+          break;
+        // These global virtual devices cannot be scoped to a private compositor seat.
         case SS_PEN_MAGIC:
         case MULTI_CONTROLLER_MAGIC_GEN5:
         case SS_CONTROLLER_ARRIVAL_MAGIC:
@@ -2283,6 +2293,9 @@ namespace input {
       }
     }
 #endif
+    if (!private_pointer && !application_input_admitted(input)) {
+      return;
+    }
     // Send the batched input to the OS
     switch (type) {
       case MOUSE_MOVE_REL_MAGIC_GEN5:
