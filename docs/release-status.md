@@ -2,12 +2,14 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-07 核对。Ubuntu 宿主使用 **0.1.19**（源码 `a407d9bf55acbc7371cfed37f6de8870722fdbcb`），Lenovo 保留 **0.1.17**（源码 `6d037e4e9765a4d11b5bd51e5c0296ae09861400`）。升级后原 Pad 使用已保存的书签重新连接，在新会话中恢复了控制权。各交付目录内可运行 `sha256sum -c SHA256SUMS` 校验文件。
+2026-12-08 核对。Ubuntu 和 Lenovo 均已安装 **0.1.20**，对应源码 `88a46a182cc49a0c0b00502521d6ab5cef9d721d`。Pad 通过原书签重新取得控制权。两个交付目录均包含 SHA256SUMS。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.19`；安装目录通过 `verify-platform` 三组件验证 | `~/Downloads/Stream-Kit-0.1.19/Ubuntu/stream-kit-0.1.19-a407d9bf55ac-ubuntu24.04-amd64-setup.run` · `d7644e904321a49546cff3c6c2313f4f5aad141659cb94f86bcfc7056009048c` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.17，versionCode 1000056 | `~/Downloads/Stream-Kit-0.1.17/Ubuntu-Lenovo-0.1.17/stream-kit-android-0.1.17-1000056-site.apk` · `b8f1a66648ce3425333131e974a66c723ca0da44f03bf502f842ca530afa4d36` |
+| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.20`，三个现役组件均通过 `verify-platform` | `~/Downloads/Stream-Kit-0.1.20/Ubuntu/stream-kit-0.1.20-88a46a182cc4-ubuntu24.04-amd64-setup.run` · `076bee434fe0755adc21ce384544305eec90c0e95811f0d4150fa5b704f52019` |
+| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.20，versionCode 1000057，延用现场签名 | `~/Downloads/Stream-Kit-0.1.20/Android/stream-kit-android-0.1.20-1000057-site.apk` · `d49ed4318b1c9c6bc2c1ce56d8e68e532a4bf0319c8384c842b9d66114817f07` |
+
+平板工具栏显示实际收音状态。关闭麦克风后，展厅数字人头顶提示「平板未开麦」，点击「未开麦 · 开启」后提示消失。现场已核对同一连接上的关闭和重新开启。受管浏览器从仅本席位可读的启动文件取得只读状态权限，控制面保存凭据摘要。`GET /api/v1/managed-input` 根据控制者租约、实际采集状态和网关设备确认返回 `off`、`opening`、`on` 或 `unavailable`。普通浏览器沿用自身的麦克风授权。
 
 现场 GNOME 由其他窗口占焦时，控制者在 Lenovo 上点一次即可调回受管展厅，并在 HDMI 与 Pad 同步打开对应卡片详情。已验证失焦前按住的手势会取消，后续移动、松开以及撤权后的点按均无法带回展厅。目标窗口和代次重新校对后，触摸事件只在应用的私有 seat 上交付。现场复验后恢复了原控制者及产业页，站点证书、应用绑定及服务覆盖均保留。
 
