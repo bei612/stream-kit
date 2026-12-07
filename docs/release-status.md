@@ -2,16 +2,16 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-07 核对。现场 Ubuntu 与 Lenovo 同为 **0.1.17**，产品源码为 `6d037e4e9765a4d11b5bd51e5c0296ae09861400`。本地交付目录为 `~/Downloads/Stream-Kit-0.1.17/Ubuntu-Lenovo-0.1.17/`。其中的 `SHA256SUMS` 可以用 `sha256sum -c SHA256SUMS` 验证。
+2026-12-07 核对。Ubuntu 宿主使用 **0.1.19**（源码 `a407d9bf55acbc7371cfed37f6de8870722fdbcb`），Lenovo 保留 **0.1.17**（源码 `6d037e4e9765a4d11b5bd51e5c0296ae09861400`）。升级后原 Pad 使用已保存的书签重新连接，在新会话中恢复了控制权。各交付目录内可运行 `sha256sum -c SHA256SUMS` 校验文件。
 
-| 现场设备 | 已安装 | 交付文件及 SHA-256 |
+| 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.17`；安装目录通过 `verify-platform` 三组件验证 | `stream-kit-0.1.17-6d037e4e9765-ubuntu24.04-amd64-setup.run` · `c03842e6130ed6003de377b5e3bf1a91b1f56c7af847abdf2d37d8d352f3d5a7` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.17，versionCode 1000056；安装后的 APK 已回读 | `stream-kit-android-0.1.17-1000056-site.apk` · `b8f1a66648ce3425333131e974a66c723ca0da44f03bf502f842ca530afa4d36` |
+| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.19`；安装目录通过 `verify-platform` 三组件验证 | `~/Downloads/Stream-Kit-0.1.19/Ubuntu/stream-kit-0.1.19-a407d9bf55ac-ubuntu24.04-amd64-setup.run` · `d7644e904321a49546cff3c6c2313f4f5aad141659cb94f86bcfc7056009048c` |
+| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.17，versionCode 1000056 | `~/Downloads/Stream-Kit-0.1.17/Ubuntu-Lenovo-0.1.17/stream-kit-android-0.1.17-1000056-site.apk` · `b8f1a66648ce3425333131e974a66c723ca0da44f03bf502f842ca530afa4d36` |
 
-原书签在升级后恢复了同一台 Lenovo 的控制权。Pad 解码计数从 1,598 增至 2,440 帧，采样为 30–32 FPS。用 Pad 打开和关闭「入驻企业介绍」详情，1920×1080 物理主屏同步显示。受管展厅需要保持前台焦点，其他应用遮挡时系统暂停输入。原站点证书、应用与设备绑定、六项服务覆盖及私有音频设置均已核对保留。
+现场 GNOME 由其他窗口占焦时，控制者在 Lenovo 上点一次即可调回受管展厅，并在 HDMI 与 Pad 同步打开对应卡片详情。已验证失焦前按住的手势会取消，后续移动、松开以及撤权后的点按均无法带回展厅。目标窗口和代次重新校对后，触摸事件只在应用的私有 seat 上交付。现场复验后恢复了原控制者及产业页，站点证书、应用绑定及服务覆盖均保留。
 
-同版本浏览器客户端在独立网络命名空间通过了两项故障验证。内核丢弃 416 个 UDP 包后，浏览器发出了真实的 WebRTC 断连事件，188 毫秒后同一轨道恢复。另一次只中断第一个心跳请求，客户端暂停控制，505 毫秒后收到服务端授权再恢复，原轨道继续解码。物理 Pad 的现场验证覆盖安装、连接、帧推进和触控，故障注入在隔离浏览器中完成。
+0.1.17 浏览器客户端在独立网络命名空间通过了两项故障验证。内核丢弃 416 个 UDP 包后，浏览器发出了真实的 WebRTC 断连事件，188 毫秒后同一轨道恢复。另一次只中断第一个心跳请求，客户端暂停控制，505 毫秒后收到服务端授权再恢复，原轨道继续解码。物理 Pad 的现场验证覆盖安装、连接、帧推进和触控，故障注入在隔离浏览器中完成。
 
 后续覆盖升级沿用现场证书并递增 versionCode。证书 SHA-256 为 `bb4ef3e190e4b5ce5cfff65cc6788e88792a134eab73fe37237fdbb7f5d08f01`。
 
