@@ -32,6 +32,16 @@ final class ViewerChrome {
   private boolean hideHandle;
   Runnable onOpening = () -> {};
 
+  static String microphoneLabel(boolean control, boolean allowed, boolean awaitingPermission,
+                                boolean requested, boolean live, boolean failed) {
+    if (!control) return "未开麦 · 需要控制权";
+    if (!allowed) return "未开麦 · 未授权";
+    if (awaitingPermission) return "等待系统麦克风授权";
+    if (failed) return "麦克风启动失败 · 重试";
+    if (live) return "已开麦 · 关闭";
+    return requested ? "正在开启 · 取消" : "未开麦 · 开启";
+  }
+
   ViewerChrome(Activity activity) {
     this.activity = activity;
     root = new FrameLayout(activity);
@@ -129,7 +139,7 @@ final class ViewerChrome {
     settings = button("设置", SURFACE);
     pair(stats, settings);
     sound = button("声音已开启", SURFACE);
-    microphone = button("麦克风已关闭", SURFACE);
+    microphone = button("未开麦 · 开启", SURFACE);
     pair(sound, microphone);
     section("操控方式 · 即时生效");
     mouseMode = select("外接鼠标", new String[] {"相对模式", "跟随", "本地光标", "点击并拖动"});

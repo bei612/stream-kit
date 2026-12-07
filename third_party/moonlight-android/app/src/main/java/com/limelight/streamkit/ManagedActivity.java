@@ -155,11 +155,8 @@ public final class ManagedActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 26)
               video.releasePointerCapture();
           }
-          microphone.setText(!stateView.control   ? "麦克风 · 需控制权"
-                  : !stateView.microphoneAllowed  ? "麦克风 · 未授权"
-                  : stateView.microphoneLive      ? "麦克风开启中"
-                  : stateView.microphoneRequested ? "正在开启麦克风…"
-                                                  : "麦克风已关闭");
+          microphone.setText(ViewerChrome.microphoneLabel(stateView.control, stateView.microphoneAllowed,
+              pendingMicrophoneRequest != null, stateView.microphoneRequested, stateView.microphoneLive, stateView.microphoneFailed));
           connect.setEnabled(!stateView.running);
           if (!stateView.microphoneAllowed) exhibitionMicAttempted = false;
           if (stateView.exhibitionAutoMicrophone && !exhibitionMicMuted && resumed && stateView.microphoneAllowed &&
@@ -270,6 +267,7 @@ public final class ManagedActivity extends Activity {
       return;
     if (!hasMicrophonePermission()) {
       pendingMicrophoneRequest = request;
+      microphone.setText("等待系统麦克风授权");
       microphone.setEnabled(false);
       microphonePermissionCode =
           microphonePermissionCode == 65535 ? 100 : microphonePermissionCode + 1;
