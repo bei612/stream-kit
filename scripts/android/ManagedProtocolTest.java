@@ -2,6 +2,7 @@ import com.limelight.streamkit.AuthorityState;
 import com.limelight.streamkit.ConnectionAuthority;
 import com.limelight.streamkit.ConnectionAuthority.Role;
 import com.limelight.streamkit.WatchLink;
+import com.limelight.streamkit.SessionContinuity;
 
 public final class ManagedProtocolTest {
     private static final String KEY = "A".repeat(43);
@@ -26,6 +27,32 @@ public final class ManagedProtocolTest {
     }
 
     public static void main(String[] args) {
+        SessionContinuity continuity = new SessionContinuity();
+        continuity.confirmed(1000);
+        check(continuity.disconnected(2000), "First disconnected starts grace");
+        check(!continuity.disconnected(4500), "Repeated disconnection cannot renew grace");
+        continuity.confirmed(5000);
+        check(!continuity.recoveryDue(6999) && continuity.recoveryDue(7000),
+                "Heartbeats cannot prolong media grace");
+        continuity.clearMediaGrace();
+        check(!continuity.recoveryDue(7000), "Recovered peer can keep its lease");
+        long now = 8000;
+        for (long delay : new long[]{500, 1000, 2000, 2000}) {
+            continuity.retryHeartbeat(now);
+            check(!continuity.mayHeartbeat(now + delay - 1) && continuity.mayHeartbeat(now + delay),
+                    "Bounded retries even if device state requests an immediate heartbeat");
+            now += delay;
+        }
+        check(continuity.disconnected(16000) && continuity.recoveryDue(17000),
+                "Disconnection cannot extend the last acknowledged lease");
+        continuity.confirmed(17000);
+        continuity.retryHeartbeat(17000);
+        check(continuity.mayHeartbeat(17500), "Confirmed snapshot resets retry delay");
+        for (int status : new int[]{0, 408, 429, 500, 502, 503, 504})
+            check(SessionContinuity.transientHeartbeat(status, "UPSTREAM"), "Transient heartbeat status " + status);
+        for (int status : new int[]{401, 403, 410})
+            check(!SessionContinuity.transientHeartbeat(status, "DENIED"), "Explicit denial");
+        check(!SessionContinuity.transientHeartbeat(502, "INVALID_PROTOCOL_RESPONSE"), "Malformed response");
         WatchLink link = WatchLink.parse("https://192.168.3.66:9000/watch#key=" + KEY, false);
         check(link.admissionEndpoint().toString().equals("https://192.168.3.66:9000/api/v1/watch/open"),
                 "Capability must not enter request URL");

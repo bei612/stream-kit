@@ -15,7 +15,6 @@ import org.webrtc.VideoSink;
 
 /** Main-thread session owner; network calls never block capture revocation or UI lifecycle. */
 public final class ManagedSession implements AutoCloseable {
-  private static final long MAX_AUTHORITY_AGE_MS = 12000;
 
   public interface Listener {
     void changed(ViewState state);
@@ -74,7 +73,7 @@ public final class ManagedSession implements AutoCloseable {
   private NativePeer peer;
   private WatchLink link;
   private long operation;
-  private long lastAuthority;
+  private final SessionContinuity continuity = new SessionContinuity();
   private long nextHeartbeat;
   private long openDeadline;
   private boolean running;
@@ -124,6 +123,7 @@ public final class ManagedSession implements AutoCloseable {
     submit(() -> {
       try {
         ManagedApi.Admission joined = client.open(requestedLink);
+        long receivedAt = SystemClock.elapsedRealtime();
         main.post(() -> {
           if (!valid(op)) {
             submit(() -> leaveQuietly(client, joined.authority, owner));
@@ -132,7 +132,11 @@ public final class ManagedSession implements AutoCloseable {
           admission = joined;
           authority.apply(authority.generation(), joined.authority);
           publish();
-          lastAuthority = SystemClock.elapsedRealtime();
+          continuity.confirmed(receivedAt);
+          if (continuity.recoveryDue(SystemClock.elapsedRealtime())) {
+            recover();
+            return;
+          }
           nextHeartbeat = 0;
           main.post(pulse);
           prepareMedia(op);
@@ -181,9 +185,24 @@ public final class ManagedSession implements AutoCloseable {
               public void connected() {
                 if (!valid(op))
                   return;
+                if (continuity.recoveryDue(SystemClock.elapsedRealtime())) {
+                  recover();
+                  return;
+                }
+                continuity.clearMediaGrace();
                 authority.setTransportReady(authority.generation(), true);
                 retryCount = 0;
-                show(authority.canSendInput() ? "已连接 · 控制中" : "已连接 · 观看中");
+                if (authority.isAwaitingRefresh())
+                  nextHeartbeat = 0;
+                show(connectedStatus());
+              }
+              @Override
+              public void disconnected() {
+                if (!valid(op) || !continuity.disconnected(SystemClock.elapsedRealtime()))
+                  return;
+                authority.suspend();
+                status = "媒体连接暂时中断，正在等待恢复…";
+                synchronizeMicrophone();
               }
               @Override
               public void failed(String reason) {
@@ -253,16 +272,23 @@ public final class ManagedSession implements AutoCloseable {
     });
   }
 
+  private String connectedStatus() {
+    if (authority.isAwaitingRefresh())
+      return "已连接 · 正在确认权限";
+    return authority.canSendInput() ? "已连接 · 控制中" : "已连接 · 观看中";
+  }
+
   private final Runnable pulse = new Runnable() {
     @Override
     public void run() {
       if (!running || admission == null || recovering)
         return;
-      if (SystemClock.elapsedRealtime() - lastAuthority >= MAX_AUTHORITY_AGE_MS) {
+      long now = SystemClock.elapsedRealtime();
+      if (continuity.recoveryDue(now)) {
         recover();
         return;
       }
-      if (!heartbeatPending && SystemClock.elapsedRealtime() >= nextHeartbeat)
+      if (!heartbeatPending && now >= nextHeartbeat && continuity.mayHeartbeat(now))
         heartbeat();
       main.postDelayed(this, 500);
     }
@@ -284,15 +310,19 @@ public final class ManagedSession implements AutoCloseable {
           if (!valid(op))
             return;
           heartbeatPending = false;
+          if (continuity.recoveryDue(SystemClock.elapsedRealtime())) {
+            recover();
+            return;
+          }
           try {
             if (authority.apply(generation, snapshot))
-              lastAuthority = sentAt;
+              continuity.confirmed(sentAt);
             if (peer != null && !authority.canSendMicrophone()) {
               peer.setMicrophone(false);
               microphoneLive = false;
             }
             if (peer != null && !recovering && status.startsWith("已连接"))
-              status = authority.canSendInput() ? "已连接 · 控制中" : "已连接 · 观看中";
+              status = connectedStatus();
             publish();
           } catch (Exception error) {
             fail("服务器权限状态异常，已停止连接");
@@ -303,16 +333,19 @@ public final class ManagedSession implements AutoCloseable {
           if (valid(op)) {
             heartbeatPending = false;
             long now = SystemClock.elapsedRealtime();
-            if (now - lastAuthority < MAX_AUTHORITY_AGE_MS && retryableHeartbeat(error)) {
+            if (!continuity.recoveryDue(now) && retryableHeartbeat(error)) {
               authority.pauseForAuthorityRefresh();
               if (status.startsWith("已连接"))
                 status = "已连接 · 正在确认权限";
               synchronizeMicrophone();
-              nextHeartbeat = now + 500;
+              continuity.retryHeartbeat(now);
               return;
             }
           }
-          connectionFailure(op, owner, error);
+          if (valid(op) && error instanceof ManagedApi.Failure && ((ManagedApi.Failure) error).status == 403)
+            terminateConnection(owner);
+          else
+            connectionFailure(op, owner, error);
         });
       }
     });
@@ -321,7 +354,7 @@ public final class ManagedSession implements AutoCloseable {
   private static boolean retryableHeartbeat(Exception error) {
     if (error instanceof ManagedApi.Failure) {
       ManagedApi.Failure failure = (ManagedApi.Failure) error;
-      return failure.status == 0 || failure.status == 503;
+      return SessionContinuity.transientHeartbeat(failure.status, failure.code);
     }
     return error instanceof IOException;
   }
@@ -354,13 +387,21 @@ public final class ManagedSession implements AutoCloseable {
           if (!valid(op))
             return;
           try {
-            authority.apply(generation, snapshot);
+            if (!authority.apply(generation, snapshot)) {
+              recovering = false;
+              recover();
+              return;
+            }
           } catch (Exception error) {
             fail("恢复连接时权限校验失败");
             return;
           }
-          lastAuthority = sentAt;
+          continuity.confirmed(sentAt);
           recovering = false;
+          if (continuity.recoveryDue(SystemClock.elapsedRealtime())) {
+            recover();
+            return;
+          }
           nextHeartbeat = 0;
           main.post(pulse);
           prepareMedia(op);
@@ -373,6 +414,7 @@ public final class ManagedSession implements AutoCloseable {
           }
           if (error instanceof ManagedApi.Failure
               && (((ManagedApi.Failure) error).status == 401
+                  || ((ManagedApi.Failure) error).status == 403
                   || ((ManagedApi.Failure) error).status == 410)) {
             terminateConnection(owner);
           } else if (valid(op)) {
@@ -527,6 +569,7 @@ public final class ManagedSession implements AutoCloseable {
   }
 
   private void closeMedia() {
+    continuity.clearMediaGrace();
     videoReady = false;
     if (peer != null) {
       peer.close();

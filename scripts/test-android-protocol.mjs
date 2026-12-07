@@ -13,7 +13,7 @@ const output = mkdtempSync(join(tmpdir(), 'stream-kit-android-protocol-'));
 try {
   execFileSync(join(javaRoot, 'bin', `javac${suffix}`), [
     '-encoding', 'UTF-8', '--release', '17', '-d', output,
-    ...['WatchLink', 'ConnectionAuthority', 'AuthorityState'].map(name => join(source, `${name}.java`)),
+    ...['WatchLink', 'ConnectionAuthority', 'AuthorityState', 'SessionContinuity'].map(name => join(source, `${name}.java`)),
     join(root, 'scripts/android/ManagedProtocolTest.java'),
   ], { stdio: 'inherit', cwd: root });
   execFileSync(join(javaRoot, 'bin', `java${suffix}`), ['-cp', output, 'ManagedProtocolTest'],

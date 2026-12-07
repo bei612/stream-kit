@@ -24,6 +24,7 @@ public final class NativePeer implements AutoCloseable {
   public interface Listener {
     void offerReady(String sdp);
     void connected();
+    void disconnected();
     void failed(String reason);
     void microphoneState(boolean live);
     void frameReceived();
@@ -506,8 +507,10 @@ public final class NativePeer implements AutoCloseable {
       post(() -> {
         if (state == PeerConnection.PeerConnectionState.CONNECTED)
           listener.connected();
+        else if (state == PeerConnection.PeerConnectionState.DISCONNECTED)
+          listener.disconnected();
         else if (state == PeerConnection.PeerConnectionState.FAILED
-            || state == PeerConnection.PeerConnectionState.DISCONNECTED)
+            || state == PeerConnection.PeerConnectionState.CLOSED)
           listener.failed("MEDIA_DISCONNECTED");
       });
     }
