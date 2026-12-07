@@ -65,7 +65,7 @@ def gtk_client(directory, role):
 
         handler = window.get_frame_clock().connect("after-paint", painted)
     (directory / (role + ".mapped")).write_text(json.dumps({
-        key: os.environ[key] for key in ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR")
+        key: os.environ[key] for key in ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR") if key in os.environ
     }))
     Gtk.main()
 
