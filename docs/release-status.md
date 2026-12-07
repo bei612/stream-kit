@@ -9,6 +9,8 @@
 | Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.16`；安装目录通过 `verify-platform` 三组件验证 | `stream-kit-0.1.16-bc882da5c9ed-ubuntu24.04-amd64-setup.run` · `7f96617ef72377f52c1e44a53ac74742d0b07d345e923ceadbfcf63ea360c401` |
 | Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.16，versionCode 1000055；安装后的 APK 已回读 | `stream-kit-android-0.1.16-1000055-site.apk` · `3298bba7943c86d887845a873734d679584037dcd16298de33e14a7d373b0a0f` |
 
+12 月 7 日再次从 Lenovo 实机核对包版本、versionCode 和 APK 摘要，均与上表一致。经 Pad 的 WLAN 访问原书签主机名，部署 CA 与主机名校验通过。该次复核仅检查连接和安装身份。
+
 后续覆盖升级沿用现场证书并递增 versionCode。证书 SHA-256 为 `bb4ef3e190e4b5ce5cfff65cc6788e88792a134eab73fe37237fdbb7f5d08f01`。
 
 ### 运行与维护
