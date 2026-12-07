@@ -72,13 +72,26 @@ func NewWithGatewayTransport(cfg *config.Config, st *store.Store, compMgr *compo
 func (s *Server) setupMiddleware() {
 	s.Engine.Use(RequestIDMiddleware())
 	s.Engine.Use(AccessLogMiddleware(s.Logger, s.Config.Log.AccessLog))
-	s.Engine.Use(CORSMiddleware(s.Config.Server.CORSOrigins))
+	siteCors := CORSMiddleware(s.Config.Server.CORSOrigins)
+	inputOrigins := make([]string, 0, len(s.Config.Server.ManagedInputSeats))
+	for _, seat := range s.Config.Server.ManagedInputSeats {
+		inputOrigins = append(inputOrigins, seat.Origin)
+	}
+	inputCors := CORSMiddleware(inputOrigins)
+	s.Engine.Use(func(c *gin.Context) {
+		if c.Request.URL.Path == "/api/v1/managed-input" {
+			inputCors(c)
+			return
+		}
+		siteCors(c)
+	})
 	// Auth middleware applied to /api/v1/ group below
 }
 
 func (s *Server) setupRoutes() {
 	api := s.Engine.Group("/api/v1")
 	api.Use(RequestBodyBudget(s.Config.Storage.MaxUploadSize))
+	api.GET("/managed-input", s.managedInput)
 
 	// Public endpoints (no auth)
 	h := handlers.NewSystemHandler(s.Config, s.Store, s.CompManager, s.Logger)

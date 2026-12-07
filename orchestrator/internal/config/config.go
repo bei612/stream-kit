@@ -2,6 +2,7 @@ package config
 
 import (
 	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -29,16 +30,26 @@ type Config struct {
 	Templates      map[string]string           `json:"templates" mapstructure:"templates"`
 }
 
+// ManagedInputSeat binds a read-only observer to exactly one application's private input.
+type ManagedInputSeat struct {
+	Origin           string `json:"origin" mapstructure:"origin"`
+	HostID           int64  `json:"host_id" mapstructure:"host_id"`
+	AppID            int64  `json:"app_id" mapstructure:"app_id"`
+	CaptureDeviceID  string `json:"capture_device_id" mapstructure:"capture_device_id"`
+	CredentialSHA256 string `json:"credential_sha256" mapstructure:"credential_sha256"`
+}
+
 type ServerConfig struct {
-	BindAddress       string       `json:"bind_address" mapstructure:"bind_address"`
-	Username          string       `json:"username" mapstructure:"username"`
-	Password          string       `json:"password" mapstructure:"password"`
-	JWTSecret         string       `json:"jwt_secret" mapstructure:"jwt_secret"`
-	MediaTicketSecret string       `json:"media_ticket_secret" mapstructure:"media_ticket_secret"`
-	CORSOrigins       []string     `json:"cors_origins" mapstructure:"cors_origins"`
-	TLSCert           string       `json:"tls_cert" mapstructure:"tls_cert"`
-	TLSKey            string       `json:"tls_key" mapstructure:"tls_key"`
-	LANTLS            LANTLSConfig `json:"lan_tls" mapstructure:"lan_tls"`
+	ManagedInputSeats []ManagedInputSeat `json:"managed_input_seats,omitempty" mapstructure:"managed_input_seats"`
+	BindAddress       string             `json:"bind_address" mapstructure:"bind_address"`
+	Username          string             `json:"username" mapstructure:"username"`
+	Password          string             `json:"password" mapstructure:"password"`
+	JWTSecret         string             `json:"jwt_secret" mapstructure:"jwt_secret"`
+	MediaTicketSecret string             `json:"media_ticket_secret" mapstructure:"media_ticket_secret"`
+	CORSOrigins       []string           `json:"cors_origins" mapstructure:"cors_origins"`
+	TLSCert           string             `json:"tls_cert" mapstructure:"tls_cert"`
+	TLSKey            string             `json:"tls_key" mapstructure:"tls_key"`
+	LANTLS            LANTLSConfig       `json:"lan_tls" mapstructure:"lan_tls"`
 }
 
 // LANTLS keeps the deployment trust anchor stable when its network addresses change.
@@ -276,6 +287,15 @@ func validate(cfg *Config) []string {
 		}
 	}
 	check(cfg.Log.File.MaxSizeMB < 0 || cfg.Log.File.MaxBackups < 0 || cfg.Log.File.MaxAgeDays < 0 || cfg.Log.OperationLog.MaxAgeDays < 0 || cfg.Log.OperationLog.MaxCount < 0, "日志保留限制不能为负数")
+	credentialIDs := map[string]bool{}
+	for _, seat := range cfg.Server.ManagedInputSeats {
+		origin, originErr := url.Parse(seat.Origin)
+		check(originErr != nil || origin == nil || origin.Scheme != "https" || origin.Host == "" || origin.User != nil || origin.Path != "" || origin.RawQuery != "" || origin.Fragment != "", "受管输入须使用明确的 HTTPS 应用来源")
+		digest, err := hex.DecodeString(seat.CredentialSHA256)
+		key := string(digest)
+		check(seat.HostID <= 0 || seat.AppID <= 0 || strings.TrimSpace(seat.CaptureDeviceID) == "" || err != nil || len(digest) != 32 || credentialIDs[key], "受管输入观察凭证必须唯一且绑定主机、应用和采集设备")
+		credentialIDs[key] = true
+	}
 	if cfg.Server.MediaTicketSecret != "" {
 		check(len(cfg.Server.MediaTicketSecret) < 32, "server.media_ticket_secret 必须至少 32 字节")
 		check(len(cfg.Server.JWTSecret) < 32, "托管串流必须配置至少 32 字节的 server.jwt_secret")
