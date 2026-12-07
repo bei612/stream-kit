@@ -2,14 +2,16 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-07 核对。现场 Ubuntu 与 Lenovo 同为 **0.1.16**，产品源码为 `bc882da5c9edc297c33df3e3e4c30d079f36bed3`。本地交付目录为 `~/Downloads/Stream-Kit-0.1.16/Ubuntu-Lenovo-0.1.16/`。其中的 `SHA256SUMS` 可以用 `sha256sum -c SHA256SUMS` 验证。
+2026-12-07 核对。现场 Ubuntu 与 Lenovo 同为 **0.1.17**，产品源码为 `6d037e4e9765a4d11b5bd51e5c0296ae09861400`。本地交付目录为 `~/Downloads/Stream-Kit-0.1.17/Ubuntu-Lenovo-0.1.17/`。其中的 `SHA256SUMS` 可以用 `sha256sum -c SHA256SUMS` 验证。
 
 | 现场设备 | 已安装 | 交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.16`；安装目录通过 `verify-platform` 三组件验证 | `stream-kit-0.1.16-bc882da5c9ed-ubuntu24.04-amd64-setup.run` · `7f96617ef72377f52c1e44a53ac74742d0b07d345e923ceadbfcf63ea360c401` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.16，versionCode 1000055；安装后的 APK 已回读 | `stream-kit-android-0.1.16-1000055-site.apk` · `3298bba7943c86d887845a873734d679584037dcd16298de33e14a7d373b0a0f` |
+| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.17`；安装目录通过 `verify-platform` 三组件验证 | `stream-kit-0.1.17-6d037e4e9765-ubuntu24.04-amd64-setup.run` · `c03842e6130ed6003de377b5e3bf1a91b1f56c7af847abdf2d37d8d352f3d5a7` |
+| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.17，versionCode 1000056；安装后的 APK 已回读 | `stream-kit-android-0.1.17-1000056-site.apk` · `b8f1a66648ce3425333131e974a66c723ca0da44f03bf502f842ca530afa4d36` |
 
-12 月 7 日再次从 Lenovo 实机核对包版本、versionCode 和 APK 摘要，均与上表一致。经 Pad 的 WLAN 访问原书签主机名，部署 CA 与主机名校验通过。该次复核仅检查连接和安装身份。
+原书签在升级后恢复了同一台 Lenovo 的控制权。Pad 解码计数从 1,598 增至 2,440 帧，采样为 30–32 FPS。用 Pad 打开和关闭「入驻企业介绍」详情，1920×1080 物理主屏同步显示。受管展厅需要保持前台焦点，其他应用遮挡时系统暂停输入。原站点证书、应用与设备绑定、六项服务覆盖及私有音频设置均已核对保留。
+
+同版本浏览器客户端在独立网络命名空间通过了两项故障验证。内核丢弃 416 个 UDP 包后，浏览器发出了真实的 WebRTC 断连事件，188 毫秒后同一轨道恢复。另一次只中断第一个心跳请求，客户端暂停控制，505 毫秒后收到服务端授权再恢复，原轨道继续解码。物理 Pad 的现场验证覆盖安装、连接、帧推进和触控，故障注入在隔离浏览器中完成。
 
 后续覆盖升级沿用现场证书并递增 versionCode。证书 SHA-256 为 `bb4ef3e190e4b5ce5cfff65cc6788e88792a134eab73fe37237fdbb7f5d08f01`。
 
