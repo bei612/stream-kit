@@ -61,6 +61,24 @@ Chromium 参数由管理端保存。现场 Intel 核显已用 `--use-gl=angle --
 
 旧展厅迁移时，先用新安装包保存对应应用的条件，再备份并移除用户服务的旧 `hdmi-display.conf` 覆盖项。可在应用详情直接登记浏览器可执行文件、独立用户数据目录、站点地址与启动参数。现场原有 Chrome 配置、系统音频和 ToDesk 的虚拟显示需按各自配置迁移。
 
+### 现场 ToDesk 维护屏
+
+需要两块远程维护屏的 Ubuntu X11 主机可单独安装 [VKMS 系统服务](stream-kit-vkms.service) 和 [配置程序](vkms-maintenance.c)。内核必须提供带 configfs 配置接口的 `vkms` 模块。现场已使用 Ubuntu 内核 `7.0.0-44-generic` 验证。该服务独立于 Stream Kit 产品包和用户会话，显示设备由它创建，布局由 GNOME 用户配置管理。
+
+```sh
+vkms_build_dir=$(mktemp -d)
+cc -std=c17 -O2 -Wall -Wextra -Wpedantic -Werror \
+  deploy/linux/vkms-maintenance.c -o "$vkms_build_dir/stream-kit-vkms"
+sudo install -D -m 0755 "$vkms_build_dir/stream-kit-vkms" /usr/local/libexec/stream-kit-vkms
+sudo install -D -m 0644 deploy/linux/stream-kit-vkms.service /etc/systemd/system/stream-kit-vkms.service
+sudo systemd-analyze verify /etc/systemd/system/stream-kit-vkms.service
+sudo systemctl daemon-reload
+```
+
+在维护窗口内，从 SSH 备份桌面用户的 `~/.config/monitors.xml`，再运行 `sudo systemctl enable --now stream-kit-vkms.service`。在 GNOME 显示设置保存双屏和三屏扩展布局。有 SHARP 时以 SHARP 为主屏，设为 1920×1080、60 Hz。无 SHARP 时以第一块维护屏为主屏。核对 `systemctl is-enabled stream-kit-vkms`、`systemctl is-active stream-kit-vkms`、`xrandr --listactivemonitors` 及 ToDesk 主控端屏幕菜单和画面。每次人工升级内核、GNOME 或 ToDesk 后，复验两种布局和热插拔。
+
+回退时从 SSH 运行 `sudo systemctl disable --now stream-kit-vkms.service`，恢复原 `monitors.xml`。若 SHARP 在当前 X11 会话中采用了其它模式，用 GNOME 显示设置恢复原分辨率并检查 Pad 同步。
+
 ## 网络与更新
 
 默认 loopback HTTP 管理 9000、网关 8080、Sunshine 原生 47989。LAN 需开放对应监听、可信 HTTPS 和实际媒体 UDP。依赖包括 Avahi client、daemon 和名称解析模块，复用 Sunshine 发布，不另加发现服务；是否在客户网络可解析仍须实查。

@@ -1,0 +1,15 @@
+[Unit]
+Description=Two virtual displays for Stream Kit site maintenance
+RequiresMountsFor=/sys/kernel/config
+After=systemd-modules-load.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/sbin/modprobe vkms create_default_dev=0
+ExecStart=/usr/local/libexec/stream-kit-vkms start
+ExecStop=/usr/local/libexec/stream-kit-vkms stop
+
+[Install]
+WantedBy=graphical.target
