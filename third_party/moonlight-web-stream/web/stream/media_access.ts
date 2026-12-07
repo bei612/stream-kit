@@ -163,7 +163,7 @@ export async function mediaHeartbeat(access: MediaAccess, microphone: boolean, l
     requireActive(access)
     const bearer = access.bearer
     try {
-        const current = await request<ConnectionResponse>(access.baseUrl, bearer, `${path(access)}/heartbeat`, "POST", { microphone, microphone_live: live })
+        const current = await request<ConnectionResponse>(access.baseUrl, bearer, `${path(access)}/heartbeat`, "POST", { microphone, microphone_live: live }, 5000)
         if (mediaAccessActive(access)) applyConnectionState(access, current)
     } catch (error) {
         observeAccessFailure(access, bearer, error)

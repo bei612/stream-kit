@@ -18,6 +18,7 @@ export class WebRTCTransport implements Transport {
 
     readonly controlStream
     onconnect: ((connectData: TransportConnectData) => void) | null = null
+    onConnectivity: ((connected: boolean) => void) | null = null
     onclose: ((shutdown: TransportShutdown) => void) | null = null
 
     private logger?: Logger
@@ -164,10 +165,21 @@ export class WebRTCTransport implements Transport {
         return this.connectData
     }
 
+    private disconnectedTimer: number | null = null
+
+    private clearDisconnectGrace() {
+        if (this.disconnectedTimer === null) return
+        globalObject().clearTimeout(this.disconnectedTimer)
+        this.disconnectedTimer = null
+    }
+
     private wasConnected = false
     private onStateChange() {
         if (this.closed) return
         if (this.peer.connectionState == "connected") {
+            this.clearDisconnectGrace()
+            this.onConnectivity?.(true)
+            if (this.wasConnected) return
             this.wasConnected = true
 
             this.generateConnectData().then(connectData => {
@@ -175,6 +187,13 @@ export class WebRTCTransport implements Transport {
                     this.onconnect(connectData)
                 }
             }).catch(error => this.fail(error))
+        } else if (this.peer.connectionState === "disconnected" && this.disconnectedTimer === null) {
+            this.onConnectivity?.(false)
+            // Keep the existing peer, WHEP resource and tracks through a brief loss of connectivity.
+            this.disconnectedTimer = globalObject().setTimeout(() => {
+                this.disconnectedTimer = null
+                if (!this.closed && this.peer.connectionState !== "connected") this.fail("Peer disconnection timed out")
+            }, 5000)
         } else if (this.peer.connectionState == "failed" || this.peer.connectionState == "closed") {
             this.fail(`Peer state: ${this.peer.connectionState}`)
         }
@@ -182,6 +201,7 @@ export class WebRTCTransport implements Transport {
 
     private fail(_error: unknown) {
         if (this.closed) return
+        this.onConnectivity?.(false)
         const shutdown = this.wasConnected ? "failed" : "failednoconnect"
         this.logger?.debug("WebRTC transport failed")
         void this.close(shutdown)
@@ -342,6 +362,7 @@ export class WebRTCTransport implements Transport {
     async close(reason: TransportShutdown = "disconnect"): Promise<void> {
         if (this.closed) { await this.sessionDeletion; return }
         this.closed = true
+        this.clearDisconnectGrace()
         this.pendingIceCandidates = []
         this.controlStream.close()
         // Close the peer

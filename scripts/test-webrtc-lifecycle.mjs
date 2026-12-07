@@ -163,3 +163,49 @@ test('denied cleanup after revocation never reopens the peer or rejects a late a
   assert.equal(f.peer.connectionState,'closed')
   assert.equal(f.timers.size,0)
 })
+
+test('disconnect grace belongs to one peer and reconnect cancels it without renegotiating', async () => {
+  const f = fixture(async () => {})
+  f.transport.generateConnectData = async () => ({})
+  let connected = 0
+  const authority = []
+  f.transport.onconnect = () => { connected++ }
+  f.transport.onConnectivity = value => authority.push(value)
+  function state(value) {
+    f.peer.connectionState = value
+    f.peer.listeners.get('connectionstatechange')()
+  }
+  state('connected')
+  await Promise.resolve()
+  state('disconnected')
+  const deadline = [...f.timers.keys()]
+  state('disconnected')
+  assert.deepEqual([...f.timers.keys()], deadline)
+  assert.equal(deadline.length, 1)
+  state('connected')
+  await f.flush()
+  assert.equal(connected, 1)
+  assert.deepEqual(authority, [true, false, true])
+  assert.equal(f.peer.connectionState, 'connected')
+  state('disconnected')
+  await f.flush()
+  assert.equal(f.peer.connectionState, 'closed')
+  assert.equal(f.timers.size, 0)
+})
+
+test('definitive failure and intentional close each retire a pending disconnect timer once', async () => {
+  for (const state of ['failed', 'stop']) {
+    const f = fixture(async () => {})
+    const reasons = []
+    f.transport.onclose = reason => reasons.push(reason)
+    f.peer.connectionState = 'disconnected'
+    f.peer.listeners.get('connectionstatechange')()
+    if (state === 'failed') {
+      f.peer.connectionState = state
+      f.peer.listeners.get('connectionstatechange')()
+    } else await f.transport.close()
+    await f.flush()
+    assert.deepEqual(reasons, [state === 'stop' ? 'disconnect' : 'failednoconnect'])
+    assert.equal(f.timers.size, 0)
+  }
+})
