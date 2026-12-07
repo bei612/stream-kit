@@ -15,7 +15,7 @@
 
 - 管理入口为 `https://ubuntu-server.local:9000`，媒体网关使用 8080 端口。使用 Pad 的原永久书签。两台设备更换同网段地址后须保持主机名可解析、部署 CA 与应用密钥有效。[地址与信任](lan-address-configuration.md)
 - 图形用户登录后由 `stream-kit-hdmi-session.target` 拉起服务。分别用 `systemctl --user is-enabled stream-kit-hdmi-session.target` 和 `systemctl --user is-active stream-kit.service` 核对配置与运行状态。现场服务级 `hdmi-display.conf` 仍检查物理屏。无屏维护的 ToDesk 由现场负责。
-- SHARP 大屏连接在 `:0` 的 `DP-1-0`，1920×1080。受管显示组件在此输出呈现同一应用实例，Pad 接收应用窗口的串流。现场浏览器和数据目录、专用 PulseAudio、应用录音源 `stream_kit_microphone_capture` 均需保留。浏览器配置和音频套接字仍依赖 `~/.local/share/stream-kit-deployment/xorg-trial.yVeCGQGk/`。
+- SHARP 大屏连接在 `:0` 的 `DP-1-0`，1920×1080。受管显示组件在此输出呈现同一应用实例，Pad 接收应用窗口的串流。现场浏览器和数据目录、专用 PulseAudio、应用录音源 `stream_kit_microphone_capture` 均需保留。浏览器配置和音频套接字仍依赖 `~/.local/share/stream-kit-deployment/xorg-trial.yVeCGQGk/`。 本次运行中另有临时单元在 `:90` 启动 Xvfb，已连接的 X11 客户端为 Openbox。现场音频单元实际加载自 systemd 的 transient 目录，并以 `BindsTo=stream-kit-field-display.service` 绑定该显示。清理虚拟显示前须先解除这条运行时依赖并验证 Pad 麦克风上行和应用声音回传；直接停止显示会连带停止专用音频。
 - 应用登记保留原 ID 和观看密钥。登记入口使用 `/usr/bin/env` 传入专用的数据目录、录音源与现有 Chromium 命令。进程生命周期由受管显示组件负责。原 `launch-kiosk` 与依赖旧父进程关系的脚本供旧版本回退使用。回退时应一并恢复旧应用登记。宿主服务的 HDMI 启动检查仍是运行依赖。
 
 ### 已取得的验收证据
