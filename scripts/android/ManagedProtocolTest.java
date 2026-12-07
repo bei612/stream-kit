@@ -142,8 +142,24 @@ public final class ManagedProtocolTest {
         check(!state.apply(generation, authority(2, 1, Role.CONTROLLER)), "Old response restored control");
         check(!state.completeMicrophoneRequest(pending, true), "Old permission result enabled capture");
         state.apply(state.generation(), authority(3, 1, Role.CONTROLLER));
-        check(!state.isAwaitingRefresh() && state.canSendInput() && !state.canSendMicrophone(),
-                "Confirmed grant did not resume input or restored old microphone consent");
+        check(!state.isAwaitingRefresh() && state.canSendInput() && state.canSendMicrophone(),
+                "Same confirmed grant failed to restore an explicitly enabled microphone");
+        state.setMicrophoneFocus(false);
+        check(state.canSendInput() && !state.canSendMicrophone() && state.microphoneRequested(),
+                "Focus loss continued capture or lost allowed intent");
+        state.setMicrophoneFocus(true);
+        check(state.canSendMicrophone(), "Same foreground connection failed to resume on focus gain");
+        state.pauseTransport();
+        check(!state.canSendMicrophone(), "Interrupted transport kept the microphone");
+        state.setTransportReady(state.generation(), true);
+        check(!state.canSendMicrophone(), "Reconnected transport used an unconfirmed grant");
+        state.apply(state.generation(), authority(3, 1, Role.CONTROLLER));
+        check(state.canSendMicrophone(), "Confirmed same-epoch peer did not restore capture");
+        state.muteMicrophone();
+        state.pauseForAuthorityRefresh();
+        state.apply(state.generation(), authority(3, 1, Role.CONTROLLER));
+        check(!state.canSendMicrophone(), "Repair reopened a manually muted microphone");
+        state.requestMicrophone(true);
 
         state.pauseForAuthorityRefresh();
         state.apply(state.generation(), authority(4, 2, Role.VIEWER));

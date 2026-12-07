@@ -26,11 +26,11 @@ public final class ManagedSession implements AutoCloseable {
     public final long exhibitionEpoch;
     public final boolean exhibitionAutoMicrophone, exhibitionMutePlayback;
     public final String connectionId;
-    public final boolean running, control, microphoneAllowed, microphoneRequested, microphoneLive,
+    public final boolean running, control, microphoneAllowed, microphoneRequested, microphoneLive, microphoneFailed,
         videoReady, awaitingAuthority, canStopRemote, remoteStopPending, nativeTouch;
     ViewState(String status, String connectionId, String exhibitionConnection, long exhibitionEpoch,
         boolean exhibitionAutoMicrophone, boolean exhibitionMutePlayback, boolean running, boolean control,
-        boolean microphoneAllowed, boolean microphoneRequested, boolean microphoneLive, boolean videoReady,
+        boolean microphoneAllowed, boolean microphoneRequested, boolean microphoneLive, boolean microphoneFailed, boolean videoReady,
         boolean awaitingAuthority, boolean canStopRemote, boolean remoteStopPending, boolean nativeTouch) {
       this.nativeTouch = nativeTouch;
       this.status = status;
@@ -44,6 +44,7 @@ public final class ManagedSession implements AutoCloseable {
       this.microphoneAllowed = microphoneAllowed;
       this.microphoneRequested = microphoneRequested;
       this.microphoneLive = microphoneLive;
+      this.microphoneFailed = microphoneFailed;
       this.videoReady = videoReady;
       this.awaitingAuthority = awaitingAuthority;
       this.canStopRemote = canStopRemote;
@@ -82,6 +83,8 @@ public final class ManagedSession implements AutoCloseable {
   private boolean recovering;
   private boolean remoteStopPending;
   private boolean microphoneLive;
+  private boolean microphoneEnabledOnPeer;
+  private boolean microphoneFailed;
   private boolean videoReady;
   private boolean audible;
   private boolean playbackEnabled = true;
@@ -192,6 +195,7 @@ public final class ManagedSession implements AutoCloseable {
                 continuity.clearMediaGrace();
                 authority.setTransportReady(authority.generation(), true);
                 retryCount = 0;
+                applyMicrophone();
                 if (authority.isAwaitingRefresh())
                   nextHeartbeat = 0;
                 show(connectedStatus());
@@ -200,7 +204,7 @@ public final class ManagedSession implements AutoCloseable {
               public void disconnected() {
                 if (!valid(op) || !continuity.disconnected(SystemClock.elapsedRealtime()))
                   return;
-                authority.suspend();
+                authority.pauseTransport();
                 status = "媒体连接暂时中断，正在等待恢复…";
                 synchronizeMicrophone();
               }
@@ -224,6 +228,16 @@ public final class ManagedSession implements AutoCloseable {
                   videoReady = true;
                   publish();
                 }
+              }
+              @Override
+              public void microphoneFailed() {
+                if (!valid(op)) return;
+                authority.muteMicrophone();
+                microphoneLive = false;
+                microphoneEnabledOnPeer = false;
+                microphoneFailed = true;
+                nextHeartbeat = 0;
+                publish();
               }
               @Override
               public void microphoneState(boolean live) {
@@ -317,10 +331,7 @@ public final class ManagedSession implements AutoCloseable {
           try {
             if (authority.apply(generation, snapshot))
               continuity.confirmed(sentAt);
-            if (peer != null && !authority.canSendMicrophone()) {
-              peer.setMicrophone(false);
-              microphoneLive = false;
-            }
+            applyMicrophone();
             if (peer != null && !recovering && status.startsWith("已连接"))
               status = connectedStatus();
             publish();
@@ -365,7 +376,7 @@ public final class ManagedSession implements AutoCloseable {
     recovering = true;
     long op = ++operation;
     main.removeCallbacks(pulse);
-    authority.suspend();
+    authority.pauseTransport();
     closeMedia();
     heartbeatPending = false;
     show("连接中断，正在重新连接…");
@@ -433,21 +444,27 @@ public final class ManagedSession implements AutoCloseable {
 
   public void microphone(AuthorityState.MicrophoneRequest request, boolean permissionGranted) {
     checkThread();
-    authority.completeMicrophoneRequest(request, permissionGranted && audible);
+    if (authority.completeMicrophoneRequest(request, permissionGranted && audible))
+      microphoneFailed = false;
     synchronizeMicrophone();
   }
 
   public void muteMicrophone() {
     checkThread();
     authority.muteMicrophone();
+    microphoneFailed = false;
     synchronizeMicrophone();
   }
 
+  private void applyMicrophone() {
+    boolean allowed = authority.canSendMicrophone();
+    if (peer != null && allowed != microphoneEnabledOnPeer)
+      microphoneEnabledOnPeer = peer.setMicrophone(allowed);
+    if (!allowed) microphoneLive = false;
+  }
+
   private void synchronizeMicrophone() {
-    if (peer != null)
-      peer.setMicrophone(authority.canSendMicrophone());
-    if (!authority.canSendMicrophone())
-      microphoneLive = false;
+    applyMicrophone();
     nextHeartbeat = 0;
     publish();
   }
@@ -514,7 +531,7 @@ public final class ManagedSession implements AutoCloseable {
   }
 
   public boolean microphoneRequested() {
-    return authority.canSendMicrophone();
+    return authority.microphoneRequested();
   }
   public void viewerSettings(org.json.JSONObject settings) {
     checkThread();
@@ -540,8 +557,8 @@ public final class ManagedSession implements AutoCloseable {
   public void audioFocus(boolean granted) {
     checkThread();
     audible = granted;
-    if (!granted)
-      muteMicrophone();
+    authority.setMicrophoneFocus(granted);
+    synchronizeMicrophone();
     if (peer != null)
       peer.audible(granted && playbackEnabled);
   }
@@ -576,6 +593,8 @@ public final class ManagedSession implements AutoCloseable {
       peer = null;
     }
     microphoneLive = false;
+    microphoneEnabledOnPeer = false;
+    microphoneFailed = false;
     if (answer != null && ticket != null && admission != null && !lifetime.terminated)
       deleteQuietly(api, admission, ticket, answer, lifetime);
     answer = null;
@@ -662,8 +681,8 @@ public final class ManagedSession implements AutoCloseable {
         current != null && current.exhibition ? current.controlEpoch : 0,
         current != null && current.exhibitionAutoMicrophone,
         current != null && current.exhibitionMutePlayback, running, control,
-        control && current != null && current.microphoneEnabled, authority.canSendMicrophone(),
-        microphoneLive, videoReady, authority.isAwaitingRefresh(),
+        control && current != null && current.microphoneEnabled, authority.microphoneRequested(),
+        microphoneLive, microphoneFailed, videoReady, authority.isAwaitingRefresh(),
         control && current != null && current.canStopRemote, remoteStopPending, nativeTouchAvailable()));
   }
   private void submit(Runnable task) {

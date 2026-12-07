@@ -10,6 +10,7 @@ public final class AuthorityState {
     private boolean foreground;
     private boolean transportReady;
     private boolean microphoneConsent;
+    private boolean microphoneFocus = true;
     private boolean authorityFresh;
     private long generation;
     private long microphoneRequestSequence;
@@ -78,13 +79,18 @@ public final class AuthorityState {
 
     /** Called on permission denial, authority failure, lease loss or network interruption. */
     public synchronized void suspend() {
+        muteMicrophone();
+        pauseTransport();
+    }
+
+    /** Preserve previously granted intent during same-connection transport repair. */
+    public synchronized void pauseTransport() {
         transportReady = false;
         pauseForAuthorityRefresh();
     }
 
     /** Stop local input and capture while keeping an otherwise working media transport. */
     public synchronized void pauseForAuthorityRefresh() {
-        microphoneConsent = false;
         authorityFresh = false;
         ++microphoneRequestSequence;
         // Late successes from before interruption cannot reactivate capture or input.
@@ -121,7 +127,14 @@ public final class AuthorityState {
                 current.role == ConnectionAuthority.Role.CONTROLLER;
     }
 
+    public synchronized void setMicrophoneFocus(boolean granted) {
+        microphoneFocus = granted;
+        if (!granted) ++microphoneRequestSequence;
+    }
+
+    public synchronized boolean microphoneRequested() { return microphoneConsent; }
+
     public synchronized boolean canSendMicrophone() {
-        return canSendInput() && current.microphoneEnabled && microphoneConsent;
+        return microphoneFocus && canSendInput() && current.microphoneEnabled && microphoneConsent;
     }
 }

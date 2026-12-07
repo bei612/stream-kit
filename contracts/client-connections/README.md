@@ -38,7 +38,7 @@ Replacing or clearing the configured exhibition tablet commits the binding and a
 
 ## Transport repair versus lease recovery
 
-Media-peer replacement releases physical capture immediately. The Web client may preserve the intent of an already active microphone **only** for the same session, connection and control epoch. Before reopening capture the replacement pipeline refreshes authoritative permissions. Revoke, epoch change, failed authorization and explicit stop clear intent. A client that never enabled capture cannot start it through repair.
+Media-peer replacement releases physical capture immediately. Web and Android may preserve the intent of an already active microphone **only** for the same session, connection and control epoch. Before reopening capture the replacement pipeline refreshes authoritative permissions. Revoke, epoch change, failed authorization and explicit stop clear intent. A client that never enabled capture cannot start it through repair.
 
 This narrow Web transport repair differs from lease recovery: an expired controller resumes as viewer and must receive control and explicitly enable capture again. Android additionally follows native foreground/audio-focus and consent invalidation rules in its [client contract](../android-client.md). Do not document every short media-peer replacement as a new identity, or every reconnect as permission to silently record.
 

@@ -27,6 +27,7 @@ public final class NativePeer implements AutoCloseable {
     void disconnected();
     void failed(String reason);
     void microphoneState(boolean live);
+    void microphoneFailed();
     void frameReceived();
   }
   public void statistics(java.util.function.Consumer<String> result) {
@@ -234,9 +235,9 @@ public final class NativePeer implements AutoCloseable {
               }
               private void recordingFailed() {
                 post(() -> {
-                  authority.muteMicrophone();
+                  if (!authority.canSendMicrophone()) return;
                   setMicrophone(false);
-                  listener.microphoneState(false);
+                  listener.microphoneFailed();
                 });
               }
             })
@@ -377,6 +378,7 @@ public final class NativePeer implements AutoCloseable {
         microphoneSource.dispose();
         microphoneSource = null;
       }
+      if (enabled && !granted) listener.microphoneFailed();
       return false;
     }
     if (microphoneTrack == null) {
@@ -391,7 +393,7 @@ public final class NativePeer implements AutoCloseable {
       microphoneTrack = factory.createAudioTrack("streamkit-microphone", microphoneSource);
       if (!microphoneSender.setTrack(microphoneTrack, false)) {
         setMicrophone(false);
-        listener.failed("MICROPHONE_TRACK_REJECTED");
+        listener.microphoneFailed();
         return false;
       }
     }
