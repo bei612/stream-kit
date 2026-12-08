@@ -22,11 +22,11 @@
 ### 运行与维护
 
 - 管理入口为 `https://ubuntu-server.local:9000`，媒体网关使用 8080 端口。使用 Pad 的原永久书签。两台设备更换同网段地址后须保持主机名可解析、部署 CA 与应用密钥有效。[地址与信任](lan-address-configuration.md)
-- 现场有线和 Wi-Fi 均启用时，按各自接口查询 `ubuntu-server.local` 分别得到 `192.168.0.143` 和 `192.168.0.247`。两个地址访问 9000 和 8080 均通过原部署 CA 校验。Pad 新查询取得 `.143`，观察时已有媒体会话仍通过 `.247` 双向收发。宿主的未限定接口查询也可能取到 Docker 桥接地址。换网或排查掉线时应从 Pad 所在链路确认解析、连接和画面。双网卡回程与入程使用不同接口，现场短时采样未见该会话中断。
+- 当前客户网络中，主机有线地址为 `10.88.50.113/23`，Wi-Fi 地址为 `10.88.50.114/23`，Lenovo Pad 为 `10.88.50.111/23`。这些地址随网络分配；正式入口沿用主机名。无线 ADB 通过 Pad 广播的 TLS 调试端口单独连接。
 - 图形用户登录后由 `stream-kit-hdmi-session.target` 拉起服务。分别用 `systemctl --user is-enabled stream-kit-hdmi-session.target` 和 `systemctl --user is-active stream-kit.service` 核对配置与运行状态。旧的物理输出启动条件已移除。独立的 `stream-kit-display-layout.service` 根据 GNOME 显示变化将实体屏和维护输出设为复制布局。
-- 本机已启用独立系统服务 `stream-kit-vkms.service`，在图形登录前创建两个维护输出。现接入的 Mi Monitor（`HDMI-1-0`）与两个维护输出（`Virtual-2-1`、`Virtual-2-2`）实测在同一逻辑显示中以 1920×1080 复制，实体屏为主屏。Pad 已从原书签连接并收到画面。无屏及更换接口已通过布局逻辑回归，真实拔插和整机冷启动仍待现场复验。[维护屏安装与回退](../deploy/linux/README.md#现场-todesk-维护屏)
+- 系统服务 `stream-kit-vkms.service` 创建两个维护输出。本次客户机重启后，X11 枚举到 Mi Monitor（`HDMI-0`）、`Virtual-1-1`、`Virtual-1-2`，三者均为 1920×1080、原点 (0, 0)，物理屏为主屏。输出名称会随显示器、接线端口和显卡枚举变化。换 DP 的真实热插拔和 ToDesk 控制端的三屏列表仍需分别验证。[维护屏安装与回退](../deploy/linux/README.md#现场-todesk-维护屏)
 - 受管显示组件在同一个图形会话呈现应用实例，Pad 接收应用窗口的串流。现场浏览器和数据目录、专用 PulseAudio、应用录音源 `stream_kit_microphone_capture` 均需保留。浏览器配置和音频套接字仍依赖 `~/.local/share/stream-kit-deployment/xorg-trial.yVeCGQGk/`。 专用音频从持久化的用户单元 `stream-kit-field-audio.service` 加载，独立于虚拟显示。HDMI 模式已退出 `:90` 的 Xvfb 和 Openbox。可用 `systemctl --user show stream-kit-field-audio.service -p FragmentPath -p Transient -p BindsTo` 核对其来源，正常应为用户配置目录、`Transient=no` 且 `BindsTo=` 为空。
-- SHARP 扬声器用独立的 [节目声输出单元](../deploy/linux/exhibit/systemd/stream-kit-display-audio.service) 和 [路由程序](../deploy/linux/exhibit/display-program-audio.py)。单元随 HDMI 目标及专用音频启动。现场唯一配置 `~/.config/stream-kit/display-audio.json` 指定私有 Pulse 套接字、认证 cookie 的文件位置、节目监听源 `stream_kit_trial_program.monitor` 和经 ELD 核实的 `alsa_output.pci-0000_01_00.1.hdmi-stereo`。本地配置包含路径，cookie 内容由私有音频服务管理。显示器音频端口可用时，节目声的左右声道进入 SHARP。端口离线后关闭此输出支路，端口重新可用时重建。Pad 仍从原节目监听源取音。使用 `systemctl --user status stream-kit-display-audio`、`pw-link -l` 检查 `stream-kit-display-program:receive_FL/FR` 是否连至指定 HDMI 的 `playback_FL/FR`，用 `aplay -l`、`/proc/asound/card0/eld#0.0` 核对 SHARP 名称及声卡。实际接线检查已完成，拔插恢复和现场听感需要现场设备验收。
+- 节目声由 `stream-kit-display-audio.service` 从私有节目监听源分一路到物理屏。现场配置 `~/.config/stream-kit/display-audio.json` 省略 `output_sink`，运行时匹配当前主屏 EDID 与 HDMI/DP 音频端口。Pad 继续使用同一节目源的原有串流。可用 `pw-link -l` 核对左右声道，再用双声道测试音验证实际信号。本次重启后已在 Mi Monitor 对应的音频输出测得左右声道信号，现场人耳听感尚未确认。[节目声路由](../deploy/linux/exhibit/display-program-audio.py)
 - 应用登记保留原 ID 和观看密钥。登记入口使用 `/usr/bin/env` 传入专用的数据目录、录音源与现有 Chromium 命令。进程生命周期由受管显示组件负责。原 `launch-kiosk` 与依赖旧父进程关系的脚本供旧版本回退使用。回退时应一并恢复旧应用登记。
 
 ### 已取得的验收证据

@@ -63,6 +63,8 @@ Chromium 参数由管理端保存。现场 Intel 核显已用 `--use-gl=angle --
 
 GNOME X11 展厅可让实体屏和维护屏显示同一桌面。把 [显示布局程序](exhibit/display-layout.py) 安装到 `~/.local/lib/stream-kit/display-layout.py`，将 [显示布局单元](exhibit/systemd/stream-kit-display-layout.service) 装入 `~/.config/systemd/user/`，执行 `systemctl --user daemon-reload` 和 `systemctl --user enable --now stream-kit-display-layout.service`。程序在图形会话启动及显示器变动后读取当前输出，由 Mutter 验证并应用共享模式，优先 1920×1080，实体屏优先。存在多块实体屏时沿用桌面主屏。无法复制时保留桌面布局，优先已启用的实体屏。仅有维护屏时沿用原布局。Pad 继续观看同一个受管应用窗口。
 
+展厅需要随 Pad 启停实体视频输出时，在渲染用户的 `~/.config/stream-kit/display-layout.env` 写入 `STREAM_KIT_MANAGE_PHYSICAL_OUTPUT=1`。显示布局单元与串流用户单元读取同一配置，启用前须部署配套的显示组件、串流服务和布局程序，并确保维护输出可单独维持桌面。启动应用时先在维护输出准备全屏画面，再启用实际连接的 HDMI/DP；有权控制者选择「停止远端应用」时，系统先确认物理输出已停止，再关闭应用与渲染。普通离开观看和网络短时中断继续沿用当前展示。显示器在没有视频信号时的待机或提示由显示器决定。
+
 旧展厅迁移时，移除用户服务的 `hdmi-display.conf` 覆盖项及其 `require-hdmi.sh` 和 `hdmi-output` 文件。管理端、串流服务和应用默认随原图形会话正常启动。可在应用详情直接登记浏览器可执行文件、独立用户数据目录、站点地址与启动参数。现场原有 Chrome 配置、系统音频和 ToDesk 的虚拟显示需按各自配置迁移。
 
 ### 现场 ToDesk 维护屏
