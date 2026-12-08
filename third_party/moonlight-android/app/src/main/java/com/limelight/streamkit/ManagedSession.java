@@ -103,9 +103,13 @@ public final class ManagedSession implements AutoCloseable {
     this.listener = listener;
   }
 
-  public boolean start(WatchLink link) {
+  public boolean mayStartNewSession() {
     checkThread();
-    if (closed || (lifetime != null && !lifetime.mayStartNewSession()))
+    return !closed && (lifetime == null || lifetime.mayStartNewSession());
+  }
+
+  public boolean start(WatchLink link) {
+    if (!mayStartNewSession())
       return false;
     stop();
     this.link = link;

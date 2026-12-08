@@ -206,7 +206,7 @@ public final class ManagedActivity extends Activity {
     if (Build.VERSION.SDK_INT >= 26)
       video.setOnCapturedPointerListener((view, event) -> touch.captured(event));
     bindViewerTools();
-    connect.setOnClickListener(view -> connect());
+    connect.setOnClickListener(view -> connect(address.getText().toString()));
     disconnect.setOnClickListener(view -> {
       resumeOnStart = false;
       pendingMicrophoneRequest = null;
@@ -285,11 +285,14 @@ public final class ManagedActivity extends Activity {
   private boolean sessionRunning() {
     return session != null && session.isRunning();
   }
-  private void connect() {
+  private void connect(String enteredLink) {
+    // A link delivered in the background must not queue a reopen during stop.
+    if (!session.mayStartNewSession())
+      return;
     // A newly supplied intent supersedes a pending resume of the old link.
     resumeOnStart = false;
     try {
-      String entered = address.getText().toString().trim();
+      String entered = enteredLink.trim();
       if (!entered.isEmpty() || currentLink == null) {
         currentLink = WatchLink.parse(entered, BuildConfig.DEBUG);
         int generation = ++entryGeneration;
@@ -419,10 +422,10 @@ public final class ManagedActivity extends Activity {
   }
   private void readIntent(Intent intent) {
     if (intent != null && intent.getData() != null) {
-      address.setText(intent.getDataString());
+      String link = intent.getDataString();
       // Capability is not retained in the Activity's relaunch intent or saved-instance bundle.
       intent.setData(null);
-      connect();
+      connect(link);
     }
   }
   @Override
