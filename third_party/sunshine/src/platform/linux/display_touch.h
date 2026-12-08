@@ -30,6 +30,33 @@ namespace capture {
         return created_;
       } while (true);
     }
+    // Only the owner of this launch may acknowledge its physical output teardown.
+    // Timeout keeps the socket usable so the same application can retry safely.
+    bool prepare_stop(std::chrono::milliseconds timeout = std::chrono::seconds(12)) {
+      std::lock_guard guard(lock_);
+      const uint64_t request = ++stop_serial_;
+      const sk_display_packet command {htole32(SK_DISPLAY_INPUT_MAGIC), SK_DISPLAY_INPUT_VERSION,
+        SK_DISPLAY_PREPARE_STOP, 0, htole64(request), 0, 0, 0};
+      if (::send(fd_, &command, sizeof(command), MSG_NOSIGNAL | MSG_DONTWAIT) != sizeof(command)) {
+        return false;
+      }
+      const auto deadline = std::chrono::steady_clock::now() + timeout;
+      for (;;) {
+        const auto left = std::chrono::ceil<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+        if (left.count() <= 0) return false;
+        pollfd pfd {fd_, POLLIN, 0};
+        const int result = poll(&pfd, 1, static_cast<int>(left.count()));
+        if (result < 0 && errno == EINTR) continue;
+        if (result <= 0 || !(pfd.revents & POLLIN)) return false;
+        sk_display_packet packet {};
+        const auto n = recv(fd_, &packet, sizeof(packet), MSG_DONTWAIT | MSG_TRUNC);
+        if (n < 0 && (errno == EINTR || errno == EAGAIN)) continue;
+        if (!receive_state(packet, n)) return false;
+        if (le64toh(packet.generation) != request) continue;
+        if (packet.op == SK_DISPLAY_OUTPUT_OFF) return true;
+        if (packet.op == SK_DISPLAY_OUTPUT_ERROR) return false;
+      }
+    }
     bool supported() {
       std::lock_guard guard(lock_);
       refresh();
@@ -58,18 +85,31 @@ namespace capture {
         auto n = recv(fd_, &packet, sizeof(packet), MSG_DONTWAIT | MSG_TRUNC);
         if (n < 0 && errno == EINTR) continue;
         if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) return ready_;
-        if (n != sizeof(packet) || le32toh(packet.magic) != SK_DISPLAY_INPUT_MAGIC ||
-            packet.version != SK_DISPLAY_INPUT_VERSION ||
-            (packet.op != SK_DISPLAY_CREATED && packet.op != SK_DISPLAY_READY && packet.op != SK_DISPLAY_UNAVAILABLE)) {
+        if (!receive_state(packet, n)) return false;
+      }
+    }
+    bool receive_state(const sk_display_packet &packet, ssize_t size) {
+      if (size != sizeof(packet) || le32toh(packet.magic) != SK_DISPLAY_INPUT_MAGIC ||
+          packet.version != SK_DISPLAY_INPUT_VERSION || packet.reserved != 0) {
+        created_ = ready_ = active_ = false;
+        return false;
+      }
+      switch (packet.op) {
+        case SK_DISPLAY_CREATED:
+          created_ = true;
+          return true;
+        case SK_DISPLAY_READY:
+        case SK_DISPLAY_UNAVAILABLE:
+          ready_ = created_ && packet.op == SK_DISPLAY_READY;
+          active_ = false;
+          return true;
+        case SK_DISPLAY_OUTPUT_OFF:
+        case SK_DISPLAY_OUTPUT_ERROR:
+          // Delayed acknowledgements after a timeout do not change input readiness.
+          return true;
+        default:
           created_ = ready_ = active_ = false;
           return false;
-        }
-        if (packet.op == SK_DISPLAY_CREATED) {
-          created_ = true;
-          continue;
-        }
-        ready_ = created_ && packet.op == SK_DISPLAY_READY;
-        active_ = false;
       }
     }
     bool send(sk_display_op op, uint32_t id = 0, uint16_t x = 0, uint16_t y = 0) {
@@ -84,6 +124,7 @@ namespace capture {
     const int fd_;
     std::mutex lock_;
     uint64_t generation_ = 0;
+    uint64_t stop_serial_ = 0;
     bool created_ = false;
     bool ready_ = false;
     bool active_ = false;

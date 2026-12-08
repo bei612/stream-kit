@@ -470,6 +470,14 @@ namespace proc {
     if (_app_id <= 0) {
       return true;
     }
+#ifdef __linux__
+    const auto target = _capture_target.get();
+    if (target && target->display_touch && _env["STREAM_KIT_MANAGE_PHYSICAL_OUTPUT"].to_string() == "1" &&
+        target->alive() && !target->display_touch->prepare_stop() && target->alive()) {
+      BOOST_LOG(error) << "The managed display did not confirm its physical outputs are off; application retained";
+      return false;
+    }
+#endif
     _capture_target.replace({});
     input::terminate_gamepads();
     std::error_code ec;
