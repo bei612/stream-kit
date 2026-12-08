@@ -2,12 +2,12 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-08 核对。客户工作站和 Lenovo 均已安装 **0.1.23**，源码为 `f49b31710354a36127b8c5dbe389c04ee42a319f`。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
+2026-12-09 核对。客户工作站和 Lenovo 均已安装 **0.1.24**，源码为 `45637795451ab3780d8d5293a0aba46e7b3fecc3`。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.23`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.23/Ubuntu/stream-kit-0.1.23-f49b31710354-ubuntu24.04-amd64-setup.run` · `e2c2abf52c209dbd659791b6bd7c43c231d589381dca564840c628085c9f22c8` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.23，versionCode 1000059，延用现场签名 | `~/Downloads/Stream-Kit-0.1.23/Android/stream-kit-android-0.1.23-1000059-site.apk` · `f3b8bc3b57cfde71f7e940d41fcf459ac26e6abfa4293239d3244324ded21305` |
+| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.24`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.24/Ubuntu/stream-kit-0.1.24-45637795451a-ubuntu24.04-amd64-setup.run` · `0f9eb048405e534fcf98af58782ef2f99e69fdeb836cdf0cab8d05c366383434` |
+| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.24，versionCode 1000060，沿用现场签名 | `~/Downloads/Stream-Kit-0.1.24/Android/stream-kit-android-0.1.24-1000060-site.apk` · `8a4c87e27b32a57685ba53f4707615ec9f771000a825066de93a05f9aef176a9` |
 
 平板工具栏显示实际收音状态。关闭麦克风后，展厅数字人头顶提示「平板未开麦」，点击「未开麦 · 开启」后提示消失。现场已核对同一连接上的关闭和重新开启。受管浏览器从仅本席位可读的启动文件取得只读状态权限，控制面保存凭据摘要。`GET /api/v1/managed-input` 根据控制者租约、实际采集状态和网关设备确认返回 `off`、`opening`、`on` 或 `unavailable`。普通浏览器沿用自身的麦克风授权。
 
@@ -31,6 +31,8 @@
 - 应用登记保留原 ID 和观看密钥。登记入口使用 `/usr/bin/env` 传入专用的数据目录、录音源与现有 Chromium 命令。进程生命周期由受管显示组件负责。原 `launch-kiosk` 与依赖旧父进程关系的脚本供旧版本回退使用。回退时应一并恢复旧应用登记。
 
 ### 已取得的验收证据
+
+- 0.1.24 在 Pad 等待远端停止回复期间禁止再次打开会话。入口按钮、应用链接和设置触发的重连共用停止状态。29 项 Android release 单测与停止生命周期回归通过。现场覆盖安装后，管理 HTTPS 回读当前源码，两个媒体进程均运行且崩溃数为零。应用登记、Pad 绑定、已停止会话、运行配置和站点 CA 均已对照核验。停止状态下 HDMI 无活动模式，两路维护显示保持 1920×1080。新版实体 Pad 的弱网恢复时长和实际语音播放尚待现场复验。
 
 - 0.1.23 两端现场完成三次 Android 远端停止，20:01:03、20:01:32、20:05:17 均收到 HTTP 200。「仅退出本设备」保留原展厅。确认远端停止后切到后台再返回，应用保持停止。第三轮在真实弱信号区域，控制心跳超过 15 秒未续，旧媒体被回收，20:04:00 在同一应用会话恢复连接。用户确认停止按钮自动恢复可点，点按后展厅进程退出、物理 HDMI 撤销显示模式、两路虚拟显示继续工作。此轮验证了断线恢复，漫游期间曾中断播放。20:06:13，服务端另收到 Android 的书签打开请求，20:06:19 新串流启动。日志能确认请求来源，尚不能确定由哪次用户操作触发。
 
