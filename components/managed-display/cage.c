@@ -282,8 +282,6 @@ main(int argc, char *argv[])
 		goto end;
 	}
 
-	wlr_renderer_init_wl_display(server.renderer, server.wl_display);
-
 	wl_list_init(&server.views);
 	wl_list_init(&server.outputs);
 
@@ -304,13 +302,6 @@ main(int argc, char *argv[])
 	}
 
 	server.scene_output_layout = wlr_scene_attach_output_layout(server.scene, server.output_layout);
-
-	struct wlr_compositor *compositor = wlr_compositor_create(server.wl_display, 6, server.renderer);
-	if (!compositor) {
-		wlr_log(WLR_ERROR, "Unable to create the wlroots compositor");
-		ret = 1;
-		goto end;
-	}
 
 	if (!wlr_subcompositor_create(server.wl_display)) {
 		wlr_log(WLR_ERROR, "Unable to create the wlroots subcompositor");
@@ -417,6 +408,28 @@ main(int argc, char *argv[])
 		goto end;
 	}
 
+	if (!wlr_backend_start(server.backend)) {
+		wlr_log(WLR_ERROR, "Unable to start the wlroots backend");
+		ret = 1;
+		goto end;
+	}
+
+	/* Negotiate the first real output before publishing renderer-owned globals or
+	 * launching a client. A live process without a usable output cannot serve a Pad. */
+	if ((!strcmp(backend, "x11") && wl_list_empty(&server.output_layout->outputs)) ||
+	    !wlr_renderer_init_wl_display(server.renderer, server.wl_display)) {
+		wlr_log(WLR_ERROR, "No initialized display output or renderer globals");
+		ret = 1;
+		goto end;
+	}
+	server.renderer_published = true;
+	struct wlr_compositor *compositor = wlr_compositor_create(server.wl_display, 6, server.renderer);
+	if (!compositor) {
+		wlr_log(WLR_ERROR, "Unable to create the wlroots compositor");
+		ret = 1;
+		goto end;
+	}
+
 #if CAGE_HAS_XWAYLAND
 	struct wlr_xcursor_manager *xcursor_manager = NULL;
 	struct wlr_xwayland *xwayland = wlr_xwayland_create(server.wl_display, compositor, true);
@@ -465,12 +478,6 @@ main(int argc, char *argv[])
 	}
 	server.managed.runtime_dir = socket_dir;
 	const char *socket = socket_path;
-
-	if (!wlr_backend_start(server.backend)) {
-		wlr_log(WLR_ERROR, "Unable to start the wlroots backend");
-		ret = 1;
-		goto end;
-	}
 
 	if (setenv("WAYLAND_DISPLAY", socket, true) < 0) {
 		wlr_log_errno(WLR_ERROR, "Unable to set WAYLAND_DISPLAY. Clients may not be able to connect");

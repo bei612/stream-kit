@@ -7,16 +7,24 @@
  * See the LICENSE file accompanying this file.
  */
 
-#define _POSIX_C_SOURCE 200112L
+#define _POSIX_C_SOURCE 200809L
 
 #include "config.h"
 
 #include <assert.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <glob.h>
+#include <string.h>
+#include <sys/stat.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <wayland-server-core.h>
 #include <wlr/backend.h>
 #include <wlr/backend/wayland.h>
+#include <wlr/backend/headless.h>
+#include <wlr/render/allocator.h>
+#include <wlr/render/gles2.h>
 #include <wlr/config.h>
 #if WLR_HAS_X11_BACKEND
 #include <wlr/backend/x11.h>
@@ -266,6 +274,77 @@ handle_output_destroy(struct wl_listener *listener, void *data)
 	output_destroy(output);
 }
 
+#if WLR_HAS_X11_BACKEND
+/* X11's DRI3 device owns presentation. Some drivers can import a buffer from
+ * another GPU but cannot render into their own exported buffers. Keep the
+ * renderer and allocator on the same render node and test the actual output.
+ * This negotiation happens before clients receive any renderer-owned globals. */
+static bool
+try_x11_render_node(struct cg_server *server, struct wlr_output *output,
+		    const struct wlr_output_state *state, const char *node)
+{
+	int fd = open(node, O_RDWR | O_CLOEXEC);
+	if (fd < 0) return false;
+	struct wlr_renderer *renderer = wlr_gles2_renderer_create_with_drm_fd(fd);
+	close(fd);
+	if (!renderer) return false;
+
+	/* A backend without a display DRM fd lets wlroots allocate on the
+	 * renderer's node. It is never started and has no inputs or outputs. */
+	struct wlr_backend *allocation = wlr_headless_backend_create(server->wl_display);
+	struct wlr_allocator *allocator = allocation ? wlr_allocator_autocreate(allocation, renderer) : NULL;
+	if (allocation) wlr_backend_destroy(allocation);
+	if (allocator && wlr_output_init_render(output, allocator, renderer)) {
+		if (wlr_output_commit_state(output, state)) {
+			wlr_allocator_destroy(server->allocator);
+			wlr_renderer_destroy(server->renderer);
+			server->allocator = allocator;
+			server->renderer = renderer;
+			fprintf(stderr, "Stream Kit: X11 display committed using alternate render node %s\n", node);
+			return true;
+		}
+		/* Drop this node's swapchain before destroying its allocator. */
+		wlr_output_init_render(output, server->allocator, server->renderer);
+	}
+	wlr_allocator_destroy(allocator);
+	wlr_renderer_destroy(renderer);
+	return false;
+}
+
+#endif
+
+static bool
+commit_initial_output(struct cg_server *server, struct wlr_output *output,
+		      const struct wlr_output_state *state)
+{
+	if (wlr_output_commit_state(output, state)) return true;
+#if WLR_HAS_X11_BACKEND
+	/* Never change renderer after a client or another output can reference it. */
+	if (!wlr_output_is_x11(output) || server->renderer_published ||
+	    !wl_list_empty(&server->output_layout->outputs) ||
+	    (getenv("WLR_RENDERER") && strcmp(getenv("WLR_RENDERER"), "gles2") &&
+	     strcmp(getenv("WLR_RENDERER"), "auto"))) return false;
+	const char *requested = getenv("WLR_RENDER_DRM_DEVICE");
+	if (requested) return try_x11_render_node(server, output, state, requested);
+	glob_t nodes = {0};
+	bool enabled = false;
+	struct stat current;
+	bool have_current = fstat(wlr_renderer_get_drm_fd(server->renderer), &current) == 0;
+	if (glob("/dev/dri/renderD*", 0, NULL, &nodes) == 0) {
+		for (size_t i = 0; i < nodes.gl_pathc && !enabled; i++) {
+			struct stat candidate;
+			if (stat(nodes.gl_pathv[i], &candidate) < 0 ||
+			    (have_current && candidate.st_rdev == current.st_rdev)) continue;
+			enabled = try_x11_render_node(server, output, state, nodes.gl_pathv[i]);
+		}
+	}
+	globfree(&nodes);
+	return enabled;
+#else
+	return false;
+#endif
+}
+
 void
 handle_new_output(struct wl_listener *listener, void *data)
 {
@@ -337,7 +416,7 @@ handle_new_output(struct wl_listener *listener, void *data)
 	}
 
 	wlr_log(WLR_DEBUG, "Enabling new output %s", wlr_output->name);
-	if (wlr_output_commit_state(wlr_output, &state)) {
+	if (commit_initial_output(server, wlr_output, &state)) {
 		output_layout_add_auto(output);
 	}
 

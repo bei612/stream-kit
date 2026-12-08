@@ -216,10 +216,28 @@ def verify(binary, backend, outer=False):
         print(backend, "native touch, private pointer/keyboard, reset, stale generation and foreign-window exclusion passed", flush=True)
 
 
+def verify_missing_x11_output(binary):
+    with tempfile.TemporaryDirectory() as temp:
+        marker = Path(temp) / "application-started"
+        env = dict(os.environ, WLR_BACKENDS="x11", WLR_X11_OUTPUTS="0", XDG_RUNTIME_DIR=temp)
+        local, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        with local, peer:
+            local.settimeout(3)
+            result = subprocess.run(
+                [binary, "--input-fd", str(peer.fileno()), "--", "touch", str(marker)],
+                env=env, pass_fds=(peer.fileno(),), capture_output=True, timeout=8)
+            assert result.returncode == 1 and not marker.exists(), result.stderr
+            assert b"No initialized display output" in result.stderr, result.stderr
+            peer.close()
+            assert local.recv(24) == b"", "failed display published readiness"
+    print("unavailable X11 output rejected before client launch", flush=True)
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "--client":
         gtk_client(Path(sys.argv[2]), sys.argv[3])
     elif len(sys.argv) == 3 and sys.argv[1] == "--outer":
+        verify_missing_x11_output(str(Path(sys.argv[2]).resolve()))
         verify(str(Path(sys.argv[2]).resolve()), "wayland", outer=True)
     elif len(sys.argv) == 2:
         for client_backend in ("wayland", "x11"):

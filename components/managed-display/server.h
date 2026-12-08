@@ -25,6 +25,7 @@ struct cg_server {
 	struct wl_list views;
 	struct wlr_backend *backend;
 	struct wlr_renderer *renderer;
+	bool renderer_published;
 	struct wlr_allocator *allocator;
 	struct wlr_session *session;
 
