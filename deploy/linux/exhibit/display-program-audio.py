@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 from select import select
 import signal
 import subprocess
@@ -13,6 +14,11 @@ class PhysicalOutput(NamedTuple):
     name: str
     serial: str
     connector: str
+
+
+class ActiveDisplay(NamedTuple):
+    connector: str
+    model: str
 
 
 def tunnel_configuration(site, output):
@@ -97,6 +103,79 @@ def physical_output(sinks, cards, target):
     return None
 
 
+def edid_display_name(edid):
+    if len(edid) < 128 or edid[:8] != b"\x00\xff\xff\xff\xff\xff\xff\x00" or sum(edid[:128]) % 256:
+        return ""
+    for start in range(54, 126, 18):
+        descriptor = edid[start:start + 18]
+        if descriptor.startswith(b"\x00\x00\x00\xfc\x00"):
+            return descriptor[5:].decode("ascii", errors="replace").strip(" \n\r\x00")
+    return ""
+
+
+def active_display(randr):
+    """Follow the primary physical screen, including NVIDIA's RandR outputs."""
+    outputs = {}
+    connector = None
+    collecting = False
+    for line in randr.splitlines():
+        if not line[:1].isspace():
+            fields = line.split()
+            connector = None
+            if (len(fields) > 2 and fields[1] == "connected"
+                    and re.match(r"^(HDMI|DP|DisplayPort|eDP|DVI|VGA|LVDS)-", fields[0])
+                    and any(re.fullmatch(r"\d+x\d+[+-]\d+[+-]\d+", item) for item in fields[2:4])):
+                connector = fields[0]
+                outputs[connector] = ("primary" in fields[2:4], [])
+            collecting = False
+        elif connector and line.strip() == "EDID:":
+            collecting = True
+        elif connector and collecting:
+            row = line.strip()
+            if re.fullmatch(r"[a-fA-F0-9]{32}", row):
+                outputs[connector][1].append(row)
+            else:
+                collecting = False
+    primary = [name for name, (is_primary, _) in outputs.items() if is_primary]
+    candidates = primary or list(outputs)
+    if len(candidates) != 1:
+        return None
+    connector = candidates[0]
+    if not re.match(r"^(HDMI|DP|DisplayPort)-", connector):
+        return None
+    model = edid_display_name(bytes.fromhex("".join(outputs[connector][1])))
+    return ActiveDisplay(connector, model) if model else None
+
+
+def display_output(sinks, cards, display):
+    if display is None:
+        return None
+    connectors = {
+        (card["properties"].get("device.bus_path"), name)
+        for card in cards
+        for name, port in card["ports"].items()
+        if port["type"] == "HDMI" and port.get("properties", {}).get("device.product.name") == display.model
+    }
+    matches = []
+    for sink in sinks:
+        connector = hdmi_connector(sink)
+        properties = sink["properties"]
+        path = properties.get("device.bus_path")
+        if connector and path and sink["name"].startswith("alsa_output.") and (path, connector) in connectors:
+            matches.append(PhysicalOutput(sink["name"], properties.get("object.serial", sink["name"]), connector))
+    if len(matches) == 1:
+        return matches[0]
+    return None
+
+
+def read_display():
+    try:
+        return active_display(subprocess.check_output(["xrandr", "--current", "--prop"], text=True, timeout=2))
+    except subprocess.SubprocessError:
+        # The user service may start before the graphical login has a usable display.
+        return None
+
+
 def read_topology(kind):
     return json.loads(subprocess.check_output(["pactl", "-f", "json", "list", kind], timeout=2))
 
@@ -117,9 +196,10 @@ def stop(process):
 
 
 def run(site):
-    if (not site["program_monitor"].endswith(".monitor") or not site["output_sink"]
+    target = site.get("output_sink")
+    if (not site["program_monitor"].endswith(".monitor") or (target is not None and not target)
             or not all(Path(site[k]).is_absolute() for k in ("pulse_socket", "pulse_cookie"))):
-        raise ValueError("Expected a program monitor, physical sink and absolute Pulse paths")
+        raise ValueError("Expected a program monitor and absolute Pulse paths")
     route = None
     routed_output = None
     stop_deadline = None
@@ -129,6 +209,8 @@ def run(site):
         pending = b""
         refresh = True
         rescan_at = 0
+        check_display_at = 0
+        display = None
         try:
             # Subscribe before the first read so a change during setup is retained.
             while events.poll() is None:
@@ -139,6 +221,11 @@ def run(site):
                     refresh = True
                 if stop_deadline is not None and now >= stop_deadline:
                     route.kill()
+                if target is None and now >= check_display_at:
+                    observed = read_display()
+                    refresh = refresh or observed != display
+                    display = observed
+                    check_display_at = now + 2
                 if refresh or now >= rescan_at:
                     try:
                         sinks = read_topology("sinks")
@@ -150,7 +237,8 @@ def run(site):
                         refresh = False
                         # Also recover if a change landed before pactl subscribed.
                         rescan_at = now + 15
-                        output = physical_output(sinks, cards, site["output_sink"])
+                        output = (physical_output(sinks, cards, target) if target is not None
+                                  else display_output(sinks, cards, display))
                         if route and output != routed_output and stop_deadline is None:
                             # Reap on a later iteration so a flap cannot block Pulse events.
                             route.terminate()

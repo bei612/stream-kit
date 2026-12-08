@@ -1,5 +1,6 @@
 [Unit]
 Description=Stream Kit physical display program audio
+Wants=pipewire-pulse.service wireplumber.service
 After=stream-kit-field-audio.service pipewire-pulse.service wireplumber.service
 BindsTo=stream-kit-field-audio.service
 PartOf=stream-kit-hdmi-session.target
