@@ -27,11 +27,12 @@ public final class ManagedSession implements AutoCloseable {
     public final boolean exhibitionAutoMicrophone, exhibitionMutePlayback;
     public final String connectionId;
     public final boolean running, control, microphoneAllowed, microphoneRequested, microphoneLive, microphoneFailed,
-        videoReady, awaitingAuthority, canStopRemote, remoteStopPending, nativeTouch;
+        videoReady, awaitingAuthority, remoteStopPending, nativeTouch;
+    public final AuthorityState.RemoteStopAccess remoteStopAccess;
     ViewState(String status, String connectionId, String exhibitionConnection, long exhibitionEpoch,
         boolean exhibitionAutoMicrophone, boolean exhibitionMutePlayback, boolean running, boolean control,
         boolean microphoneAllowed, boolean microphoneRequested, boolean microphoneLive, boolean microphoneFailed, boolean videoReady,
-        boolean awaitingAuthority, boolean canStopRemote, boolean remoteStopPending, boolean nativeTouch) {
+        boolean awaitingAuthority, AuthorityState.RemoteStopAccess remoteStopAccess, boolean remoteStopPending, boolean nativeTouch) {
       this.nativeTouch = nativeTouch;
       this.status = status;
       this.connectionId = connectionId;
@@ -47,7 +48,7 @@ public final class ManagedSession implements AutoCloseable {
       this.microphoneFailed = microphoneFailed;
       this.videoReady = videoReady;
       this.awaitingAuthority = awaitingAuthority;
-      this.canStopRemote = canStopRemote;
+      this.remoteStopAccess = remoteStopAccess;
       this.remoteStopPending = remoteStopPending;
     }
   }
@@ -61,11 +62,6 @@ public final class ManagedSession implements AutoCloseable {
   private final boolean development;
   private final int width, height;
   private ManagedApi api;
-  // A start owns one remote connection across transport-recovery operations.
-  // Old asynchronous cleanup keeps its own marker, never the next start's state.
-  private static final class ConnectionLifetime {
-    volatile boolean terminated;
-  }
   private ConnectionLifetime lifetime;
   private Runnable pendingRetry;
   private ManagedApi.Admission admission;
@@ -81,7 +77,6 @@ public final class ManagedSession implements AutoCloseable {
   private boolean closed;
   private boolean heartbeatPending;
   private boolean recovering;
-  private boolean remoteStopPending;
   private boolean microphoneLive;
   private boolean microphoneEnabledOnPeer;
   private boolean microphoneFailed;
@@ -199,7 +194,7 @@ public final class ManagedSession implements AutoCloseable {
                 applyMicrophone();
                 if (authority.isAwaitingRefresh())
                   nextHeartbeat = 0;
-                if (!remoteStopPending)
+                if (!owner.isStoppingRemotely())
                   statusMessage = null;
                 publish();
               }
@@ -477,6 +472,9 @@ public final class ManagedSession implements AutoCloseable {
   public boolean isRunning() {
     return running;
   }
+  public boolean shouldResumeOnForeground() {
+    return running && lifetime.mayResumeOnForeground();
+  }
   boolean nativeTouchAvailable() {
     return answer != null && answer.nativeTouch;
   }
@@ -487,7 +485,7 @@ public final class ManagedSession implements AutoCloseable {
   public ConnectionAuthority remoteStopAuthority() {
     checkThread();
     ConnectionAuthority current = authority.snapshot();
-    return canControl() && current != null && current.canStopRemote ? current : null;
+    return authority.remoteStopAccess() == AuthorityState.RemoteStopAccess.AVAILABLE ? current : null;
   }
 
   public boolean hasRemoteStopAuthority(ConnectionAuthority confirmed) {
@@ -498,32 +496,29 @@ public final class ManagedSession implements AutoCloseable {
 
   public void stopRemote(ConnectionAuthority confirmed) {
     checkThread();
-    if (remoteStopPending || !hasRemoteStopAuthority(confirmed))
+    if (!hasRemoteStopAuthority(confirmed) || !lifetime.beginRemoteStop())
       return;
     ConnectionAuthority current = remoteStopAuthority();
     ManagedApi client = api;
     ConnectionLifetime owner = lifetime;
-    long op = operation;
-    remoteStopPending = true;
     muteMicrophone();
     show("正在停止远端应用…");
     submit(() -> {
       try {
         boolean stopped = client.stopRemote(current);
         main.post(() -> {
-          boolean sameConnection = valid(op) || (!closed && !running && operation == op + 1 && owner.terminated);
-          if (!sameConnection)
+          owner.finishRemoteStop(true);
+          if (closed || lifetime != owner)
             return;
-          owner.terminated = true;
           if (running)
             stop();
           show(stopped ? "远端应用和串流已停止" : "已退出串流，服务器仍在确认远端应用是否停止");
         });
       } catch (IOException error) {
         main.post(() -> {
-          if (!valid(op))
+          owner.finishRemoteStop(false);
+          if (closed || lifetime != owner)
             return;
-          remoteStopPending = false;
           nextHeartbeat = 0;
           show("未确认远端应用已停止，请先查看当前串流状态");
         });
@@ -569,7 +564,6 @@ public final class ManagedSession implements AutoCloseable {
     ++operation;
     running = false;
     recovering = false;
-    remoteStopPending = false;
     heartbeatPending = false;
     main.removeCallbacks(pulse);
     cancelRetry();
@@ -579,11 +573,9 @@ public final class ManagedSession implements AutoCloseable {
     authority.stop();
     closeMedia();
     admission = null;
-    lifetime = null;
-    if (previous != null && previousApi != null && previousLifetime != null
-        && !previousLifetime.terminated)
-      submit(() -> leaveQuietly(previousApi, previous, previousLifetime));
-    show("已断开连接");
+    if (previous != null && previousApi != null && previousLifetime != null)
+      previousLifetime.cleanup(() -> submit(() -> leaveQuietly(previousApi, previous, previousLifetime)));
+    show(previousLifetime != null && previousLifetime.isStoppingRemotely() ? "正在停止远端应用…" : "已断开连接");
   }
 
   private void closeMedia() {
@@ -604,14 +596,14 @@ public final class ManagedSession implements AutoCloseable {
 
   private void deleteQuietly(ManagedApi client, ManagedApi.Admission joined,
       ManagedApi.Ticket credential, ManagedApi.Answer media, ConnectionLifetime owner) {
-    submit(() -> {
+    owner.cleanup(() -> submit(() -> {
       if (owner.terminated)
         return;
       try {
         client.deleteMedia(joined, credential, media.resource);
       } catch (IOException ignored) {
       }
-    });
+    }));
   }
   private static void leaveQuietly(
       ManagedApi client, ConnectionAuthority connection, ConnectionLifetime owner) {
@@ -684,7 +676,8 @@ public final class ManagedSession implements AutoCloseable {
         current != null && current.exhibitionMutePlayback, running, control,
         control && current != null && current.microphoneEnabled, authority.microphoneRequested(),
         microphoneLive, microphoneFailed, videoReady, authority.isAwaitingRefresh(),
-        control && current != null && current.canStopRemote, remoteStopPending, nativeTouchAvailable()));
+        authority.remoteStopAccess(),
+        lifetime != null && lifetime.isStoppingRemotely(), nativeTouchAvailable()));
   }
   private void submit(Runnable task) {
     checkThread();

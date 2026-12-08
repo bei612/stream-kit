@@ -129,6 +129,10 @@ final class ViewerChrome {
     authorityDetail = label("管理员授予控制权后，可操作应用和开启麦克风。", 12, MUTED);
     authorityDetail.setPadding(0, 0, 0, dp(10));
     actions.addView(authorityDetail, row(-1, -2));
+    disconnect = button("仅退出本设备", Color.rgb(68, 35, 44));
+    actions.addView(disconnect, spacedRow());
+    stopRemote = button("停止远端应用并退出", Color.rgb(68, 35, 44));
+    actions.addView(stopRemote, spacedRow());
     keyboard = button("键盘", SURFACE);
     keycode = button("发送按键", SURFACE);
     pair(keyboard, keycode);
@@ -146,11 +150,6 @@ final class ViewerChrome {
     touchMode = select("手指操作", new String[] {"直接操作", "触控板", "本地光标"});
     touchRoute = label("", 12, MUTED);
     actions.addView(touchRoute, row(-1, -2));
-    disconnect = button("仅退出本设备", Color.rgb(68, 35, 44));
-    actions.addView(disconnect, spacedRow());
-    stopRemote = button("停止远端应用并退出", Color.rgb(68, 35, 44));
-    stopRemote.setVisibility(View.GONE);
-    actions.addView(stopRemote, spacedRow());
     FrameLayout.LayoutParams panel = new FrameLayout.LayoutParams(
         Math.min(dp(312), activity.getResources().getDisplayMetrics().widthPixels - dp(44)), -1,
         Gravity.LEFT);
@@ -180,14 +179,20 @@ final class ViewerChrome {
     sidebarStatus.setText(state.connectionId == null ? state.status : state.status + " · " + state.connectionId.substring(0, Math.min(6, state.connectionId.length())).toUpperCase(java.util.Locale.ROOT));
     connect.setEnabled(!state.running);
     cancel.setVisibility(state.running ? View.VISIBLE : View.GONE);
-    stopRemote.setVisibility(state.canStopRemote ? View.VISIBLE : View.GONE);
-    stopRemote.setEnabled(state.canStopRemote && !state.remoteStopPending);
+    boolean canStopRemote = state.remoteStopAccess == AuthorityState.RemoteStopAccess.AVAILABLE;
+    boolean verifyingRemoteStop = state.remoteStopAccess == AuthorityState.RemoteStopAccess.VERIFYING;
+    stopRemote.setText(state.remoteStopPending ? "正在停止远端应用…"
+        : canStopRemote ? "停止远端应用并退出" : verifyingRemoteStop ? "停止远端应用 · 等待确认控制权"
+        : state.control ? "停止远端应用 · 当前不可用" : "停止远端应用 · 需要控制权");
+    stopRemote.setEnabled(canStopRemote && !state.remoteStopPending);
+    stopRemote.setAlpha(stopRemote.isEnabled() ? 1f : .7f);
     boolean firstFrame = !connected && state.videoReady;
-    connected = state.videoReady;
+    connected = state.running && (connected || state.videoReady);
     authorityBadge.setVisibility(connected ? View.VISIBLE : View.GONE);
-    authorityBadge.setText(state.control ? "控制者" : "仅观看");
+    authorityBadge.setText(state.control ? "控制者" : verifyingRemoteStop ? "正在确认控制权" : "仅观看");
     authorityBadge.setTextColor(state.control ? Color.rgb(140, 231, 182) : MUTED);
-    authorityDetail.setText(!state.control ? "仅观看 · 键盘、鼠标、触控和麦克风由管理员授权后可用。"
+    authorityDetail.setText(verifyingRemoteStop ? "正在恢复连接和确认控制权，可随时退出本设备。"
+            : !state.control ? "仅观看 · 键盘、鼠标、触控和麦克风由管理员授权后可用。"
             : state.exhibitionConnection != null && state.microphoneAllowed ? "展厅平板 · 已自动获得控制，可在工具栏开关麦克风和声音。"
             : state.microphoneAllowed      ? "控制者 · 可操作应用。麦克风需主动开启。"
                                            : "控制者 · 可操作应用，管理员已关闭麦克风权限。");

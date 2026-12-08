@@ -122,6 +122,13 @@ public final class AuthorityState {
 
     public synchronized void muteMicrophone() { microphoneConsent = false; ++microphoneRequestSequence; }
 
+    public enum RemoteStopAccess { AVAILABLE, VERIFYING, UNAVAILABLE }
+
+    public synchronized RemoteStopAccess remoteStopAccess() {
+        if (current == null || !current.canStopRemote) return RemoteStopAccess.UNAVAILABLE;
+        return canSendInput() ? RemoteStopAccess.AVAILABLE : RemoteStopAccess.VERIFYING;
+    }
+
     public synchronized boolean canSendInput() {
         return foreground && transportReady && authorityFresh && current != null &&
                 current.role == ConnectionAuthority.Role.CONTROLLER;

@@ -115,8 +115,11 @@ public final class ManagedActivity extends Activity {
           chrome.state(stateView);
           chrome.showTouchRoute(stateView.control && preferences.text("touchMode", "direct").equals("direct"),
               stateView.nativeTouch);
-          if (remoteStopDialog != null && !session.hasRemoteStopAuthority(remoteStopConfirmation))
+          if (remoteStopDialog != null && !session.hasRemoteStopAuthority(remoteStopConfirmation)) {
             remoteStopDialog.dismiss();
+            if (resumed)
+              Toast.makeText(this, "控制权已变化，未发送停止请求", Toast.LENGTH_LONG).show();
+          }
           if (!java.util.Objects.equals(exhibitionConnection, stateView.exhibitionConnection) ||
               exhibitionEpoch != stateView.exhibitionEpoch) {
             exhibitionConnection = stateView.exhibitionConnection;
@@ -225,8 +228,10 @@ public final class ManagedActivity extends Activity {
           .setMessage("这会停止远端应用，并结束所有设备的串流。")
           .setNegativeButton("取消", null)
           .setPositiveButton("停止并退出", (dialog, which) -> {
-            if (!session.hasRemoteStopAuthority(confirmed))
+            if (!session.hasRemoteStopAuthority(confirmed)) {
+              Toast.makeText(this, "控制权已变化，未发送停止请求", Toast.LENGTH_LONG).show();
               return;
+            }
             resumeOnStart = false;
             session.stopRemote(confirmed);
           })
@@ -451,10 +456,11 @@ public final class ManagedActivity extends Activity {
     pendingMicrophoneRequest = null;
     chromeHandler.removeCallbacks(updateStatistics);
     remoteKeyboard.hideKeyboard();
-    resumeOnStart = sessionRunning();
+    resumeOnStart = session.shouldResumeOnForeground();
     touch.cancel();
     releaseKeys();
-    session.stop();
+    if (sessionRunning())
+      session.stop();
     releaseAudioFocus();
     super.onStop();
   }

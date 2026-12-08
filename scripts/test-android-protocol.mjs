@@ -13,10 +13,13 @@ const output = mkdtempSync(join(tmpdir(), 'stream-kit-android-protocol-'));
 try {
   execFileSync(join(javaRoot, 'bin', `javac${suffix}`), [
     '-encoding', 'UTF-8', '--release', '17', '-d', output,
-    ...['WatchLink', 'ConnectionAuthority', 'AuthorityState', 'SessionContinuity'].map(name => join(source, `${name}.java`)),
+    ...['WatchLink', 'ConnectionAuthority', 'AuthorityState', 'SessionContinuity', 'ConnectionLifetime'].map(name => join(source, `${name}.java`)),
     join(root, 'scripts/android/ManagedProtocolTest.java'),
+    join(root, 'scripts/android/RemoteStopLifecycleTest.java'),
   ], { stdio: 'inherit', cwd: root });
   execFileSync(join(javaRoot, 'bin', `java${suffix}`), ['-cp', output, 'ManagedProtocolTest'],
+    { stdio: 'inherit', cwd: root });
+  execFileSync(join(javaRoot, 'bin', `java${suffix}`), ['-ea', '-cp', output, 'com.limelight.streamkit.RemoteStopLifecycleTest'],
     { stdio: 'inherit', cwd: root });
 } finally {
   rmSync(output, { recursive: true, force: true });
