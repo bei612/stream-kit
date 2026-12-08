@@ -21,6 +21,7 @@
 
 ### 运行与维护
 
+- 现场展厅账号 `ubuntu` 使用 XDG 用户级 `Hidden=true` 覆盖 `update-notifier.desktop` 和 `ubuntu-advantage-notification.desktop`，并在用户 systemd 屏蔽 `update-notifier-release.path`。管理员仍可手工打开 Software Updater。日历通过 `org.gnome.evolution-data-server.calendar` 关闭声音与显示提醒，打印通知使用 `gnome-printers-panel` 的 GNOME 单应用通知开关。打印队列、系统日志、崩溃采集和钥匙环正常提供服务。
 - 管理入口为 `https://ubuntu-server.local:9000`，媒体网关使用 8080 端口。使用 Pad 的原永久书签。两台设备更换同网段地址后须保持主机名可解析、部署 CA 与应用密钥有效。[地址与信任](lan-address-configuration.md)
 - 当前客户网络中，主机有线连接使用 Netplan 持久化的静态 IPv4 `10.88.50.113/23`，默认网关与 DNS 均为 `10.88.50.1`，搜索域为 `lan`。此地址原由 DHCP 分配，客户路由器侧的保留或排除记录尚待确认。主机 Wi-Fi 和 Pad 继续使用 DHCP，当次分别为 `10.88.50.114`、`10.88.50.111`。Pad 原书签的主机名实测解析到有线地址。无线 ADB 通过 Pad 广播的 TLS 调试端口单独连接。
 - 图形用户登录后由 `stream-kit-hdmi-session.target` 拉起服务。分别用 `systemctl --user is-enabled stream-kit-hdmi-session.target` 和 `systemctl --user is-active stream-kit.service` 核对配置与运行状态。旧的物理输出启动条件已移除。`stream-kit-display-layout.service` 按会话控制物理输出。应用呈现首帧后启用实体屏并复制到维护屏。Pad 确认停止远端应用时，布局服务先核验物理输出已停，再允许展示窗口退出。仅断开 Pad 观看连接会保留展示。
