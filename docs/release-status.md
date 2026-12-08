@@ -2,12 +2,12 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-09 核对。客户工作站和 Lenovo 均已安装 **0.1.26**，源码为 `93ecba8e757dc66848df1e119c48964f4813c60b`。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
+2026-12-09 核对。客户工作站使用 **0.1.26**（`93ecba8e757dc66848df1e119c48964f4813c60b`），Lenovo 使用 **0.1.27**（`990aa2ead1fa1defd750f21bad23cef923f6ae69`）。0.1.27 只更新 Android 设置入口和缺省帧率。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
 | Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.26`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.26/Ubuntu/stream-kit-0.1.26-93ecba8e757d-ubuntu24.04-amd64-setup.run` · `2545871069ce17c646be90b33213fa89af8c66978ecd3b93a47994200214b645` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.26，versionCode 1000062，沿用现场签名 | `~/Downloads/Stream-Kit-0.1.26/Android/stream-kit-android-0.1.26-1000062-site.apk` · `3fb0a41a6b878c04240081fefefb572a94c36daea553bcf7d7c23fd08b74a366` |
+| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.27，versionCode 1000063，沿用现场签名 | `~/Downloads/Stream-Kit-0.1.27/Android/stream-kit-android-0.1.27-1000063-site.apk` · `cc7ad79789516afa8a9088c4249bf700946e9571649052ef6706f9d7f08e2204` |
 
 平板工具栏显示实际收音状态。关闭麦克风后，展厅数字人头顶提示「平板未开麦」，点击「未开麦 · 开启」后提示消失。现场已核对同一连接上的关闭和重新开启。受管浏览器从仅本席位可读的启动文件取得只读状态权限，控制面保存凭据摘要。`GET /api/v1/managed-input` 根据控制者租约、实际采集状态和网关设备确认返回 `off`、`opening`、`on` 或 `unavailable`。普通浏览器沿用自身的麦克风授权。
 
@@ -32,6 +32,7 @@
 
 ### 已取得的验收证据
 
+- 12 月 9 日 05:44，Lenovo 已覆盖安装 0.1.27。在待机页打开「串流设置」，将本机帧率保存为 30 FPS。重新打开 App 后仍读到 30，其他 13 个可见设置值与修改前一致，原书签仍在。Ubuntu 服务进程未重启，展厅一直停止，HDMI 无活动模式。下一次正常连接可核对协商帧率和 Pad 解码帧率。设置截图保存在 `~/.cache/stream-kit/acceptance/990aa2ea/pad-30fps-persisted.png`。34 项 Android release 单测通过，验证缺省、服务器设置和本机覆盖的优先级。
 - 12 月 9 日 05:20，两端覆盖升级到 0.1.26。应用登记、Pad 绑定、部署 CA 及显示音频配置摘要与安装前一致，自启配置仍启用。使用原 CA 访问管理 HTTPS，回读当前提交，媒体进程正常且自动重启计数为 0。升级后处于停止态，HDMI 无活动模式，两路维护输出保留。
 - 05:23:36，Lenovo 原书签唤起同一展厅，`HDMI-0` 与两个维护输出以 1920×1080 镜像呈现。05:24:08，Pad 点开「入驻企业介绍」，两端截图显示同一详情。稳定后 Pad 工具栏显示「已开麦 · 关闭」及「声音已关闭」。05:24:34 服务端记录控制者停止成功，05:24:36 记录媒体结束。Pad 回到等待界面，管理 HTTPS 显示运行应用数为 0，HDMI 无活动模式，两个维护输出保留。现场截图和日志摘要保存在本机 `~/.cache/stream-kit/acceptance/93ecba8e/`。
 - 0.1.26 补齐了短时中断后的输入恢复。权威回复确认原连接后，Pad 先用可靠有序的控制信道取消旧触点并释放已按住的键鼠，之后接受新手势。恢复保留原有媒体连接。Android release 单测 33 项、独立协议检查 91 项、网关输入回归 7 项通过。回归验证覆盖原控制代次、清理包未排队、旧触点松手和新输入恢复。实体 Pad 在自然弱网中触发这一边界、语音和扬声器听感需分别按现场证据确认。
