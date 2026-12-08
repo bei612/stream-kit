@@ -4,6 +4,7 @@ After=graphical-session.target
 PartOf=stream-kit-hdmi-session.target
 
 [Service]
+EnvironmentFile=-%h/.config/stream-kit/display-layout.env
 ExecStart=/usr/bin/python3 %h/.local/lib/stream-kit/display-layout.py
 Restart=on-failure
 RestartSec=3s

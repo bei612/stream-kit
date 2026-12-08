@@ -1,6 +1,7 @@
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import unittest
+from unittest.mock import Mock
 
 
 spec = spec_from_file_location("display_layout", Path(__file__).with_name("display-layout.py"))
@@ -72,6 +73,114 @@ class DisplayLayoutTests(unittest.TestCase):
         desired = [(0, 0, 1.0, 0, True, [physical, virtual1, virtual2])]
         self.assertTrue(layout.same_mirror([(0, 0, 1.0, 0, True, [physical, virtual2, virtual1])], desired))
         self.assertFalse(layout.same_mirror([(0, 0, 1.0, 0, True, [virtual1, physical, virtual2])], desired))
+
+
+class ManagedPresentationTests(unittest.TestCase):
+    def setUp(self):
+        self.mode = mode(1920, 1080, current=True)
+        self.hdmi = monitor("HDMI-4", self.mode)
+        self.maintenance = [monitor("Virtual-2-1", self.mode), monitor("Virtual-2-2", self.mode)]
+        self.monitors = [*self.maintenance, self.hdmi]
+        self.idle = self.logical(self.maintenance)
+        self.presenting = self.logical([self.hdmi, *self.maintenance])
+        self.state = Mock(return_value=(10, self.monitors, self.idle, {"renderer": "xrandr"}))
+        self.apply = Mock()
+        glib = Mock(Error=RuntimeError, SOURCE_REMOVE=False)
+        self.policy = layout.ManagedPresentation(Mock(), glib, Mock(), "/installed/compositor",
+                                                  self.state, self.outputs, self.apply)
+        self.policy.trusted_sender = Mock(return_value=True)
+
+    def logical(self, monitors):
+        return [(0, 0, 1.0, 0, True, [spec for spec, _, _ in monitors], {})]
+
+    def outputs(self):
+        serial, monitors, groups, _ = self.state.return_value
+        active = [spec[0] for group in groups for spec in group[5]]
+        return serial, [(0, 0, 0 if spec[0] in active else -1, [], spec[0],
+                         {"primary": spec[0] == active[0]}) for spec, _, _ in monitors]
+
+    def request(self, active, sender=":1.30"):
+        reply = Mock()
+        self.policy.request(None, sender, None, None, None, Mock(unpack=lambda: (active,)), reply)
+        return reply
+
+    def test_startup_hides_connected_physical_and_keeps_both_maintenance_outputs(self):
+        self.state.return_value = (10, self.monitors, self.presenting, {"renderer": "xrandr"})
+        self.policy.reconcile()
+        names = [output[0] for output in self.apply.call_args.args[1][0][5]]
+        self.assertEqual(names, ["Virtual-2-1", "Virtual-2-2"])
+
+    def test_lease_waits_for_real_layout_and_tracks_replacement_connector(self):
+        reply = self.request(True)
+        reply.return_value.assert_not_called()
+        self.assertEqual(self.apply.call_args.args[1][0][5][0][0], "HDMI-4")
+        self.state.return_value = (11, self.monitors, self.presenting, {"renderer": "xrandr"})
+        self.policy.reconcile()
+        reply.return_value.assert_called_once_with(None)
+        dp = monitor("DP-7", self.mode)
+        self.state.return_value = (12, [dp, *self.maintenance], self.idle, {"renderer": "xrandr"})
+        self.policy.reconcile()
+        self.assertEqual(self.apply.call_args.args[1][0][5][0][0], "DP-7")
+        blocked = self.request(False, sender=":1.71")
+        self.assertEqual(blocked.return_dbus_error.call_args.args[0], layout.PRESENTATION + ".Busy")
+
+    def test_stop_cannot_ack_stale_idle_during_an_inflight_enable(self):
+        on = self.request(True)
+        off = self.request(False)
+        on.return_dbus_error.assert_called_once()
+        off.return_value.assert_not_called()
+        self.assertEqual(self.apply.call_count, 1)
+        self.state.return_value = (11, self.monitors, self.presenting, {"renderer": "xrandr"})
+        self.policy.reconcile()
+        self.assertEqual(self.apply.call_count, 2)
+        off.return_value.assert_not_called()
+        self.state.return_value = (12, self.monitors, self.idle, {"renderer": "xrandr"})
+        self.policy.reconcile()
+        off.return_value.assert_called_once_with(None)
+        self.assertIsNone(self.policy.owner)
+
+    def test_idle_maintenance_outputs_with_disjoint_modes_stay_usable(self):
+        other = monitor("VKMS-3", mode(1280, 720))
+        groups = layout.managed_layout([self.hdmi, self.maintenance[0], other], [], False)
+        self.assertEqual([(row[0], row[4], row[5][0][0]) for row in groups],
+                         [(0, True, "Virtual-2-1"), (1920, False, "VKMS-3")])
+
+    def test_close_waits_for_xrandr_output_assignments(self):
+        serial, assigned = self.outputs()
+        stale = [tuple([*output[:2], 1, *output[3:]]) for output in assigned]
+        self.policy.read_outputs = Mock(return_value=(serial, stale))
+        reply = self.request(False)
+        reply.return_value.assert_not_called()
+        self.policy.read_outputs.return_value = serial, assigned
+        self.policy.reconcile()
+        reply.return_value.assert_called_once_with(None)
+
+    def test_peer_loss_and_incompatible_hotplug_apply_private_layout(self):
+        self.state.return_value = (10, self.monitors, self.presenting, {"renderer": "xrandr"})
+        self.request(True)
+        self.policy.owner_changed(None, None, None, None, None, Mock(unpack=lambda: (":1.30", ":1.30", "")))
+        self.assertFalse(self.policy.active)
+        self.assertEqual(len(self.apply.call_args.args[1][0][5]), 2)
+        self.state.return_value = (11, self.monitors, self.idle, {"renderer": "xrandr"})
+        self.policy.reconcile()
+        incompatible = monitor("DP-1", mode(1280, 720, current=True))
+        self.state.return_value = (12, [incompatible, *self.maintenance],
+                                   self.logical([incompatible]), {"renderer": "xrandr"})
+        reply = self.request(True)
+        reply.return_dbus_error.assert_called_once()
+        self.assertEqual(len(self.apply.call_args.args[1][0][5]), 2)
+        self.assertFalse(self.policy.active)
+
+    def test_untrusted_peer_and_missing_maintenance_never_report_success(self):
+        self.policy.trusted_sender.return_value = False
+        reply = self.request(True)
+        self.assertEqual(reply.return_dbus_error.call_args.args[0], layout.PRESENTATION + ".AccessDenied")
+        self.apply.assert_not_called()
+        self.policy.trusted_sender.return_value = True
+        self.state.return_value = (10, [self.hdmi], self.logical([self.hdmi]), {"renderer": "xrandr"})
+        reply = self.request(False)
+        self.assertEqual(reply.return_dbus_error.call_args.args[0], layout.PRESENTATION + ".LayoutFailed")
+        self.apply.assert_not_called()
 
 
 if __name__ == "__main__":
