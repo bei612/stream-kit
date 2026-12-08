@@ -2,12 +2,12 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-08 核对。Ubuntu 和 Lenovo 均已安装 **0.1.20**，对应源码 `88a46a182cc49a0c0b00502521d6ab5cef9d721d`。Pad 通过原书签重新取得控制权。两个交付目录均包含 SHA256SUMS。
+2026-12-08 核对。Ubuntu 已安装 **0.1.22**，三个运行组件对应源码 `7cc7767df70980993c2266907f4d26afe814747b`。Lenovo 已安装 **0.1.21**，对应源码 `5428e49b30ae4c1cb414b20d9d298853ac412144`。Pad 保留原书签和现场签名。两个交付目录均包含 SHA256SUMS。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.20`，三个现役组件均通过 `verify-platform` | `~/Downloads/Stream-Kit-0.1.20/Ubuntu/stream-kit-0.1.20-88a46a182cc4-ubuntu24.04-amd64-setup.run` · `076bee434fe0755adc21ce384544305eec90c0e95811f0d4150fa5b704f52019` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.20，versionCode 1000057，延用现场签名 | `~/Downloads/Stream-Kit-0.1.20/Android/stream-kit-android-0.1.20-1000057-site.apk` · `d49ed4318b1c9c6bc2c1ce56d8e68e532a4bf0319c8384c842b9d66114817f07` |
+| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.22`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.22/Ubuntu/stream-kit-0.1.22-7cc7767df709-ubuntu24.04-amd64-setup.run` · `f82e006cdb6ca3612bfb566e6fd8d299da9da41e6557960cb17118b3056e2c5c` |
+| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.21，versionCode 1000058，延用现场签名 | `~/Downloads/Stream-Kit-0.1.21/Android/stream-kit-android-0.1.21-1000058-site.apk` · `f0cc9f50df0bf6782f6ea84440e80865e9bd44d30f53e4b4bd85a2bd91b16338` |
 
 平板工具栏显示实际收音状态。关闭麦克风后，展厅数字人头顶提示「平板未开麦」，点击「未开麦 · 开启」后提示消失。现场已核对同一连接上的关闭和重新开启。受管浏览器从仅本席位可读的启动文件取得只读状态权限，控制面保存凭据摘要。`GET /api/v1/managed-input` 根据控制者租约、实际采集状态和网关设备确认返回 `off`、`opening`、`on` 或 `unavailable`。普通浏览器沿用自身的麦克风授权。
 
@@ -22,14 +22,16 @@
 ### 运行与维护
 
 - 管理入口为 `https://ubuntu-server.local:9000`，媒体网关使用 8080 端口。使用 Pad 的原永久书签。两台设备更换同网段地址后须保持主机名可解析、部署 CA 与应用密钥有效。[地址与信任](lan-address-configuration.md)
-- 当前客户网络中，主机有线地址为 `10.88.50.113/23`，Wi-Fi 地址为 `10.88.50.114/23`，Lenovo Pad 为 `10.88.50.111/23`。这些地址随网络分配；正式入口沿用主机名。无线 ADB 通过 Pad 广播的 TLS 调试端口单独连接。
-- 图形用户登录后由 `stream-kit-hdmi-session.target` 拉起服务。分别用 `systemctl --user is-enabled stream-kit-hdmi-session.target` 和 `systemctl --user is-active stream-kit.service` 核对配置与运行状态。旧的物理输出启动条件已移除。独立的 `stream-kit-display-layout.service` 根据 GNOME 显示变化将实体屏和维护输出设为复制布局。
+- 当前客户网络中，主机有线连接使用 Netplan 持久化的静态 IPv4 `10.88.50.113/23`，默认网关与 DNS 均为 `10.88.50.1`，搜索域为 `lan`。此地址原由 DHCP 分配，客户路由器侧的保留或排除记录尚待确认。主机 Wi-Fi 和 Pad 继续使用 DHCP，当次分别为 `10.88.50.114`、`10.88.50.111`。Pad 原书签的主机名实测解析到有线地址。无线 ADB 通过 Pad 广播的 TLS 调试端口单独连接。
+- 图形用户登录后由 `stream-kit-hdmi-session.target` 拉起服务。分别用 `systemctl --user is-enabled stream-kit-hdmi-session.target` 和 `systemctl --user is-active stream-kit.service` 核对配置与运行状态。旧的物理输出启动条件已移除。`stream-kit-display-layout.service` 按会话控制物理输出。应用呈现首帧后启用实体屏并复制到维护屏。Pad 确认停止远端应用时，布局服务先核验物理输出已停，再允许展示窗口退出。仅断开 Pad 观看连接会保留展示。
 - 系统服务 `stream-kit-vkms.service` 创建两个维护输出。本次客户机重启后，X11 枚举到 Mi Monitor（`HDMI-0`）、`Virtual-1-1`、`Virtual-1-2`，三者均为 1920×1080、原点 (0, 0)，物理屏为主屏。输出名称会随显示器、接线端口和显卡枚举变化。换 DP 的真实热插拔和 ToDesk 控制端的三屏列表仍需分别验证。[维护屏安装与回退](../deploy/linux/README.md#现场-todesk-维护屏)
 - 受管显示组件在同一个图形会话呈现应用实例，Pad 接收应用窗口的串流。现场浏览器和数据目录、专用 PulseAudio、应用录音源 `stream_kit_microphone_capture` 均需保留。浏览器配置和音频套接字仍依赖 `~/.local/share/stream-kit-deployment/xorg-trial.yVeCGQGk/`。 专用音频从持久化的用户单元 `stream-kit-field-audio.service` 加载，独立于虚拟显示。HDMI 模式已退出 `:90` 的 Xvfb 和 Openbox。可用 `systemctl --user show stream-kit-field-audio.service -p FragmentPath -p Transient -p BindsTo` 核对其来源，正常应为用户配置目录、`Transient=no` 且 `BindsTo=` 为空。
 - 节目声由 `stream-kit-display-audio.service` 从私有节目监听源分一路到物理屏。现场配置 `~/.config/stream-kit/display-audio.json` 省略 `output_sink`，运行时匹配当前主屏 EDID 与 HDMI/DP 音频端口。Pad 继续使用同一节目源的原有串流。可用 `pw-link -l` 核对左右声道，再用双声道测试音验证实际信号。本次重启后已在 Mi Monitor 对应的音频输出测得左右声道信号，现场人耳听感尚未确认。[节目声路由](../deploy/linux/exhibit/display-program-audio.py)
 - 应用登记保留原 ID 和观看密钥。登记入口使用 `/usr/bin/env` 传入专用的数据目录、录音源与现有 Chromium 命令。进程生命周期由受管显示组件负责。原 `launch-kiosk` 与依赖旧父进程关系的脚本供旧版本回退使用。回退时应一并恢复旧应用登记。
 
 ### 已取得的验收证据
+
+- 12 月 8 日升级前，Pad 用原书签唤起展厅，HDMI 与两路维护屏均呈现 1920×1080。18:43:50.946 正常停止远端应用后，HDMI 撤销 CRTC，1.30 秒后展示窗口退出，两路维护屏持续工作。18:45:51 再次唤起时画面与 HDMI 音频路由恢复。这组记录的启动编号为 `586572cd-7b62-470d-84af-13aab6896379`。新安装包的下一次开机结果以新启动编号的验收回执为准。
 
 - 独立 Wayland 和 XWayland 应用均收到两个独立原生触点，并验证了窗口失焦、撤权和旧代次失效。实体 Lenovo 在隔离 Example 的两指按住过程中被撤权，下游 GTK 收到两次取消；旁观者再次操作，事件记录保持不变。[隔离串流运行证据](evidence/ubuntu-private-seat-integration-20261207.json)
 - 实际安装后，原书签重新打开同一数字人大屏，Pad 自动获得唯一控制，默认开麦、本地静音。现场点按展开和关闭「入驻企业介绍」，Pad 和 HDMI 同步显示同一弹窗。编码端实际使用 H.264 NVENC。
