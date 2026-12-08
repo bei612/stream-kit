@@ -2,12 +2,12 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-08 核对。Ubuntu 已安装 **0.1.22**，三个运行组件对应源码 `7cc7767df70980993c2266907f4d26afe814747b`。Lenovo 已安装 **0.1.21**，对应源码 `5428e49b30ae4c1cb414b20d9d298853ac412144`。Pad 保留原书签和现场签名。两个交付目录均包含 SHA256SUMS。
+2026-12-08 核对。客户工作站和 Lenovo 均已安装 **0.1.23**，源码为 `f49b31710354a36127b8c5dbe389c04ee42a319f`。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.22`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.22/Ubuntu/stream-kit-0.1.22-7cc7767df709-ubuntu24.04-amd64-setup.run` · `f82e006cdb6ca3612bfb566e6fd8d299da9da41e6557960cb17118b3056e2c5c` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.21，versionCode 1000058，延用现场签名 | `~/Downloads/Stream-Kit-0.1.21/Android/stream-kit-android-0.1.21-1000058-site.apk` · `f0cc9f50df0bf6782f6ea84440e80865e9bd44d30f53e4b4bd85a2bd91b16338` |
+| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.23`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.23/Ubuntu/stream-kit-0.1.23-f49b31710354-ubuntu24.04-amd64-setup.run` · `e2c2abf52c209dbd659791b6bd7c43c231d589381dca564840c628085c9f22c8` |
+| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.23，versionCode 1000059，延用现场签名 | `~/Downloads/Stream-Kit-0.1.23/Android/stream-kit-android-0.1.23-1000059-site.apk` · `f3b8bc3b57cfde71f7e940d41fcf459ac26e6abfa4293239d3244324ded21305` |
 
 平板工具栏显示实际收音状态。关闭麦克风后，展厅数字人头顶提示「平板未开麦」，点击「未开麦 · 开启」后提示消失。现场已核对同一连接上的关闭和重新开启。受管浏览器从仅本席位可读的启动文件取得只读状态权限，控制面保存凭据摘要。`GET /api/v1/managed-input` 根据控制者租约、实际采集状态和网关设备确认返回 `off`、`opening`、`on` 或 `unavailable`。普通浏览器沿用自身的麦克风授权。
 
@@ -31,6 +31,8 @@
 - 应用登记保留原 ID 和观看密钥。登记入口使用 `/usr/bin/env` 传入专用的数据目录、录音源与现有 Chromium 命令。进程生命周期由受管显示组件负责。原 `launch-kiosk` 与依赖旧父进程关系的脚本供旧版本回退使用。回退时应一并恢复旧应用登记。
 
 ### 已取得的验收证据
+
+- 0.1.23 两端现场完成三次 Android 远端停止，20:01:03、20:01:32、20:05:17 均收到 HTTP 200。「仅退出本设备」保留原展厅。确认远端停止后切到后台再返回，应用保持停止。第三轮在真实弱信号区域，控制心跳超过 15 秒未续，旧媒体被回收，20:04:00 在同一应用会话恢复连接。用户确认停止按钮自动恢复可点，点按后展厅进程退出、物理 HDMI 撤销显示模式、两路虚拟显示继续工作。此轮验证了断线恢复，漫游期间曾中断播放。
 
 - 0.1.22 于 12 月 8 日 18:55 在客户工作站重新开机，启动编号 `2cacbc09-62eb-4f57-b179-eebe0f55c56d`。自动登录后物理口起初无信号。Lenovo 原书签完成唤起、停止和再次唤起。两次均收到解码帧，退出时物理 CRTC 为 0，两个维护屏保留，恢复时 HDMI 为 1920×1080，节目声路由至 HDMI 左右声道。静态有线地址、DNS、安装包校验通过。首轮验收在服务进入 active 前取样，且浏览器工具返回 127。随后在同一启动周期确认服务于 18:55:49 自动启动、重启计数为 0，并用浏览器实测了正式首页板块切换与管理登录表单。当前启动的原始回执与复核分别保存在本机 `~/.cache/stream-kit/acceptance/postboot/<boot_id>/report.json` 和 `recheck.json`。
 
