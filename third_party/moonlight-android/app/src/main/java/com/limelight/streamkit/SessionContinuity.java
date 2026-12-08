@@ -10,6 +10,8 @@ public final class SessionContinuity {
     private int heartbeatFailures;
     private long retryNotBefore;
 
+    public enum HeartbeatFailure { RETRY_WITH_AUTHORITY, RETRY_WITHOUT_AUTHORITY, RECOVER }
+
     public void confirmed(long sentAt) {
         authoritySentAt = sentAt;
         heartbeatFailures = 0;
@@ -42,10 +44,12 @@ public final class SessionContinuity {
 
     public boolean mayHeartbeat(long now) { return now >= retryNotBefore; }
 
-    public void retryHeartbeat(long now) {
+    public HeartbeatFailure retryableHeartbeatFailed(long now) {
+        if (leaseElapsed(now)) return HeartbeatFailure.RECOVER;
         long delay = 500L << Math.min(heartbeatFailures, 2);
         heartbeatFailures = Math.min(heartbeatFailures + 1, 2);
         retryNotBefore = now + delay;
+        return authorityStale(now) ? HeartbeatFailure.RETRY_WITHOUT_AUTHORITY : HeartbeatFailure.RETRY_WITH_AUTHORITY;
     }
 
     public static boolean transientHeartbeat(int status, String code) {

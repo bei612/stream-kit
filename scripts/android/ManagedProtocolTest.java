@@ -3,6 +3,7 @@ import com.limelight.streamkit.ConnectionAuthority;
 import com.limelight.streamkit.ConnectionAuthority.Role;
 import com.limelight.streamkit.WatchLink;
 import com.limelight.streamkit.SessionContinuity;
+import com.limelight.streamkit.SessionContinuity.HeartbeatFailure;
 
 public final class ManagedProtocolTest {
     private static final String KEY = "A".repeat(43);
@@ -38,7 +39,8 @@ public final class ManagedProtocolTest {
         check(!continuity.mediaRecoveryDue(7000), "Recovered peer can keep its lease");
         long now = 8000;
         for (long delay : new long[]{500, 1000, 2000, 2000}) {
-            continuity.retryHeartbeat(now);
+            check(continuity.retryableHeartbeatFailed(now) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
+                    "A retry within the freshness window did not preserve authority");
             check(!continuity.mayHeartbeat(now + delay - 1) && continuity.mayHeartbeat(now + delay),
                     "Bounded retries even if device state requests an immediate heartbeat");
             now += delay;
@@ -46,7 +48,8 @@ public final class ManagedProtocolTest {
         check(continuity.disconnected(16000) && continuity.authorityStale(17000) && !continuity.mediaRecoveryDue(17000),
                 "Disconnection cannot extend the last acknowledged lease");
         continuity.confirmed(17000);
-        continuity.retryHeartbeat(17000);
+        check(continuity.retryableHeartbeatFailed(17000) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
+                "The newly confirmed grant was not preserved");
         check(continuity.mayHeartbeat(17500), "Confirmed snapshot resets retry delay");
         for (int status : new int[]{0, 408, 429, 500, 502, 503, 504})
             check(SessionContinuity.transientHeartbeat(status, "UPSTREAM"), "Transient heartbeat status " + status);
@@ -125,7 +128,40 @@ public final class ManagedProtocolTest {
         recoveredTransportAndDelayedAuthority();
         permissionResultRaces();
         refreshPausesControlWithoutLosingTransport();
+        failedHeartbeatPreservesOnlyFreshAuthority();
         System.out.println("Android managed protocol: " + checks + " checks passed");
+    }
+
+    private static void failedHeartbeatPreservesOnlyFreshAuthority() {
+        SessionContinuity timers = new SessionContinuity();
+        AuthorityState state = new AuthorityState();
+        state.setForeground(true);
+        long generation = state.generation();
+        state.apply(generation, authority(1, 1, Role.CONTROLLER));
+        state.setTransportReady(generation, true);
+        check(state.requestMicrophone(true), "Initial microphone consent failed");
+        timers.confirmed(1000);
+
+        check(timers.retryableHeartbeatFailed(12999) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
+                "A transient HTTP failure cancelled a fresh controller's grant");
+        check(state.canSendInput() && state.canSendMicrophone(), "Fresh controller lost input or microphone");
+        check(timers.retryableHeartbeatFailed(13000) == HeartbeatFailure.RETRY_WITHOUT_AUTHORITY,
+                "Twelve-second freshness deadline allowed more input");
+        check(state.expireAuthority() && !state.canSendInput() && !state.canSendMicrophone(),
+                "Stale authority must stop input and hardware capture while retaining the transport");
+        check(!timers.mediaRecoveryDue(13000) && timers.retryableHeartbeatFailed(15999) == HeartbeatFailure.RETRY_WITHOUT_AUTHORITY,
+                "Stale authority alone forced replacement of the media peer before the lease deadline");
+        check(timers.retryableHeartbeatFailed(16000) == HeartbeatFailure.RECOVER,
+                "An elapsed connection lease did not require recovery");
+
+        // A real disconnect independently pauses input and microphone, even
+        // when the latest HTTP authorization can otherwise still be used.
+        state.apply(generation, authority(2, 1, Role.CONTROLLER));
+        timers.confirmed(17000);
+        check(state.canSendInput() && state.canSendMicrophone(), "Fresh reply failed to restore the existing grant");
+        state.pauseTransport();
+        check(timers.retryableHeartbeatFailed(18000) == HeartbeatFailure.RETRY_WITH_AUTHORITY &&
+                !state.canSendInput() && !state.canSendMicrophone(), "A fresh grant overrode a real media disconnect");
     }
 
     private static void recoveredTransportAndDelayedAuthority() {

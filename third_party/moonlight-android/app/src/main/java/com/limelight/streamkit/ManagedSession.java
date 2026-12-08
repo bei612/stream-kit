@@ -361,12 +361,17 @@ public final class ManagedSession implements AutoCloseable {
         main.post(() -> {
           if (valid(op)) {
             heartbeatPending = false;
-            long now = SystemClock.elapsedRealtime();
-            if (!continuity.leaseElapsed(now) && retryableHeartbeat(error)) {
-              authority.pauseForAuthorityRefresh();
-              synchronizeMicrophone();
-              continuity.retryHeartbeat(now);
-              return;
+            if (retryableHeartbeat(error)) {
+              SessionContinuity.HeartbeatFailure action =
+                  continuity.retryableHeartbeatFailed(SystemClock.elapsedRealtime());
+              if (action != SessionContinuity.HeartbeatFailure.RECOVER) {
+                // Retrying an HTTP heartbeat does not invalidate the last
+                // confirmed grant while the media transport is still up.
+                nextHeartbeat = 0;
+                if (action == SessionContinuity.HeartbeatFailure.RETRY_WITHOUT_AUTHORITY && authority.expireAuthority())
+                  synchronizeMicrophone();
+                return;
+              }
             }
           }
           if (valid(op) && error instanceof ManagedApi.Failure && ((ManagedApi.Failure) error).status == 403)
