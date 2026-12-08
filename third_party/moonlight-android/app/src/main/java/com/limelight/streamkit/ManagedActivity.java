@@ -160,7 +160,7 @@ public final class ManagedActivity extends Activity {
           }
           microphone.setText(ViewerChrome.microphoneLabel(stateView.control, stateView.microphoneAllowed,
               pendingMicrophoneRequest != null, stateView.microphoneRequested, stateView.microphoneLive, stateView.microphoneFailed));
-          connect.setEnabled(!stateView.running);
+          connect.setEnabled(!stateView.running && !stateView.remoteStopPending);
           if (!stateView.microphoneAllowed) exhibitionMicAttempted = false;
           if (stateView.exhibitionAutoMicrophone && !exhibitionMicMuted && resumed && stateView.microphoneAllowed &&
               hasMicrophonePermission() && !exhibitionMicAttempted && !stateView.microphoneRequested) {
@@ -320,8 +320,8 @@ public final class ManagedActivity extends Activity {
     session.viewerSettings(preferences.snapshot());
     // start() first closes the previous generation. Acquire only after that
     // teardown, so an old stopped callback cannot abandon the new focus owner.
-    session.start(currentLink);
-    acquireAudioFocus();
+    if (session.start(currentLink))
+      acquireAudioFocus();
   }
   private void savedLinkHint() {
     address.setHint("当前应用 · " + currentLink.origin());

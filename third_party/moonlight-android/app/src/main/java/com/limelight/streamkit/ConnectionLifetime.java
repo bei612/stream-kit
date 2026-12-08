@@ -19,8 +19,12 @@ final class ConnectionLifetime {
     return stopPending;
   }
 
+  boolean mayStartNewSession() {
+    return !stopPending;
+  }
+
   boolean mayResumeOnForeground() {
-    return !terminated && !stopPending;
+    return !terminated && mayStartNewSession();
   }
 
   void cleanup(Runnable action) {

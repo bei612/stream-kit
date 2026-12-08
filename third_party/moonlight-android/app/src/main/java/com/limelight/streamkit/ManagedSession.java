@@ -103,10 +103,10 @@ public final class ManagedSession implements AutoCloseable {
     this.listener = listener;
   }
 
-  public void start(WatchLink link) {
+  public boolean start(WatchLink link) {
     checkThread();
-    if (closed)
-      return;
+    if (closed || (lifetime != null && !lifetime.mayStartNewSession()))
+      return false;
     stop();
     this.link = link;
     api = new ManagedApi(context, link, development);
@@ -115,6 +115,7 @@ public final class ManagedSession implements AutoCloseable {
     authority.setForeground(true);
     openDeadline = SystemClock.elapsedRealtime() + 120000;
     open(operation);
+    return true;
   }
 
   private void open(long op) {

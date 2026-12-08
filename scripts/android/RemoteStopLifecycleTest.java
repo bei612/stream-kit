@@ -27,9 +27,11 @@ public final class RemoteStopLifecycleTest {
             ConnectionLifetime old = new ConnectionLifetime();
             ConnectionLifetime next = new ConnectionLifetime();
             assert old.mayResumeOnForeground();
+            assert old.mayStartNewSession();
             assert old.beginRemoteStop();
             assert !old.beginRemoteStop();
             assert !old.mayResumeOnForeground();
+            assert !old.mayStartNewSession();
             List<String> cleanup = new ArrayList<>();
             old.cleanup(() -> cleanup.add("media"));
             old.cleanup(() -> cleanup.add("connection"));
@@ -37,6 +39,8 @@ public final class RemoteStopLifecycleTest {
             assert next.mayResumeOnForeground();
             old.finishRemoteStop(accepted);
             assert !old.isStoppingRemotely() && old.terminated == accepted;
+            assert old.mayStartNewSession();
+            assert old.mayResumeOnForeground() == !accepted;
             assert cleanup.equals(accepted ? List.of() : List.of("media", "connection"));
             assert !next.terminated;
         }
