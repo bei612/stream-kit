@@ -2,14 +2,16 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-09 核对。客户工作站使用 **0.1.26**（`93ecba8e757dc66848df1e119c48964f4813c60b`），Lenovo 使用 **0.1.27**（`990aa2ead1fa1defd750f21bad23cef923f6ae69`）。0.1.27 只更新 Android 设置入口和缺省帧率。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
+2026-12-09 核对。客户工作站使用 **0.1.26**（`93ecba8e757dc66848df1e119c48964f4813c60b`），Lenovo 使用 **0.1.28**（`0bba2255dd0bea14bcd890ce3292b1cf55a0c26f`）。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
 | Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.26`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.26/Ubuntu/stream-kit-0.1.26-93ecba8e757d-ubuntu24.04-amd64-setup.run` · `2545871069ce17c646be90b33213fa89af8c66978ecd3b93a47994200214b645` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.27，versionCode 1000063，沿用现场签名 | `~/Downloads/Stream-Kit-0.1.27/Android/stream-kit-android-0.1.27-1000063-site.apk` · `cc7ad79789516afa8a9088c4249bf700946e9571649052ef6706f9d7f08e2204` |
+| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.28，versionCode 1000064，沿用现场签名 | `~/Downloads/Stream-Kit-0.1.28/Android/stream-kit-android-0.1.28-1000064-site.apk` · `fb11de1b3a6961ba278e4e2c454f8c393d831d3489842cd728f4add49fbed83e` |
 
 平板工具栏显示实际收音状态。关闭麦克风后，展厅数字人头顶提示「平板未开麦」，点击「未开麦 · 开启」后提示消失。现场已核对同一连接上的关闭和重新开启。受管浏览器从仅本席位可读的启动文件取得只读状态权限，控制面保存凭据摘要。`GET /api/v1/managed-input` 根据控制者租约、实际采集状态和网关设备确认返回 `off`、`opening`、`on` 或 `unavailable`。普通浏览器沿用自身的麦克风授权。
+
+Android 0.1.28 在控制通道拒收输入时暂停操作，清理本机触点和按键后，由同一有序控制通道在有效授权下取消远端旧触点并释放按键，再接收新输入。原生触控的取消与语音松手提交分别处理。控制排队期间画面继续播放，开麦沿用当前有效授权。旧鼠标兼容模式只支持按钮释放。35 项 Android 单测通过，06:46 已覆盖安装并校验摘要，宿主服务保持运行且自动重启次数为 0。新版现场弱网和实际解码帧率仍待正常接入验证。
 
 现场 GNOME 由其他窗口占焦时，控制者在 Lenovo 上点一次即可调回受管展厅，并在 HDMI 与 Pad 同步打开对应卡片详情。已验证失焦前按住的手势会取消，后续移动、松开以及撤权后的点按均无法带回展厅。目标窗口和代次重新校对后，触摸事件只在应用的私有 seat 上交付。现场复验后恢复了原控制者及产业页，站点证书、应用绑定及服务覆盖均保留。
 
