@@ -82,7 +82,7 @@ namespace platf {
     if (dropped < 0) {
       return 1;
     }
-    return application_owner::supervise(owner, [&](const sigset_t &mask) -> pid_t {
+    return application_owner::supervise(owner, private_display, [&](const sigset_t &mask) -> pid_t {
       std::error_code ec;
       const auto reset_signals = bp::extend::on_exec_setup = [&](auto &executor) {
         if (sigprocmask(SIG_SETMASK, &mask, nullptr) < 0) {

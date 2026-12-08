@@ -58,8 +58,8 @@ namespace platf::application_owner {
       return true;
     }
 
-    /** @brief Reap owned descendants after the encoder dies. @param group Validated group led by the current process. */
-    void terminate_after_encoder_exit(pid_t group) {
+    /** @brief Reap remaining descendants after the encoder or the private display exits. @param group Validated group led by the current process. */
+    void terminate_remaining_children(pid_t group) {
       // Keep the subreaper alive while its children terminate so it can adopt
       // and release descendants that created a separate process group.
       for (int poll = 0; poll < 100; ++poll) {
@@ -82,7 +82,7 @@ namespace platf::application_owner {
     }
   }  // namespace
 
-  int supervise(pid_t owner, const std::function<pid_t(const sigset_t &)> &launch) {
+  int supervise(pid_t owner, bool private_display, const std::function<pid_t(const sigset_t &)> &launch) {
     const auto group = getpgrp();
     if (group <= 1 || group != getpid() || owner <= 1 || getppid() != owner) {
       return fail("expected an isolated application group and its encoder parent");
@@ -124,6 +124,12 @@ namespace platf::application_owner {
       while ((child = waitpid(-1, &status, WNOHANG)) > 0) {
         if (child == application) {
           application_status = status;
+          if (private_display) {
+            // The compositor held the only presentation lease. Descendants
+            // cannot provide another frame or acknowledge its teardown.
+            terminate_remaining_children(group);
+            return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+          }
         }
       }
       if (child < 0 && errno == ECHILD) {
@@ -164,7 +170,7 @@ namespace platf::application_owner {
         }
       }
     }
-    terminate_after_encoder_exit(group);
+    terminate_remaining_children(group);
     return 1;
   }
 }  // namespace platf::application_owner

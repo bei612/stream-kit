@@ -12,8 +12,9 @@ namespace platf::application_owner {
   /**
    * @brief Start and reap an application in the current, isolated process group.
    * @param owner Expected direct parent process, as seen by getppid().
+   * @param private_display Whether the tracked executable is the compositor that owns this entire application.
    * @param launch Start the application with the supplied original signal mask and return its PID.
    * @return The application's exit status, or 1 if ownership or launch failed.
    */
-  int supervise(pid_t owner, const std::function<pid_t(const sigset_t &)> &launch);
+  int supervise(pid_t owner, bool private_display, const std::function<pid_t(const sigset_t &)> &launch);
 }  // namespace platf::application_owner

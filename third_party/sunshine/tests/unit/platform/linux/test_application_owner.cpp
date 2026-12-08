@@ -24,7 +24,7 @@ namespace {
   class application_fixture_t {
   public:
     /** @brief Start the encoder fixture and report its application group once initialized. @param detached_child Start the descendant in a new session. @return Whether the fixture is ready. */
-    bool start(bool detached_child = false) {
+    bool start(bool detached_child = false, bool private_display = false) {
       int pipe[2];
       if (::pipe(pipe) != 0) {
         return false;
@@ -38,7 +38,7 @@ namespace {
           if (setpgid(0, 0) != 0) {
             _exit(2);
           }
-          _exit(platf::application_owner::supervise(owner, [&](const sigset_t &mask) {
+          _exit(platf::application_owner::supervise(owner, private_display, [&](const sigset_t &mask) {
             const auto app = fork();
             if (app == 0) {
               if (sigprocmask(SIG_SETMASK, &mask, nullptr) != 0) {
@@ -114,6 +114,15 @@ namespace {
       return kill(-pids_.leader, SIGTERM) == 0;
     }
 
+    /** @brief End the tracked executable while its child remains alive. */
+    bool crash_primary() const {
+      return syscall(SYS_pidfd_send_signal, app_fd_, SIGKILL, nullptr, 0) == 0;
+    }
+
+    bool child_survives_primary() const {
+      return exited(app_fd_, 1500) && !exited(child_fd_, 100);
+    }
+
     /** @brief End only the isolated encoder process. @return Whether signaling succeeded. */
     bool crash() const {
       return kill(encoder_, SIGKILL) == 0;
@@ -171,6 +180,22 @@ namespace {
     EXPECT_TRUE(app.exited());
   }
 
+  TEST(LinuxApplicationOwnerTest, PrivateCompositorDeathClosesItsAdoptedDescendant) {
+    application_fixture_t app;
+    ASSERT_TRUE(app.start(true, true));
+    ASSERT_TRUE(app.crash_primary());
+    EXPECT_TRUE(app.exited());
+  }
+
+  TEST(LinuxApplicationOwnerTest, OrdinaryWaitAllKeepsTheChildAfterItsPrimaryExits) {
+    application_fixture_t app;
+    ASSERT_TRUE(app.start());
+    ASSERT_TRUE(app.crash_primary());
+    EXPECT_TRUE(app.child_survives_primary());
+    ASSERT_TRUE(app.stop());
+    EXPECT_TRUE(app.exited());
+  }
+
   TEST(LinuxApplicationOwnerTest, EncoderDeathClosesTheOwnedGroup) {
     application_fixture_t app;
     ASSERT_TRUE(app.start());
@@ -194,7 +219,7 @@ namespace {
 
   TEST(LinuxApplicationOwnerTest, RefusesToLaunchWithoutASeparateGroup) {
     bool launched = false;
-    EXPECT_EQ(platf::application_owner::supervise(-1, [&](const sigset_t &) {
+    EXPECT_EQ(platf::application_owner::supervise(-1, false, [&](const sigset_t &) {
       launched = true;
       return -1;
     }), 1);
