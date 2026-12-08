@@ -1,0 +1,12 @@
+[Unit]
+Description=Stream Kit exhibit display layout
+After=graphical-session.target
+PartOf=stream-kit-hdmi-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/lib/stream-kit/display-layout.py
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=stream-kit-hdmi-session.target

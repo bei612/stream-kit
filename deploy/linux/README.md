@@ -61,7 +61,9 @@ Chromium 参数由管理端保存。现场 Intel 核显已用 `--use-gl=angle --
 
 在应用详情的「采集与启动配置」选择「显示启动条件」。默认不限制。按需选择输出，并填写原生分辨率，例如 `1920x1080` 或 `3840x2160`。留空时接受该输出当前的显示模式。停止应用后保存，下次创建应用进程时检查。物理输出未就绪时，管理端仍可访问，观看者会看到等待显示器就绪的提示。实际窗口位置和显示模式由系统及应用配置决定。
 
-旧展厅迁移时，先用新安装包保存对应应用的条件，再备份并移除用户服务的旧 `hdmi-display.conf` 覆盖项。可在应用详情直接登记浏览器可执行文件、独立用户数据目录、站点地址与启动参数。现场原有 Chrome 配置、系统音频和 ToDesk 的虚拟显示需按各自配置迁移。
+GNOME X11 展厅可让实体屏和维护屏显示同一桌面。把 [显示布局程序](exhibit/display-layout.py) 安装到 `~/.local/lib/stream-kit/display-layout.py`，将 [显示布局单元](exhibit/systemd/stream-kit-display-layout.service) 装入 `~/.config/systemd/user/`，执行 `systemctl --user daemon-reload` 和 `systemctl --user enable --now stream-kit-display-layout.service`。程序在图形会话启动及显示器变动后读取当前输出，由 Mutter 验证并应用共享模式，优先 1920×1080，实体屏优先。存在多块实体屏时沿用桌面主屏。无法复制时保留桌面布局，优先已启用的实体屏。仅有维护屏时沿用原布局。Pad 继续观看同一个受管应用窗口。
+
+旧展厅迁移时，移除用户服务的 `hdmi-display.conf` 覆盖项及其 `require-hdmi.sh` 和 `hdmi-output` 文件。管理端、串流服务和应用默认随原图形会话正常启动。可在应用详情直接登记浏览器可执行文件、独立用户数据目录、站点地址与启动参数。现场原有 Chrome 配置、系统音频和 ToDesk 的虚拟显示需按各自配置迁移。
 
 ### 现场 ToDesk 维护屏
 
