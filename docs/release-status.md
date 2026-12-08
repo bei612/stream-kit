@@ -2,12 +2,12 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-09 核对。客户工作站和 Lenovo 均已安装 **0.1.24**，源码为 `45637795451ab3780d8d5293a0aba46e7b3fecc3`。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
+2026-12-09 核对。客户工作站和 Lenovo 均已安装 **0.1.25**，源码为 `f3b1d756afb3441b0c026b2e78dd5945483025a5`。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.24`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.24/Ubuntu/stream-kit-0.1.24-45637795451a-ubuntu24.04-amd64-setup.run` · `0f9eb048405e534fcf98af58782ef2f99e69fdeb836cdf0cab8d05c366383434` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.24，versionCode 1000060，沿用现场签名 | `~/Downloads/Stream-Kit-0.1.24/Android/stream-kit-android-0.1.24-1000060-site.apk` · `8a4c87e27b32a57685ba53f4707615ec9f771000a825066de93a05f9aef176a9` |
+| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.25`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.25/Ubuntu/stream-kit-0.1.25-f3b1d756afb3-ubuntu24.04-amd64-setup.run` · `1550f839e7f987af9a6182659eb7049965f93f400087ad89c88129c13839c553` |
+| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.25，versionCode 1000061，沿用现场签名 | `~/Downloads/Stream-Kit-0.1.25/Android/stream-kit-android-0.1.25-1000061-site.apk` · `231d4b0c5a2768b1872ce2adfc3006f69bbaac1da429bd3213a5e6a840312514` |
 
 平板工具栏显示实际收音状态。关闭麦克风后，展厅数字人头顶提示「平板未开麦」，点击「未开麦 · 开启」后提示消失。现场已核对同一连接上的关闭和重新开启。受管浏览器从仅本席位可读的启动文件取得只读状态权限，控制面保存凭据摘要。`GET /api/v1/managed-input` 根据控制者租约、实际采集状态和网关设备确认返回 `off`、`opening`、`on` 或 `unavailable`。普通浏览器沿用自身的麦克风授权。
 
@@ -31,6 +31,9 @@
 - 应用登记保留原 ID 和观看密钥。登记入口使用 `/usr/bin/env` 传入专用的数据目录、录音源与现有 Chromium 命令。进程生命周期由受管显示组件负责。原 `launch-kiosk` 与依赖旧父进程关系的脚本供旧版本回退使用。回退时应一并恢复旧应用登记。
 
 ### 已取得的验收证据
+
+- 12 月 9 日 04:55–04:58，现场 Lenovo 安装 0.1.25 后用原书签唤起展厅，取得控制权。`HDMI-0` 为 1920×1080 主屏，两路维护输出以同一模式复制。Pad 点按打开「入驻企业介绍」，Pad 截图和宿主物理画面同时显示详情。Pad 确认「停止并退出」后显示「远端应用和串流已停止」。04:58:52 核对正式 HTTPS 在原 CA 下返回当前提交，运行应用数为 0，HDMI 无活动模式，两路维护输出保留。应用登记、Pad 绑定、站点证书及显示音频配置与安装前一致，自启已启用，服务自动重启计数为 0。截图保存在本机 `~/.cache/stream-kit/acceptance/f3b1d756/`。
+- 0.1.25 将 Android 系统标记为取消的触点按原触点编号发送取消事件，普通抬手与系统取消整组手势继续沿用既有协议。31 项 Android release 单测通过，签名 APK 包含四种 ABI。取消事件的回归在单测验证，实体 Lenovo 本轮验证了实际触控、唤起和停止。现场手掌抑制触发、弱网恢复、语音及扬声器听感未在本轮复测。
 
 - 12 月 9 日 03:45–03:55，用已装 0.1.24 的现场 Lenovo 打开原书签，取得控制权。实体 HDMI 与两路维护输出镜像显示，节目声链路指向实际 HDMI 音频设备。Pad 和大屏同步打开「入驻企业介绍」并翻至第 2 页。按住数字人显示「正在听」，关闭 Pad 麦克风后提示「平板未开麦」，重新开麦后提示清除。点击「停止并退出」确认后，03:55:14 返回 HTTP 200，03:55:15 收到编码器结束事件。Pad 显示远端应用及串流已停止，HDMI 无活动显示模式，两路维护输出仍保持 1920×1080。语音识别准确率、实际扬声器听感和弱网处恢复时间未在本轮复测。
 
