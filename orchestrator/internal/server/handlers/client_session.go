@@ -158,6 +158,9 @@ func (h *ClientSessionHandler) Authorize() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
+		if audit := requestAudit(c); audit != nil {
+			audit.sessionID, audit.connectionID = claims.SessionID, claims.ConnectionID
+		}
 		s, err := h.sessions.Manager.Get(claims.SessionID)
 		if err != nil {
 			errResponse(c, 410, "CONNECTION_TERMINATED", "connection is no longer active")

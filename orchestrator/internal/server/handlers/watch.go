@@ -68,6 +68,9 @@ func (h *WatchHandler) Open(c *gin.Context) {
 		errResponse(c, 401, "WATCH_LINK_INVALID", "观看链接已失效或未启用，请向管理员获取新链接")
 		return
 	}
+	if audit := requestAudit(c); audit != nil {
+		audit.appID = app.ID
+	}
 	if h.clients.sessions.SyncMedia == nil || len(h.clients.sessions.TicketSecret) == 0 {
 		errResponse(c, 503, "MEDIA_CONTROL_UNAVAILABLE", "媒体服务尚未就绪")
 		return

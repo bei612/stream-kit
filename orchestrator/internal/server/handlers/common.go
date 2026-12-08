@@ -20,6 +20,9 @@ func getRequestID(c *gin.Context) string {
 }
 
 func errResponse(c *gin.Context, httpStatus int, code, message string) {
+	if audit := requestAudit(c); audit != nil {
+		audit.errorCode = code
+	}
 	c.JSON(httpStatus, gin.H{
 		"status":     "error",
 		"code":       code,

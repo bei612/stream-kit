@@ -253,6 +253,9 @@ func (h *AppHandler) Launch(c *gin.Context) {
 		return
 	}
 
+	if audit := requestAudit(c); audit != nil {
+		audit.appID = id
+	}
 	okResponse(c, gin.H{
 		"stream_url": streamURL, // format: "port/path" — frontend prepends hostname
 	})

@@ -71,6 +71,7 @@ func NewWithGatewayTransport(cfg *config.Config, st *store.Store, compMgr *compo
 
 func (s *Server) setupMiddleware() {
 	s.Engine.Use(RequestIDMiddleware())
+	s.Engine.Use(handlers.StreamRequestAudit(s.Store, s.Logger))
 	s.Engine.Use(AccessLogMiddleware(s.Logger, s.Config.Log.AccessLog))
 	siteCors := CORSMiddleware(s.Config.Server.CORSOrigins)
 	inputOrigins := make([]string, 0, len(s.Config.Server.ManagedInputSeats))

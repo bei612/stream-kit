@@ -46,13 +46,19 @@ func TestRemoteStopRequiresCurrentControllerAndControlEpoch(t *testing.T) {
 		return true, m.CompleteStop(id)
 	}
 	client := NewClientSessionHandler(h, []byte("secret"))
+	st, err := store.New(filepath.Join(t.TempDir(), "audit.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
 	router := gin.New()
-	const route = "/:session_id/connections/:connection_id"
+	router.Use(StreamRequestAudit(st, nil))
+	const route = "/api/v1/client-sessions/:session_id/connections/:connection_id"
 	router.POST(route+"/stop", client.Authorize(), client.StopRemote)
 	router.GET(route, client.Authorize(), client.Current)
 	do := func(method string, conn *session.Connection, tokenPeer *session.Connection, epoch uint64) *httptest.ResponseRecorder {
 		t.Helper()
-		url := "/" + s.ID + "/connections/" + conn.ID
+		url := "/api/v1/client-sessions/" + s.ID + "/connections/" + conn.ID
 		body := strings.NewReader("")
 		if method == http.MethodPost {
 			url += "/stop"
@@ -91,6 +97,34 @@ func TestRemoteStopRequiresCurrentControllerAndControlEpoch(t *testing.T) {
 	check(do(http.MethodGet, b, b, 0), 200, `"can_stop_remote":true`)
 	check(do(http.MethodPost, b, b, second.ControlEpoch), 200, `"state":"stopped"`)
 	check(do(http.MethodPost, b, b, second.ControlEpoch), 410, "CONNECTION_TERMINATED")
+	records, err := st.QueryLogs(store.LogQuery{Operation: "controller_stop"})
+	if err != nil || len(records.Items) != 6 {
+		t.Fatalf("unexpected controller stop audit count: %v", err)
+	}
+	counts := map[int]int{}
+	for _, record := range records.Items {
+		var detail struct {
+			Status       int    `json:"http_status"`
+			ConnectionID string `json:"connection_id"`
+		}
+		if err := json.Unmarshal([]byte(record.Detail), &detail); err != nil {
+			t.Fatal(err)
+		}
+		counts[detail.Status]++
+		if detail.Status == 401 {
+			if record.TargetType != "request" || detail.ConnectionID != "" || !strings.Contains(record.Message, "CONNECTION_UNAUTHORIZED") {
+				t.Fatal("unauthorized request attributed to a connection")
+			}
+		} else if record.TargetType != "session" || record.TargetID != s.ID || (detail.ConnectionID != a.ID && detail.ConnectionID != b.ID) {
+			t.Fatal("authenticated stop missing session or connection attribution")
+		}
+		if (record.Result == "success") != (detail.Status == 200) {
+			t.Fatal("incorrect stop request outcome")
+		}
+	}
+	if counts[401] != 1 || counts[409] != 3 || counts[200] != 1 || counts[410] != 1 {
+		t.Fatal("incorrect stop request audit", counts)
+	}
 	after, _ := m.Get(s.ID)
 	if after.State != session.StateStopped || len(after.Connections) != 0 {
 		t.Fatal("remote stop did not fence the shared generation")

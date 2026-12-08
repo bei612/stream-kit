@@ -8,6 +8,7 @@ import (
 	"github.com/stream-kit/orchestrator/internal/session"
 	"github.com/stream-kit/orchestrator/internal/store"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -77,12 +78,15 @@ func TestWatchOpenUsesScopedViewerAdmissionAndRevocation(t *testing.T) {
 		return "8080/stream.html?hostId=7&appId=8", nil
 	}), clients, "")
 	router := gin.New()
-	router.POST("/open", h.Open)
+	router.Use(StreamRequestAudit(st, nil))
+	const openRoute = "/api/v1/watch/open"
+	router.POST(openRoute, h.Open)
 	router.POST("/join", clients.Join)
 	request := func(path, token string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest("POST", path, nil)
 		r.Header.Set("Authorization", "Bearer "+token)
+		r.Header.Set("User-Agent", "StreamKit-Android/do-not-store-this-user-agent")
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, r)
 		if w.Code != want {
@@ -90,11 +94,26 @@ func TestWatchOpenUsesScopedViewerAdmissionAndRevocation(t *testing.T) {
 		}
 		return w
 	}
-	request("/open", "invalid", 401)
+	request(openRoute, "invalid", 401)
 	if calls != 0 {
 		t.Fatal("invalid link launched app")
 	}
-	opened := request("/open?args=attacker&appId=99", key, 200)
+	opened := request(openRoute+"?args=attacker&appId=99", key, 200)
+	entries, err := st.QueryLogs(store.LogQuery{Operation: "watch_open"})
+	if err != nil || len(entries.Items) != 2 {
+		t.Fatalf("missing open audit: %v", err)
+	}
+	valid, rejected := entries.Items[0], entries.Items[1]
+	if valid.TargetID != "app-a" || valid.Result != "success" || !strings.Contains(valid.Message, "Android 客户端 · HTTP 200") ||
+		rejected.Result != "failure" || rejected.TargetType != "request" || !strings.Contains(rejected.Message, "WATCH_LINK_INVALID") {
+		t.Fatal("open audit did not distinguish the confirmed app and the rejected request")
+	}
+	auditJSON, _ := json.Marshal(entries)
+	for _, secret := range []string{key, "do-not-store-this-user-agent", "attacker", "/api/v1/watch/open"} {
+		if strings.Contains(string(auditJSON), secret) {
+			t.Fatal("open audit contains raw request data")
+		}
+	}
 	if opened.Header().Get("X-Stream-Port") != "8080" {
 		t.Fatal("missing gateway port")
 	}
@@ -121,11 +140,11 @@ func TestWatchOpenUsesScopedViewerAdmissionAndRevocation(t *testing.T) {
 	if saved.Args != "--demo saved" {
 		t.Fatal("viewer changed startup arguments")
 	}
-	request("/open", key, 200) // repeat use has no one-shot semantics
+	request(openRoute, key, 200) // repeat use has no one-shot semantics
 	rotateDuringLaunch = true
-	request("/open", key, 401)
+	request(openRoute, key, 401)
 	before := calls
-	request("/open", key, 401)
+	request(openRoute, key, 401)
 	if calls != before {
 		t.Fatal("revoked link launched app")
 	}
