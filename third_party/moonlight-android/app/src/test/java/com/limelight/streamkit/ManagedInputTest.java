@@ -2,6 +2,9 @@ package com.limelight.streamkit;
 
 import static org.junit.Assert.*;
 
+import android.view.MotionEvent;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
@@ -38,6 +41,49 @@ public class ManagedInputTest {
     input.sendTouch(1, 1, Float.NaN, 0, 1);
     input.sendTouch(1, 1, 0, 0, Float.POSITIVE_INFINITY);
     assertEquals(1, packets.size());
+  }
+  @Test
+  public void canceledPointerIsSentAsNativeCancelWhileOtherPointerKeepsItsId() {
+    List<byte[]> packets = new ArrayList<>();
+    var input = new ManagedInput(packets::add);
+    input.sendNativeTouch(MotionEvent.ACTION_DOWN, 0, 19, .25f, .75f, 1);
+    input.sendNativeTouch(MotionEvent.ACTION_POINTER_DOWN, 0, 71, .5f, .5f, 1);
+    input.sendNativeTouch(MotionEvent.ACTION_POINTER_UP, MotionEvent.FLAG_CANCELED, 71,
+        Float.NaN, Float.NaN, Float.NaN);
+    input.sendNativeTouch(MotionEvent.ACTION_MOVE, 0, 19, .3f, .7f, 1);
+    input.sendNativeTouch(MotionEvent.ACTION_UP, 0, 19, .3f, .7f, 0);
+    assertEquals(5, packets.size());
+    assertNativeTouch(packets.get(0), 1, 19);
+    assertNativeTouch(packets.get(1), 1, 71);
+    assertNativeTouch(packets.get(2), 4, 71);
+    assertNativeTouch(packets.get(3), 3, 19);
+    assertNativeTouch(packets.get(4), 2, 19);
+  }
+  @Test
+  public void ordinaryPointerUpFinalCancellationAndGestureCancellationAreDistinct() {
+    List<byte[]> packets = new ArrayList<>();
+    var input = new ManagedInput(packets::add);
+    input.sendNativeTouch(MotionEvent.ACTION_POINTER_UP, 0, 71, .25f, .75f, 0);
+    input.sendNativeTouch(MotionEvent.ACTION_UP, MotionEvent.FLAG_CANCELED, 19, .3f, .7f, 0);
+    input.sendNativeTouch(MotionEvent.ACTION_CANCEL, 0, 99, .9f, .9f, 0);
+    assertEquals(3, packets.size());
+    assertNativeTouch(packets.get(0), 2, 71);
+    assertNativeTouch(packets.get(1), 4, 19);
+    assertNativeTouch(packets.get(2), 7, 0);
+    assertFalse(ManagedInput.isCanceledRelease(MotionEvent.ACTION_UP, 0));
+    assertFalse(ManagedInput.isCanceledRelease(MotionEvent.ACTION_MOVE, MotionEvent.FLAG_CANCELED));
+    assertTrue(ManagedInput.isCanceledRelease(MotionEvent.ACTION_UP, MotionEvent.FLAG_CANCELED));
+  }
+  private static void assertNativeTouch(byte[] packet, int phase, int pointer) {
+    ByteBuffer payload = ByteBuffer.wrap(packet).order(ByteOrder.LITTLE_ENDIAN);
+    assertEquals(0x55000002, payload.getInt(8));
+    assertEquals(phase, Byte.toUnsignedInt(payload.get(12)));
+    assertEquals(pointer, payload.getInt(16));
+    if (phase == 4 || phase == 7) {
+      assertEquals(0f, payload.getFloat(20), 0f);
+      assertEquals(0f, payload.getFloat(24), 0f);
+      assertEquals(0f, payload.getFloat(28), 0f);
+    }
   }
   @Test
   public void matchesGatewayMixedEndianWireFormat() {

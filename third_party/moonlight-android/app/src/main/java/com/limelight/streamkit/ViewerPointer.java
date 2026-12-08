@@ -91,7 +91,7 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
     if (fingers != null)
       for (TouchContext finger : fingers) finger.cancelTouch();
     if (authorized.getAsBoolean()) {
-      input.sendTouch(7, 0, 0, 0, 0);
+      input.sendNativeTouch(MotionEvent.ACTION_CANCEL, 0, 0, 0, 0, 0);
       // Also release delayed tap buttons owned by the gesture recognizers.
       for (byte button = 1; button <= 5; button++) input.sendMouseButtonUp(button);
     }
@@ -113,6 +113,8 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
     if (event.isFromSource(InputDevice.SOURCE_MOUSE))
       return mouse(event);
     int action = event.getActionMasked(), index = event.getActionIndex();
+    int flags = event.getFlags();
+    boolean canceledRelease = ManagedInput.isCanceledRelease(action, flags);
     localCursor = settings.text("touchMode", "direct").equals("localCursor");
     cursor.position(cursorX, cursorY, localCursor);
     if (settings.text("touchMode", "direct").equals("direct")) {
@@ -126,7 +128,7 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
           if (pointer >= 0 && action == MotionEvent.ACTION_MOVE) position(event, pointer);
           if (action == MotionEvent.ACTION_CANCEL || pointer < 0 ||
               ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) && pointer == index)) {
-            if (pointer >= 0 && action != MotionEvent.ACTION_CANCEL) position(event, pointer);
+            if (pointer >= 0 && action != MotionEvent.ACTION_CANCEL && !canceledRelease) position(event, pointer);
             input.sendMouseButtonUp((byte) 1);
             directPointer = -1;
           }
@@ -134,21 +136,13 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
         return true;
       }
       if (action == MotionEvent.ACTION_CANCEL) {
-        input.sendTouch(7, 0, 0, 0, 0);
+        input.sendNativeTouch(action, flags, 0, 0, 0, 0);
         return true;
       }
-      if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_POINTER_DOWN
-          && action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_POINTER_UP
-          && action != MotionEvent.ACTION_MOVE)
-        return true;
       for (int i = 0; i < event.getPointerCount(); i++) {
         if (action != MotionEvent.ACTION_MOVE && i != index)
           continue;
-        int type = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN
-            ? 1
-            : action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP ? 2
-                                                                                         : 3;
-        input.sendTouch(type, event.getPointerId(i), event.getX(i) / Math.max(1, video.getWidth()),
+        input.sendNativeTouch(action, flags, event.getPointerId(i), event.getX(i) / Math.max(1, video.getWidth()),
             event.getY(i) / Math.max(1, video.getHeight()), event.getPressure(i));
       }
       return true;
@@ -179,11 +173,14 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
         finger.touchDownEvent((int) event.getX(i), (int) event.getY(i), event.getEventTime(), true);
       else if (i == index
           && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP)) {
-        finger.touchUpEvent((int) event.getX(i), (int) event.getY(i), event.getEventTime());
+        if (canceledRelease)
+          finger.cancelTouch();
+        else
+          finger.touchUpEvent((int) event.getX(i), (int) event.getY(i), event.getEventTime());
         pointerIds[slot] = -1;
       }
     }
-    if (action == MotionEvent.ACTION_UP)
+    if (action == MotionEvent.ACTION_UP && !canceledRelease)
       view.performClick();
     return true;
   }

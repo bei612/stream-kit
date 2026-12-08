@@ -1,6 +1,8 @@
 package com.limelight.streamkit;
 
+import android.view.MotionEvent;
 import com.limelight.nvstream.input.PointerInput;
+import com.limelight.nvstream.jni.MoonBridge;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -102,6 +104,32 @@ final class ManagedInput implements PointerInput {
   }
   private void sendTextChunk(byte[] text) {
     sink.send(packet(0x17, text.length).put(text).array());
+  }
+  static boolean isCanceledRelease(int action, int flags) {
+    return (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) &&
+        (flags & MotionEvent.FLAG_CANCELED) != 0;
+  }
+  void sendNativeTouch(int action, int flags, int pointer, float x, float y, float pressure) {
+    switch (action) {
+      case MotionEvent.ACTION_DOWN:
+      case MotionEvent.ACTION_POINTER_DOWN:
+        sendTouch(MoonBridge.LI_TOUCH_EVENT_DOWN, pointer, x, y, pressure);
+        break;
+      case MotionEvent.ACTION_MOVE:
+        sendTouch(MoonBridge.LI_TOUCH_EVENT_MOVE, pointer, x, y, pressure);
+        break;
+      case MotionEvent.ACTION_UP:
+      case MotionEvent.ACTION_POINTER_UP:
+        // Palm rejection is a cancellation for this contact, not a completed touch or a gesture-wide cancel.
+        if (isCanceledRelease(action, flags))
+          sendTouch(MoonBridge.LI_TOUCH_EVENT_CANCEL, pointer, 0, 0, 0);
+        else
+          sendTouch(MoonBridge.LI_TOUCH_EVENT_UP, pointer, x, y, pressure);
+        break;
+      case MotionEvent.ACTION_CANCEL:
+        sendTouch(MoonBridge.LI_TOUCH_EVENT_CANCEL_ALL, 0, 0, 0, 0);
+        break;
+    }
   }
   void sendTouch(int event, int pointer, float x, float y, float pressure) {
     if (Float.isNaN(x) || Float.isInfinite(x) || Float.isNaN(y) || Float.isInfinite(y)
