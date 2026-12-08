@@ -3,6 +3,7 @@ package com.limelight.streamkit;
 /** Monotonic deadlines for the currently admitted transport. Only server replies renew authority. */
 public final class SessionContinuity {
     private static final long AUTHORITY_AGE_MS = 12000;
+    private static final long CONNECTION_LEASE_MS = 15000;
     private static final long MEDIA_GRACE_MS = 5000;
     private long authoritySentAt;
     private long disconnectedAt = -1;
@@ -21,12 +22,23 @@ public final class SessionContinuity {
         return true;
     }
 
-    public void clearMediaGrace() { disconnectedAt = -1; }
-
-    public boolean recoveryDue(long now) {
-        return now - authoritySentAt >= AUTHORITY_AGE_MS ||
-                (disconnectedAt >= 0 && now - disconnectedAt >= MEDIA_GRACE_MS);
+    public boolean clearMediaGrace() {
+        boolean wasDisconnected = disconnectedAt >= 0;
+        disconnectedAt = -1;
+        return wasDisconnected;
     }
+
+    public boolean mediaRecoveryDue(long now) {
+        return disconnectedAt >= 0 && now - disconnectedAt >= MEDIA_GRACE_MS;
+    }
+
+    public static boolean authorityTooOld(long sentAt, long now) {
+        return now - sentAt >= AUTHORITY_AGE_MS;
+    }
+
+    public boolean authorityStale(long now) { return authorityTooOld(authoritySentAt, now); }
+
+    public boolean leaseElapsed(long now) { return now - authoritySentAt >= CONNECTION_LEASE_MS; }
 
     public boolean mayHeartbeat(long now) { return now >= retryNotBefore; }
 

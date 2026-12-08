@@ -32,10 +32,10 @@ public final class ManagedProtocolTest {
         check(continuity.disconnected(2000), "First disconnected starts grace");
         check(!continuity.disconnected(4500), "Repeated disconnection cannot renew grace");
         continuity.confirmed(5000);
-        check(!continuity.recoveryDue(6999) && continuity.recoveryDue(7000),
+        check(!continuity.mediaRecoveryDue(6999) && continuity.mediaRecoveryDue(7000),
                 "Heartbeats cannot prolong media grace");
         continuity.clearMediaGrace();
-        check(!continuity.recoveryDue(7000), "Recovered peer can keep its lease");
+        check(!continuity.mediaRecoveryDue(7000), "Recovered peer can keep its lease");
         long now = 8000;
         for (long delay : new long[]{500, 1000, 2000, 2000}) {
             continuity.retryHeartbeat(now);
@@ -43,7 +43,7 @@ public final class ManagedProtocolTest {
                     "Bounded retries even if device state requests an immediate heartbeat");
             now += delay;
         }
-        check(continuity.disconnected(16000) && continuity.recoveryDue(17000),
+        check(continuity.disconnected(16000) && continuity.authorityStale(17000) && !continuity.mediaRecoveryDue(17000),
                 "Disconnection cannot extend the last acknowledged lease");
         continuity.confirmed(17000);
         continuity.retryHeartbeat(17000);
@@ -122,9 +122,40 @@ public final class ManagedProtocolTest {
         state.stop();
         check(!state.apply(run, authority(9, 4, Role.CONTROLLER)) && state.snapshot() == null,
                 "Late response revived stopped session");
+        recoveredTransportAndDelayedAuthority();
         permissionResultRaces();
         refreshPausesControlWithoutLosingTransport();
         System.out.println("Android managed protocol: " + checks + " checks passed");
+    }
+
+    private static void recoveredTransportAndDelayedAuthority() {
+        SessionContinuity timers = new SessionContinuity();
+        AuthorityState state = new AuthorityState();
+        state.setForeground(true);
+        long run = state.generation();
+        timers.confirmed(1000);
+        state.apply(run, authority(1, 1, Role.CONTROLLER));
+        state.setTransportReady(run, true);
+        check(state.requestMicrophone(true), "Initial consent failed");
+        timers.disconnected(2000);
+        state.pauseTransport();
+        check(timers.mediaRecoveryDue(7010), "A still-disconnected peer must be repaired");
+        timers.clearMediaGrace(); // A real RTC CONNECTED callback beat the scheduled recovery tick.
+        state.setTransportReady(state.generation(), true);
+        check(!timers.mediaRecoveryDue(7010) && !state.canSendInput(), "Connected media must await authority without rebuilding");
+        long pending = state.generation();
+        state.apply(pending, authority(2, 1, Role.CONTROLLER));
+        timers.confirmed(7200);
+        check(timers.authorityStale(19200) && !timers.mediaRecoveryDue(19200)
+                && !timers.leaseElapsed(19200), "Expired local authority must retain the connected peer");
+        check(state.expireAuthority() && !state.expireAuthority(), "Expiry is idempotent across timer ticks");
+        check(!state.canSendInput() && !state.canSendMicrophone(), "Expired authority did not stop input and capture");
+        check(!SessionContinuity.authorityTooOld(18100, 19300) && state.apply(pending, authority(3, 2, Role.VIEWER)),
+                "Fresh in-flight server reply must be applied after the previous snapshot expired");
+        timers.confirmed(18100);
+        check(!state.canSendInput() && !state.canSendMicrophone(), "Viewer reply must not restore prior control or consent");
+        check(SessionContinuity.authorityTooOld(18100, 30100) && !timers.leaseElapsed(33099)
+                && timers.leaseElapsed(33100), "Stale replies and failed renewals have distinct deadlines");
     }
 
     private static void refreshPausesControlWithoutLosingTransport() {

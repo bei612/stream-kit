@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import com.limelight.nvstream.StreamConfiguration;
 import java.io.IOException;
 import java.util.List;
@@ -15,6 +16,8 @@ import org.webrtc.VideoSink;
 
 /** Main-thread session owner; network calls never block capture revocation or UI lifecycle. */
 public final class ManagedSession implements AutoCloseable {
+
+  private static final String TAG = "StreamKitSession";
 
   public interface Listener {
     void changed(ViewState state);
@@ -132,8 +135,8 @@ public final class ManagedSession implements AutoCloseable {
           authority.apply(authority.generation(), joined.authority);
           publish();
           continuity.confirmed(receivedAt);
-          if (continuity.recoveryDue(SystemClock.elapsedRealtime())) {
-            recover();
+          if (continuity.authorityStale(SystemClock.elapsedRealtime())) {
+            recover("admission authority expired");
             return;
           }
           nextHeartbeat = 0;
@@ -184,11 +187,11 @@ public final class ManagedSession implements AutoCloseable {
               public void connected() {
                 if (!valid(op))
                   return;
-                if (continuity.recoveryDue(SystemClock.elapsedRealtime())) {
-                  recover();
-                  return;
-                }
-                continuity.clearMediaGrace();
+                // CONNECTED supersedes the previous disconnect even if its timer was due.
+                if (continuity.clearMediaGrace())
+                  Log.i(TAG, "RTC reconnected on the existing media peer");
+                if (continuity.authorityStale(SystemClock.elapsedRealtime()))
+                  authority.expireAuthority();
                 authority.setTransportReady(authority.generation(), true);
                 retryCount = 0;
                 applyMicrophone();
@@ -202,6 +205,7 @@ public final class ManagedSession implements AutoCloseable {
               public void disconnected() {
                 if (!valid(op) || !continuity.disconnected(SystemClock.elapsedRealtime()))
                   return;
+                Log.i(TAG, "RTC disconnected; retaining media peer during grace period");
                 authority.pauseTransport();
                 statusMessage = "媒体连接暂时中断，正在等待恢复…";
                 synchronizeMicrophone();
@@ -218,7 +222,7 @@ public final class ManagedSession implements AutoCloseable {
                     || "AUDIO_PLAYOUT_FAILED".equals(reason))
                   fail("音频输出不可用，请检查设备或声音设置后重新连接");
                 else
-                  recover();
+                  recover(reason);
               }
               @Override
               public void frameReceived() {
@@ -253,7 +257,7 @@ public final class ManagedSession implements AutoCloseable {
           }
         });
       } catch (Exception error) {
-        main.post(() -> { connectionFailure(op, owner, error); });
+        main.post(() -> { connectionFailure(op, owner, "media preparation", error); });
       }
     });
   }
@@ -279,7 +283,7 @@ public final class ManagedSession implements AutoCloseable {
           peer.answer(response.sdp);
         });
       } catch (Exception error) {
-        main.post(() -> { connectionFailure(op, owner, error); });
+        main.post(() -> { connectionFailure(op, owner, "media offer", error); });
       }
     });
   }
@@ -298,10 +302,12 @@ public final class ManagedSession implements AutoCloseable {
       if (!running || admission == null || recovering)
         return;
       long now = SystemClock.elapsedRealtime();
-      if (continuity.recoveryDue(now)) {
-        recover();
+      if (continuity.mediaRecoveryDue(now)) {
+        recover("RTC disconnect grace elapsed");
         return;
       }
+      if (continuity.authorityStale(now) && authority.expireAuthority())
+        synchronizeMicrophone();
       if (!heartbeatPending && now >= nextHeartbeat && continuity.mayHeartbeat(now))
         heartbeat();
       main.postDelayed(this, 500);
@@ -324,13 +330,16 @@ public final class ManagedSession implements AutoCloseable {
           if (!valid(op))
             return;
           heartbeatPending = false;
-          if (continuity.recoveryDue(SystemClock.elapsedRealtime())) {
-            recover();
+          if (SessionContinuity.authorityTooOld(sentAt, SystemClock.elapsedRealtime())) {
+            authority.expireAuthority();
+            synchronizeMicrophone();
             return;
           }
           try {
             if (authority.apply(generation, snapshot))
               continuity.confirmed(sentAt);
+            else
+              nextHeartbeat = 0;
             applyMicrophone();
             publish();
           } catch (Exception error) {
@@ -342,7 +351,7 @@ public final class ManagedSession implements AutoCloseable {
           if (valid(op)) {
             heartbeatPending = false;
             long now = SystemClock.elapsedRealtime();
-            if (!continuity.recoveryDue(now) && retryableHeartbeat(error)) {
+            if (!continuity.leaseElapsed(now) && retryableHeartbeat(error)) {
               authority.pauseForAuthorityRefresh();
               synchronizeMicrophone();
               continuity.retryHeartbeat(now);
@@ -352,7 +361,7 @@ public final class ManagedSession implements AutoCloseable {
           if (valid(op) && error instanceof ManagedApi.Failure && ((ManagedApi.Failure) error).status == 403)
             terminateConnection(owner);
           else
-            connectionFailure(op, owner, error);
+            connectionFailure(op, owner, "heartbeat", error);
         });
       }
     });
@@ -366,9 +375,10 @@ public final class ManagedSession implements AutoCloseable {
     return error instanceof IOException;
   }
 
-  private void recover() {
+  private void recover(String reason) {
     if (!running || recovering || admission == null)
       return;
+    Log.i(TAG, "Recovering viewer connection: " + reason);
     recovering = true;
     long op = ++operation;
     main.removeCallbacks(pulse);
@@ -396,7 +406,7 @@ public final class ManagedSession implements AutoCloseable {
           try {
             if (!authority.apply(generation, snapshot)) {
               recovering = false;
-              recover();
+              recover("resume authority superseded");
               return;
             }
           } catch (Exception error) {
@@ -405,8 +415,8 @@ public final class ManagedSession implements AutoCloseable {
           }
           continuity.confirmed(sentAt);
           recovering = false;
-          if (continuity.recoveryDue(SystemClock.elapsedRealtime())) {
-            recover();
+          if (continuity.authorityStale(SystemClock.elapsedRealtime())) {
+            recover("resume authority expired");
             return;
           }
           nextHeartbeat = 0;
@@ -416,7 +426,7 @@ public final class ManagedSession implements AutoCloseable {
       } catch (Exception error) {
         main.post(() -> {
           if (!valid(op)) {
-            connectionFailure(op, owner, error);
+            connectionFailure(op, owner, "resume", error);
             return;
           }
           if (error instanceof ManagedApi.Failure
@@ -426,7 +436,7 @@ public final class ManagedSession implements AutoCloseable {
             terminateConnection(owner);
           } else if (valid(op)) {
             recovering = false;
-            recover();
+            recover("resume request failed");
           }
         });
       }
@@ -617,7 +627,7 @@ public final class ManagedSession implements AutoCloseable {
   private boolean valid(long op) {
     return running && !closed && operation == op;
   }
-  private void connectionFailure(long op, ConnectionLifetime owner, Exception error) {
+  private void connectionFailure(long op, ConnectionLifetime owner, String source, Exception error) {
     if (error instanceof ManagedApi.Failure) {
       ManagedApi.Failure failure = (ManagedApi.Failure) error;
       boolean resumableGone = "CONNECTION_LEASE_EXPIRED".equals(failure.code)
@@ -632,7 +642,7 @@ public final class ManagedSession implements AutoCloseable {
     // connection. Only a definitive resume rejection is terminal; transient
     // network failures must not manufacture a server-termination verdict.
     if (valid(op))
-      recover();
+      recover(source + (error instanceof ManagedApi.Failure ? " HTTP " + ((ManagedApi.Failure) error).status : " transport failure"));
   }
   private void terminateConnection(ConnectionLifetime owner) {
     owner.terminated = true;

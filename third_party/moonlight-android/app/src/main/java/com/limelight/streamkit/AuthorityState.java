@@ -97,6 +97,14 @@ public final class AuthorityState {
         ++generation;
     }
 
+    /** An in-flight heartbeat from this same generation may still return a fresh server snapshot. */
+    public synchronized boolean expireAuthority() {
+        if (!authorityFresh) return false;
+        authorityFresh = false;
+        ++microphoneRequestSequence;
+        return true;
+    }
+
     public synchronized boolean isAwaitingRefresh() {
         return foreground && transportReady && current != null && !authorityFresh;
     }
