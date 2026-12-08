@@ -58,6 +58,7 @@
 #include <sys/prctl.h>
 #include <sys/un.h>
 #include "output.h"
+#include "presentation.h"
 #include "seat.h"
 #include "server.h"
 #include "view.h"
@@ -491,6 +492,7 @@ main(int argc, char *argv[])
 	}
 #endif
 
+	if (!presentation_init(&server)) { ret = 1; goto end; }
 	if (!spawn_primary_client(&server, argv + optind, &pid, &sigchld_source)) {
 		ret = 1;
 		goto end;
@@ -508,6 +510,7 @@ main(int argc, char *argv[])
 	wl_display_destroy_clients(server.wl_display);
 
 end:
+	presentation_finish(&server);
 	if (server.managed.outer_events) wl_event_source_remove(server.managed.outer_events);
 	if (server.managed.source) wl_event_source_remove(server.managed.source);
 	close(server.managed.fd);

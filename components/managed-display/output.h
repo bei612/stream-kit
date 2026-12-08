@@ -15,7 +15,11 @@ struct cg_output {
 	struct wl_listener commit;
 	struct wl_listener request_state;
 	struct wl_listener destroy;
-	struct wl_listener frame;
+	struct wl_listener frame, present;
+	uint32_t content_commit;
+	uint64_t target_revision;
+	int content_width, content_height;
+	bool awaiting_present;
 
 	struct wl_list link; // cg_server::outputs
 };

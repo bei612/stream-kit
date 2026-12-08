@@ -42,6 +42,7 @@
 #include <wlr/util/region.h>
 
 #include "output.h"
+#include "presentation.h"
 #include "seat.h"
 #include "server.h"
 #include "view.h"
@@ -175,6 +176,53 @@ output_apply_config(struct cg_output *output, struct wlr_output_configuration_he
 	return true;
 }
 
+struct frame_sample {
+	struct wl_list watchers;
+	bool sampled;
+};
+struct sample_watch {
+	struct wl_list link;
+	struct wl_listener sample;
+	struct frame_sample *frame;
+};
+
+static void
+sampled(struct wl_listener *listener, void *data)
+{
+	struct sample_watch *watch = wl_container_of(listener, watch, sample);
+	watch->frame->sampled = true;
+}
+
+static void
+watch_content(struct wlr_scene_buffer *buffer, int x, int y, void *data)
+{
+	struct wlr_scene_surface *surface = wlr_scene_surface_try_from_buffer(buffer);
+	if (!surface) return;
+	struct wlr_surface *root = wlr_surface_get_root_surface(surface->surface);
+	struct cg_view *view = root ? view_from_wlr_surface(root) : NULL;
+	/* view_map attaches this object only after checking the client process tree. */
+	if (!view || !view->wlr_surface || !view_is_primary(view)) return;
+	struct frame_sample *frame = data;
+	struct sample_watch *watch = calloc(1, sizeof(*watch));
+	if (!watch) return;
+	watch->frame = frame;
+	watch->sample.notify = sampled;
+	wl_signal_add(&buffer->events.output_sample, &watch->sample);
+	wl_list_insert(&frame->watchers, &watch->link);
+}
+
+static void
+handle_output_present(struct wl_listener *listener, void *data)
+{
+	struct cg_output *output = wl_container_of(listener, output, present);
+	struct wlr_output_event_present *event = data;
+	if (!output->awaiting_present || output->content_commit != event->commit_seq) return;
+	output->awaiting_present = false;
+	if (event->presented && output->target_revision == output->server->managed.target_revision) {
+		presentation_frame(output->server, output->content_width, output->content_height);
+	}
+}
+
 static void
 handle_output_frame(struct wl_listener *listener, void *data)
 {
@@ -184,7 +232,28 @@ handle_output_frame(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	wlr_scene_output_commit(output->scene_output, NULL);
+	struct frame_sample frame = {0};
+	wl_list_init(&frame.watchers);
+	if (presentation_waits_for_frame(output->server) && !output->awaiting_present) {
+		wlr_scene_output_for_each_buffer(output->scene_output, watch_content, &frame);
+	}
+	/* wlroots 0.17 X11 sends the current sequence to PresentPixmap before
+	 * the common output commit increments it. Static clients may submit only once. */
+	uint32_t x11_serial = output->wlr_output->commit_seq;
+	bool committed = wlr_scene_output_commit(output->scene_output, NULL);
+	struct sample_watch *watch, *tmp;
+	wl_list_for_each_safe(watch, tmp, &frame.watchers, link) {
+		wl_list_remove(&watch->sample.link);
+		wl_list_remove(&watch->link);
+		free(watch);
+	}
+	if (committed && frame.sampled) {
+		output->content_commit = x11_serial;
+		output->target_revision = output->server->managed.target_revision;
+		output->content_width = output->wlr_output->width;
+		output->content_height = output->wlr_output->height;
+		output->awaiting_present = true;
+	}
 
 	struct timespec now = {0};
 	clock_gettime(CLOCK_MONOTONIC, &now);
@@ -252,6 +321,7 @@ output_destroy(struct cg_output *output)
 	wl_list_remove(&output->commit.link);
 	wl_list_remove(&output->request_state.link);
 	wl_list_remove(&output->frame.link);
+	wl_list_remove(&output->present.link);
 	wl_list_remove(&output->link);
 
 	output_layout_remove(output);
@@ -374,6 +444,8 @@ handle_new_output(struct wl_listener *listener, void *data)
 	wl_signal_add(&wlr_output->events.request_state, &output->request_state);
 	output->destroy.notify = handle_output_destroy;
 	wl_signal_add(&wlr_output->events.destroy, &output->destroy);
+	output->present.notify = handle_output_present;
+	wl_signal_add(&wlr_output->events.present, &output->present);
 	output->frame.notify = handle_output_frame;
 	wl_signal_add(&wlr_output->events.frame, &output->frame);
 

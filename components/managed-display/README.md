@@ -6,4 +6,6 @@ Build with `meson setup BUILD components/managed-display --buildtype=release` an
 
 On a nested X11 display the compositor commits an output buffer before starting the application. If the presentation GPU cannot render that buffer, it tries other accessible DRM render nodes with an allocator on the same node as the renderer. The host X server still presents the window on its active monitor. An unavailable output fails startup and leaves the application stopped.
 
+When the site enables `STREAM_KIT_MANAGE_PHYSICAL_OUTPUT=1`, a persistent session-bus connection to `org.streamkit.DisplayLayout1` owns physical presentation. The first enable follows the X11 presentation receipt for a frame that sampled the owned primary application and covered the virtual screen. A layout service restart reapplies the requested presentation. The supervisor sends `PREPARE_STOP` before teardown. Its request generation is echoed in `OUTPUT_OFF` only after the service confirms removal of the physical outputs, or in `OUTPUT_ERROR` on failure. A stop permanently fences this application instance against late-frame enables.
+
 The standalone regression in `tools/managed-display/accept.py` runs real GTK Wayland and XWayland clients on an isolated GPU-backed output, attempts a second same-UID client, and checks authority changes.

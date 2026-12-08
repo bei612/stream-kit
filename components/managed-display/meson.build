@@ -70,7 +70,7 @@ conf_data.set_quoted('CAGE_VERSION', meson.project_version())
 configure_file(input: 'config.h.in', output: 'config.h', configuration: conf_data)
 
 executable(meson.project_name(),
-  ['cage.c', 'devices.c', 'idle_inhibit_v1.c', 'managed.c', 'output.c', 'seat.c', 'view.c', 'xdg_shell.c', 'xwayland.c'],
+  ['cage.c', 'devices.c', 'idle_inhibit_v1.c', 'managed.c', 'presentation.c', 'output.c', 'seat.c', 'view.c', 'xdg_shell.c', 'xwayland.c'],
   dependencies: [server_protos, wayland_server, wlroots, xkbcommon, math,
-                 dependency('xcb'), dependency('xcb-res')],
+                 dependency('xcb'), dependency('xcb-res'), dependency('libsystemd')],
   install: true)

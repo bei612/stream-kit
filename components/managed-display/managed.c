@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "managed.h"
+#include "presentation.h"
 #include "input_protocol.h"
 #include "seat.h"
 #include "xwayland.h"
@@ -99,7 +100,7 @@ outer_fullscreen(struct managed_display *d)
 		}
 		xcb_flush(c);
 		d->window = ids[i];
-		uint32_t mask = XCB_EVENT_MASK_FOCUS_CHANGE;
+		uint32_t mask = XCB_EVENT_MASK_FOCUS_CHANGE | XCB_EVENT_MASK_STRUCTURE_NOTIFY;
 		xcb_change_window_attributes(c, d->window, XCB_CW_EVENT_MASK, &mask);
 		xcb_flush(c);
 		break;
@@ -198,12 +199,40 @@ outer_focused(struct managed_display *d)
 }
 
 static bool
-report_state(struct cg_server *s, enum sk_display_op op)
+send_state(struct cg_server *s, enum sk_display_op op, uint64_t request)
 {
 	struct sk_display_packet p = {
-		.magic = htole32(SK_DISPLAY_INPUT_MAGIC), .version = SK_DISPLAY_INPUT_VERSION, .op = op
+		.magic = htole32(SK_DISPLAY_INPUT_MAGIC), .version = SK_DISPLAY_INPUT_VERSION, .op = op, .generation = htole64(request)
 	};
 	return send(s->managed.fd, &p, sizeof(p), MSG_NOSIGNAL | MSG_DONTWAIT) == sizeof(p);
+}
+
+void
+managed_report(struct cg_server *s, enum sk_display_op op, uint64_t request)
+{
+	if (!send_state(s, op, request)) wl_display_terminate(s->wl_display);
+}
+
+bool
+managed_covers_output(struct cg_server *s, int width, int height)
+{
+	struct managed_display *d = &s->managed;
+	if (!d->target || !d->outer) return false;
+	if (!d->window) outer_fullscreen(d);
+	if (!d->window || !outer_focused(d)) return false;
+	xcb_get_window_attributes_cookie_t attr = xcb_get_window_attributes(d->outer, d->window);
+	xcb_get_geometry_cookie_t root = xcb_get_geometry(d->outer, d->screen->root);
+	xcb_get_geometry_cookie_t win = xcb_get_geometry(d->outer, d->window);
+	xcb_translate_coordinates_cookie_t origin = xcb_translate_coordinates(d->outer, d->window, d->screen->root, 0, 0);
+	xcb_get_window_attributes_reply_t *a = xcb_get_window_attributes_reply(d->outer, attr, NULL);
+	xcb_get_geometry_reply_t *r = xcb_get_geometry_reply(d->outer, root, NULL);
+	xcb_get_geometry_reply_t *w = xcb_get_geometry_reply(d->outer, win, NULL);
+	xcb_translate_coordinates_reply_t *xy = xcb_translate_coordinates_reply(d->outer, origin, NULL);
+	bool covers = a && r && w && xy && a->map_state == XCB_MAP_STATE_VIEWABLE &&
+		xy->dst_x == 0 && xy->dst_y == 0 && w->width == r->width && w->height == r->height &&
+		w->width == width && w->height == height;
+	free(a); free(r); free(w); free(xy);
+	return covers;
 }
 
 static void
@@ -215,7 +244,7 @@ publish_availability(struct cg_server *s)
 	if (s->managed.ready == ready) return;
 	if (!ready) cancel_inputs(s);
 	s->managed.ready = ready;
-	if (!report_state(s, ready ? SK_DISPLAY_READY : SK_DISPLAY_UNAVAILABLE))
+	if (!send_state(s, ready ? SK_DISPLAY_READY : SK_DISPLAY_UNAVAILABLE, 0))
 		wl_display_terminate(s->wl_display);
 }
 
@@ -225,6 +254,7 @@ managed_select(struct cg_server *s, struct cg_view *target)
 	if (target == s->managed.target) return;
 	cancel_inputs(s);
 	s->managed.target = target;
+	s->managed.target_revision++;
 	if (target) outer_fullscreen(&s->managed);
 	publish_availability(s);
 }
@@ -246,6 +276,7 @@ outer_event(int fd, uint32_t mask, void *data)
 	else {
 		publish_availability(s);
 		complete_activation(s);
+		presentation_check_window(s);
 	}
 	return 0;
 }
@@ -418,7 +449,11 @@ receive_input(int fd, uint32_t mask, void *data)
 		if (n < 0 && errno == EINTR) continue;
 		if (n != sizeof(p) || p.magic != htole32(SK_DISPLAY_INPUT_MAGIC) ||
 		    p.version != SK_DISPLAY_INPUT_VERSION || p.reserved) goto stop;
-		process_input(s, &p);
+		if (p.op == SK_DISPLAY_PREPARE_STOP) {
+			presentation_prepare_stop(s, le64toh(p.generation));
+		} else {
+			process_input(s, &p);
+		}
 	}
 	if (!(mask & (WL_EVENT_ERROR | WL_EVENT_HANGUP))) return 0;
 stop:
@@ -437,5 +472,5 @@ managed_channel_init(struct cg_server *s)
 		if (!s->managed.outer_events) return false;
 	}
 	s->managed.source = wl_event_loop_add_fd(loop, s->managed.fd, WL_EVENT_READABLE, receive_input, s);
-	return s->managed.source && report_state(s, SK_DISPLAY_CREATED);
+	return s->managed.source && send_state(s, SK_DISPLAY_CREATED, 0);
 }
