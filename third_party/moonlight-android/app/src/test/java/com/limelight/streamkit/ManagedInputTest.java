@@ -63,6 +63,9 @@ public class ManagedInputTest {
   public void ordinaryPointerUpFinalCancellationAndGestureCancellationAreDistinct() {
     List<byte[]> packets = new ArrayList<>();
     var input = new ManagedInput(packets::add);
+    input.sendNativeTouch(MotionEvent.ACTION_DOWN, 0, 19, .3f, .7f, 1);
+    input.sendNativeTouch(MotionEvent.ACTION_POINTER_DOWN, 0, 71, .25f, .75f, 1);
+    packets.clear();
     input.sendNativeTouch(MotionEvent.ACTION_POINTER_UP, 0, 71, .25f, .75f, 0);
     input.sendNativeTouch(MotionEvent.ACTION_UP, MotionEvent.FLAG_CANCELED, 19, .3f, .7f, 0);
     input.sendNativeTouch(MotionEvent.ACTION_CANCEL, 0, 99, .9f, .9f, 0);
@@ -73,6 +76,53 @@ public class ManagedInputTest {
     assertFalse(ManagedInput.isCanceledRelease(MotionEvent.ACTION_UP, 0));
     assertFalse(ManagedInput.isCanceledRelease(MotionEvent.ACTION_MOVE, MotionEvent.FLAG_CANCELED));
     assertTrue(ManagedInput.isCanceledRelease(MotionEvent.ACTION_UP, MotionEvent.FLAG_CANCELED));
+  }
+
+  @Test
+  public void cancelledControlGenerationCannotResumeAnOldContact() {
+    List<byte[]> packets = new ArrayList<>();
+    var input = new ManagedInput(packets::add);
+    input.sendNativeTouch(MotionEvent.ACTION_DOWN, 0, 19, .3f, .7f, 1);
+    input.forgetNativeTouches();
+    input.sendNativeTouch(MotionEvent.ACTION_MOVE, 0, 19, .3f, .7f, 1);
+    input.sendNativeTouch(MotionEvent.ACTION_UP, 0, 19, .3f, .7f, 0);
+    assertEquals(1, packets.size());
+    input.sendNativeTouch(MotionEvent.ACTION_DOWN, 0, 19, .3f, .7f, 1);
+    input.sendNativeTouch(MotionEvent.ACTION_UP, 0, 19, .3f, .7f, 0);
+    assertEquals(3, packets.size());
+    assertNativeTouch(packets.get(1), 1, 19);
+    assertNativeTouch(packets.get(2), 2, 19);
+  }
+
+  @Test
+  public void recoveredPeerCancelsTouchesAndReleasesKeysBeforeAcceptingNewIntent() {
+    List<byte[]> packets = new ArrayList<>();
+    boolean[] refuseCompactKeys = {true};
+    var channel = new ManagedInput.ControlDelivery(packet -> {
+      if (packet.length == 38 && packet[0] == 1 && refuseCompactKeys[0]) return false;
+      return packets.add(packet);
+    });
+    byte[] intent = {0x42};
+    assertTrue(channel.synchronize(true));
+    assertTrue(channel.send(intent));
+    assertFalse(channel.synchronize(false));
+    assertTrue(channel.awaitingRelease());
+    assertFalse(channel.send(intent));
+    assertEquals(1, packets.size());
+    assertFalse(channel.synchronize(true));
+    assertFalse(channel.send(intent));
+    assertNativeTouch(packets.get(1), 7, 0);
+    refuseCompactKeys[0] = false;
+    assertTrue(channel.synchronize(true));
+    assertFalse(channel.awaitingRelease());
+    assertTrue(channel.send(intent));
+    assertNativeTouch(packets.get(2), 7, 0);
+    ByteBuffer keysUp = ByteBuffer.wrap(packets.get(3)).order(ByteOrder.LITTLE_ENDIAN);
+    assertEquals(0x7001, Short.toUnsignedInt(keysUp.getShort()));
+    assertEquals(34, keysUp.getShort());
+    assertEquals(1, keysUp.order(ByteOrder.BIG_ENDIAN).getShort());
+    assertArrayEquals(new byte[32], java.util.Arrays.copyOfRange(packets.get(3), 6, 38));
+    assertSame(intent, packets.get(4));
   }
   private static void assertNativeTouch(byte[] packet, int phase, int pointer) {
     ByteBuffer payload = ByteBuffer.wrap(packet).order(ByteOrder.LITTLE_ENDIAN);

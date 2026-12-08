@@ -20,7 +20,7 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
   private final ViewerSettings settings;
   private TouchContext[] fingers;
   private final int[] pointerIds = {-1, -1};
-  private int width = 1920, height = 1080, buttons;
+  private int width = 1920, height = 1080, buttons, blockedButtons;
   private float sensitivity = 1, cursorX = .5f, cursorY = .5f, lastX, lastY, scrollX, scrollY;
   private boolean mousePositionKnown, localCursor;
   private int gestureGeneration;
@@ -95,9 +95,11 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
       // Also release delayed tap buttons owned by the gesture recognizers.
       for (byte button = 1; button <= 5; button++) input.sendMouseButtonUp(button);
     }
+    input.forgetNativeTouches();
     directPointer = -1;
     gestureGeneration++;
     fingers = null;
+    blockedButtons |= buttons;
     buttons = 0;
     pointerIds[0] = pointerIds[1] = -1;
     mousePositionKnown = false;
@@ -106,11 +108,13 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
   }
   @Override
   public boolean onTouch(View view, MotionEvent event) {
+    boolean mouseEvent = event.isFromSource(InputDevice.SOURCE_MOUSE);
     if (!authorized.getAsBoolean()) {
       cancel();
+      if (mouseEvent) blockedButtons = event.getButtonState();
       return true;
     }
-    if (event.isFromSource(InputDevice.SOURCE_MOUSE))
+    if (mouseEvent)
       return mouse(event);
     int action = event.getActionMasked(), index = event.getActionIndex();
     int flags = event.getFlags();
@@ -186,18 +190,24 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
   }
   @Override
   public boolean onGenericMotion(View view, MotionEvent event) {
-    if (!authorized.getAsBoolean() || !event.isFromSource(InputDevice.SOURCE_MOUSE))
+    if (!event.isFromSource(InputDevice.SOURCE_MOUSE))
       return false;
+    if (!authorized.getAsBoolean()) {
+      blockedButtons = event.getButtonState();
+      return false;
+    }
     return mouse(event);
   }
   boolean captured(MotionEvent event) {
-    if (!authorized.getAsBoolean())
+    if (!authorized.getAsBoolean()) {
+      blockedButtons = event.getButtonState();
       return true;
+    }
     if (event.getActionMasked() == MotionEvent.ACTION_SCROLL)
       return wheel(event);
     if (event.getActionMasked() == MotionEvent.ACTION_MOVE)
       input.sendMouseMove(delta(event.getX()), delta(event.getY()));
-    return mouseButtons(event);
+    return mouseButtons(activeMouseButtons(event));
   }
   private boolean mouse(MotionEvent event) {
     if (event.getActionMasked() == MotionEvent.ACTION_SCROLL)
@@ -212,7 +222,7 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
     lastX = event.getX();
     lastY = event.getY();
     mousePositionKnown = true;
-    int next = event.getButtonState();
+    int next = activeMouseButtons(event);
     boolean down = (next & ~buttons) != 0;
     if (mode.equals("relative")) {
       if (Build.VERSION.SDK_INT >= 26) {
@@ -233,7 +243,7 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
             delta(dy * height / Math.max(1, video.getHeight())));
     } else
       position(event, 0);
-    return mouseButtons(event);
+    return mouseButtons(next);
   }
   private void position(MotionEvent event, int index) {
     input.sendMousePosition(
@@ -274,8 +284,17 @@ final class ViewerPointer implements View.OnTouchListener, View.OnGenericMotionL
   private short delta(float value) {
     return (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(value)));
   }
-  private boolean mouseButtons(MotionEvent event) {
+  private int activeMouseButtons(MotionEvent event) {
     int next = event.getButtonState();
+    if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
+      blockedButtons = 0;
+    else if (Build.VERSION.SDK_INT >= 23 && event.getActionMasked() == MotionEvent.ACTION_BUTTON_PRESS)
+      blockedButtons &= next & ~event.getActionButton();
+    else
+      blockedButtons &= next;
+    return next & ~blockedButtons;
+  }
+  private boolean mouseButtons(int next) {
     for (int mask : new int[] {1, 2, 4, 8, 16})
       if ((buttons & mask) != (next & mask)) {
         if ((next & mask) != 0)

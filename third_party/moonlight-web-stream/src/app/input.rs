@@ -513,6 +513,66 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn same_grant_recovery_clears_native_touch_and_compact_key_state() {
+        let grant = owner().await;
+        let mut input = InputRuntime::new(Some(true));
+        input.reconcile(Some(grant.clone()));
+        input.accept(touch(19, TouchEventType::Down));
+        input.accept(ControlPacket::Keyboard {
+            action: KeyAction::Down,
+            flags: KeyFlags::empty(),
+            key_code: KeyCode::VK_RCONTROL,
+            modifiers: KeyModifiers::empty(),
+            zero: 0,
+        });
+        input.accept(ControlPacket::MouseButton {
+            action: MouseButtonAction::Press,
+            button: MouseButton::Left,
+        });
+        // The renewed heartbeat kept the attachment and grant. Only the peer's
+        // ordered recovery boundary can release these still-held inputs.
+        assert!(input.reconcile(Some(grant)).is_empty());
+        assert!(matches!(
+            input.accept(touch(0, TouchEventType::CancelAll)).as_slice(),
+            [ControlPacket::Touch {
+                event_type: TouchEventType::CancelAll,
+                ..
+            }]
+        ));
+        let clear_keys = ControlPacket::WebState {
+            sequence_number: 1,
+            keys: Default::default(),
+        };
+        let released = input.accept(clear_keys.clone());
+        assert_eq!(released.len(), 2);
+        assert!(released.iter().any(|packet| matches!(
+            packet,
+            ControlPacket::Keyboard {
+                action: KeyAction::Up,
+                key_code: KeyCode::VK_RCONTROL,
+                ..
+            }
+        )));
+        assert!(released.iter().any(|packet| matches!(
+            packet,
+            ControlPacket::MouseButton {
+                action: MouseButtonAction::Release,
+                button: MouseButton::Left,
+            }
+        )));
+        input.accept(touch(19, TouchEventType::Down));
+        assert!(input.accept(clear_keys).is_empty());
+        assert!(matches!(
+            input.reconcile(None).as_slice(),
+            [ControlPacket::Touch {
+                event_type: TouchEventType::Cancel,
+                pointer_id: 19,
+                ..
+            }]
+        ));
+    }
+
+    #[tokio::test]
     async fn unavailable_or_unknown_touch_never_creates_held_contacts() {
         for capability in [None, Some(false)] {
             let mut input = InputRuntime::new(capability);

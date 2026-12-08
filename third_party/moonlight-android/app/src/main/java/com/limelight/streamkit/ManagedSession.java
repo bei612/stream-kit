@@ -296,9 +296,9 @@ public final class ManagedSession implements AutoCloseable {
   private String connectedStatus() {
     if (!videoReady)
       return "已连接服务器，正在等待应用首帧…";
-    if (authority.isAwaitingRefresh())
+    if (awaitingControlRefresh())
       return "已连接 · 正在确认权限";
-    return authority.canSendInput() ? "已连接 · 控制中" : "已连接 · 观看中";
+    return canControl() ? "已连接 · 控制中" : "已连接 · 观看中";
   }
 
   private final Runnable pulse = new Runnable() {
@@ -313,6 +313,8 @@ public final class ManagedSession implements AutoCloseable {
       }
       if (continuity.authorityStale(now) && authority.expireAuthority())
         synchronizeMicrophone();
+      if (peer != null && !peer.controlReady() && authority.canSendInput() && peer.synchronizeControl())
+        publish();
       if (!heartbeatPending && now >= nextHeartbeat && continuity.mayHeartbeat(now))
         heartbeat();
       main.postDelayed(this, 500);
@@ -495,7 +497,12 @@ public final class ManagedSession implements AutoCloseable {
   }
 
   public boolean canControl() {
-    return authority.canSendInput();
+    return peer != null && peer.controlReady() && authority.canSendInput();
+  }
+  private boolean awaitingControlRefresh() {
+    ConnectionAuthority current = authority.snapshot();
+    return authority.isAwaitingRefresh() || (peer != null && peer.controlPaused() &&
+        current != null && current.role == ConnectionAuthority.Role.CONTROLLER);
   }
   public ConnectionAuthority remoteStopAuthority() {
     checkThread();
@@ -683,14 +690,14 @@ public final class ManagedSession implements AutoCloseable {
   }
   private void publish() {
     ConnectionAuthority current = authority.snapshot();
-    boolean control = authority.canSendInput();
+    boolean control = peer != null && peer.synchronizeControl();
     listener.changed(new ViewState(statusMessage != null ? statusMessage : connectedStatus(), current == null ? null : current.connectionId,
         current != null && current.exhibition ? current.connectionId : null,
         current != null && current.exhibition ? current.controlEpoch : 0,
         current != null && current.exhibitionAutoMicrophone,
         current != null && current.exhibitionMutePlayback, running, control,
         control && current != null && current.microphoneEnabled, authority.microphoneRequested(),
-        microphoneLive, microphoneFailed, videoReady, authority.isAwaitingRefresh(),
+        microphoneLive, microphoneFailed, videoReady, awaitingControlRefresh(),
         authority.remoteStopAccess(),
         lifetime != null && lifetime.isStoppingRemotely(), nativeTouchAvailable()));
   }

@@ -6,13 +6,16 @@ import com.limelight.nvstream.jni.MoonBridge;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Existing gateway control-packet format (Sunshine 7, input_data 0x0206). */
 final class ManagedInput implements PointerInput {
   interface Sink {
-    void send(byte[] packet);
+    boolean send(byte[] packet);
   }
   private final Sink sink;
+  private final Set<Integer> nativeTouches = new HashSet<>();
   private int virtualX = -1, virtualY = -1;
   ManagedInput(Sink sink) {
     this.sink = sink;
@@ -109,17 +112,23 @@ final class ManagedInput implements PointerInput {
     return (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) &&
         (flags & MotionEvent.FLAG_CANCELED) != 0;
   }
+  void forgetNativeTouches() {
+    nativeTouches.clear();
+  }
   void sendNativeTouch(int action, int flags, int pointer, float x, float y, float pressure) {
     switch (action) {
       case MotionEvent.ACTION_DOWN:
       case MotionEvent.ACTION_POINTER_DOWN:
-        sendTouch(MoonBridge.LI_TOUCH_EVENT_DOWN, pointer, x, y, pressure);
+        if (!nativeTouches.contains(pointer) && sendTouch(MoonBridge.LI_TOUCH_EVENT_DOWN, pointer, x, y, pressure))
+          nativeTouches.add(pointer);
         break;
       case MotionEvent.ACTION_MOVE:
-        sendTouch(MoonBridge.LI_TOUCH_EVENT_MOVE, pointer, x, y, pressure);
+        if (nativeTouches.contains(pointer))
+          sendTouch(MoonBridge.LI_TOUCH_EVENT_MOVE, pointer, x, y, pressure);
         break;
       case MotionEvent.ACTION_UP:
       case MotionEvent.ACTION_POINTER_UP:
+        if (!nativeTouches.remove(pointer)) return;
         // Palm rejection is a cancellation for this contact, not a completed touch or a gesture-wide cancel.
         if (isCanceledRelease(action, flags))
           sendTouch(MoonBridge.LI_TOUCH_EVENT_CANCEL, pointer, 0, 0, 0);
@@ -127,15 +136,19 @@ final class ManagedInput implements PointerInput {
           sendTouch(MoonBridge.LI_TOUCH_EVENT_UP, pointer, x, y, pressure);
         break;
       case MotionEvent.ACTION_CANCEL:
+        forgetNativeTouches();
         sendTouch(MoonBridge.LI_TOUCH_EVENT_CANCEL_ALL, 0, 0, 0, 0);
         break;
     }
   }
-  void sendTouch(int event, int pointer, float x, float y, float pressure) {
+  boolean sendTouch(int event, int pointer, float x, float y, float pressure) {
     if (Float.isNaN(x) || Float.isInfinite(x) || Float.isNaN(y) || Float.isInfinite(y)
         || Float.isNaN(pressure) || Float.isInfinite(pressure))
-      return;
-    sink.send(packet(0x55000002, 28)
+      return false;
+    return sink.send(touchPacket(event, pointer, x, y, pressure));
+  }
+  private static byte[] touchPacket(int event, int pointer, float x, float y, float pressure) {
+    return packet(0x55000002, 28)
             .order(ByteOrder.LITTLE_ENDIAN)
             .put((byte) event)
             .put((byte) 0)
@@ -146,6 +159,54 @@ final class ManagedInput implements PointerInput {
             .putFloat(Math.max(0, Math.min(1, pressure)))
             .putFloat(0)
             .putFloat(0)
-            .array());
+            .array();
+  }
+
+  /** One reliable control channel, along with any held input it may have left on the server. */
+  static final class ControlDelivery {
+    private final Sink orderedChannel;
+    private boolean ready;
+    private boolean awaitingRelease;
+    private short sequence;
+
+    ControlDelivery(Sink orderedChannel) {
+      this.orderedChannel = orderedChannel;
+    }
+
+    boolean synchronize(boolean authorized) {
+      if (!authorized) {
+        awaitingRelease |= ready;
+        ready = false;
+      } else if (!ready) {
+        // Retry the boundary in order if either packet was refused by the local channel.
+        if (awaitingRelease && !releaseHeldInput())
+          return false;
+        awaitingRelease = false;
+        ready = true;
+      }
+      return ready;
+    }
+
+    boolean ready() {
+      return ready;
+    }
+
+    boolean awaitingRelease() {
+      return awaitingRelease;
+    }
+
+    boolean send(byte[] input) {
+      return ready && orderedChannel.send(input);
+    }
+
+    private boolean releaseHeldInput() {
+      if (!orderedChannel.send(touchPacket(MoonBridge.LI_TOUCH_EVENT_CANCEL_ALL, 0, 0, 0, 0)))
+        return false;
+      // Same compact semantic state as the web client. The gateway owns the keys and buttons to release.
+      byte[] keysUp = ByteBuffer.allocate(38).order(ByteOrder.LITTLE_ENDIAN)
+          .putShort((short) 0x7001).putShort((short) 34).order(ByteOrder.BIG_ENDIAN)
+          .putShort(sequence++).array();
+      return orderedChannel.send(keysUp);
+    }
   }
 }

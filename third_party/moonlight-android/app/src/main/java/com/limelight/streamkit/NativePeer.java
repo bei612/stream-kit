@@ -402,7 +402,28 @@ public final class NativePeer implements AutoCloseable {
     return true;
   }
 
+  private final ManagedInput.ControlDelivery controlDelivery =
+      new ManagedInput.ControlDelivery(this::sendOrderedControl);
+
+  boolean synchronizeControl() {
+    requireMain();
+    return controlDelivery.synchronize(!closed && authority.canSendInput());
+  }
+
+  boolean controlReady() {
+    return controlDelivery.ready();
+  }
+
+  boolean controlPaused() {
+    return controlDelivery.awaitingRelease();
+  }
+
   public boolean sendControl(byte[] packet) {
+    requireMain();
+    return !closed && authority.canSendInput() && controlDelivery.send(packet);
+  }
+
+  private boolean sendOrderedControl(byte[] packet) {
     requireMain();
     if (closed || !authority.canSendInput() || controlChannel == null
         || controlChannel.state() != DataChannel.State.OPEN
