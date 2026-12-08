@@ -21,8 +21,9 @@ final class ViewerSettingsDialog {
     content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(gap, gap, gap, gap);
   }
-  void show(Runnable apply) {
-    label("画质 · 保存后重连生效");
+  void show(boolean connected, Runnable apply) {
+    String activation = connected ? "保存后重连生效" : "下次连接生效";
+    label("画质 · " + activation);
     String[] sizes = {"", "720p", "1080p", "1440p", "4k", "native", "custom"};
     Spinner resolution = choice("分辨率",
         new String[] {"使用服务器配置", "720p", "1080p", "1440p", "4K", "本机分辨率", "自定义"},
@@ -39,14 +40,15 @@ final class ViewerSettingsDialog {
           field.setVisibility("custom".equals(sizes[position])?android.view.View.VISIBLE:android.view.View.GONE);
       }
     });
-    EditText fps = number("帧率（1–240 FPS，留空使用服务器配置）", settings.number("fps", 0));
+    EditText fps = number("帧率（1–240 FPS）", settings.number("fps", 0));
+    fps.setHint("跟随服务器 · 未指定时 " + MediaProfile.DEFAULT_FPS + " FPS");
     EditText bitrate = number("码率（Kbps，留空使用服务器配置）", settings.number("bitrate", 0));
     String[] codecs = {"", "h264", "h265", "av1", "auto"};
     Spinner codec =
         choice("视频编码", new String[] {"使用服务器配置", "H.264", "HEVC / H.265", "AV1", "自动"},
             codecs, settings.text("videoCodec", ""));
     Switch local = switcher("在服务器本机播放声音", settings.enabled("playAudioLocal", false));
-    label("麦克风 · 保存后重连生效");
+    label("麦克风 · " + activation);
     JSONObject mic = settings.snapshot().optJSONObject("microphoneInput");
     if (mic == null)
       mic = new JSONObject();
@@ -81,14 +83,13 @@ final class ViewerSettingsDialog {
     String[] scrollModes = {"highres", "normal"};
     Spinner scroll = choice("鼠标滚轮", new String[] {"高精度", "标准"}, scrollModes,
         settings.text("mouseScrollMode", "highres"));
-    label("修改画质会重新加入当前共享会话；控制权由管理员分配。麦克风需在工具栏手动开启。");
     ScrollView wrapper = new ScrollView(activity);
     wrapper.addView(content);
     AlertDialog dialog = new AlertDialog.Builder(activity)
                              .setTitle("串流设置")
                              .setView(wrapper)
                              .setNegativeButton("取消", null)
-                             .setPositiveButton("保存并应用", null)
+                             .setPositiveButton(connected ? "保存并应用" : "保存", null)
                              .create();
     dialog.setOnShowListener(
         ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {

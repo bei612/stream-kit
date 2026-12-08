@@ -35,4 +35,12 @@ public class MediaProfileTest {
         JSONObject invalid = new JSONObject("{\"default_settings\":{\"fps\":0}}");
         assertThrows(IllegalArgumentException.class, () -> MediaProfile.settings(invalid, 1080, 2400));
     }
+    @Test public void androidDefaultsTo30FpsAndRetainsExplicitServerAndDeviceSettings() throws Exception {
+        assertEquals(30, MediaProfile.frameRate(new JSONObject()));
+        JSONObject server = new JSONObject("{\"default_settings\":{\"fps\":60}}");
+        assertEquals(60, MediaProfile.frameRate(server.getJSONObject("default_settings")));
+        JSONObject merged = ViewerSettings.mediaProfile(server, new JSONObject().put("fps", 30));
+        assertEquals(30, MediaProfile.frameRate(merged.getJSONObject("default_settings")));
+        assertEquals(60, server.getJSONObject("default_settings").getInt("fps"));
+    }
 }

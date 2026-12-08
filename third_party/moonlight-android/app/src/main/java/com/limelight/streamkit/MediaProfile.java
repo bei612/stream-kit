@@ -13,6 +13,7 @@ final class MediaProfile {
     // The managed gateway supplies stereo content PCM at this rate. Android
     // remains responsible for adapting content playback to the output device.
     static final int PLAYBACK_SAMPLE_RATE_HZ = 48000;
+    static final int DEFAULT_FPS = 30;
 
     static StreamConfiguration settings(JSONObject profile, int screenWidth, int screenHeight) {
         JSONObject defaults = profile.optJSONObject("default_settings");
@@ -28,13 +29,13 @@ final class MediaProfile {
                 if (custom != null) { width = custom.optInt("width", width); height = custom.optInt("height", height); }
                 break;
         }
-        int fps = defaults.optInt("fps", 60);
+        int fps = frameRate(defaults);
         int bitrate = defaults.optInt("bitrate", 10000);
         JSONObject permissions = profile.optJSONObject("permissions");
         if (permissions != null && !permissions.isNull("maximum_bitrate_kbps")) {
             bitrate = Math.min(bitrate, permissions.optInt("maximum_bitrate_kbps", bitrate));
         }
-        if (width < 16 || height < 16 || width > 8192 || height > 8192 || fps < 1 || fps > 240 || bitrate < 1) {
+        if (width < 16 || height < 16 || width > 8192 || height > 8192 || bitrate < 1) {
             throw new IllegalArgumentException("Invalid server media profile");
         }
         int formats = preferredVideoFormats(defaults);
@@ -42,6 +43,12 @@ final class MediaProfile {
                 .setSupportedVideoFormats(formats)
                 .setAudioConfiguration(MoonBridge.AUDIO_CONFIGURATION_STEREO)
                 .setBitrate(bitrate).enableLocalAudioPlayback(defaults.optBoolean("playAudioLocal", false)).build();
+    }
+
+    static int frameRate(JSONObject defaults) {
+        int fps = defaults.optInt("fps", DEFAULT_FPS);
+        if (fps < 1 || fps > 240) throw new IllegalArgumentException("Invalid server media profile");
+        return fps;
     }
 
     /** Same x-moonlight-preferred-codec mask as Web getVideoCodecHint and Rust VideoFormats. */

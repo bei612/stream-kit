@@ -586,25 +586,29 @@ public final class ManagedActivity extends Activity {
         chromeHandler.post(updateStatistics);
       chrome.close();
     });
-    chrome.settings.setOnClickListener(view -> {
-      releaseKeys();
-      touch.cancel();
-      org.json.JSONObject before = preferences.snapshot();
-      new ViewerSettingsDialog(this, preferences).show(() -> {
-        touch.configure();
-        session.viewerSettings(preferences.snapshot());
-        chrome.configure(preferences);
-        if (sessionRunning() && currentLink != null
-            && ViewerSettings.requiresReconnect(before, preferences.snapshot())) {
-          chrome.close();
-          startViewingSession();
-        }
-      });
-    });
+    chrome.settings.setOnClickListener(view -> showViewerSettings());
+    chrome.idleSettings.setOnClickListener(view -> showViewerSettings());
     bindMode(chrome.mouseMode, "mouseMode",
         new String[] {"relative", "follow", "localCursor", "pointAndDrag"}, "follow");
     bindMode(chrome.touchMode, "touchMode",
         new String[] {"direct", "mouseRelative", "localCursor"}, "direct");
+  }
+  private void showViewerSettings() {
+    releaseKeys();
+    touch.cancel();
+    org.json.JSONObject before = preferences.snapshot();
+    WatchLink activeLink = sessionRunning() ? currentLink : null;
+    new ViewerSettingsDialog(this, preferences).show(activeLink != null, () -> {
+      org.json.JSONObject updated = preferences.snapshot();
+      touch.configure();
+      session.viewerSettings(updated);
+      chrome.configure(preferences);
+      if (activeLink != null && currentLink == activeLink && sessionRunning()
+          && ViewerSettings.requiresReconnect(before, updated)) {
+        chrome.close();
+        startViewingSession();
+      }
+    });
   }
   private void bindMode(Spinner spinner, String key, String[] values, String fallback) {
     for (int i = 0; i < values.length; i++)

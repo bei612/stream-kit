@@ -21,7 +21,7 @@ final class ViewerChrome {
   final TextView status, sidebarStatus;
   private final TextView authorityBadge, authorityDetail, touchRoute;
   final EditText address;
-  final Button connect, cancel, changeServer, forget, microphone, disconnect, keyboard, keycode,
+  final Button connect, cancel, changeServer, idleSettings, forget, microphone, disconnect, keyboard, keycode,
       pointer, fullscreen, stats, settings, sound, stopRemote;
   final Spinner mouseMode, touchMode;
   private final Activity activity;
@@ -93,8 +93,9 @@ final class ViewerChrome {
     entry.addView(cancel, spacedRow());
     cancel.setVisibility(View.GONE);
     changeServer = button("修改服务器地址", SURFACE);
-    entry.addView(changeServer, spacedRow());
     changeServer.setEnabled(false);
+    idleSettings = button("串流设置", SURFACE);
+    pair(entry, changeServer, idleSettings, 48);
     forget = button("清除已保存链接", SURFACE);
     entry.addView(forget, spacedRow());
     FrameLayout.LayoutParams card = new FrameLayout.LayoutParams(
@@ -178,6 +179,7 @@ final class ViewerChrome {
     status.setText(state.status);
     sidebarStatus.setText(state.connectionId == null ? state.status : state.status + " · " + state.connectionId.substring(0, Math.min(6, state.connectionId.length())).toUpperCase(java.util.Locale.ROOT));
     connect.setEnabled(!state.running);
+    idleSettings.setEnabled(!state.running && !state.remoteStopPending);
     cancel.setVisibility(state.running ? View.VISIBLE : View.GONE);
     boolean canStopRemote = state.remoteStopAccess == AuthorityState.RemoteStopAccess.AVAILABLE;
     boolean verifyingRemoteStop = state.remoteStopAccess == AuthorityState.RemoteStopAccess.VERIFYING;
@@ -288,12 +290,17 @@ final class ViewerChrome {
     return view;
   }
   private void pair(Button first, Button second) {
+    pair(actions, first, second, 44);
+  }
+  private void pair(LinearLayout parent, Button first, Button second, int height) {
     LinearLayout line = new LinearLayout(activity);
-    LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, dp(44), 1);
+    LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, dp(height), 1);
     left.rightMargin = dp(8);
     line.addView(first, left);
-    line.addView(second, new LinearLayout.LayoutParams(0, dp(44), 1));
-    actions.addView(line, spacedRow());
+    line.addView(second, new LinearLayout.LayoutParams(0, dp(height), 1));
+    LinearLayout.LayoutParams params = spacedRow();
+    params.height = dp(height);
+    parent.addView(line, params);
   }
   private void section(String title) {
     TextView view = label(title, 12, MUTED);
