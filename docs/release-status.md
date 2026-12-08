@@ -15,11 +15,14 @@
 
 0.1.17 浏览器客户端在独立网络命名空间通过了两项故障验证。内核丢弃 416 个 UDP 包后，浏览器发出了真实的 WebRTC 断连事件，188 毫秒后同一轨道恢复。另一次只中断第一个心跳请求，客户端暂停控制，505 毫秒后收到服务端授权再恢复，原轨道继续解码。物理 Pad 的现场验证覆盖安装、连接、帧推进和触控，故障注入在隔离浏览器中完成。
 
+12 月 8 日 08:16 通过 USB 复核正在前台运行的实体 Lenovo Pad。0.1.20 的 17 个连续渲染采样窗口累计接收及渲染 3,525 帧，掉帧为 0，采样帧率为 46.2–54.7。同期宿主 Stream Kit 服务的自动重启计数为 0。Sunshine 日志中的约 30 FPS 是最低编码目标，实际 Pad 帧率以播放器和协商出的媒体设置为准。
+
 后续覆盖升级沿用现场证书并递增 versionCode。证书 SHA-256 为 `bb4ef3e190e4b5ce5cfff65cc6788e88792a134eab73fe37237fdbb7f5d08f01`。
 
 ### 运行与维护
 
 - 管理入口为 `https://ubuntu-server.local:9000`，媒体网关使用 8080 端口。使用 Pad 的原永久书签。两台设备更换同网段地址后须保持主机名可解析、部署 CA 与应用密钥有效。[地址与信任](lan-address-configuration.md)
+- 现场有线和 Wi-Fi 均启用时，按各自接口查询 `ubuntu-server.local` 分别得到 `192.168.0.143` 和 `192.168.0.247`。两个地址访问 9000 和 8080 均通过原部署 CA 校验。Pad 新查询取得 `.143`，观察时已有媒体会话仍通过 `.247` 双向收发。宿主的未限定接口查询也可能取到 Docker 桥接地址。换网或排查掉线时应从 Pad 所在链路确认解析、连接和画面。双网卡回程与入程使用不同接口，现场短时采样未见该会话中断。
 - 图形用户登录后由 `stream-kit-hdmi-session.target` 拉起服务。分别用 `systemctl --user is-enabled stream-kit-hdmi-session.target` 和 `systemctl --user is-active stream-kit.service` 核对配置与运行状态。现场服务级 `hdmi-display.conf` 仍检查物理屏。
 - 本机已启用独立系统服务 `stream-kit-vkms.service`，在图形登录前创建两个纯软件维护输出。GNOME 保存了 SHARP 接入时的三屏布局和无 SHARP 时的双屏布局，三块屏默认均为 1920×1080、60 Hz，SHARP 接入时为主屏。现场运行已核对三屏及独立分辨率，ToDesk 主控端已看到三块屏。真实拔插两轮切屏、无屏重启和有屏重启仍待现场复验。[维护屏安装与回退](../deploy/linux/README.md#现场-todesk-维护屏)
 - SHARP 大屏连接在 `:0` 的 `DP-1-0`，1920×1080。受管显示组件在此输出呈现同一应用实例，Pad 接收应用窗口的串流。现场浏览器和数据目录、专用 PulseAudio、应用录音源 `stream_kit_microphone_capture` 均需保留。浏览器配置和音频套接字仍依赖 `~/.local/share/stream-kit-deployment/xorg-trial.yVeCGQGk/`。 专用音频从持久化的用户单元 `stream-kit-field-audio.service` 加载，独立于虚拟显示。HDMI 模式已退出 `:90` 的 Xvfb 和 Openbox。可用 `systemctl --user show stream-kit-field-audio.service -p FragmentPath -p Transient -p BindsTo` 核对其来源，正常应为用户配置目录、`Transient=no` 且 `BindsTo=` 为空。
