@@ -167,6 +167,7 @@ final class ManagedInput implements PointerInput {
     private final Sink orderedChannel;
     private boolean ready;
     private boolean awaitingRelease;
+    private boolean awaitingLocalReset;
     private short sequence;
 
     ControlDelivery(Sink orderedChannel) {
@@ -178,6 +179,8 @@ final class ManagedInput implements PointerInput {
         awaitingRelease |= ready;
         ready = false;
       } else if (!ready) {
+        if (awaitingLocalReset)
+          return false;
         // Retry the boundary in order if either packet was refused by the local channel.
         if (awaitingRelease && !releaseHeldInput())
           return false;
@@ -195,8 +198,25 @@ final class ManagedInput implements PointerInput {
       return awaitingRelease;
     }
 
+    boolean awaitingLocalReset() {
+      return awaitingLocalReset;
+    }
+
+    void localInputReset() {
+      awaitingLocalReset = false;
+    }
+
     boolean send(byte[] input) {
-      return ready && orderedChannel.send(input);
+      if (!ready)
+        return false;
+      if (orderedChannel.send(input))
+        return true;
+      // The transport can remain connected after refusing an input packet.
+      // Clear both owners before accepting fresh input; never replay the packet.
+      ready = false;
+      awaitingRelease = true;
+      awaitingLocalReset = true;
+      return false;
     }
 
     private boolean releaseHeldInput() {

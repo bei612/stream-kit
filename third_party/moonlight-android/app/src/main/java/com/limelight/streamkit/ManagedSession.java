@@ -30,12 +30,13 @@ public final class ManagedSession implements AutoCloseable {
     public final boolean exhibitionAutoMicrophone, exhibitionMutePlayback;
     public final String connectionId;
     public final boolean running, control, microphoneAllowed, microphoneRequested, microphoneLive, microphoneFailed,
-        videoReady, awaitingAuthority, remoteStopPending, nativeTouch;
+        videoReady, awaitingAuthority, recoveringInput, remoteStopPending, nativeTouch;
     public final AuthorityState.RemoteStopAccess remoteStopAccess;
     ViewState(String status, String connectionId, String exhibitionConnection, long exhibitionEpoch,
         boolean exhibitionAutoMicrophone, boolean exhibitionMutePlayback, boolean running, boolean control,
         boolean microphoneAllowed, boolean microphoneRequested, boolean microphoneLive, boolean microphoneFailed, boolean videoReady,
-        boolean awaitingAuthority, AuthorityState.RemoteStopAccess remoteStopAccess, boolean remoteStopPending, boolean nativeTouch) {
+        boolean awaitingAuthority, boolean recoveringInput, AuthorityState.RemoteStopAccess remoteStopAccess,
+        boolean remoteStopPending, boolean nativeTouch) {
       this.nativeTouch = nativeTouch;
       this.status = status;
       this.connectionId = connectionId;
@@ -51,6 +52,7 @@ public final class ManagedSession implements AutoCloseable {
       this.microphoneFailed = microphoneFailed;
       this.videoReady = videoReady;
       this.awaitingAuthority = awaitingAuthority;
+      this.recoveringInput = recoveringInput;
       this.remoteStopAccess = remoteStopAccess;
       this.remoteStopPending = remoteStopPending;
     }
@@ -293,12 +295,14 @@ public final class ManagedSession implements AutoCloseable {
     });
   }
 
-  private String connectedStatus() {
+  private String connectedStatus(boolean control, boolean awaitingAuthority, boolean recoveringInput) {
     if (!videoReady)
       return "已连接服务器，正在等待应用首帧…";
-    if (awaitingControlRefresh())
+    if (awaitingAuthority)
       return "已连接 · 正在确认权限";
-    return canControl() ? "已连接 · 控制中" : "已连接 · 观看中";
+    if (recoveringInput)
+      return "已连接 · 正在恢复操作";
+    return control ? "已连接 · 控制中" : "已连接 · 观看中";
   }
 
   private final Runnable pulse = new Runnable() {
@@ -484,7 +488,20 @@ public final class ManagedSession implements AutoCloseable {
 
   public boolean sendInput(byte[] packet) {
     checkThread();
-    return peer != null && peer.sendControl(packet);
+    NativePeer owner = peer;
+    if (owner == null) return false;
+    boolean wasReady = owner.controlReady();
+    boolean sent = owner.sendControl(packet);
+    if (wasReady && owner.awaitingLocalInputReset()) {
+      // The viewer resets its local gestures when it sees control pause. Run
+      // after the input callback so the reset cannot interrupt that gesture's code.
+      main.post(() -> {
+        if (peer != owner) return;
+        publish();
+        owner.localInputReset();
+      });
+    }
+    return sent;
   }
   public boolean isRunning() {
     return running;
@@ -498,11 +515,6 @@ public final class ManagedSession implements AutoCloseable {
 
   public boolean canControl() {
     return peer != null && peer.controlReady() && authority.canSendInput();
-  }
-  private boolean awaitingControlRefresh() {
-    ConnectionAuthority current = authority.snapshot();
-    return authority.isAwaitingRefresh() || (peer != null && peer.controlPaused() &&
-        current != null && current.role == ConnectionAuthority.Role.CONTROLLER);
   }
   public ConnectionAuthority remoteStopAuthority() {
     checkThread();
@@ -691,13 +703,17 @@ public final class ManagedSession implements AutoCloseable {
   private void publish() {
     ConnectionAuthority current = authority.snapshot();
     boolean control = peer != null && peer.synchronizeControl();
-    listener.changed(new ViewState(statusMessage != null ? statusMessage : connectedStatus(), current == null ? null : current.connectionId,
+    boolean awaitingAuthority = authority.isAwaitingRefresh();
+    boolean recoveringInput = peer != null && peer.controlPaused() && authority.canSendInput();
+    boolean microphoneAllowed = (control || recoveringInput) && current != null && current.microphoneEnabled;
+    listener.changed(new ViewState(statusMessage != null ? statusMessage : connectedStatus(control, awaitingAuthority, recoveringInput),
+        current == null ? null : current.connectionId,
         current != null && current.exhibition ? current.connectionId : null,
         current != null && current.exhibition ? current.controlEpoch : 0,
         current != null && current.exhibitionAutoMicrophone,
         current != null && current.exhibitionMutePlayback, running, control,
-        control && current != null && current.microphoneEnabled, authority.microphoneRequested(),
-        microphoneLive, microphoneFailed, videoReady, awaitingControlRefresh(),
+        microphoneAllowed, authority.microphoneRequested(),
+        microphoneLive, microphoneFailed, videoReady, awaitingAuthority, recoveringInput,
         authority.remoteStopAccess(),
         lifetime != null && lifetime.isStoppingRemotely(), nativeTouchAvailable()));
   }

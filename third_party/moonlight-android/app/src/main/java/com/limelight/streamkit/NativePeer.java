@@ -418,6 +418,14 @@ public final class NativePeer implements AutoCloseable {
     return controlDelivery.awaitingRelease();
   }
 
+  boolean awaitingLocalInputReset() {
+    return controlDelivery.awaitingLocalReset();
+  }
+
+  void localInputReset() {
+    controlDelivery.localInputReset();
+  }
+
   public boolean sendControl(byte[] packet) {
     requireMain();
     return !closed && authority.canSendInput() && controlDelivery.send(packet);

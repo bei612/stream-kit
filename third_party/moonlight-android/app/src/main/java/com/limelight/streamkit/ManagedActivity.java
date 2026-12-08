@@ -131,7 +131,7 @@ public final class ManagedActivity extends Activity {
           }
           if (!stateView.running && audioFocusOwner != null)
             releaseAudioFocus();
-          if (!stateView.awaitingAuthority) {
+          if (!stateView.awaitingAuthority && !stateView.recoveringInput) {
             if (stateView.running && stateView.videoReady && previousControl != null
                 && previousControl != stateView.control) {
               Toast
@@ -158,7 +158,7 @@ public final class ManagedActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 26)
               video.releasePointerCapture();
           }
-          microphone.setText(ViewerChrome.microphoneLabel(stateView.control, stateView.microphoneAllowed,
+          microphone.setText(ViewerChrome.microphoneLabel(stateView.control || stateView.recoveringInput, stateView.microphoneAllowed,
               pendingMicrophoneRequest != null, stateView.microphoneRequested, stateView.microphoneLive, stateView.microphoneFailed));
           connect.setEnabled(!stateView.running && !stateView.remoteStopPending);
           if (!stateView.microphoneAllowed) exhibitionMicAttempted = false;

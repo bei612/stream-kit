@@ -124,6 +124,49 @@ public class ManagedInputTest {
     assertArrayEquals(new byte[32], java.util.Arrays.copyOfRange(packets.get(3), 6, 38));
     assertSame(intent, packets.get(4));
   }
+
+  @Test
+  public void refusedNativeReleaseCancelsTheHoldBeforeAcceptingANewGesture() {
+    List<byte[]> packets = new ArrayList<>();
+    boolean[] readyToQueue = {true};
+    var channel = new ManagedInput.ControlDelivery(packet -> readyToQueue[0] && packets.add(packet));
+    var pointer = new ManagedInput(channel::send);
+    assertTrue(channel.synchronize(true));
+    pointer.sendNativeTouch(MotionEvent.ACTION_DOWN, 0, 19, .3f, .7f, 1);
+    pointer.sendNativeTouch(MotionEvent.ACTION_MOVE, 0, 19, .3f, .7f, 1);
+
+    // The reliable channel still has the old DOWN and MOVE ahead of its recovery fence.
+    readyToQueue[0] = false;
+    pointer.sendNativeTouch(MotionEvent.ACTION_UP, 0, 19, .3f, .7f, 0);
+    assertFalse(channel.ready());
+    assertTrue(channel.awaitingRelease());
+    assertTrue(channel.awaitingLocalReset());
+
+    readyToQueue[0] = true;
+    assertFalse(channel.synchronize(true));
+    pointer.sendNativeTouch(MotionEvent.ACTION_DOWN, 0, 20, .3f, .7f, 1);
+    assertEquals(2, packets.size());
+
+    pointer.forgetNativeTouches();
+    channel.localInputReset();
+    assertFalse(channel.synchronize(false));
+    assertEquals(2, packets.size());
+    assertTrue(channel.synchronize(true));
+    assertFalse(channel.awaitingRelease());
+    pointer.sendNativeTouch(MotionEvent.ACTION_UP, 0, 19, .3f, .7f, 0);
+    pointer.sendNativeTouch(MotionEvent.ACTION_UP, 0, 20, .3f, .7f, 0);
+    pointer.sendNativeTouch(MotionEvent.ACTION_DOWN, 0, 21, .3f, .7f, 1);
+    pointer.sendNativeTouch(MotionEvent.ACTION_UP, 0, 21, .3f, .7f, 0);
+
+    assertEquals(6, packets.size());
+    assertNativeTouch(packets.get(0), 1, 19);
+    assertNativeTouch(packets.get(1), 3, 19);
+    assertNativeTouch(packets.get(2), 7, 0);
+    assertEquals(38, packets.get(3).length);
+    assertNativeTouch(packets.get(4), 1, 21);
+    assertNativeTouch(packets.get(5), 2, 21);
+  }
+
   private static void assertNativeTouch(byte[] packet, int phase, int pointer) {
     ByteBuffer payload = ByteBuffer.wrap(packet).order(ByteOrder.LITTLE_ENDIAN);
     assertEquals(0x55000002, payload.getInt(8));

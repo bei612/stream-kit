@@ -185,15 +185,17 @@ final class ViewerChrome {
     boolean verifyingRemoteStop = state.remoteStopAccess == AuthorityState.RemoteStopAccess.VERIFYING;
     stopRemote.setText(state.remoteStopPending ? "正在停止远端应用…"
         : canStopRemote ? "停止远端应用并退出" : verifyingRemoteStop ? "停止远端应用 · 等待确认控制权"
-        : state.control ? "停止远端应用 · 当前不可用" : "停止远端应用 · 需要控制权");
+        : state.control || state.recoveringInput ? "停止远端应用 · 当前不可用" : "停止远端应用 · 需要控制权");
     stopRemote.setEnabled(canStopRemote && !state.remoteStopPending);
     stopRemote.setAlpha(stopRemote.isEnabled() ? 1f : .7f);
     boolean firstFrame = !connected && state.videoReady;
     connected = state.running && (connected || state.videoReady);
     authorityBadge.setVisibility(connected ? View.VISIBLE : View.GONE);
-    authorityBadge.setText(state.control ? "控制者" : verifyingRemoteStop ? "正在确认控制权" : "仅观看");
+    authorityBadge.setText(state.control ? "控制者" : state.recoveringInput ? "正在恢复操作"
+        : verifyingRemoteStop ? "正在确认控制权" : "仅观看");
     authorityBadge.setTextColor(state.control ? Color.rgb(140, 231, 182) : MUTED);
-    authorityDetail.setText(verifyingRemoteStop ? "正在恢复连接和确认控制权，可随时退出本设备。"
+    authorityDetail.setText(state.recoveringInput ? "画面仍在播放。触控和键鼠将自动恢复。"
+            : verifyingRemoteStop ? "正在恢复连接和确认控制权，可随时退出本设备。"
             : !state.control ? "仅观看 · 键盘、鼠标、触控和麦克风由管理员授权后可用。"
             : state.exhibitionConnection != null && state.microphoneAllowed ? "展厅平板 · 已自动获得控制，可在工具栏开关麦克风和声音。"
             : state.microphoneAllowed      ? "控制者 · 可操作应用。麦克风需主动开启。"
