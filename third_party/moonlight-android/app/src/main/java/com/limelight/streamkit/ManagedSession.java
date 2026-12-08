@@ -91,7 +91,8 @@ public final class ManagedSession implements AutoCloseable {
   private org.json.JSONObject viewerSettings = new org.json.JSONObject();
   private int retryCount;
   private int pendingWork;
-  private String status = "等待连接";
+  // A connected transport derives its text from the current decoded frame and authority.
+  private String statusMessage = "等待连接";
 
   public ManagedSession(Context context, EglBase.Context egl, VideoSink sink, int width, int height,
       boolean development, Listener listener) {
@@ -198,14 +199,16 @@ public final class ManagedSession implements AutoCloseable {
                 applyMicrophone();
                 if (authority.isAwaitingRefresh())
                   nextHeartbeat = 0;
-                show(connectedStatus());
+                if (!remoteStopPending)
+                  statusMessage = null;
+                publish();
               }
               @Override
               public void disconnected() {
                 if (!valid(op) || !continuity.disconnected(SystemClock.elapsedRealtime()))
                   return;
                 authority.pauseTransport();
-                status = "媒体连接暂时中断，正在等待恢复…";
+                statusMessage = "媒体连接暂时中断，正在等待恢复…";
                 synchronizeMicrophone();
               }
               @Override
@@ -287,6 +290,8 @@ public final class ManagedSession implements AutoCloseable {
   }
 
   private String connectedStatus() {
+    if (!videoReady)
+      return "已连接服务器，正在等待应用首帧…";
     if (authority.isAwaitingRefresh())
       return "已连接 · 正在确认权限";
     return authority.canSendInput() ? "已连接 · 控制中" : "已连接 · 观看中";
@@ -332,8 +337,6 @@ public final class ManagedSession implements AutoCloseable {
             if (authority.apply(generation, snapshot))
               continuity.confirmed(sentAt);
             applyMicrophone();
-            if (peer != null && !recovering && status.startsWith("已连接"))
-              status = connectedStatus();
             publish();
           } catch (Exception error) {
             fail("服务器权限状态异常，已停止连接");
@@ -346,8 +349,6 @@ public final class ManagedSession implements AutoCloseable {
             long now = SystemClock.elapsedRealtime();
             if (!continuity.recoveryDue(now) && retryableHeartbeat(error)) {
               authority.pauseForAuthorityRefresh();
-              if (status.startsWith("已连接"))
-                status = "已连接 · 正在确认权限";
               synchronizeMicrophone();
               continuity.retryHeartbeat(now);
               return;
@@ -670,13 +671,13 @@ public final class ManagedSession implements AutoCloseable {
     show(message);
   }
   private void show(String value) {
-    status = value;
+    statusMessage = value;
     publish();
   }
   private void publish() {
     ConnectionAuthority current = authority.snapshot();
     boolean control = authority.canSendInput();
-    listener.changed(new ViewState(status, current == null ? null : current.connectionId,
+    listener.changed(new ViewState(statusMessage != null ? statusMessage : connectedStatus(), current == null ? null : current.connectionId,
         current != null && current.exhibition ? current.connectionId : null,
         current != null && current.exhibition ? current.controlEpoch : 0,
         current != null && current.exhibitionAutoMicrophone,
