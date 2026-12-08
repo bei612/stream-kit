@@ -6,6 +6,7 @@ and a working DRM render node. The test never joins the physical display.
 import json
 import os
 from pathlib import Path
+import signal
 import socket
 import struct
 import subprocess
@@ -216,6 +217,28 @@ def verify(binary, backend, outer=False):
         print(backend, "native touch, private pointer/keyboard, reset, stale generation and foreign-window exclusion passed", flush=True)
 
 
+def verify_signal_exit(binary):
+    for stop_signal in (signal.SIGTERM, signal.SIGINT):
+        with tempfile.TemporaryDirectory() as temp:
+            env = dict(os.environ, WLR_BACKENDS="headless", WLR_RENDERER="pixman",
+                       WLR_HEADLESS_OUTPUTS="1", XDG_RUNTIME_DIR=temp)
+            local, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+            with local, peer:
+                local.settimeout(7)
+                args = [binary, "--input-fd", str(peer.fileno()), "--", "sleep", "60"]
+                process = subprocess.Popen(args, env=env, pass_fds=(peer.fileno(),))
+                try:
+                    peer.close()
+                    assert local.recv(24) == PACKET.pack(MAGIC, 1, 15, 0, 0, 0, 0, 0), "seat did not start"
+                    process.send_signal(stop_signal)
+                    assert process.wait(timeout=7) == 0, f"{stop_signal.name} did not close the compositor cleanly"
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                        process.wait()
+    print("SIGTERM and SIGINT closed the managed display cleanly", flush=True)
+
+
 def verify_missing_x11_output(binary):
     with tempfile.TemporaryDirectory() as temp:
         marker = Path(temp) / "application-started"
@@ -240,6 +263,7 @@ if __name__ == "__main__":
         verify_missing_x11_output(str(Path(sys.argv[2]).resolve()))
         verify(str(Path(sys.argv[2]).resolve()), "wayland", outer=True)
     elif len(sys.argv) == 2:
+        verify_signal_exit(str(Path(sys.argv[1]).resolve()))
         for client_backend in ("wayland", "x11"):
             verify(str(Path(sys.argv[1]).resolve()), client_backend)
     else:

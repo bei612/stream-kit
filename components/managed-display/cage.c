@@ -240,9 +240,9 @@ main(int argc, char *argv[])
 	wl_display_set_global_filter(server.wl_display, managed_client_global, &server);
 	struct wl_event_loop *event_loop = wl_display_get_event_loop(server.wl_display);
 	struct wl_event_source *sigint_source =
-		wl_event_loop_add_signal(event_loop, SIGINT, handle_signal, &server.wl_display);
+		wl_event_loop_add_signal(event_loop, SIGINT, handle_signal, server.wl_display);
 	struct wl_event_source *sigterm_source =
-		wl_event_loop_add_signal(event_loop, SIGTERM, handle_signal, &server.wl_display);
+		wl_event_loop_add_signal(event_loop, SIGTERM, handle_signal, server.wl_display);
 
 	/* Never auto-select the host DRM seat. The headless backend is also supported
 	 * for installations without a physical display. */
