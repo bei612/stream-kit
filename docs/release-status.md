@@ -2,12 +2,14 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-09 现场已将 Ubuntu 和 Lenovo Pad 均升级至 **0.1.31**（`7342533ba21d47ef5969b4a1a4fd0fe6b4dcc785`）。Ubuntu 的图形登录自启已启用。站点配置和部署证书摘要与升级前一致。
+2026-12-09 13:17，现场 Ubuntu 升级至 **0.1.32**（`907ef8e24d88691501715daf6e741df206a8c23c`）。Lenovo Pad 的现役版本为 **0.1.31**（`7342533ba21d47ef5969b4a1a4fd0fe6b4dcc785`）。Ubuntu 图形登录自启已启用，现役配置与部署证书摘要均已核对。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | `stream-kit 0.1.31`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.31/Ubuntu/stream-kit-0.1.31-7342533ba21d-ubuntu24.04-amd64-setup.run` · `5f41b843e6c088a2ba28ead5c87d27435491e6c52088246e8bb7a239bd92cf80` |
+| Ubuntu 24.04 amd64 | `stream-kit 0.1.32`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.32/Ubuntu/stream-kit-0.1.32-907ef8e24d88-ubuntu24.04-amd64-setup.run` · `41566b155221fbb9b8f87c12be4ba83e1fb7279e16cc9df27508395ddc546a8f` |
 | Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.31，versionCode 1000067，沿用现场签名覆盖安装 | `~/Downloads/Stream-Kit-0.1.31/Android/stream-kit-android-0.1.31-1000067-site.apk` · `badaf4ac9d1f49dcdbf15dffd38ecd3ae3c5feb0e671233bb93d2643b4c1ac86` |
+
+0.1.32 使浏览器观看端在一次暂态心跳失败时保留有效控制和麦克风，使用单调时钟核对授权时限。到期后输入和麦克风暂停，显示现有画面时优先在同一个连接恢复授权。浏览器控制、输入、音频与媒体授权共 45 项定向回归通过；对应网关二进制的认证、撤权和配置边界检查通过。实际 HTTPS 管理端登录和 8080 观看入口已验，公开提供的脚本与安装制品相同。浏览器弱网下有声串流和实体 Pad 弱网仍待现场复测。当前证据在 `~/.cache/stream-kit/acceptance/field-20261209-browser-032`。
 
 0.1.31 把输入和麦克风的授权与已有媒体的观看恢复窗口分开。短租约到期立即停止输入和麦克风。已建立的媒体可在随后最多 30 秒内等待授权恢复，窗口不能用于新建媒体。显式撤权和远端停止立即生效。Pad 优先在同一连接上恢复授权，确认控制通道可操作后才恢复触控和已允许的麦克风。编排器和网关分别记录续约失败、租约过期和媒体关闭原因。Go 四个受影响包、Rust 网关 132 项、Android 37 项及独立协议 115 项断言均通过。
 
