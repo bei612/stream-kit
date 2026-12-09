@@ -9,6 +9,8 @@
 | Ubuntu 24.04 amd64 | `stream-kit 0.1.32`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.32/Ubuntu/stream-kit-0.1.32-907ef8e24d88-ubuntu24.04-amd64-setup.run` · `41566b155221fbb9b8f87c12be4ba83e1fb7279e16cc9df27508395ddc546a8f` |
 | Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.31，versionCode 1000067，沿用现场签名覆盖安装 | `~/Downloads/Stream-Kit-0.1.31/Android/stream-kit-android-0.1.31-1000067-site.apk` · `badaf4ac9d1f49dcdbf15dffd38ecd3ae3c5feb0e671233bb93d2643b4c1ac86` |
 
+12 月 9 日 11:35 至 11:39 的六次流中断，逐次对照联想平板无线系统事件，均先发生无线断开，设备记录的原因码为 6，标记为非本机发起。随后 1.784 至 2.028 秒恢复 IP。11:49、11:50 的另外两次重连前也有无线断开，其中一次标记为本机发起。当天 12:24:26 才安装现场 Android 0.1.31，以上事件属于升级前。设备记录确认了无线链路中断；具体接入点为何断开仍需对照网络侧日志。
+
 0.1.32 使浏览器观看端在一次暂态心跳失败时保留有效控制和麦克风，使用单调时钟核对授权时限。到期后输入和麦克风暂停，显示现有画面时优先在同一个连接恢复授权。浏览器控制、输入、音频与媒体授权共 45 项定向回归通过。对应网关二进制的认证、撤权和配置边界检查通过。实际 HTTPS 管理端登录和 8080 观看入口已验，公开提供的脚本与安装制品相同。
 
 12 月 9 日以现役 Ubuntu 制品运行隔离 Example，真实 Chromium 注入 10 次心跳失败。单次失败后控制和麦克风继续有效。浏览器授权过期时停止输入和麦克风，同一视频和音频轨继续解码。服务端租约过期后，同一连接恢复观看，原输入和麦克风授权保持撤销。全程只建立 1 次 WHEP 连接，实体 Pad 自然弱网及 HDMI 人耳听感仍待现场复测。证据在 `~/.cache/stream-kit/acceptance/field-20261209-browser-032/weak-heartbeat.json`。
