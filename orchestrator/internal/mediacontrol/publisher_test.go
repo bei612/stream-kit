@@ -44,8 +44,70 @@ func TestCrossLanguageContract(t *testing.T) {
 	mac := hmac.New(sha256.New, []byte("contract-test-secret"))
 	mac.Write([]byte(SigningContext))
 	mac.Write(body)
-	if hex.EncodeToString(mac.Sum(nil)) != "991a4d11393246627842e9516d16bf92f5ab33b7ebadea711a6f553363575978" {
+	if hex.EncodeToString(mac.Sum(nil)) != "2b8c56013f7b57c5e7b6b570b43cf617d9aa80b2171e1476a6756ac912ca8c88" {
 		t.Fatal("wire signature changed")
+	}
+}
+
+func TestProjectSessionsRetainsExistingViewerWithoutControl(t *testing.T) {
+	deadline := time.UnixMilli(1700000015000)
+	peer := &session.Connection{ID: "pad", ExpiresAt: deadline}
+	current := &session.RenderSession{State: session.StateRunning, ID: "app", Revision: 3, ControlEpoch: 2,
+		ControllerConnectionID: peer.ID, Connections: map[string]*session.Connection{peer.ID: peer}}
+	project := func(at time.Time) Session {
+		t.Helper()
+		return projectSessions([]*session.RenderSession{current}, at.UnixMilli())[0]
+	}
+	check := func(at time.Time, controller string) {
+		t.Helper()
+		got := project(at)
+		wantPeer := Connection{ID: peer.ID, ExpiresAt: deadline.UnixMilli(), WatchExpiresAt: deadline.Add(session.WatchGrace).UnixMilli()}
+		if got.ControllerID != controller || len(got.Connections) != 1 || got.Connections[0] != wantPeer {
+			t.Fatalf("incorrect projection at %s: controller=%q peers=%#v", at, got.ControllerID, got.Connections)
+		}
+	}
+	check(deadline.Add(-time.Millisecond), peer.ID)
+	check(deadline, "")
+
+	delete(current.Connections, peer.ID)
+	current.Resumable = map[string]*session.Connection{peer.ID: peer}
+	current.ControllerConnectionID = ""
+	current.ControlEpoch++
+	check(deadline.Add(session.WatchGrace-time.Millisecond), "")
+	if got := project(deadline.Add(session.WatchGrace)); len(got.Connections) != 0 {
+		t.Fatalf("watching persisted after the deadline: %#v", got.Connections)
+	}
+
+	current.State = session.StateStopping
+	if got := projectSessions([]*session.RenderSession{current}, deadline.UnixMilli()); len(got) != 0 {
+		t.Fatalf("stopping application retained a viewing projection: %#v", got)
+	}
+	current.State = session.StateRunning
+	delete(current.Resumable, peer.ID)
+	if got := project(deadline); len(got.Connections) != 0 {
+		t.Fatalf("disconnected watcher remained admitted: %#v", got.Connections)
+	}
+}
+
+func TestPublisherKeepsControlAtSnapshotCutoffWhenIssueClockAdvances(t *testing.T) {
+	const deadline = int64(1700000015000)
+	controller := &session.Connection{ID: "pad", ExpiresAt: time.UnixMilli(deadline)}
+	current := &session.RenderSession{State: session.StateRunning, ID: "app", Revision: 4, ControlEpoch: 3,
+		ControllerConnectionID: controller.ID, Connections: map[string]*session.Connection{controller.ID: controller}}
+	publisher := &Publisher{lastIssued: deadline}
+
+	// A prior publication advanced the strictly ordered wire timestamp. The
+	// older lease still had valid authority when this snapshot was sampled.
+	first := publisher.envelope(deadline-1, []*session.RenderSession{current})
+	if first.IssuedAt <= deadline || first.Sessions[0].ControllerID != controller.ID {
+		t.Fatalf("wire timestamp cleared the sampled controller: %#v", first)
+	}
+	// A timely heartbeat renewed the original owner without changing its epoch.
+	controller.ExpiresAt = time.UnixMilli(deadline + 15000)
+	second := publisher.envelope(deadline+2, []*session.RenderSession{current})
+	if second.IssuedAt <= first.IssuedAt || second.Sessions[0].ControllerID != first.Sessions[0].ControllerID ||
+		second.Sessions[0].ControlEpoch != first.Sessions[0].ControlEpoch {
+		t.Fatalf("renewal manufactured a control handover: %#v", second)
 	}
 }
 

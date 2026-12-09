@@ -81,6 +81,7 @@ public final class ManagedSession implements AutoCloseable {
   private boolean running;
   private boolean closed;
   private boolean heartbeatPending;
+  private boolean authorityResumeNeeded;
   private boolean recovering;
   private boolean microphoneLive;
   private boolean microphoneEnabledOnPeer;
@@ -317,18 +318,27 @@ public final class ManagedSession implements AutoCloseable {
       }
       if (continuity.authorityStale(now) && authority.expireAuthority())
         synchronizeMicrophone();
+      long watchGraceMs = activeWatchGrace();
+      if (watchGraceMs > 0 && continuity.watchGraceElapsed(now, watchGraceMs)) {
+        recover("viewing lease grace elapsed");
+        return;
+      }
       if (peer != null && !peer.controlReady() && authority.canSendInput() && peer.synchronizeControl())
         publish();
       if (!heartbeatPending && now >= nextHeartbeat && continuity.mayHeartbeat(now))
-        heartbeat();
+        refreshAuthority(now, watchGraceMs > 0 && (authorityResumeNeeded || continuity.leaseElapsed(now)));
       main.postDelayed(this, 500);
     }
   };
 
-  private void heartbeat() {
+  private long activeWatchGrace() {
+    ConnectionAuthority current = authority.snapshot();
+    return peer != null && answer != null && videoReady && current != null ? current.watchGraceMs : 0;
+  }
+
+  private void refreshAuthority(long sentAt, boolean resumeOnlyAuthority) {
     heartbeatPending = true;
-    long op = operation, generation = authority.generation(),
-         sentAt = SystemClock.elapsedRealtime();
+    long op = operation, generation = authority.generation();
     nextHeartbeat = sentAt + 5000;
     ManagedApi client = api;
     ConnectionLifetime owner = lifetime;
@@ -336,48 +346,68 @@ public final class ManagedSession implements AutoCloseable {
     boolean microphone = authority.canSendMicrophone(), live = microphoneLive;
     submit(() -> {
       try {
-        ConnectionAuthority snapshot = client.heartbeat(current, microphone, live);
+        ConnectionAuthority snapshot = resumeOnlyAuthority ? client.resume(current) : client.heartbeat(current, microphone, live);
         main.post(() -> {
           if (!valid(op))
             return;
           heartbeatPending = false;
           if (SessionContinuity.authorityTooOld(sentAt, SystemClock.elapsedRealtime())) {
+            Log.w(TAG, "Discarded elapsed authority reply: " + (resumeOnlyAuthority ? "resume" : "heartbeat"));
             authority.expireAuthority();
             synchronizeMicrophone();
             return;
           }
           try {
-            if (authority.apply(generation, snapshot))
+            ConnectionAuthority previous = authority.snapshot();
+            NativePeer inputOwner = peer;
+            boolean resetInput = false;
+            if (authority.apply(generation, snapshot)) {
               continuity.confirmed(sentAt);
-            else
+              authorityResumeNeeded = false;
+              if (inputOwner != null && previous.controlEpoch != snapshot.controlEpoch)
+                resetInput = inputOwner.pauseControlForEpochChange();
+              if (resumeOnlyAuthority) {
+                Log.i(TAG, "Authority resumed on retained media peer in " + (SystemClock.elapsedRealtime() - sentAt)
+                    + " ms, controller=" + (snapshot.role == ConnectionAuthority.Role.CONTROLLER));
+                nextHeartbeat = 0; // Republish fresh capture state to the managed input route.
+              }
+            } else
               nextHeartbeat = 0;
             applyMicrophone();
             publish();
+            if (resetInput && peer == inputOwner) inputOwner.localInputReset();
           } catch (Exception error) {
             fail("服务器权限状态异常，已停止连接");
           }
         });
       } catch (Exception error) {
         main.post(() -> {
-          if (valid(op)) {
-            heartbeatPending = false;
-            if (retryableHeartbeat(error)) {
-              SessionContinuity.HeartbeatFailure action =
-                  continuity.retryableHeartbeatFailed(SystemClock.elapsedRealtime());
-              if (action != SessionContinuity.HeartbeatFailure.RECOVER) {
-                // Retrying an HTTP heartbeat does not invalidate the last
-                // confirmed grant while the media transport is still up.
-                nextHeartbeat = 0;
-                if (action == SessionContinuity.HeartbeatFailure.RETRY_WITHOUT_AUTHORITY && authority.expireAuthority())
-                  synchronizeMicrophone();
-                return;
-              }
+          if (!valid(op)) return;
+          heartbeatPending = false;
+          long now = SystemClock.elapsedRealtime();
+          String stage = resumeOnlyAuthority ? "authority resume" : "heartbeat";
+          String reason = safeReason(stage, error);
+          Log.w(TAG, reason + " after " + (now - sentAt) + " ms");
+          if (terminalAuthorityFailure(error)) {
+            terminateConnection(owner);
+            return;
+          }
+          long watchGraceMs = activeWatchGrace();
+          boolean expired = expiredAuthority(error);
+          boolean retryable = retryableHeartbeat(error);
+          if (retryable || watchGraceMs > 0) {
+            SessionContinuity.HeartbeatFailure action = continuity.retryableHeartbeatFailed(now, watchGraceMs);
+            if (action != SessionContinuity.HeartbeatFailure.RECOVER && (!expired || watchGraceMs > 0)) {
+              // A valid grant survives one transient request failure. A known expired or
+              // malformed grant stops local control while the existing media peer is retained.
+              authorityResumeNeeded |= expired || action == SessionContinuity.HeartbeatFailure.RESUME_AUTHORITY;
+              nextHeartbeat = 0;
+              if ((expired || !retryable || action != SessionContinuity.HeartbeatFailure.RETRY_WITH_AUTHORITY)
+                  && authority.expireAuthority()) synchronizeMicrophone();
+              return;
             }
           }
-          if (valid(op) && error instanceof ManagedApi.Failure && ((ManagedApi.Failure) error).status == 403)
-            terminateConnection(owner);
-          else
-            connectionFailure(op, owner, "heartbeat", error);
+          recover(reason);
         });
       }
     });
@@ -391,6 +421,25 @@ public final class ManagedSession implements AutoCloseable {
     return error instanceof IOException;
   }
 
+  private static boolean expiredAuthority(Exception error) {
+    if (!(error instanceof ManagedApi.Failure)) return false;
+    String code = ((ManagedApi.Failure) error).code;
+    return "CONNECTION_LEASE_EXPIRED".equals(code) || "CONNECTION_EXPIRED".equals(code);
+  }
+
+  private static boolean terminalAuthorityFailure(Exception error) {
+    if (!(error instanceof ManagedApi.Failure)) return false;
+    int status = ((ManagedApi.Failure) error).status;
+    return status == 401 || status == 403 || (status == 410 && !expiredAuthority(error));
+  }
+
+  private static String safeReason(String stage, Exception error) {
+    if (!(error instanceof ManagedApi.Failure)) return stage + " transport failure";
+    ManagedApi.Failure failure = (ManagedApi.Failure) error;
+    return stage + " HTTP " + failure.status + " " + failure.code
+        + (failure.transportCause == null ? "" : " " + failure.transportCause);
+  }
+
   private void recover(String reason) {
     if (!running || recovering || admission == null)
       return;
@@ -401,6 +450,7 @@ public final class ManagedSession implements AutoCloseable {
     authority.pauseTransport();
     closeMedia();
     heartbeatPending = false;
+    authorityResumeNeeded = false;
     show("连接中断，正在重新连接…");
     long delay = Math.min(10000, 1000L << Math.min(retryCount++, 3));
     scheduleRetry(op, () -> resume(op), delay);
@@ -452,7 +502,7 @@ public final class ManagedSession implements AutoCloseable {
             terminateConnection(owner);
           } else if (valid(op)) {
             recovering = false;
-            recover("resume request failed");
+            recover(safeReason("media recovery resume", error));
           }
         });
       }
@@ -604,6 +654,7 @@ public final class ManagedSession implements AutoCloseable {
     running = false;
     recovering = false;
     heartbeatPending = false;
+    authorityResumeNeeded = false;
     main.removeCallbacks(pulse);
     cancelRetry();
     ConnectionAuthority previous = authority.snapshot();
@@ -659,10 +710,8 @@ public final class ManagedSession implements AutoCloseable {
   private void connectionFailure(long op, ConnectionLifetime owner, String source, Exception error) {
     if (error instanceof ManagedApi.Failure) {
       ManagedApi.Failure failure = (ManagedApi.Failure) error;
-      boolean resumableGone = "CONNECTION_LEASE_EXPIRED".equals(failure.code)
-          || "CONNECTION_EXPIRED".equals(failure.code);
       if ((failure.status == 410 && "CONNECTION_TERMINATED".equals(failure.code))
-          || (valid(op) && (failure.status == 401 || (failure.status == 410 && !resumableGone)))) {
+          || (valid(op) && (failure.status == 401 || (failure.status == 410 && !expiredAuthority(error))))) {
         terminateConnection(owner);
         return;
       }
@@ -671,7 +720,7 @@ public final class ManagedSession implements AutoCloseable {
     // connection. Only a definitive resume rejection is terminal; transient
     // network failures must not manufacture a server-termination verdict.
     if (valid(op))
-      recover(source + (error instanceof ManagedApi.Failure ? " HTTP " + ((ManagedApi.Failure) error).status : " transport failure"));
+      recover(safeReason(source, error));
   }
   private void terminateConnection(ConnectionLifetime owner) {
     owner.terminated = true;
@@ -708,8 +757,8 @@ public final class ManagedSession implements AutoCloseable {
   private void publish() {
     ConnectionAuthority current = authority.snapshot();
     boolean control = peer != null && peer.synchronizeControl();
-    boolean awaitingAuthority = authority.isAwaitingRefresh();
-    boolean recoveringInput = peer != null && peer.controlPaused() && authority.canSendInput();
+    boolean awaitingAuthority = authority.isAwaitingController();
+    boolean recoveringInput = peer != null && !control && authority.canSendInput();
     boolean microphoneAllowed = (control || recoveringInput) && current != null && current.microphoneEnabled;
     listener.changed(new ViewState(statusMessage != null ? statusMessage : connectedStatus(control, awaitingAuthority, recoveringInput),
         current == null ? null : current.connectionId,

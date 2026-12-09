@@ -16,6 +16,8 @@ use tokio::sync::RwLock;
 
 use super::{
     AppError,
+    admission::MediaConnection,
+    control_state::{ViewingAuthority, ViewingDenial, now_ms},
     host::{AppId, HostId},
 };
 
@@ -99,10 +101,16 @@ fn chrono_like_now() -> i64 {
 }
 
 #[derive(Debug)]
+struct PeerAttachment {
+    generation: u64,
+    session_id: Option<String>,
+}
+
+#[derive(Debug)]
 struct MediaSessionState {
     // Membership and controller identity are independent. Managed authority is
     // always read from the signed projection, never a cached per-peer role.
-    peers: HashMap<String, u64>,
+    peers: HashMap<String, PeerAttachment>,
     control_epoch: u64,
     controller_id: Option<String>,
 }
@@ -156,6 +164,16 @@ impl MediaSessionRegistry {
 
     pub async fn attach(&self, key: MediaSessionKey, peer_id: String) -> Result<(), AppError> {
         let mut sessions = self.sessions.write().await;
+        self.attach_locked(&mut sessions, key, peer_id, None)
+    }
+
+    fn attach_locked(
+        &self,
+        sessions: &mut HashMap<MediaSessionKey, MediaSessionState>,
+        key: MediaSessionKey,
+        peer_id: String,
+        session_id: Option<String>,
+    ) -> Result<(), AppError> {
         let session = sessions.entry(key).or_insert_with(|| MediaSessionState {
             peers: HashMap::new(),
             control_epoch: 0,
@@ -164,8 +182,30 @@ impl MediaSessionRegistry {
         if session.peers.contains_key(&peer_id) {
             return Err(AppError::BadRequest);
         }
-        session.peers.insert(peer_id, self.next_generation()?);
+        session.peers.insert(
+            peer_id,
+            PeerAttachment {
+                generation: self.next_generation()?,
+                session_id,
+            },
+        );
         Ok(())
+    }
+
+    pub async fn attach_managed(&self, connection: &MediaConnection) -> Result<(), AppError> {
+        let control = self.control.read().await;
+        let mut sessions = self.sessions.write().await;
+        if !connection.admitted(&control, now_ms()) {
+            return Err(AppError::Unauthorized);
+        }
+        // Keep the signed projection fixed through attachment. Completing a
+        // slow offer after the short lease expired cannot open a new stream.
+        self.attach_locked(
+            &mut sessions,
+            connection.key.clone(),
+            connection.connection_id.clone(),
+            Some(connection.session_id.clone()),
+        )
     }
 
     pub async fn detach(&self, key: &MediaSessionKey, peer_id: &str) -> Option<()> {
@@ -248,9 +288,20 @@ impl MediaSessionRegistry {
         .flatten()
     }
 
-    pub async fn admitted(&self, key: &MediaSessionKey, peer_id: &str) -> bool {
+    pub async fn viewing(&self, key: &MediaSessionKey, peer_id: &str) -> ViewingAuthority {
         let control = self.control.read().await;
-        !control.required || control.admits(key, peer_id, super::control_state::now_ms())
+        let sessions = self.sessions.read().await;
+        let Some(attachment) = sessions
+            .get(key)
+            .and_then(|session| session.peers.get(peer_id))
+        else {
+            return ViewingAuthority::Denied(ViewingDenial::ConnectionRemoved);
+        };
+        match attachment.session_id.as_deref() {
+            Some(session_id) => control.viewing(key, session_id, peer_id, now_ms()),
+            None if !control.required => ViewingAuthority::Active,
+            None => ViewingAuthority::Denied(ViewingDenial::ConnectionRemoved),
+        }
     }
 
     /// One atomic boundary for input, microphone and output. Both projection
@@ -263,18 +314,21 @@ impl MediaSessionRegistry {
         let control = self.control.read().await;
         let sessions = self.sessions.read().await;
         if control.required {
-            let now = super::control_state::now_ms();
+            let now = now_ms();
             let session = control.session(key, now)?;
             let controller = &session.controller_connection_id;
             let grant = sessions
                 .get(key)
                 .and_then(|s| s.peers.get(controller))
-                .filter(|_| control.controls(key, controller, now))
+                .filter(|attachment| {
+                    attachment.session_id.as_deref() == Some(session.session_id.as_str())
+                        && control.controls(key, controller, now)
+                })
                 .map(|attachment| ControlGrant {
                     peer_id: controller.clone(),
                     session_id: session.session_id.clone(),
                     epoch: session.control_epoch,
-                    attachment: *attachment,
+                    attachment: attachment.generation,
                 });
             return Some(action(&session.audio, grant));
         }
@@ -284,7 +338,7 @@ impl MediaSessionRegistry {
                 peer_id: id.clone(),
                 session_id: String::new(),
                 epoch: session.control_epoch,
-                attachment: *attachment,
+                attachment: attachment.generation,
             })
         });
         Some(action(&Default::default(), grant))
@@ -311,6 +365,7 @@ mod tests {
             state.sessions[0].app_id = 2;
             for c in &mut state.sessions[0].connections {
                 c.expires_at_ms = now + 10000;
+                c.watch_expires_at_ms = Some(now + 40000);
             }
             state
         };
@@ -322,7 +377,7 @@ mod tests {
             .apply(fixture(), now)
             .expect("initial state");
         registry
-            .attach(key(), "client-a".into())
+            .attach_managed(&managed_connection())
             .await
             .expect("attach");
         let old = registry
@@ -362,7 +417,7 @@ mod tests {
         );
         registry.detach(&key(), "client-a").await.expect("detach");
         registry
-            .attach(key(), "client-a".into())
+            .attach_managed(&managed_connection())
             .await
             .expect("reattach");
         let reattached = registry
@@ -440,6 +495,118 @@ mod tests {
             host_id: HostId(1),
             app_id: AppId(2),
         }
+    }
+
+    fn managed_connection() -> MediaConnection {
+        MediaConnection {
+            key: key(),
+            session_id: "session-test".into(),
+            connection_id: "client-a".into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn attached_viewing_grace_does_not_restore_input_or_admit_new_media() {
+        use super::super::control_state::StateEnvelope;
+
+        let registry = MediaSessionRegistry::new();
+        let connection = managed_connection();
+        let key = &connection.key;
+        let peer = &connection.connection_id;
+        let now = now_ms();
+        let projection = |offset, control_deadline| {
+            let mut snapshot: StateEnvelope = serde_json::from_str(include_str!(
+                "../../../../contracts/media-state/v3.fixture.json"
+            ))
+            .expect("fixture");
+            snapshot.issued_at_ms = now + offset;
+            snapshot.expires_at_ms = now + 10_000;
+            let session = &mut snapshot.sessions[0];
+            session.host_id = key.host_id.0;
+            session.app_id = key.app_id.0;
+            session.connections[0].expires_at_ms = control_deadline;
+            session.connections[0].watch_expires_at_ms = Some(control_deadline + 30_000);
+            session.connections.truncate(1);
+            snapshot
+        };
+        {
+            let mut control = registry.control.write().await;
+            control.required = true;
+            control
+                .apply(projection(0, now + 15_000), now)
+                .expect("admit the managed viewer");
+        }
+        registry
+            .attach_managed(&connection)
+            .await
+            .expect("attach while the short lease is live");
+        let grant_before = registry
+            .with_controller(key, peer, |grant| grant)
+            .await
+            .expect("initial control grant");
+
+        let mut grace = projection(1, now - 1);
+        grace.sessions[0].revision += 1;
+        grace.sessions[0].control_epoch = grace.sessions[0].revision;
+        grace.sessions[0].controller_connection_id.clear();
+        registry
+            .control
+            .write()
+            .await
+            .apply(grace, now + 1)
+            .expect("disconnect publishes a view-only connection");
+        assert_eq!(
+            registry.viewing(key, peer).await,
+            ViewingAuthority::Recovering
+        );
+        assert!(matches!(
+            registry.attach_managed(&connection).await,
+            Err(AppError::Unauthorized)
+        ));
+        assert!(registry.with_controller(key, peer, |_| ()).await.is_none());
+        assert!(
+            registry
+                .with_microphone(key, peer, |_, _| ())
+                .await
+                .is_none()
+        );
+
+        let mut recovered = projection(2, now + 15_000);
+        recovered.sessions[0].revision += 2;
+        recovered.sessions[0].control_epoch = recovered.sessions[0].revision;
+        registry
+            .control
+            .write()
+            .await
+            .apply(recovered, now + 2)
+            .expect("publish a fresh grant");
+        assert_eq!(registry.viewing(key, peer).await, ViewingAuthority::Active);
+        let grant_after = registry
+            .with_controller(key, peer, |grant| grant)
+            .await
+            .expect("fresh control grant on the same physical attachment");
+        assert_ne!(grant_after, grant_before);
+        assert_eq!(grant_after.attachment, grant_before.attachment);
+
+        let mut replacement = projection(3, now + 15_000);
+        replacement.sessions[0].session_id = "replacement".into();
+        registry
+            .control
+            .write()
+            .await
+            .apply(replacement, now + 3)
+            .expect("publish a replacement session");
+        assert_eq!(
+            registry.viewing(key, peer).await,
+            ViewingAuthority::Denied(ViewingDenial::SessionReplaced)
+        );
+        assert!(registry.with_controller(key, peer, |_| ()).await.is_none());
+        assert!(
+            registry
+                .with_microphone(key, peer, |_, _| ())
+                .await
+                .is_none()
+        );
     }
 
     #[tokio::test]
@@ -527,10 +694,6 @@ mod tests {
         let registry = MediaSessionRegistry::new();
         let now = now_ms();
         registry.control.write().await.required = true;
-        registry
-            .attach(key(), "client-a".into())
-            .await
-            .expect("target switch regression setup or operation must succeed");
         let mut prior_microphone = None;
         let mut prior_input = None;
         for (step, epoch) in [3, 8, 9].into_iter().enumerate() {
@@ -549,6 +712,7 @@ mod tests {
             session.audio.target.capture_device_id = format!("capture-{epoch}");
             for connection in &mut session.connections {
                 connection.expires_at_ms = now + 10000;
+                connection.watch_expires_at_ms = Some(now + 40000);
             }
             registry
                 .control
@@ -556,6 +720,12 @@ mod tests {
                 .await
                 .apply(state, now + step as i64)
                 .expect("target switch regression setup or operation must succeed");
+            if step == 0 {
+                registry
+                    .attach_managed(&managed_connection())
+                    .await
+                    .expect("attach the managed viewer");
+            }
             let current = registry
                 .with_microphone(&key(), "client-a", |_, grant| grant)
                 .await
@@ -597,6 +767,7 @@ mod tests {
         state.sessions[0].app_id = 2;
         for connection in &mut state.sessions[0].connections {
             connection.expires_at_ms = now + 10000;
+            connection.watch_expires_at_ms = Some(now + 40000);
         }
         {
             let mut control = registry.control.write().await;
@@ -612,7 +783,7 @@ mod tests {
             Some(None)
         );
         registry
-            .attach(key(), "client-a".into())
+            .attach_managed(&managed_connection())
             .await
             .expect("attach controller transport");
         assert_eq!(

@@ -7,8 +7,15 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
+import javax.net.ssl.SSLException;
 
 import okhttp3.HttpUrl;
 import okhttp3.Dns;
@@ -34,10 +41,16 @@ public final class ManagedApi {
     public static final class Failure extends IOException {
         public final int status;
         public final String code;
+        final String transportCause;
         Failure(int status, String code) {
+            this(status, code, null);
+        }
+
+        private Failure(int status, String code, String transportCause) {
             super("云端渲染客户端请求失败 (" + status + ", " + code + ")");
             this.status = status;
             this.code = code;
+            this.transportCause = transportCause;
         }
     }
 
@@ -294,7 +307,17 @@ public final class ManagedApi {
         }
         // Do not propagate an exception containing request URLs or header values to UI/logging.
         try { return client.newCall(request).execute(); }
-        catch (IOException exception) { throw new Failure(0, "TRANSPORT_UNAVAILABLE"); }
+        catch (IOException exception) { throw new Failure(0, "TRANSPORT_UNAVAILABLE", transportCause(exception)); }
+    }
+
+    private static String transportCause(IOException error) {
+        if (error instanceof UnknownHostException) return "DNS";
+        if (error instanceof SSLException) return "TLS";
+        if (error instanceof SocketTimeoutException) return "SOCKET_TIMEOUT";
+        if (error instanceof InterruptedIOException) return "CALL_INTERRUPTED";
+        if (error instanceof ConnectException || error instanceof NoRouteToHostException) return "UNREACHABLE";
+        if (error instanceof SocketException) return "SOCKET";
+        return "IO";
     }
 
     private static final class SingleSubmissionBody extends RequestBody {
@@ -369,7 +392,7 @@ public final class ManagedApi {
                 credential(data, "connection_token"), integer(data, "revision"), integer(data, "control_epoch"),
                 "controller".equals(role) ? ConnectionAuthority.Role.CONTROLLER : ConnectionAuthority.Role.VIEWER,
                 (Boolean) microphone, exhibition, autoMicrophone, mutePlayback,
-                Boolean.TRUE.equals(stopRemote));
+                Boolean.TRUE.equals(stopRemote), data.has("watch_grace_ms") ? integer(data, "watch_grace_ms") : 0);
     }
 
     private static long integer(JSONObject object, String name) throws JSONException, IOException {

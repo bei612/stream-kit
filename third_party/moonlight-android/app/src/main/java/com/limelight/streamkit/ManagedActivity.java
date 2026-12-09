@@ -124,12 +124,15 @@ public final class ManagedActivity extends Activity {
             if (resumed)
               Toast.makeText(this, "控制权已变化，未发送停止请求", Toast.LENGTH_LONG).show();
           }
+          if (!java.util.Objects.equals(microphoneConnection, stateView.connectionId)) {
+            microphoneConnection = stateView.connectionId;
+            exhibitionMicMuted = false;
+          }
           if (!java.util.Objects.equals(exhibitionConnection, stateView.exhibitionConnection) ||
               exhibitionEpoch != stateView.exhibitionEpoch) {
             exhibitionConnection = stateView.exhibitionConnection;
             exhibitionEpoch = stateView.exhibitionEpoch;
             exhibitionMicAttempted = false;
-            exhibitionMicMuted = false;
             applyPlayback(exhibitionConnection == null ? preferences.enabled("audioEnabled", true)
                                                        : !stateView.exhibitionMutePlayback);
           }
@@ -154,7 +157,10 @@ public final class ManagedActivity extends Activity {
             remoteKeyboard.hideKeyboard();
           if (!stateView.microphoneAllowed)
             pendingMicrophoneRequest = null;
-          microphone.setEnabled(stateView.microphoneAllowed && pendingMicrophoneRequest == null);
+          boolean controlRecovering = stateView.awaitingAuthority || stateView.recoveringInput;
+          microphone.setEnabled(pendingMicrophoneRequest == null && (stateView.control && stateView.microphoneAllowed
+              || controlRecovering && stateView.microphoneRequested));
+          microphone.setAlpha(microphone.isEnabled() ? 1f : .45f);
           if (!stateView.control) {
             pressedKeys.clear();
             if (touch != null)
@@ -162,11 +168,13 @@ public final class ManagedActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 26)
               video.releasePointerCapture();
           }
-          microphone.setText(ViewerChrome.microphoneLabel(stateView.control || stateView.recoveringInput, stateView.microphoneAllowed,
-              pendingMicrophoneRequest != null, stateView.microphoneRequested, stateView.microphoneLive, stateView.microphoneFailed));
+          microphone.setText(controlRecovering
+              ? (stateView.microphoneRequested ? "麦克风已暂停 · 关闭" : "麦克风暂停 · 等待控制恢复")
+              : ViewerChrome.microphoneLabel(stateView.control, stateView.microphoneAllowed,
+                  pendingMicrophoneRequest != null, stateView.microphoneRequested, stateView.microphoneLive, stateView.microphoneFailed));
           connect.setEnabled(!stateView.running && !stateView.remoteStopPending);
           if (!stateView.microphoneAllowed) exhibitionMicAttempted = false;
-          if (stateView.exhibitionAutoMicrophone && !exhibitionMicMuted && resumed && stateView.microphoneAllowed &&
+          if (stateView.exhibitionAutoMicrophone && !exhibitionMicMuted && resumed && stateView.control && stateView.microphoneAllowed &&
               hasMicrophonePermission() && !exhibitionMicAttempted && !stateView.microphoneRequested) {
             exhibitionMicAttempted = true;
             requestSessionMicrophone();
@@ -379,6 +387,7 @@ public final class ManagedActivity extends Activity {
     dialog.show();
   }
   private String exhibitionConnection;
+  private String microphoneConnection;
   private long exhibitionEpoch;
   private boolean exhibitionMicAttempted;
   private boolean exhibitionMicMuted;

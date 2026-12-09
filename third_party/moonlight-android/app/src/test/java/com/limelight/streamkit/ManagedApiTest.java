@@ -35,6 +35,7 @@ public class ManagedApiTest {
     private String revision = "2";
     private String connectionRole = "viewer";
     private String exhibitionFields = "";
+    private String watchGraceField = "";
     private boolean allowRemoteStop;
     private boolean stopPending;
 
@@ -53,6 +54,7 @@ public class ManagedApiTest {
     private String state() {
         return "{\"session_id\":\"session-1\",\"host_id\":" + joinedHost + ",\"app_id\":29," +
                 "\"revision\":" + revision + ",\"control_epoch\":" + (allowRemoteStop ? 3 : 0) + "," +
+                watchGraceField +
                 (allowRemoteStop ? "\"can_stop_remote\":true," : "") + "\"connection_token\":\"connection-secret\"," +
                 "\"connection\":{\"connection_id\":\"connection-1\",\"role\":\"" + connectionRole + "\"" + exhibitionFields + "}," +
                 "\"audio\":{\"microphone_enabled\":true}}";
@@ -145,6 +147,22 @@ public class ManagedApiTest {
         assertEquals(List.of("POST /api/v1/watch/open"), requests);
     }
 
+    @Test public void authorityResumeNegotiatesViewingGraceWithoutReplacingMedia() throws Exception {
+        ManagedApi api = new ManagedApi(link(), true);
+        ConnectionAuthority legacy = api.open(link()).authority;
+        assertEquals(0, legacy.watchGraceMs);
+        watchGraceField = "\"watch_grace_ms\":30000,";
+        ConnectionAuthority resumed = api.resume(legacy);
+        assertEquals(30000, resumed.watchGraceMs);
+        assertEquals(legacy.sessionId, resumed.sessionId);
+        assertEquals(legacy.connectionId, resumed.connectionId);
+        assertTrue(requests.stream().noneMatch(request -> request.contains("/api/host/stream/")));
+        watchGraceField = "\"watch_grace_ms\":\"30000\",";
+        ManagedApi.Failure invalid = assertThrows(ManagedApi.Failure.class,
+                () -> api.heartbeat(resumed, false, false));
+        assertEquals("INVALID_PROTOCOL_RESPONSE", invalid.code);
+    }
+
     @Test public void heartbeatKeepsItsShortDeadlineWhileRecoveryAllowsASlowResponse() throws Exception {
         ManagedApi api = new ManagedApi(link(), true);
         ConnectionAuthority original = api.open(link()).authority;
@@ -152,6 +170,7 @@ public class ManagedApiTest {
         ManagedApi.Failure heartbeat = assertThrows(ManagedApi.Failure.class,
                 () -> api.heartbeat(original, false, false));
         assertEquals("TRANSPORT_UNAVAILABLE", heartbeat.code);
+        assertTrue("CALL_INTERRUPTED".equals(heartbeat.transportCause) || "SOCKET_TIMEOUT".equals(heartbeat.transportCause));
         ConnectionAuthority resumed = api.resume(original);
         assertEquals(original.sessionId, resumed.sessionId);
         assertEquals(original.connectionId, resumed.connectionId);

@@ -1,4 +1,9 @@
-use std::{future::pending, sync::Arc, time::Duration};
+use std::{
+    fmt::Debug,
+    future::pending,
+    sync::{Arc, atomic::Ordering},
+    time::Duration,
+};
 
 use bytes::Bytes;
 
@@ -14,27 +19,52 @@ use moonlight_common::stream::{
 use tokio::{select, sync::mpsc};
 use tracing::{debug, info, warn};
 use webrtc::{
-    data_channel::DataChannel,
-    media_stream::track_remote::TrackRemote,
-    peer_connection::{PeerConnection, RTCPeerConnectionState},
+    data_channel::DataChannel, media_stream::track_remote::TrackRemote,
+    peer_connection::RTCPeerConnectionState,
 };
 
 use crate::{
     api::stream::webrtc::{
         WebRtcHandler,
         audio::AudioChannel,
-        control::{ControlChannel, ControlChannelEvent},
+        control::{ControlChannel, ControlChannelClose},
         microphone::MicChannel,
         video::{VideoChannel, VideoChannelEvent},
     },
     app::AppError,
+    app::control_state::{ViewingAuthority, ViewingDenial},
     app::media::{MediaSessionKey, MediaSessionRegistry},
     app::upstream::UpstreamPeer,
 };
 
+pub enum StreamEnd {
+    Requested,
+    ResourceLimit,
+    UpstreamEnded,
+    PeerFailed,
+    PeerClosed,
+    ViewingDenied(ViewingDenial),
+    HostTerminated,
+    ControlClosed(ControlChannelClose),
+}
+
+impl StreamEnd {
+    pub fn diagnostic(&self) -> (&'static str, Option<&dyn Debug>) {
+        match self {
+            Self::Requested => ("requested", None),
+            Self::ResourceLimit => ("peer_resource_limit", None),
+            Self::UpstreamEnded => ("upstream_ended", None),
+            Self::PeerFailed => ("peer_failed", None),
+            Self::PeerClosed => ("peer_closed", None),
+            Self::ViewingDenied(reason) => ("viewing_denied", Some(reason)),
+            Self::HostTerminated => ("host_terminated", None),
+            Self::ControlClosed(reason) => ("control_channel_closed", Some(reason)),
+        }
+    }
+}
+
 pub async fn webrtc_loop(
     mut stream: UpstreamPeer,
-    _peer: &dyn PeerConnection,
     mut audio_channel: AudioChannel,
     mut video_channel: VideoChannel,
     mut control_channel: ControlChannel,
@@ -45,21 +75,21 @@ pub async fn webrtc_loop(
     media_registry: MediaSessionRegistry,
     media_key: MediaSessionKey,
     media_peer_id: String,
-) -> Result<(), AppError> {
+) -> Result<StreamEnd, AppError> {
     info!("started main webrtc loop");
 
     let mut peer_was_disconnected = true;
+    let mut viewing_authority = ViewingAuthority::Active;
     let mut lease_check = tokio::time::interval(Duration::from_millis(250));
     loop {
-        if handler
-            .resource_failed
-            .load(std::sync::atomic::Ordering::Acquire)
-        {
-            return Err(AppError::StreamClosed);
+        if handler.stop_requested.load(Ordering::Acquire) {
+            return Ok(StreamEnd::Requested);
+        }
+        if handler.resource_failed.load(Ordering::Acquire) {
+            return Ok(StreamEnd::ResourceLimit);
         }
         if !stream.is_alive() {
-            info!("stopping stream because the moonlight stream is dead");
-            break;
+            return Ok(StreamEnd::UpstreamEnded);
         }
 
         let peer_state = { *handler.peer_state.lock().expect("lock peer state") };
@@ -75,9 +105,8 @@ pub async fn webrtc_loop(
                 }
                 peer_was_disconnected = false;
             }
-            RTCPeerConnectionState::Failed | RTCPeerConnectionState::Closed => {
-                return Ok(());
-            }
+            RTCPeerConnectionState::Failed => return Ok(StreamEnd::PeerFailed),
+            RTCPeerConnectionState::Closed => return Ok(StreamEnd::PeerClosed),
             _ => {
                 peer_was_disconnected = true;
             }
@@ -85,7 +114,14 @@ pub async fn webrtc_loop(
 
         select! {
             _ = lease_check.tick() => {
-                if !media_registry.admitted(&media_key, &media_peer_id).await { return Ok(()); }
+                let next = media_registry.viewing(&media_key, &media_peer_id).await;
+                if let ViewingAuthority::Denied(reason) = next {
+                    return Ok(StreamEnd::ViewingDenied(reason));
+                }
+                if viewing_authority != next {
+                    info!(peer_id = %media_peer_id, authority = ?next, "media viewing authority changed");
+                    viewing_authority = next;
+                }
             }
             Some(data_channel) = async { if on_data_channel.is_closed() { pending().await } else { on_data_channel.recv().await } } => {
                 let label = data_channel.label().await?;
@@ -107,7 +143,7 @@ pub async fn webrtc_loop(
             }
             result = stream.drive() => {
 
-                let event = result?;
+                let event = result.inspect_err(|error| warn!(%error, "Moonlight upstream stream failed"))?;
 
                 match event.as_ref() {
                     MoonlightStreamEvent::Audio(AudioStreamEvent::OnFrame(frame)) => {
@@ -140,14 +176,9 @@ pub async fn webrtc_loop(
                             // Keep SCTP alive until the viewer has received the message
                             // and closed the channel. Closing the peer immediately can
                             // discard the queued termination packet, especially over WAN.
-                            let _ = tokio::time::timeout(
-                                Duration::from_secs(5),
-                                async {
-                                    while !matches!(control_channel.drive().await, Ok(ControlChannelEvent::Closed) | Err(_)) {}
-                                }
-                            ).await;
+                            let _ = tokio::time::timeout(Duration::from_secs(5), control_channel.drive()).await;
 
-                            return Ok(());
+                            return Ok(StreamEnd::HostTerminated);
                         }
                         if let ControlPacket::HdrMode { enabled, sunshine } = &packet {
                             video_channel.set_hdr_enabled(*enabled, *sunshine);
@@ -159,7 +190,7 @@ pub async fn webrtc_loop(
                 }
             }
             result = video_channel.drive() => {
-                let event = result?;
+                let event = result.inspect_err(|error| warn!(%error, "WebRTC video channel failed"))?;
 
                 match event {
                     VideoChannelEvent::SignalIdr => {
@@ -170,13 +201,9 @@ pub async fn webrtc_loop(
                     }
                 }
             }
-            result = control_channel.drive() => {
-                let ControlChannelEvent::Closed = result?;
-                info!("control channel closed");
-                return Err(AppError::StreamClosed);
+            reason = control_channel.drive() => {
+                return Ok(StreamEnd::ControlClosed(reason));
             }
         }
     }
-
-    Ok(())
 }

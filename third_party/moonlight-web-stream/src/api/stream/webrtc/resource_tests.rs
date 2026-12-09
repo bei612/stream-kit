@@ -12,6 +12,7 @@ async fn native_channels_cannot_expand_the_remote_handoff_queue() {
         received_channels: AtomicUsize::new(0),
         received_tracks: AtomicUsize::new(0),
         resource_failed: AtomicBool::new(false),
+        stop_requested: AtomicBool::new(false),
         peer_state: Mutex::new(RTCPeerConnectionState::New),
     });
     let peer = PeerConnectionBuilder::default()

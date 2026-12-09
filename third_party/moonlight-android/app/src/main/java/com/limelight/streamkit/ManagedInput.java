@@ -206,6 +206,13 @@ final class ManagedInput implements PointerInput {
       awaitingLocalReset = false;
     }
 
+    boolean resetForAuthorityChange() {
+      if (!ready)
+        return false;
+      pauseForLocalReset();
+      return true;
+    }
+
     boolean send(byte[] input) {
       if (!ready)
         return false;
@@ -213,10 +220,14 @@ final class ManagedInput implements PointerInput {
         return true;
       // The transport can remain connected after refusing an input packet.
       // Clear both owners before accepting fresh input; never replay the packet.
+      pauseForLocalReset();
+      return false;
+    }
+
+    private void pauseForLocalReset() {
       ready = false;
       awaitingRelease = true;
       awaitingLocalReset = true;
-      return false;
     }
 
     private boolean releaseHeldInput() {

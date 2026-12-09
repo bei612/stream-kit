@@ -24,8 +24,9 @@ import (
 const SigningContext = "stream-kit/media-state/v3\n"
 
 type Connection struct {
-	ID        string `json:"connection_id"`
-	ExpiresAt int64  `json:"expires_at_ms"`
+	ID             string `json:"connection_id"`
+	ExpiresAt      int64  `json:"expires_at_ms"`
+	WatchExpiresAt int64  `json:"watch_expires_at_ms,omitempty"`
 }
 
 // Keep the versioned wire projection explicit. New durable domain fields must
@@ -174,29 +175,12 @@ func (p *Publisher) Sync(ctx context.Context) (err error) {
 			p.mu.Unlock()
 		}
 	}()
-	// Form the lease from the current committed snapshot and current clock.
+	// Capture the cutoff before reading committed sessions. A heartbeat can
+	// renew the sampled session immediately after the read. Filtering that
+	// older snapshot with a later clock could publish a same-epoch revocation.
+	sampledAt := time.Now().UnixMilli()
 	sessions := p.manager.List()
-	now := time.Now().UnixMilli()
-	if now <= p.lastIssued {
-		now = p.lastIssued + 1
-	}
-	p.lastIssued = now
-	envelope := Envelope{SchemaVersion: 3, IssuedAt: now, ExpiresAt: now + 10000, Sessions: []Session{}}
-	for _, s := range sessions {
-		if s.State == session.StateStopped || s.State == session.StateStopping {
-			continue
-		}
-		item := Session{ID: s.ID, ControlEpoch: s.ControlEpoch, Revision: s.Revision, HostID: s.HostID, AppID: s.AppID, ControllerID: s.ControllerConnectionID, Audio: projectAudio(s.Audio), Connections: []Connection{}}
-		for _, c := range s.Connections {
-			if c.ExpiresAt.UnixMilli() > now {
-				item.Connections = append(item.Connections, Connection{ID: c.ID, ExpiresAt: c.ExpiresAt.UnixMilli()})
-			}
-		}
-		if controller, ok := s.Connections[item.ControllerID]; !ok || controller.ExpiresAt.UnixMilli() <= now {
-			item.ControllerID = ""
-		}
-		envelope.Sessions = append(envelope.Sessions, item)
-	}
+	envelope := p.envelope(sampledAt, sessions)
 	body, err := json.Marshal(envelope)
 	if err != nil {
 		return err
@@ -244,6 +228,36 @@ func (p *Publisher) Sync(ctx context.Context) (err error) {
 	p.status = status
 	p.mu.Unlock()
 	return nil
+}
+
+func (p *Publisher) envelope(sampledAt int64, sessions []*session.RenderSession) Envelope {
+	issuedAt := max(sampledAt, p.lastIssued+1)
+	p.lastIssued = issuedAt
+	return Envelope{SchemaVersion: 3, IssuedAt: issuedAt, ExpiresAt: issuedAt + 10000, Sessions: projectSessions(sessions, sampledAt)}
+}
+
+func projectSessions(sessions []*session.RenderSession, now int64) []Session {
+	projection := make([]Session, 0, len(sessions))
+	for _, s := range sessions {
+		if s.State == session.StateStopped || s.State == session.StateStopping {
+			continue
+		}
+		item := Session{ID: s.ID, ControlEpoch: s.ControlEpoch, Revision: s.Revision, HostID: s.HostID, AppID: s.AppID, Audio: projectAudio(s.Audio), Connections: []Connection{}}
+		if controller := s.Connections[s.ControllerConnectionID]; controller != nil && controller.ExpiresAt.UnixMilli() > now {
+			item.ControllerID = controller.ID
+		}
+		for _, peers := range []map[string]*session.Connection{s.Connections, s.Resumable} {
+			for _, c := range peers {
+				expires := c.ExpiresAt.UnixMilli()
+				watchExpires := expires + session.WatchGrace.Milliseconds()
+				if now < watchExpires {
+					item.Connections = append(item.Connections, Connection{ID: c.ID, ExpiresAt: expires, WatchExpiresAt: watchExpires})
+				}
+			}
+		}
+		projection = append(projection, item)
+	}
+	return projection
 }
 func (p *Publisher) Run(ctx context.Context, logger *zap.Logger) {
 	ticker := time.NewTicker(time.Second)

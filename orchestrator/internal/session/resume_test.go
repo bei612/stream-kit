@@ -103,6 +103,15 @@ func TestResumeBeforeReaperAndTerminalRevocation(t *testing.T) {
 				m.mu.Lock()
 				m.sessions[s.ID].Policy.MaxViewers = 1
 				m.mu.Unlock()
+				if _, err := m.AddConnection(s.ID, "other"); !errors.Is(err, ErrCapacity) {
+					t.Fatal("existing watcher lost its slot during grace", err)
+				}
+				if err := m.mutate(s.ID, "stream_connection_changed", func(s *RenderSession) error {
+					s.Resumable[c.ID].ExpiresAt = time.Now().Add(-WatchGrace - time.Second)
+					return nil
+				}); err != nil {
+					t.Fatal(err)
+				}
 				if _, err := m.AddConnection(s.ID, "other"); err != nil {
 					t.Fatal(err)
 				}

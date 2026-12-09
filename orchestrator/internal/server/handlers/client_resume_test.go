@@ -189,6 +189,7 @@ func TestClientResumeCredentialIsolationAndExplicitRevocation(t *testing.T) {
 				Data struct {
 					Revision     *uint64 `json:"revision"`
 					ControlEpoch *uint64 `json:"control_epoch"`
+					WatchGraceMS int64   `json:"watch_grace_ms"`
 				} `json:"data"`
 			}
 			if err := json.Unmarshal(res.Body.Bytes(), &response); err != nil {
@@ -199,7 +200,8 @@ func TestClientResumeCredentialIsolationAndExplicitRevocation(t *testing.T) {
 				t.Fatal(err)
 			}
 			if response.Data.Revision == nil || response.Data.ControlEpoch == nil ||
-				*response.Data.Revision != current.Revision || *response.Data.ControlEpoch != current.ControlEpoch {
+				*response.Data.Revision != current.Revision || *response.Data.ControlEpoch != current.ControlEpoch ||
+				response.Data.WatchGraceMS != session.WatchGrace.Milliseconds() {
 				t.Fatalf("resume omitted or changed authoritative versions: %s", res.Body.String())
 			}
 		}

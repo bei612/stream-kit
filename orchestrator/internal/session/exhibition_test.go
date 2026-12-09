@@ -188,6 +188,79 @@ func TestExhibitionResumeAndCapacity(t *testing.T) {
 	}
 }
 
+func TestExhibitionResumeRespectsExplicitControlRevocation(t *testing.T) {
+	for _, operation := range []string{"release while active", "release while dormant", "transfer while dormant", "rebind while dormant"} {
+		t.Run(operation, func(t *testing.T) {
+			m, err := NewManagerWithStore(nil, historyStore(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := m.Ensure(1, 10)
+			if err != nil {
+				t.Fatal(err)
+			}
+			original, err := m.JoinDevice(s.ID, "bound", "android", "pad")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = m.SetExhibitionDevice("", s.ID, original.ID); err != nil {
+				t.Fatal(err)
+			}
+			pad, err := m.JoinDevice(s.ID, "exhibition", "android", "pad")
+			if err != nil || !pad.Exhibition {
+				t.Fatal(pad, err)
+			}
+			if operation == "release while active" {
+				if err = m.Release(s.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err = m.mutate(s.ID, "stream_connection_changed", func(s *RenderSession) error {
+				s.Connections[pad.ID].ExpiresAt = time.Now().Add(-time.Second)
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err = m.SweepExpired(time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			switch operation {
+			case "release while dormant":
+				err = m.Release(s.ID)
+			case "transfer while dormant", "rebind while dormant":
+				other, joinErr := m.JoinDevice(s.ID, "other", "android", "other pad")
+				if joinErr != nil {
+					t.Fatal(joinErr)
+				}
+				if operation == "transfer while dormant" {
+					current, getErr := m.Get(s.ID)
+					if getErr != nil {
+						t.Fatal(getErr)
+					}
+					if err = m.Transfer(s.ID, other.ID, "", current.ControlEpoch); err == nil {
+						err = m.Disconnect(s.ID, other.ID)
+					}
+				} else if err = m.SetExhibitionDevice("pad", s.ID, other.ID); err == nil {
+					// Binding the original device again applies to a new open,
+					// even if the old connection is still within watch grace.
+					bound, joinErr := m.JoinDevice(s.ID, "binding", "android", "pad")
+					if joinErr != nil {
+						t.Fatal(joinErr)
+					}
+					err = m.SetExhibitionDevice("other pad", s.ID, bound.ID)
+				}
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			resumed, err := m.ResumeConnection(s.ID, pad.ID, pad.UserID)
+			if err != nil || resumed.Role != "viewer" || resumed.Exhibition || resumed.Microphone || resumed.MicrophoneLive {
+				t.Fatalf("resume restored explicitly revoked input: %#v, %v", resumed, err)
+			}
+		})
+	}
+}
+
 func TestExhibitionUnbindRevokesOnlyAutomaticControlAtomically(t *testing.T) {
 	st := historyStore(t)
 	m, err := NewManagerWithStore(nil, st)

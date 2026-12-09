@@ -17,10 +17,38 @@ pub enum StreamAccess {
     Managed(MediaAdmission),
 }
 
+pub struct CloseStreamAccess(pub StreamAccess);
+
+#[derive(Clone, Copy)]
+enum AccessPurpose {
+    Stream,
+    Close,
+}
+
 impl FromRequest for StreamAccess {
     type Error = AppError;
     type Future = Pin<Box<dyn Future<Output = Result<Self, Self::Error>>>>;
     fn from_request(req: &HttpRequest, payload: &mut Payload) -> Self::Future {
+        Self::extract(req, payload, AccessPurpose::Stream)
+    }
+}
+
+impl FromRequest for CloseStreamAccess {
+    type Error = AppError;
+    type Future = Pin<Box<dyn Future<Output = Result<Self, Self::Error>>>>;
+
+    fn from_request(req: &HttpRequest, payload: &mut Payload) -> Self::Future {
+        let access = StreamAccess::extract(req, payload, AccessPurpose::Close);
+        Box::pin(async move { access.await.map(Self) })
+    }
+}
+
+impl StreamAccess {
+    fn extract(
+        req: &HttpRequest,
+        payload: &mut Payload,
+        purpose: AccessPurpose,
+    ) -> <Self as FromRequest>::Future {
         let Some(app) = req.app_data::<Data<App>>().cloned() else {
             return Box::pin(async { Err(AppError::AppDestroyed) });
         };
@@ -31,10 +59,12 @@ impl FromRequest for StreamAccess {
                 .and_then(|h| h.to_str().ok())
                 .map(str::to_owned);
             Box::pin(async move {
-                let mut access = Self::Managed(
-                    MediaAdmission::verify(&app, token.as_deref().ok_or(AppError::Unauthorized)?)
-                        .await?,
-                );
+                let token = token.as_deref().ok_or(AppError::Unauthorized)?;
+                let admission = match purpose {
+                    AccessPurpose::Stream => MediaAdmission::verify(&app, token).await?,
+                    AccessPurpose::Close => MediaAdmission::verify_for_close(&app, token).await?,
+                };
+                let mut access = Self::Managed(admission);
                 access.require_webrtc(&app).await?;
                 Ok(access)
             })
@@ -47,9 +77,7 @@ impl FromRequest for StreamAccess {
             })
         }
     }
-}
 
-impl StreamAccess {
     pub async fn profile(&mut self, app: &App) -> Result<StreamProfile, AppError> {
         let mut role = match self {
             Self::Local(user) => user.role().await?,

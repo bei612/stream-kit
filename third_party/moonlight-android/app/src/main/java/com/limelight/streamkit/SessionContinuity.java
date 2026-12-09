@@ -10,7 +10,7 @@ public final class SessionContinuity {
     private int heartbeatFailures;
     private long retryNotBefore;
 
-    public enum HeartbeatFailure { RETRY_WITH_AUTHORITY, RETRY_WITHOUT_AUTHORITY, RECOVER }
+    public enum HeartbeatFailure { RETRY_WITH_AUTHORITY, RETRY_WITHOUT_AUTHORITY, RESUME_AUTHORITY, RECOVER }
 
     public void confirmed(long sentAt) {
         authoritySentAt = sentAt;
@@ -42,13 +42,18 @@ public final class SessionContinuity {
 
     public boolean leaseElapsed(long now) { return now - authoritySentAt >= CONNECTION_LEASE_MS; }
 
+    public boolean watchGraceElapsed(long now, long watchGraceMs) {
+        return now - authoritySentAt >= CONNECTION_LEASE_MS + watchGraceMs;
+    }
+
     public boolean mayHeartbeat(long now) { return now >= retryNotBefore; }
 
-    public HeartbeatFailure retryableHeartbeatFailed(long now) {
-        if (leaseElapsed(now)) return HeartbeatFailure.RECOVER;
+    public HeartbeatFailure retryableHeartbeatFailed(long now, long watchGraceMs) {
         long delay = 500L << Math.min(heartbeatFailures, 2);
         heartbeatFailures = Math.min(heartbeatFailures + 1, 2);
         retryNotBefore = now + delay;
+        if (watchGraceElapsed(now, watchGraceMs)) return HeartbeatFailure.RECOVER;
+        if (leaseElapsed(now)) return HeartbeatFailure.RESUME_AUTHORITY;
         return authorityStale(now) ? HeartbeatFailure.RETRY_WITHOUT_AUTHORITY : HeartbeatFailure.RETRY_WITH_AUTHORITY;
     }
 

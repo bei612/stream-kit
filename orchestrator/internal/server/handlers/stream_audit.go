@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stream-kit/orchestrator/internal/store"
@@ -12,6 +13,8 @@ import (
 
 type streamRequestAudit struct {
 	appID, sessionID, connectionID, errorCode string
+	controlEpoch                              uint64
+	leaseExpiresAt                            time.Time
 }
 
 func requestAudit(c *gin.Context) *streamRequestAudit {
@@ -36,13 +39,29 @@ func StreamRequestAudit(st *store.Store, logger *zap.Logger) gin.HandlerFunc {
 			operation, label = "management_launch", "管理端打开"
 		case "/api/v1/client-sessions/:session_id/connections/:connection_id/stop":
 			operation, label = "controller_stop", "控制端停止"
+		case "/api/v1/client-sessions/:session_id/connections/:connection_id/heartbeat":
+			operation = "connection_heartbeat"
+		case "/api/v1/client-sessions/:session_id/connections/:connection_id/resume":
+			operation = "connection_resume"
 		default:
 			c.Next()
 			return
 		}
 		audit := &streamRequestAudit{}
 		c.Set("stream_request_audit", audit)
+		started := time.Now()
 		c.Next()
+		if label == "" {
+			// Successful periodic heartbeats must not generate disk traffic.
+			if logger != nil && audit.sessionID != "" && (operation == "connection_resume" || c.Writer.Status() >= http.StatusBadRequest) {
+				logger.Info("串流连接租约请求", zap.String("operation", operation), zap.String("request_id", getRequestID(c)),
+					zap.String("session_id", audit.sessionID), zap.String("connection_id", audit.connectionID),
+					zap.Int("http_status", c.Writer.Status()), zap.String("error_code", audit.errorCode),
+					zap.Uint64("control_epoch", audit.controlEpoch), zap.Time("lease_expires_at", audit.leaseExpiresAt),
+					zap.Duration("duration", time.Since(started)))
+			}
+			return
+		}
 
 		client := "未知客户端"
 		switch ua := c.Request.UserAgent(); {

@@ -39,7 +39,7 @@ public final class ManagedProtocolTest {
         check(!continuity.mediaRecoveryDue(7000), "Recovered peer can keep its lease");
         long now = 8000;
         for (long delay : new long[]{500, 1000, 2000, 2000}) {
-            check(continuity.retryableHeartbeatFailed(now) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
+            check(continuity.retryableHeartbeatFailed(now, 0) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
                     "A retry within the freshness window did not preserve authority");
             check(!continuity.mayHeartbeat(now + delay - 1) && continuity.mayHeartbeat(now + delay),
                     "Bounded retries even if device state requests an immediate heartbeat");
@@ -48,7 +48,7 @@ public final class ManagedProtocolTest {
         check(continuity.disconnected(16000) && continuity.authorityStale(17000) && !continuity.mediaRecoveryDue(17000),
                 "Disconnection cannot extend the last acknowledged lease");
         continuity.confirmed(17000);
-        check(continuity.retryableHeartbeatFailed(17000) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
+        check(continuity.retryableHeartbeatFailed(17000, 0) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
                 "The newly confirmed grant was not preserved");
         check(continuity.mayHeartbeat(17500), "Confirmed snapshot resets retry delay");
         for (int status : new int[]{0, 408, 429, 500, 502, 503, 504})
@@ -129,6 +129,7 @@ public final class ManagedProtocolTest {
         permissionResultRaces();
         refreshPausesControlWithoutLosingTransport();
         failedHeartbeatPreservesOnlyFreshAuthority();
+        expiredControlRetainsNegotiatedViewingLease();
         System.out.println("Android managed protocol: " + checks + " checks passed");
     }
 
@@ -142,16 +143,16 @@ public final class ManagedProtocolTest {
         check(state.requestMicrophone(true), "Initial microphone consent failed");
         timers.confirmed(1000);
 
-        check(timers.retryableHeartbeatFailed(12999) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
+        check(timers.retryableHeartbeatFailed(12999, 0) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
                 "A transient HTTP failure cancelled a fresh controller's grant");
         check(state.canSendInput() && state.canSendMicrophone(), "Fresh controller lost input or microphone");
-        check(timers.retryableHeartbeatFailed(13000) == HeartbeatFailure.RETRY_WITHOUT_AUTHORITY,
+        check(timers.retryableHeartbeatFailed(13000, 0) == HeartbeatFailure.RETRY_WITHOUT_AUTHORITY,
                 "Twelve-second freshness deadline allowed more input");
         check(state.expireAuthority() && !state.canSendInput() && !state.canSendMicrophone(),
                 "Stale authority must stop input and hardware capture while retaining the transport");
-        check(!timers.mediaRecoveryDue(13000) && timers.retryableHeartbeatFailed(15999) == HeartbeatFailure.RETRY_WITHOUT_AUTHORITY,
+        check(!timers.mediaRecoveryDue(13000) && timers.retryableHeartbeatFailed(15999, 0) == HeartbeatFailure.RETRY_WITHOUT_AUTHORITY,
                 "Stale authority alone forced replacement of the media peer before the lease deadline");
-        check(timers.retryableHeartbeatFailed(16000) == HeartbeatFailure.RECOVER,
+        check(timers.retryableHeartbeatFailed(16000, 0) == HeartbeatFailure.RECOVER,
                 "An elapsed connection lease did not require recovery");
 
         // A real disconnect independently pauses input and microphone, even
@@ -160,8 +161,41 @@ public final class ManagedProtocolTest {
         timers.confirmed(17000);
         check(state.canSendInput() && state.canSendMicrophone(), "Fresh reply failed to restore the existing grant");
         state.pauseTransport();
-        check(timers.retryableHeartbeatFailed(18000) == HeartbeatFailure.RETRY_WITH_AUTHORITY &&
+        check(timers.retryableHeartbeatFailed(18000, 0) == HeartbeatFailure.RETRY_WITH_AUTHORITY &&
                 !state.canSendInput() && !state.canSendMicrophone(), "A fresh grant overrode a real media disconnect");
+    }
+
+    private static void expiredControlRetainsNegotiatedViewingLease() {
+        var timers = new SessionContinuity();
+        var state = new AuthorityState();
+        var first = new ConnectionAuthority("session-1", "connection-1", "private-token", 1, 1,
+                Role.CONTROLLER, true, true, true, true, true, 30000);
+        state.setForeground(true);
+        long generation = state.generation();
+        state.apply(generation, first);
+        state.setTransportReady(generation, true);
+        check(state.requestMicrophone(true), "No initial microphone consent");
+        timers.confirmed(1000);
+        check(timers.retryableHeartbeatFailed(13000, first.watchGraceMs) == HeartbeatFailure.RETRY_WITHOUT_AUTHORITY,
+                "Control freshness must still end at twelve seconds");
+        check(state.expireAuthority() && state.isAwaitingController() && !state.canSendInput() && !state.canSendMicrophone(),
+                "Viewing grace extended input or microphone authority");
+        check(timers.retryableHeartbeatFailed(16000, first.watchGraceMs) == HeartbeatFailure.RESUME_AUTHORITY,
+                "Expired control forced replacement of an admitted media peer");
+        check(!timers.mediaRecoveryDue(16000) && !timers.watchGraceElapsed(45999, first.watchGraceMs),
+                "Media or viewing grace expired early");
+        check(timers.retryableHeartbeatFailed(46000, first.watchGraceMs) == HeartbeatFailure.RECOVER,
+                "Expired viewing lease did not require new media admission");
+        state.apply(generation, authority(2, 2, Role.CONTROLLER));
+        check(state.canSendInput() && !state.canSendMicrophone() && !state.microphoneRequested(),
+                "A distinct controller epoch inherited microphone consent");
+        state.pauseTransport();
+        check(state.isAwaitingController() && !state.isAwaitingRefresh() && !state.canSendInput(),
+                "A recovering transport was presented as explicit revocation");
+        check(timers.disconnected(50000) && timers.mediaRecoveryDue(55000),
+                "Viewing grace must not replace RTC failure detection");
+        rejects(() -> new ConnectionAuthority("session-1", "connection-1", "private-token", 1, 1,
+                Role.CONTROLLER, true, true, true, true, true, 30001), "Invalid viewing grace");
     }
 
     private static void recoveredTransportAndDelayedAuthority() {

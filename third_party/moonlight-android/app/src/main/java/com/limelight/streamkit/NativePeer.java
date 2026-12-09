@@ -407,15 +407,16 @@ public final class NativePeer implements AutoCloseable {
 
   boolean synchronizeControl() {
     requireMain();
-    return controlDelivery.synchronize(!closed && authority.canSendInput());
+    return controlDelivery.synchronize(orderedControlAvailable());
+  }
+
+  boolean pauseControlForEpochChange() {
+    requireMain();
+    return controlDelivery.resetForAuthorityChange();
   }
 
   boolean controlReady() {
     return controlDelivery.ready();
-  }
-
-  boolean controlPaused() {
-    return controlDelivery.awaitingRelease();
   }
 
   boolean awaitingLocalInputReset() {
@@ -433,11 +434,14 @@ public final class NativePeer implements AutoCloseable {
 
   private boolean sendOrderedControl(byte[] packet) {
     requireMain();
-    if (closed || !authority.canSendInput() || controlChannel == null
-        || controlChannel.state() != DataChannel.State.OPEN
-        || controlChannel.bufferedAmount() > 65536)
+    if (!orderedControlAvailable() || controlChannel.bufferedAmount() > 65536)
       return false;
     return controlChannel.send(new DataChannel.Buffer(ByteBuffer.wrap(packet), true));
+  }
+
+  private boolean orderedControlAvailable() {
+    return !closed && authority.canSendInput() && controlChannel != null
+        && controlChannel.state() == DataChannel.State.OPEN;
   }
 
   public void audible(boolean enabled) {
@@ -540,9 +544,10 @@ public final class NativePeer implements AutoCloseable {
           listener.connected();
         else if (state == PeerConnection.PeerConnectionState.DISCONNECTED)
           listener.disconnected();
-        else if (state == PeerConnection.PeerConnectionState.FAILED
-            || state == PeerConnection.PeerConnectionState.CLOSED)
-          listener.failed("MEDIA_DISCONNECTED");
+        else if (state == PeerConnection.PeerConnectionState.FAILED)
+          listener.failed("RTC_PEER_FAILED");
+        else if (state == PeerConnection.PeerConnectionState.CLOSED)
+          listener.failed("RTC_PEER_CLOSED");
       });
     }
     @Override

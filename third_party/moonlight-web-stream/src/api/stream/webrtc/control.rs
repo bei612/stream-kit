@@ -34,8 +34,16 @@ fn auxiliary_label(label: &str) -> bool {
     )
 }
 
-pub enum ControlChannelEvent {
-    Closed,
+#[derive(Debug)]
+pub enum ControlChannelClose {
+    RemoteClosed,
+    SendFailed,
+    SendTimedOut,
+    FeedbackQueueUnavailable,
+    InputDeliveryFailed,
+    EventQueueUnavailable,
+    PollEnded,
+    TaskFailed,
 }
 
 async fn receive_input(
@@ -66,10 +74,10 @@ pub struct ControlChannel {
     channel: Arc<dyn DataChannel>,
     channel_state: RTCDataChannelState,
     on_main_channel_event: mpsc::Receiver<DataChannelEvent>,
-    on_failure: mpsc::Receiver<()>,
-    on_failure_sender: mpsc::Sender<()>,
+    on_failure: mpsc::Receiver<ControlChannelClose>,
+    on_failure_sender: mpsc::Sender<ControlChannelClose>,
     input: InputSender,
-    tasks: JoinSet<()>,
+    tasks: JoinSet<ControlChannelClose>,
     on_send: mpsc::Sender<BytesMut>,
     auxiliary_channels: HashSet<String>,
     config: ControlPacketConfig,
@@ -108,21 +116,22 @@ impl ControlChannel {
                         bytes = message.len(),
                         "sending control message to webrtc peer over data channel"
                     );
-                    if !matches!(
-                        tokio::time::timeout(CONTROL_SEND_TIMEOUT, channel.send(message)).await,
-                        Ok(Ok(()))
-                    ) {
-                        warn!("control data channel send failed or exceeded deadline");
-                        break;
+                    match tokio::time::timeout(CONTROL_SEND_TIMEOUT, channel.send(message)).await {
+                        Ok(Ok(())) => {}
+                        Ok(Err(error)) => {
+                            warn!(%error, "control data channel send failed");
+                            return ControlChannelClose::SendFailed;
+                        }
+                        Err(_) => return ControlChannelClose::SendTimedOut,
                     }
                 }
+                ControlChannelClose::FeedbackQueueUnavailable
             }
             .instrument(debug_span!("main data channel sender"))
         });
         tasks.spawn({
             let channel = channel.clone();
             let input = input.clone();
-            let on_failure = on_failure_sender.clone();
             async move {
                 let config = create_control_packet_config();
                 while let Some(event) = channel.poll().await {
@@ -131,14 +140,13 @@ impl ControlChannel {
                             .await
                             .is_err()
                         {
-                            let _ = on_failure.try_send(());
-                            break;
+                            return ControlChannelClose::InputDeliveryFailed;
                         }
                     } else if on_event_sender.try_send(event).is_err() {
-                        let _ = on_failure.try_send(());
-                        break;
+                        return ControlChannelClose::EventQueueUnavailable;
                     }
                 }
+                ControlChannelClose::PollEnded
             }
             .instrument(debug_span!("main data channel event receiver"))
         });
@@ -165,7 +173,6 @@ impl ControlChannel {
 
         let channel = channel.clone();
         let input = self.input.clone();
-        let on_failure = self.on_failure_sender.clone();
         self.tasks.spawn(
             async move {
                 let config = create_control_packet_config();
@@ -175,10 +182,10 @@ impl ControlChannel {
                             .await
                             .is_err()
                     {
-                        let _ = on_failure.try_send(());
-                        break;
+                        return ControlChannelClose::InputDeliveryFailed;
                     }
                 }
+                ControlChannelClose::PollEnded
             }
             .instrument(debug_span!("data channel", label = %label)),
         );
@@ -204,7 +211,9 @@ impl ControlChannel {
         // A slow viewer must not accumulate control messages indefinitely. Close
         // the attachment instead of dropping stateful feedback silently.
         if self.on_send.try_send(bytes).is_err() {
-            let _ = self.on_failure_sender.try_send(());
+            let _ = self
+                .on_failure_sender
+                .try_send(ControlChannelClose::FeedbackQueueUnavailable);
         }
     }
 
@@ -215,28 +224,30 @@ impl ControlChannel {
     /// # Cancel Safety
     /// This function is cancel safe.
     /// If it is cancelled no state is lost.
-    pub async fn drive(&mut self) -> Result<ControlChannelEvent, AppError> {
+    pub async fn drive(&mut self) -> ControlChannelClose {
         loop {
             if !self.is_alive() {
-                return Ok(ControlChannelEvent::Closed);
+                return ControlChannelClose::RemoteClosed;
             }
 
             select! {
                 completed = self.tasks.join_next() => {
-                    if let Some(Err(error)) = completed {
-                        warn!(%error, "control channel task failed");
+                    match completed {
+                        Some(Ok(reason)) => return reason,
+                        Some(Err(error)) => warn!(%error, "control channel task failed"),
+                        None => {}
                     }
                     // A closed input channel or failed poller may have lost a
                     // release event. End the attachment and reconcile held input.
-                    return Ok(ControlChannelEvent::Closed);
+                    return ControlChannelClose::TaskFailed;
                 },
-                _ = self.on_failure.recv() => {
-                    return Ok(ControlChannelEvent::Closed);
+                Some(reason) = self.on_failure.recv() => {
+                    return reason;
                 },
                 result = self.on_main_channel_event.recv() => {
                     let Some(event) = result else {
                         debug!("closed because of main channel being closed");
-                        return Ok(ControlChannelEvent::Closed);
+                        return ControlChannelClose::EventQueueUnavailable;
                     };
 
                     match event {
@@ -248,7 +259,7 @@ impl ControlChannel {
                         }
                         DataChannelEvent::OnClose => {
                             self.channel_state = RTCDataChannelState::Closed;
-                            return Ok(ControlChannelEvent::Closed);
+                            return ControlChannelClose::RemoteClosed;
                         }
                         _ => {}
                     }

@@ -2,6 +2,7 @@ package session
 
 import (
 	"errors"
+	"log/slog"
 	"time"
 )
 
@@ -39,7 +40,9 @@ func rememberExpired(s *RenderSession, c *Connection, now time.Time) {
 	}
 	copy := copyConnection(c)
 	copy.Role = "viewer"
-	clearExhibition(copy)
+	// The dormant record can restore automatic control only if this was the
+	// actual exhibition controller. No startup or input grant is active here.
+	copy.ExhibitionStartup = nil
 	copy.State = "expired"
 	copy.Microphone = false
 	copy.MicrophoneLive = false
@@ -50,8 +53,14 @@ func rememberExpired(s *RenderSession, c *Connection, now time.Time) {
 // The handler verifies token purpose and expiry; explicit removal and terminal
 // generations erase this authority. Retried responses do not create new peers.
 func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connection, error) {
+	var reportExpiryResume func()
 	m.writeMu.Lock()
-	defer m.writeMu.Unlock()
+	defer func() {
+		m.writeMu.Unlock()
+		if reportExpiryResume != nil {
+			reportExpiryResume()
+		}
+	}()
 	current := m.sessions[id]
 	if current == nil {
 		return nil, ErrNotFound
@@ -89,22 +98,21 @@ func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connectio
 	if c == nil {
 		c = next.Resumable[connectionID]
 	}
-	activePeers := 0
-	for _, peer := range next.Connections {
-		if now.Before(peer.ExpiresAt) {
-			activePeers++
-		}
-	}
-	if next.Policy.MaxViewers > 0 && activePeers >= next.Policy.MaxViewers {
+	previousExpiry := c.ExpiresAt
+	if next.Policy.MaxViewers > 0 && viewerCount(next, now, connectionID) >= next.Policy.MaxViewers {
 		return nil, ErrCapacity
 	}
 	if next.ControllerConnectionID == connectionID {
 		next.ControllerConnectionID = ""
 	}
+	restoreExhibition := c.Exhibition
 	c.Role = "viewer"
+	clearExhibition(c)
 	c.Microphone = false
 	c.MicrophoneLive = false
-	m.admitExhibition(next, c, now)
+	if restoreExhibition {
+		m.admitExhibition(next, c, now)
+	}
 	if c.Exhibition {
 		// A resume can beat the expiry sweep. Even the same owner must
 		// fence packets and delayed grants from its expired lease.
@@ -119,5 +127,22 @@ func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connectio
 	if err := m.commitLocked(next, "stream_connection_resumed"); err != nil {
 		return nil, err
 	}
+	reportExpiryResume = func() {
+		slog.Info("stream connection resumed after lease expiry", "session_id", next.ID, "connection_id", c.ID,
+			"previous_lease_expires_at", previousExpiry, "lease_expires_at", c.ExpiresAt,
+			"previous_control_epoch", current.ControlEpoch, "control_epoch", next.ControlEpoch, "role", c.Role)
+	}
 	return copyConnection(c), nil
+}
+
+func viewerCount(s *RenderSession, now time.Time, replacingID string) int {
+	count := 0
+	for _, peers := range []map[string]*Connection{s.Connections, s.Resumable} {
+		for id, peer := range peers {
+			if id != replacingID && now.Before(peer.ExpiresAt.Add(WatchGrace)) {
+				count++
+			}
+		}
+	}
+	return count
 }

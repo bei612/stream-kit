@@ -136,6 +136,7 @@ impl Routes {
 mod tests {
     use super::*;
     use crate::app::{
+        admission::MediaConnection,
         control_state::{StateEnvelope, now_ms},
         host::{AppId, HostId},
         media::MediaSessionRegistry,
@@ -169,16 +170,18 @@ mod tests {
             host_id: HostId(binding.host_id),
             app_id: AppId(binding.app_id),
         };
+        let connection = MediaConnection {
+            key: key.clone(),
+            session_id: binding.session_id.clone(),
+            connection_id: binding.connection_id.clone(),
+        };
         assert_eq!(
             registry
                 .with_runtime(&key, |policy, c| matches(policy, c.as_ref(), &binding))
                 .await,
             Some(false)
         );
-        registry
-            .attach(key.clone(), binding.connection_id.clone())
-            .await
-            .expect("attach");
+        registry.attach_managed(&connection).await.expect("attach");
         let original = registry
             .with_runtime(&key, |policy, c| {
                 assert!(matches(policy, c.as_ref(), &binding));
@@ -203,7 +206,7 @@ mod tests {
         }
         registry.detach(&key, &binding.connection_id).await;
         registry
-            .attach(key.clone(), binding.connection_id.clone())
+            .attach_managed(&connection)
             .await
             .expect("reattach");
         let replacement = registry

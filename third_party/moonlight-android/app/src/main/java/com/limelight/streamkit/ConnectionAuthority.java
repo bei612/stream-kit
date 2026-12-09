@@ -2,6 +2,8 @@ package com.limelight.streamkit;
 
 /** Immutable control-plane snapshot; media tickets never grant controller authority. */
 public final class ConnectionAuthority {
+    private static final long MAX_WATCH_GRACE_MS = 30000;
+
     public enum Role { VIEWER, CONTROLLER }
     public final String sessionId;
     public final String connectionId;
@@ -13,6 +15,7 @@ public final class ConnectionAuthority {
     public final boolean exhibitionAutoMicrophone;
     public final boolean exhibitionMutePlayback;
     public final boolean canStopRemote;
+    public final long watchGraceMs;
     private final String connectionToken;
 
     public ConnectionAuthority(String sessionId, String connectionId, String connectionToken,
@@ -36,10 +39,18 @@ public final class ConnectionAuthority {
     public ConnectionAuthority(String sessionId, String connectionId, String connectionToken,
                                long revision, long controlEpoch, Role role, boolean microphoneEnabled,
                                boolean exhibition, boolean autoMicrophone, boolean mutePlayback, boolean canStopRemote) {
+        this(sessionId, connectionId, connectionToken, revision, controlEpoch, role, microphoneEnabled,
+                exhibition, autoMicrophone, mutePlayback, canStopRemote, 0);
+    }
+
+    public ConnectionAuthority(String sessionId, String connectionId, String connectionToken,
+                               long revision, long controlEpoch, Role role, boolean microphoneEnabled,
+                               boolean exhibition, boolean autoMicrophone, boolean mutePlayback, boolean canStopRemote,
+                               long watchGraceMs) {
         if (!identifier(sessionId) || !identifier(connectionId) || connectionToken == null ||
                 connectionToken.isEmpty() || connectionToken.length() > 8192 ||
                 connectionToken.matches("(?s).*\\s.*") || role == null ||
-                !version(revision) || !version(controlEpoch)) {
+                !version(revision) || !version(controlEpoch) || watchGraceMs < 0 || watchGraceMs > MAX_WATCH_GRACE_MS) {
             throw new IllegalArgumentException("Invalid connection authority snapshot");
         }
         this.sessionId = sessionId;
@@ -53,6 +64,7 @@ public final class ConnectionAuthority {
         this.exhibitionAutoMicrophone = this.exhibition && autoMicrophone;
         this.exhibitionMutePlayback = this.exhibition && mutePlayback;
         this.canStopRemote = canStopRemote && role == Role.CONTROLLER;
+        this.watchGraceMs = watchGraceMs;
     }
 
     private static boolean identifier(String value) {

@@ -56,7 +56,7 @@ use webrtc::peer_connection::{
     register_default_interceptors,
 };
 
-use crate::api::media_auth::StreamAccess;
+use crate::api::media_auth::{CloseStreamAccess, StreamAccess};
 use crate::api::stream::webrtc::convert::into_webrtc_ice_candidate;
 use crate::api::stream::webrtc::ice_servers::generate_ice_servers;
 use crate::api::stream::{PACKET_SIZE, apply_role_restrictions};
@@ -226,6 +226,7 @@ struct WebRtcHandler {
     received_channels: AtomicUsize,
     received_tracks: AtomicUsize,
     resource_failed: AtomicBool,
+    stop_requested: AtomicBool,
     peer_state: Mutex<RTCPeerConnectionState>,
 }
 
@@ -305,9 +306,15 @@ pub async fn webrtc_post(
     {
         return Err(AppError::BadRequest);
     }
-    let media_peer_id = match &access {
-        StreamAccess::Managed(admission) => admission.connection().connection_id.clone(),
-        StreamAccess::Local(_) => Uuid::new_v4().to_string(),
+    let (media_peer_id, managed_session_id) = match &access {
+        StreamAccess::Managed(admission) => {
+            let connection = admission.connection();
+            (
+                connection.connection_id.clone(),
+                Some(connection.session_id.clone()),
+            )
+        }
+        StreamAccess::Local(_) => (Uuid::new_v4().to_string(), None),
     };
 
     // Create offer based on the sdp
@@ -388,6 +395,7 @@ pub async fn webrtc_post(
         received_channels: AtomicUsize::new(0),
         received_tracks: AtomicUsize::new(0),
         resource_failed: AtomicBool::new(false),
+        stop_requested: AtomicBool::new(false),
     });
 
     // Create new peer
@@ -626,9 +634,22 @@ pub async fn webrtc_post(
     // Register only after negotiation has succeeded. This gives the shared
     // media driver one authoritative attach/detach boundary and avoids
     // exposing half-open SDP offers as online clients.
-    app.media_sessions()
-        .attach(media_key.clone(), media_peer_id.clone())
-        .await?;
+    let attachment = match &access {
+        StreamAccess::Managed(admission) => {
+            app.media_sessions()
+                .attach_managed(admission.connection())
+                .await
+        }
+        StreamAccess::Local(_) => {
+            app.media_sessions()
+                .attach(media_key.clone(), media_peer_id.clone())
+                .await
+        }
+    };
+    if let Err(error) = attachment {
+        let _ = peer.close().await;
+        return Err(error);
+    }
     if matches!(access, StreamAccess::Local(_))
         && let Err(error) = app
             .media_sessions()
@@ -657,9 +678,8 @@ pub async fn webrtc_post(
         let loop_peer_id = media_peer_id.clone();
 
         async move {
-            if let Err(err) = webrtc_loop(
+            match webrtc_loop(
                 moonlight_stream,
-                &*peer,
                 audio_channel,
                 video_channel,
                 control_channel,
@@ -673,7 +693,13 @@ pub async fn webrtc_post(
             )
             .await
             {
-                error!(error = %err, "webrtc main loop errored, closing stream");
+                Ok(end) => {
+                    let (reason, detail) = end.diagnostic();
+                    info!(peer_id = %cleanup_peer_id, session_id = ?managed_session_id, reason, detail = ?detail,
+                        "ending WebRTC media attachment");
+                }
+                Err(error) => error!(peer_id = %cleanup_peer_id, session_id = ?managed_session_id, %error,
+                    reason = "stream_error", "ending WebRTC media attachment"),
             }
 
             media_registry.detach(&cleanup_key, &cleanup_peer_id).await;
@@ -799,6 +825,7 @@ pub async fn webrtc_post(
                     }
                     ExternalStreamEvent::Stop => {
                         info!("closing the stream");
+                        handler.stop_requested.store(true, Ordering::Release);
 
                         // IMPORTANT: we need to manually trigger the close event because the peer doesn't do it
                         handler
@@ -874,13 +901,14 @@ pub async fn webrtc_patch(
 #[instrument(skip(app, access))]
 pub async fn webrtc_delete(
     app: Data<App>,
-    mut access: StreamAccess,
+    access: CloseStreamAccess,
     stream_id: Path<u32>,
 ) -> Result<HttpResponse, AppError> {
     let stream_id = StreamId(stream_id.into_inner());
 
     let stream = app.stream_by_id(stream_id).await?;
 
+    let CloseStreamAccess(mut access) = access;
     access
         .send_event(&stream, ExternalStreamEvent::Stop)
         .await?;

@@ -35,6 +35,8 @@ const (
 	StateStopped  = "stopped"
 
 	connectionLease = 15 * time.Second
+	// WatchGrace retains an existing media attachment after authority expires.
+	WatchGrace = 30 * time.Second
 )
 
 type AudioConfig struct {
@@ -338,10 +340,10 @@ func (m *Manager) JoinDeviceWithStartup(id, userID, clientType, deviceID string,
 				}
 			}
 		}
-		if s.Policy.MaxViewers > 0 && len(s.Connections) >= s.Policy.MaxViewers {
+		now := time.Now().UTC()
+		if s.Policy.MaxViewers > 0 && viewerCount(s, now, "") >= s.Policy.MaxViewers {
 			return ErrCapacity
 		}
-		now := time.Now().UTC()
 		c := &Connection{ID: uuid.NewString(), UserID: userID, ClientType: clientType, Role: "viewer", State: "connected", ConnectedAt: now, LastHeartbeatAt: now, ExpiresAt: now.Add(connectionLease)}
 		c.DeviceID = deviceID
 		c.SupportsStartupPreferences = supportsStartup
@@ -372,6 +374,7 @@ func (m *Manager) Claim(id, connectionID string) error {
 			peer.Role = "viewer"
 			clearExhibition(peer)
 		}
+		clearDormantControl(s)
 		c.Role = "controller"
 		s.ControllerConnectionID = connectionID
 		return nil
@@ -384,6 +387,7 @@ func (m *Manager) Release(id string) error {
 			clearExhibition(peer)
 			peer.MicrophoneLive = false
 		}
+		clearDormantControl(s)
 		s.ControllerConnectionID = ""
 		return nil
 	})
@@ -408,6 +412,7 @@ func (m *Manager) Transfer(id, connectionID, expectedControllerID string, expect
 			clearExhibition(peer)
 			peer.MicrophoneLive = false
 		}
+		clearDormantControl(s)
 		c.Role = "controller"
 		s.ControllerConnectionID = connectionID
 		return nil
@@ -548,12 +553,27 @@ func (m *Manager) renewConnectionLocked(current *RenderSession, connectionID, ev
 }
 
 func (m *Manager) SweepExpired(now time.Time) (int, error) {
+	type expiry struct {
+		sessionID          string
+		peer               *Connection
+		controlEpoch       uint64
+		previousController bool
+	}
+	var expiries []expiry
 	m.writeMu.Lock()
-	defer m.writeMu.Unlock()
+	defer func() {
+		m.writeMu.Unlock()
+		for _, event := range expiries {
+			peer := event.peer
+			slog.Info("stream connection lease expired", "session_id", event.sessionID, "connection_id", peer.ID,
+				"last_heartbeat_at", peer.LastHeartbeatAt, "lease_expires_at", peer.ExpiresAt,
+				"control_epoch", event.controlEpoch, "previous_controller", event.previousController)
+		}
+	}()
 	count := 0
 	for _, current := range m.sessions {
 		next := clone(current)
-		expired := 0
+		var expired []*Connection
 		changed := pruneResumable(next, now)
 		for id, c := range next.Connections {
 			if !now.Before(c.ExpiresAt) {
@@ -562,17 +582,20 @@ func (m *Manager) SweepExpired(now time.Time) (int, error) {
 				if next.ControllerConnectionID == id {
 					next.ControllerConnectionID = ""
 				}
-				expired++
+				expired = append(expired, c)
 			}
 		}
-		if expired == 0 && !changed {
+		if len(expired) == 0 && !changed {
 			continue
 		}
 		next.UpdatedAt = now.UTC()
 		if err := m.commitLocked(next, "stream_connection_expired"); err != nil {
 			return count, err
 		}
-		count += expired
+		for _, peer := range expired {
+			expiries = append(expiries, expiry{next.ID, peer, next.ControlEpoch, current.ControllerConnectionID == peer.ID})
+		}
+		count += len(expired)
 	}
 	if _, err := m.pruneStoppedHistoryLocked(now); err != nil {
 		return count, err

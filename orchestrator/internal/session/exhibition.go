@@ -64,16 +64,27 @@ func (m *Manager) ConfigureExhibitionDevice(expected string, revision *uint64, s
 		now := time.Now().UTC()
 		for _, s := range m.sessions {
 			controller := s.Connections[s.ControllerConnectionID]
-			if controller == nil || !controller.Exhibition || controller.DeviceID != current.DeviceID {
+			var updated *RenderSession
+			if controller != nil && controller.Exhibition && controller.DeviceID == current.DeviceID {
+				updated = clone(s)
+				c := updated.Connections[updated.ControllerConnectionID]
+				c.Role = "viewer"
+				c.Microphone = false
+				c.MicrophoneLive = false
+				clearExhibition(c)
+				updated.ControllerConnectionID = ""
+			}
+			for id, peer := range s.Resumable {
+				if peer.Exhibition && peer.DeviceID == current.DeviceID {
+					if updated == nil {
+						updated = clone(s)
+					}
+					clearExhibition(updated.Resumable[id])
+				}
+			}
+			if updated == nil {
 				continue
 			}
-			updated := clone(s)
-			c := updated.Connections[updated.ControllerConnectionID]
-			c.Role = "viewer"
-			c.Microphone = false
-			c.MicrophoneLive = false
-			clearExhibition(c)
-			updated.ControllerConnectionID = ""
 			updated.UpdatedAt = now
 			if err := m.prepareCommitLocked(updated); err != nil {
 				return current, err
@@ -143,4 +154,10 @@ func (m *Manager) admitExhibition(s *RenderSession, c *Connection, now time.Time
 func clearExhibition(c *Connection) {
 	c.Exhibition = false
 	c.ExhibitionStartup = nil
+}
+
+func clearDormantControl(s *RenderSession) {
+	for _, peer := range s.Resumable {
+		clearExhibition(peer)
+	}
 }

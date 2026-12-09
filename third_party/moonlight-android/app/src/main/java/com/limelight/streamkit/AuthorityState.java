@@ -109,6 +109,11 @@ public final class AuthorityState {
         return foreground && transportReady && current != null && !authorityFresh;
     }
 
+    public synchronized boolean isAwaitingController() {
+        return foreground && current != null && current.role == ConnectionAuthority.Role.CONTROLLER
+                && (!transportReady || !authorityFresh);
+    }
+
     /** Only an explicit UI action with RECORD_AUDIO granted may call this method. */
     public synchronized boolean requestMicrophone(boolean permissionGranted) {
         return completeMicrophoneRequest(beginMicrophoneRequest(), permissionGranted);

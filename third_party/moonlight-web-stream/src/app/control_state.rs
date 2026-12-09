@@ -8,6 +8,7 @@ use std::{
 };
 
 pub const SIGNING_CONTEXT: &[u8] = b"stream-kit/media-state/v3\n";
+const MAX_WATCH_GRACE_MS: i64 = 30_000;
 pub fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -48,6 +49,7 @@ mod tests {
         transfer.sessions[0].control_epoch += 1;
         transfer.sessions[0].controller_connection_id = "client-b".into();
         transfer.sessions[0].connections[1].expires_at_ms = NOW + 100;
+        transfer.sessions[0].connections[1].watch_expires_at_ms = Some(NOW + 30_100);
         state
             .apply(transfer, NOW + 1)
             .expect("valid authority fixture must be accepted");
@@ -55,6 +57,105 @@ mod tests {
         assert!(state.controls(&key(), "client-b", NOW + 1));
         assert!(!state.controls(&key(), "client-b", NOW + 100));
         assert!(!state.admits(&key(), "client-a", NOW + 10000));
+    }
+
+    #[test]
+    fn viewing_recovery_keeps_attached_media_without_admitting_or_controlling() {
+        let mut state = ControlState::default();
+        let mut snapshot = fixture();
+        let connection = &mut snapshot.sessions[0].connections[0];
+        connection.expires_at_ms = NOW + 100;
+        connection.watch_expires_at_ms = Some(NOW + 400);
+        state.apply(snapshot, NOW).expect("initial snapshot");
+        let viewing = |state: &ControlState, offset| {
+            state.viewing(&key(), "session-test", "client-a", NOW + offset)
+        };
+        assert_eq!(viewing(&state, 99), ViewingAuthority::Active);
+        assert!(state.controls(&key(), "client-a", NOW + 99));
+        assert_eq!(viewing(&state, 100), ViewingAuthority::Recovering);
+        assert!(!state.admits(&key(), "client-a", NOW + 100));
+        assert!(!state.controls(&key(), "client-a", NOW + 100));
+        assert_eq!(viewing(&state, 399), ViewingAuthority::Recovering);
+        assert_eq!(
+            viewing(&state, 400),
+            ViewingAuthority::Denied(ViewingDenial::WatchExpired)
+        );
+
+        let mut renewed = fixture();
+        renewed.issued_at_ms = NOW + 200;
+        renewed.sessions[0].revision += 1;
+        renewed.sessions[0].control_epoch = renewed.sessions[0].revision;
+        state.apply(renewed, NOW + 200).expect("renewed lease");
+        assert_eq!(viewing(&state, 200), ViewingAuthority::Active);
+        assert!(state.controls(&key(), "client-a", NOW + 200));
+    }
+
+    #[test]
+    fn viewing_requires_current_snapshot_session_and_membership() {
+        let mut state = ControlState::default();
+        let mut snapshot = fixture();
+        let connection = &mut snapshot.sessions[0].connections[0];
+        connection.expires_at_ms = NOW + 100;
+        connection.watch_expires_at_ms = Some(NOW + 30_100);
+        state.apply(snapshot, NOW).expect("initial snapshot");
+        let viewing = |state: &ControlState, offset| {
+            state.viewing(&key(), "session-test", "client-a", NOW + offset)
+        };
+        assert_eq!(viewing(&state, 100), ViewingAuthority::Recovering);
+        assert_eq!(
+            viewing(&state, 10_000),
+            ViewingAuthority::Denied(ViewingDenial::ProjectionExpired)
+        );
+
+        let mut revoked = fixture();
+        revoked.issued_at_ms = NOW + 102;
+        revoked.sessions[0].revision += 1;
+        revoked.sessions[0].controller_connection_id.clear();
+        revoked.sessions[0].connections.remove(0);
+        state.apply(revoked, NOW + 102).expect("revoke the viewer");
+        assert_eq!(
+            viewing(&state, 102),
+            ViewingAuthority::Denied(ViewingDenial::ConnectionRemoved)
+        );
+
+        let mut stopped = fixture();
+        stopped.issued_at_ms = NOW + 103;
+        stopped.sessions.clear();
+        state.apply(stopped, NOW + 103).expect("remove the session");
+        assert_eq!(
+            viewing(&state, 103),
+            ViewingAuthority::Denied(ViewingDenial::SessionRemoved)
+        );
+
+        let mut replacement = fixture();
+        replacement.issued_at_ms = NOW + 104;
+        replacement.sessions[0].session_id = "session-replacement".into();
+        state.apply(replacement, NOW + 104).expect("new session");
+        assert_eq!(
+            viewing(&state, 104),
+            ViewingAuthority::Denied(ViewingDenial::SessionReplaced)
+        );
+    }
+
+    #[test]
+    fn viewing_deadline_must_be_bounded_and_legacy_state_gets_no_grace() {
+        let mut state = ControlState::default();
+        let mut legacy = fixture();
+        legacy.sessions[0].connections[0].expires_at_ms = NOW + 100;
+        legacy.sessions[0].connections[0].watch_expires_at_ms = None;
+        state.apply(legacy, NOW).expect("legacy snapshot");
+
+        for invalid_deadline in [NOW + 99, NOW + 30_101] {
+            let mut invalid = fixture();
+            invalid.issued_at_ms += 1;
+            invalid.sessions[0].connections[0].expires_at_ms = NOW + 100;
+            invalid.sessions[0].connections[0].watch_expires_at_ms = Some(invalid_deadline);
+            assert!(state.apply(invalid, NOW + 1).is_err());
+        }
+        assert_eq!(
+            state.viewing(&key(), "session-test", "client-a", NOW + 100),
+            ViewingAuthority::Denied(ViewingDenial::WatchExpired)
+        );
     }
 
     #[test]
@@ -278,6 +379,13 @@ impl AudioTarget {
 pub struct ConnectionAuthority {
     pub connection_id: String,
     pub expires_at_ms: i64,
+    #[serde(default)]
+    pub watch_expires_at_ms: Option<i64>,
+}
+impl ConnectionAuthority {
+    fn watch_deadline(&self) -> i64 {
+        self.watch_expires_at_ms.unwrap_or(self.expires_at_ms)
+    }
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct SessionAuthority {
@@ -304,6 +412,23 @@ pub struct ControlState {
     expires_at_ms: i64,
     sessions: HashMap<(u32, u32), SessionAuthority>,
 }
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ViewingDenial {
+    ProjectionExpired,
+    SessionRemoved,
+    SessionReplaced,
+    ConnectionRemoved,
+    WatchExpired,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ViewingAuthority {
+    Active,
+    Recovering,
+    Denied(ViewingDenial),
+}
+
 impl ControlState {
     pub fn apply(&mut self, envelope: StateEnvelope, now: i64) -> Result<(), AppError> {
         if envelope.schema_version != 3
@@ -349,6 +474,9 @@ impl ControlState {
             for connection in &session.connections {
                 if connection.connection_id.is_empty()
                     || !connections.insert(connection.connection_id.as_str())
+                    || !(connection.expires_at_ms
+                        ..=connection.expires_at_ms.saturating_add(MAX_WATCH_GRACE_MS))
+                        .contains(&connection.watch_deadline())
                 {
                     return Err(AppError::BadRequest);
                 }
@@ -401,6 +529,38 @@ impl ControlState {
                 .any(|c| c.connection_id == peer && c.expires_at_ms > now)
         })
     }
+
+    /// Only an already attached peer may use the viewing window. A replaced
+    /// session or an omitted connection loses even that authority immediately.
+    pub fn viewing(
+        &self,
+        key: &MediaSessionKey,
+        session_id: &str,
+        peer: &str,
+        now: i64,
+    ) -> ViewingAuthority {
+        let Some(session) = self.session(key, now) else {
+            return ViewingAuthority::Denied(if now >= self.expires_at_ms {
+                ViewingDenial::ProjectionExpired
+            } else {
+                ViewingDenial::SessionRemoved
+            });
+        };
+        if session.session_id != session_id {
+            return ViewingAuthority::Denied(ViewingDenial::SessionReplaced);
+        }
+        let Some(connection) = session.connections.iter().find(|c| c.connection_id == peer) else {
+            return ViewingAuthority::Denied(ViewingDenial::ConnectionRemoved);
+        };
+        if now < connection.expires_at_ms {
+            ViewingAuthority::Active
+        } else if now < connection.watch_deadline() {
+            ViewingAuthority::Recovering
+        } else {
+            ViewingAuthority::Denied(ViewingDenial::WatchExpired)
+        }
+    }
+
     pub fn controls(&self, key: &MediaSessionKey, peer: &str, now: i64) -> bool {
         self.admits(key, peer, now)
             && self

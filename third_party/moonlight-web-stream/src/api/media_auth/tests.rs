@@ -45,22 +45,27 @@ async fn unleased_app() -> Data<App> {
     Data::new(App::new(config).await.expect("test app"))
 }
 
-async fn publish_authority(app: &App) {
+fn projection(now: i64, control_deadline: i64) -> StateEnvelope {
     let mut state: StateEnvelope = serde_json::from_str(include_str!(
         "../../../../../contracts/media-state/v3.fixture.json"
     ))
     .expect("fixture");
-    let now = now_ms();
     state.issued_at_ms = now;
     state.expires_at_ms = now + 10000;
     for c in &mut state.sessions[0].connections {
-        c.expires_at_ms = now + 10000;
+        c.expires_at_ms = control_deadline;
+        c.watch_expires_at_ms = Some(control_deadline + 30_000);
     }
+    state
+}
+
+async fn publish_authority(app: &App) {
+    let now = now_ms();
     app.media_sessions()
         .control
         .write()
         .await
-        .apply(state, now)
+        .apply(projection(now, now + 10_000), now)
         .expect("publish authority");
 }
 
@@ -231,6 +236,58 @@ async fn target_session_and_connection_scope_cover_stream_updates_and_revocation
         Some(ExternalStreamEvent::Stop)
     ));
     let now = now_ms() + 1;
+    let mut grace = projection(now, now - 2);
+    grace.sessions[0].controller_connection_id.clear();
+    app.media_sessions()
+        .control
+        .write()
+        .await
+        .apply(grace, now)
+        .expect("view-only grace");
+    let owner_ticket = ticket("client-a", "session-test", expiry);
+    for (method, path) in [
+        (Method::GET, "/api/host/stream/profile"),
+        (Method::POST, "/api/host/stream/webrtc"),
+        (Method::PATCH, uri.as_str()),
+    ] {
+        let response = test::call_service(
+            &service,
+            test::TestRequest::default()
+                .method(method)
+                .uri(path)
+                .insert_header(("x-stream-media-ticket", owner_ticket.clone()))
+                .to_request(),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+    for (credential, expected) in [
+        (
+            ticket("client-b", "session-test", expiry),
+            StatusCode::FORBIDDEN,
+        ),
+        (
+            ticket("client-a", "session-test", now_ms() / 1000),
+            StatusCode::UNAUTHORIZED,
+        ),
+        (owner_ticket, StatusCode::OK),
+    ] {
+        let response = test::call_service(
+            &service,
+            test::TestRequest::delete()
+                .uri(&uri)
+                .insert_header(("x-stream-media-ticket", credential))
+                .to_request(),
+        )
+        .await;
+        assert_eq!(response.status(), expected);
+    }
+    assert!(matches!(
+        receiver.recv().await,
+        Some(ExternalStreamEvent::Stop)
+    ));
+
+    let now = now_ms().max(now) + 1;
     app.media_sessions()
         .control
         .write()

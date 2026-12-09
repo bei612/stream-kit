@@ -2,7 +2,7 @@
 //! the node's paired Sunshine identity. No viewer becomes a gateway user.
 use super::{
     App, AppError, RequestClient,
-    control_state::now_ms,
+    control_state::{ControlState, ViewingAuthority, now_ms},
     host::{AppId, HostId},
     media::{MediaSessionKey, verify_media_ticket},
 };
@@ -19,6 +19,15 @@ pub struct MediaConnection {
     pub connection_id: String,
 }
 
+impl MediaConnection {
+    pub(super) fn admitted(&self, control: &ControlState, now: i64) -> bool {
+        control.admits(&self.key, &self.connection_id, now)
+            && control
+                .session(&self.key, now)
+                .is_some_and(|s| s.session_id == self.session_id)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct MediaAdmission {
     connection: MediaConnection,
@@ -26,6 +35,27 @@ pub struct MediaAdmission {
 
 impl MediaAdmission {
     pub async fn verify(app: &App, token: &str) -> Result<Self, AppError> {
+        let admission = Self::verify_claims(app, token)?;
+        admission.require_live(app).await?;
+        Ok(admission)
+    }
+
+    pub async fn verify_for_close(app: &App, token: &str) -> Result<Self, AppError> {
+        let admission = Self::verify_claims(app, token)?;
+        let control = app.media_sessions().control.read().await;
+        let connection = admission.connection();
+        match control.viewing(
+            &connection.key,
+            &connection.session_id,
+            &connection.connection_id,
+            now_ms(),
+        ) {
+            ViewingAuthority::Active | ViewingAuthority::Recovering => Ok(admission),
+            ViewingAuthority::Denied(_) => Err(AppError::Unauthorized),
+        }
+    }
+
+    fn verify_claims(app: &App, token: &str) -> Result<Self, AppError> {
         let secret = app
             .config()
             .web_server
@@ -37,15 +67,6 @@ impl MediaAdmission {
             host_id: HostId(u32::try_from(claims.host_id).map_err(|_| AppError::Unauthorized)?),
             app_id: AppId(u32::try_from(claims.app_id).map_err(|_| AppError::Unauthorized)?),
         };
-        let control = app.media_sessions().control.read().await;
-        let now = now_ms();
-        if !control.admits(&key, &claims.connection_id, now)
-            || !control
-                .session(&key, now)
-                .is_some_and(|s| s.session_id == claims.session_id)
-        {
-            return Err(AppError::Unauthorized);
-        }
         Ok(Self {
             connection: MediaConnection {
                 key,
@@ -61,13 +82,7 @@ impl MediaAdmission {
 
     pub async fn require_live(&self, app: &App) -> Result<(), AppError> {
         let state = app.media_sessions().control.read().await;
-        let now = now_ms();
-        let connection = &self.connection;
-        if state.admits(&connection.key, &connection.connection_id, now)
-            && state
-                .session(&connection.key, now)
-                .is_some_and(|s| s.session_id == connection.session_id)
-        {
+        if self.connection.admitted(&state, now_ms()) {
             Ok(())
         } else {
             Err(AppError::Unauthorized)

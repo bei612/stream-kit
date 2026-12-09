@@ -126,6 +126,26 @@ public class ManagedInputTest {
   }
 
   @Test
+  public void rotatedControlEpochFencesHeldInputOnTheExistingPeer() {
+    List<byte[]> packets = new ArrayList<>();
+    var channel = new ManagedInput.ControlDelivery(packets::add);
+    byte[] freshIntent = {0x42};
+    assertTrue(channel.synchronize(true));
+    assertTrue(channel.resetForAuthorityChange());
+    assertTrue(channel.awaitingLocalReset());
+    assertFalse(channel.synchronize(true));
+    assertFalse(channel.send(freshIntent));
+    assertTrue(packets.isEmpty());
+    channel.localInputReset();
+    assertTrue(channel.synchronize(true));
+    assertTrue(channel.send(freshIntent));
+    assertEquals(3, packets.size());
+    assertNativeTouch(packets.get(0), 7, 0);
+    assertEquals(38, packets.get(1).length);
+    assertSame(freshIntent, packets.get(2));
+  }
+
+  @Test
   public void refusedNativeReleaseCancelsTheHoldBeforeAcceptingANewGesture() {
     List<byte[]> packets = new ArrayList<>();
     boolean[] readyToQueue = {true};

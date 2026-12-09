@@ -236,7 +236,10 @@ async function main() {
     assert.equal((await configurationRequest('read')).status,200,'Pending trust setting must not change the running gateway');
     const state = JSON.parse(fs.readFileSync(path.join(root, 'contracts/media-state/v3.fixture.json'), 'utf8'));
     state.issued_at_ms = Date.now(); state.expires_at_ms = state.issued_at_ms + 10000;
-    for (const connection of state.sessions[0].connections) connection.expires_at_ms = state.expires_at_ms;
+    for (const connection of state.sessions[0].connections) {
+      connection.expires_at_ms = state.expires_at_ms;
+      connection.watch_expires_at_ms = state.expires_at_ms + 30000;
+    }
     assert.equal((await post(state, false)).status, 401);
     const response = await post(state);
     assert.equal(response.status, 200);

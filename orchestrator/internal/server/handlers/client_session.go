@@ -41,6 +41,7 @@ type ClientConnectionState struct {
 	AppID           int64               `json:"app_id"`
 	Revision        uint64              `json:"revision"`
 	ControlEpoch    uint64              `json:"control_epoch"`
+	WatchGraceMS    int64               `json:"watch_grace_ms"`
 	CanStopRemote   bool                `json:"can_stop_remote,omitempty"`
 	Connection      *session.Connection `json:"connection"`
 	Audio           ClientAudioPolicy   `json:"audio"`
@@ -179,6 +180,9 @@ func (h *ClientSessionHandler) Authorize() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
+		if audit := requestAudit(c); audit != nil {
+			audit.controlEpoch, audit.leaseExpiresAt = s.ControlEpoch, conn.ExpiresAt
+		}
 		if !disconnecting && (!live || !time.Now().Before(conn.ExpiresAt)) {
 			errResponse(c, 410, "CONNECTION_LEASE_EXPIRED", "connection lease must be resumed")
 			c.Abort()
@@ -255,6 +259,9 @@ func (h *ClientSessionHandler) Resume(c *gin.Context) {
 		errResponse(c, 401, "CONNECTION_UNAUTHORIZED", "connection credential is invalid")
 		return
 	}
+	if audit := requestAudit(c); audit != nil {
+		audit.sessionID, audit.connectionID = claims.SessionID, claims.ConnectionID
+	}
 	conn, err := h.sessions.Manager.ResumeConnection(claims.SessionID, claims.ConnectionID, claims.Subject)
 	if errors.Is(err, session.ErrNotFound) || errors.Is(err, session.ErrInvalidState) {
 		errResponse(c, 410, "CONNECTION_TERMINATED", "connection can no longer resume; open a new viewing link")
@@ -278,6 +285,9 @@ func (h *ClientSessionHandler) respondConnection(c *gin.Context, s *session.Rend
 		respondSessionError(c, session.ErrNotFound)
 		return
 	}
+	if audit := requestAudit(c); audit != nil {
+		audit.controlEpoch, audit.leaseExpiresAt = s.ControlEpoch, conn.ExpiresAt
+	}
 	// Older tablets treat the exhibition bit as an instruction to open the mic and
 	// mute playback. Keep the controller grant, but suppress that bundled default
 	// when a legacy client cannot honor the administrator's chosen settings.
@@ -291,7 +301,7 @@ func (h *ClientSessionHandler) respondConnection(c *gin.Context, s *session.Rend
 	now := time.Now().UTC()
 	token := identity.Sign(identity.Connection, identity.Claims{Subject: conn.UserID, SessionID: s.ID, ConnectionID: conn.ID, IssuedAt: now.Unix(), ExpiresAt: now.Add(15 * time.Minute).Unix()}, h.connectionKey)
 	c.Header("Cache-Control", "no-store")
-	okResponse(c, ClientConnectionState{SessionID: s.ID, HostID: s.HostID, AppID: s.AppID, Revision: s.Revision, ControlEpoch: s.ControlEpoch,
+	okResponse(c, ClientConnectionState{SessionID: s.ID, HostID: s.HostID, AppID: s.AppID, Revision: s.Revision, ControlEpoch: s.ControlEpoch, WatchGraceMS: session.WatchGrace.Milliseconds(),
 		CanStopRemote: h.sessions.StopFromController != nil && s.CanStopFromConnection(conn.ID, now),
 		Connection:    &view, Audio: clientAudioPolicy(s.Audio), ConnectionToken: token, TokenExpiresAt: now.Add(15 * time.Minute)})
 }

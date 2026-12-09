@@ -211,7 +211,6 @@ final class ViewerChrome {
     touchMode.setEnabled(state.control);
     for (View control : new View[] {keyboard, keycode, pointer, mouseMode, touchMode})
       control.setAlpha(control.isEnabled() ? 1f : .45f);
-    microphone.setAlpha(state.microphoneAllowed ? 1f : .45f);
     if (!connected)
       close();
   }

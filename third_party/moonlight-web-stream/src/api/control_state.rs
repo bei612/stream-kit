@@ -71,10 +71,14 @@ mod tests {
         let body = include_str!("../../../../contracts/media-state/v3.fixture.json")
             .trim()
             .as_bytes();
-        let signature = "991a4d11393246627842e9516d16bf92f5ab33b7ebadea711a6f553363575978";
+        let signature = "2b8c56013f7b57c5e7b6b570b43cf617d9aa80b2171e1476a6756ac912ca8c88";
         let state = decode_signed_state("contract-test-secret", signature, body)
             .expect("signed state test setup must succeed");
         assert_eq!(state.sessions[0].host_id, 2636897928);
+        assert_eq!(
+            state.sessions[0].connections[0].watch_expires_at_ms,
+            Some(1_700_000_045_000)
+        );
         assert!(decode_signed_state("other", signature, body).is_err());
         assert!(decode_signed_state("", signature, body).is_err());
         let mut changed = body.to_vec();
