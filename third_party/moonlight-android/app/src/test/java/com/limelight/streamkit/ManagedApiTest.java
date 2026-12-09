@@ -140,6 +140,27 @@ public class ManagedApiTest {
         assertTrue(requests.stream().noneMatch(value -> value.contains(KEY) || value.contains("secret")));
     }
 
+    @Test public void heartbeatReportsMicrophoneWithTheCapturedControlEpoch() throws Exception {
+        allowRemoteStop = true;
+        connectionRole = "controller";
+        revision = "7";
+        ManagedApi api = new ManagedApi(link(), true);
+        ConnectionAuthority current = api.open(link()).authority;
+        api.heartbeat(current, true, true);
+
+        assertNotNull(server.takeRequest(1, TimeUnit.SECONDS));
+        assertNotNull(server.takeRequest(1, TimeUnit.SECONDS));
+        RecordedRequest heartbeat = server.takeRequest(1, TimeUnit.SECONDS);
+        assertNotNull(heartbeat);
+        assertEquals("POST", heartbeat.getMethod());
+        assertTrue(heartbeat.getPath().endsWith("/heartbeat"));
+        org.json.JSONObject observation = new org.json.JSONObject(heartbeat.getBody().readUtf8());
+        assertEquals(current.controlEpoch, observation.getLong("control_epoch"));
+        assertTrue(observation.getBoolean("microphone"));
+        assertTrue(observation.getBoolean("microphone_live"));
+        assertEquals(3, requests.size());
+    }
+
     @Test public void redirectsCannotForwardAdmissionCredential() throws Exception {
         redirect = true;
         try { new ManagedApi(link(), true).open(link()); fail("Redirect accepted"); }

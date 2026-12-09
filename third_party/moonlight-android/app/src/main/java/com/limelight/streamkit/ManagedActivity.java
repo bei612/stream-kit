@@ -115,7 +115,7 @@ public final class ManagedActivity extends Activity {
     session = new ManagedSession(
         this, egl.getEglBaseContext(), video, width, height, BuildConfig.DEBUG, stateView -> {
           boolean firstVideo = entry.getVisibility() != View.GONE && stateView.videoReady;
-          chrome.state(stateView);
+          chrome.state(stateView, video::clearImage);
           updateViewerBack();
           chrome.showTouchRoute(stateView.control && preferences.text("touchMode", "direct").equals("direct"),
               stateView.nativeTouch);
@@ -202,7 +202,6 @@ public final class ManagedActivity extends Activity {
       pendingMicrophoneRequest = null;
       session.stop();
       releaseAudioFocus();
-      video.clearImage();
     });
     chrome.changeServer.setOnClickListener(view -> changeServerAddress());
     input = new ManagedInput(packet -> session.sendInput(packet));
@@ -229,7 +228,6 @@ public final class ManagedActivity extends Activity {
       releaseKeys();
       session.stop();
       releaseAudioFocus();
-      video.clearImage();
     });
     chrome.stopRemote.setOnClickListener(view -> {
       ConnectionAuthority confirmed = session.remoteStopAuthority();

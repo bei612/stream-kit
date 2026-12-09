@@ -175,7 +175,8 @@ public final class ManagedApi {
     }
 
     public ConnectionAuthority heartbeat(ConnectionAuthority current, boolean microphone, boolean live) throws IOException {
-        String body = "{\"microphone\":" + microphone + ",\"microphone_live\":" + live + "}";
+        String body = "{\"microphone\":" + microphone + ",\"microphone_live\":" + live
+                + (current.controlEpoch == 0 ? "" : ",\"control_epoch\":" + current.controlEpoch) + "}";
         return update(heartbeatHttp, current, "/heartbeat", body);
     }
 

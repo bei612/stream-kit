@@ -13,7 +13,7 @@ export type MediaAccess = {
     microphoneEnabled: boolean
     canStopRemote?: boolean
     revision?: number
-    controlEpoch?: number
+    controlEpoch: number
     authorityExpiresAt: number
     lifecycle?: "active" | "released" | "terminated"
 }
@@ -181,11 +181,16 @@ export async function mediaHeartbeat(access: MediaAccess, microphone: boolean, l
     requireActive(access)
     const bearer = access.bearer
     const sentAt = performance.now()
+    const epoch = access.controlEpoch
+    if (!Number.isSafeInteger(epoch) || epoch <= 0) {
+        throw new MediaAccessError("Invalid heartbeat control epoch", 502, "INVALID_AUTHORITY")
+    }
     try {
-        const current = await request<ConnectionResponse>(access.baseUrl, bearer, `${path(access)}/heartbeat`, "POST", { microphone, microphone_live: live }, 5000)
+        const current = await request<ConnectionResponse>(access.baseUrl, bearer, `${path(access)}/heartbeat`, "POST",
+            { microphone, microphone_live: live, control_epoch: epoch }, 5000)
         return mediaAccessActive(access) && applyConnectionState(access, current, sentAt)
     } catch (error) {
-        observeAccessFailure(access, bearer, error)
+        if (mediaAccessActive(access)) observeAccessFailure(access, bearer, error)
         throw error
     }
 }

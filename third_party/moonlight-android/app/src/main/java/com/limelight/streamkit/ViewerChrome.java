@@ -58,6 +58,7 @@ final class ViewerChrome {
       });
     }
     media = new FrameLayout(activity);
+    media.setVisibility(View.GONE);
     root.addView(media, new FrameLayout.LayoutParams(-1, -1));
     authorityBadge = label("仅观看", 12, MUTED);
     authorityBadge.setPadding(dp(9), dp(5), dp(9), dp(5));
@@ -175,7 +176,14 @@ final class ViewerChrome {
     touchRoute.setVisibility(direct ? View.VISIBLE : View.GONE);
     touchRoute.setText(nativeTouch ? "原生多点触控" : "单指模拟鼠标");
   }
-  void state(ManagedSession.ViewState state) {
+  void state(ManagedSession.ViewState state, Runnable clearFrame) {
+    // Keep the last picture during recovery. Only retiring the session releases it.
+    if (state.running) {
+      media.setVisibility(View.VISIBLE);
+    } else if (media.getVisibility() == View.VISIBLE) {
+      media.setVisibility(View.GONE);
+      clearFrame.run();
+    }
     status.setText(state.status);
     sidebarStatus.setText(state.connectionId == null ? state.status : state.status + " · " + state.connectionId.substring(0, Math.min(6, state.connectionId.length())).toUpperCase(java.util.Locale.ROOT));
     connect.setEnabled(!state.running);

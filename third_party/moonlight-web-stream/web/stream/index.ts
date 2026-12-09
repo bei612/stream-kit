@@ -454,7 +454,10 @@ export class Stream implements Component {
 
     private heartbeat(access: MediaAccess): Promise<boolean> {
         if (this.pendingHeartbeat?.access === access) return this.pendingHeartbeat.promise
-        const promise = apiMediaHeartbeat(access, this.settings.microphone, this.microphoneListener?.isLive() ?? false)
+        const key = this.microphoneAuthorityKey()
+        const live = this.mediaAccess === access && key !== null && this.microphoneSourceKey === key &&
+            this.microphoneAllowed() && (this.microphoneListener?.isLive() ?? false)
+        const promise = apiMediaHeartbeat(access, this.settings.microphone, live)
             .finally(() => {
                 if (this.pendingHeartbeat?.promise === promise) this.pendingHeartbeat = undefined
             })
@@ -653,7 +656,7 @@ export class Stream implements Component {
     private microphoneAuthorityKey(): string | null {
         const access = this.mediaAccess
         if (this.stopped || !this.settings.microphone || !access || !mediaAccessActive(access) || access.role !== "controller" || !access.microphoneEnabled ||
-            !Number.isSafeInteger(access.controlEpoch) || access.controlEpoch! < 0) return null
+            !Number.isSafeInteger(access.controlEpoch) || access.controlEpoch <= 0) return null
         return JSON.stringify([access.sessionId, access.connectionId, access.controlEpoch])
     }
     private updateMicrophoneAuthority(allowed: boolean, retainConsent = false): void {

@@ -31,7 +31,7 @@ function browser(replies, config = { managed_streaming: true, control_plane_url:
   vm.runInNewContext(compiled, sandbox)
   return { api: exports, window, calls }
 }
-const joined = { status: 200, body: { status: 'ok', data: { revision: 1, control_epoch: 0, session_id: 'session', host_id: 1, app_id: 2, connection_token: 'own-connection', connection: { connection_id: 'client', role: 'viewer' }, audio: { microphone_enabled: true } } } }
+const joined = { status: 200, body: { status: 'ok', data: { revision: 1, control_epoch: 1, session_id: 'session', host_id: 1, app_id: 2, connection_token: 'own-connection', connection: { connection_id: 'client', role: 'viewer' }, audio: { microphone_enabled: true } } } }
 const ticket = { status: 200, body: { status: 'ok', data: { ticket: 'media-admission', expires_at: 'later', role: 'viewer' } } }
 
 test('delayed heartbeat cannot restore authority from an older control epoch', async () => {
@@ -39,10 +39,14 @@ test('delayed heartbeat cannot restore authority from an older control epoch', a
   Object.assign(newer.body.data, { revision: 12, control_epoch: 4, connection_token: 'new-token' })
   Object.assign(older.body.data, { revision: 11, control_epoch: 3 })
   older.body.data.connection.role = 'controller'
-  const { api } = browser([joined, ticket, newer, older])
+  const { api, calls } = browser([joined, ticket, newer, older])
   const access = await api.acquireMediaAccess(1, 2)
   await api.mediaHeartbeat(access, true, false)
   await api.mediaHeartbeat(access, true, false)
+  assert.deepEqual(calls.filter(call => call.url.endsWith('/heartbeat')).map(call => JSON.parse(call.options.body)), [
+    { microphone: true, microphone_live: false, control_epoch: 1 },
+    { microphone: true, microphone_live: false, control_epoch: 4 },
+  ])
   assert.equal(access.role, 'viewer')
   assert.equal(access.controlEpoch, 4)
   assert.equal(access.revision, 12)
@@ -99,9 +103,9 @@ test('newer revision cannot roll back the control epoch', async () => {
   invalid.body.data.revision = 3
   const { api } = browser([joined, ticket, invalid])
   const access = await api.acquireMediaAccess(1, 2)
-  access.revision = 2; access.controlEpoch = 1
+  access.revision = 2; access.controlEpoch = 2
   await assert.rejects(api.mediaHeartbeat(access, true, false), /epoch regressed/)
-  assert.equal(access.controlEpoch, 1)
+  assert.equal(access.controlEpoch, 2)
   assert.equal(access.revision, 2)
 })
 

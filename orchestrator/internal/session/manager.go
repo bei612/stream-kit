@@ -486,7 +486,33 @@ func (m *Manager) Disconnect(id, connectionID string) error {
 		return nil
 	})
 }
+
+// ObservedControlEpoch is zero only when an older client omits the field.
+type ObservedControlEpoch uint64
+
+func (epoch *ObservedControlEpoch) UnmarshalJSON(data []byte) error {
+	var value uint64
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	if value == 0 {
+		return errors.New("control_epoch must be positive")
+	}
+	*epoch = ObservedControlEpoch(value)
+	return nil
+}
+
+type HeartbeatObservation struct {
+	Microphone   bool                 `json:"microphone"`
+	Live         bool                 `json:"microphone_live"`
+	ControlEpoch ObservedControlEpoch `json:"control_epoch,omitempty"`
+}
+
 func (m *Manager) Heartbeat(id, connectionID string, microphone, live bool) error {
+	return m.ObserveHeartbeat(id, connectionID, HeartbeatObservation{Microphone: microphone, Live: live})
+}
+
+func (m *Manager) ObserveHeartbeat(id, connectionID string, observation HeartbeatObservation) error {
 	m.writeMu.Lock()
 	defer m.writeMu.Unlock()
 	current := m.sessions[id]
@@ -497,8 +523,10 @@ func (m *Manager) Heartbeat(id, connectionID string, microphone, live bool) erro
 	if !time.Now().Before(peer.ExpiresAt) {
 		return ErrConnectionLeaseExpired
 	}
-	live = live && microphone && current.Audio.MicrophoneEnabled && current.ControllerConnectionID == connectionID
-	if peer.Microphone == microphone && peer.MicrophoneLive == live {
+	microphone := observation.Microphone
+	live := observation.Live && microphone && current.Audio.MicrophoneEnabled && current.ControllerConnectionID == connectionID
+	stale := observation.ControlEpoch != 0 && uint64(observation.ControlEpoch) != current.ControlEpoch
+	if stale || (peer.Microphone == microphone && peer.MicrophoneLive == live) {
 		// The signed media snapshot has its own publication timestamp. A
 		// lease extension needs a fresh snapshot, with the same authority
 		// revision, and never waits for a SQLite write of its own.

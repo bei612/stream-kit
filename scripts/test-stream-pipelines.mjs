@@ -242,6 +242,22 @@ test('one failing output cannot prevent the other output from being released', (
   assert.equal(f.counts().cleanups, 1); assert.equal(f.stream.videoRenderer, null); assert.equal(f.stream.audioPlayer, null)
 })
 
+test('heartbeat samples live audio only for its current microphone authority', async () => {
+  const sent = []
+  const { stream } = fixture(async (access, requested, live) => {
+    sent.push([access.controlEpoch, requested, live])
+    return true
+  })
+  stream.settings.microphone = true
+  const access = stream.mediaAccess = { sessionId: 's', connectionId: 'c', role: 'controller', microphoneEnabled: true, controlEpoch: 7 }
+  stream.microphoneSourceKey = stream.microphoneAuthorityKey()
+  stream.microphoneListener = { isLive: () => true }
+  await stream.heartbeat(access)
+  access.controlEpoch = 8
+  await stream.heartbeat(access)
+  assert.deepEqual(sent, [[7, true, true], [8, true, false]])
+})
+
 for (const outcome of ['same', 'epoch', 'viewer', 'failure', 'stop', 'no-consent']) {
   test(`microphone recovery requires current consent and refreshed authority: ${outcome}`, async () => {
     const gate = deferred()

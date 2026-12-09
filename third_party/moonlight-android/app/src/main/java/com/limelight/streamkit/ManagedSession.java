@@ -364,8 +364,11 @@ public final class ManagedSession implements AutoCloseable {
             if (authority.apply(generation, snapshot)) {
               continuity.confirmed(sentAt);
               authorityResumeNeeded = false;
-              if (inputOwner != null && previous.controlEpoch != snapshot.controlEpoch)
-                resetInput = inputOwner.pauseControlForEpochChange();
+              if (previous.controlEpoch != snapshot.controlEpoch) {
+                nextHeartbeat = 0;
+                if (inputOwner != null)
+                  resetInput = inputOwner.pauseControlForEpochChange();
+              }
               if (resumeOnlyAuthority) {
                 Log.i(TAG, "Authority resumed on retained media peer in " + (SystemClock.elapsedRealtime() - sentAt)
                     + " ms, controller=" + (snapshot.role == ConnectionAuthority.Role.CONTROLLER));

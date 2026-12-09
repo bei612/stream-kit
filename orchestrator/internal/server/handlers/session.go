@@ -173,15 +173,12 @@ func (h *SessionHandler) Disconnect(c *gin.Context) {
 }
 
 func (h *SessionHandler) Heartbeat(c *gin.Context) {
-	var req struct {
-		Microphone bool `json:"microphone"`
-		Live       bool `json:"microphone_live"`
-	}
+	var req session.HeartbeatObservation
 	if err := decodeRequestJSON(c, &req, 0, false); err != nil {
 		requestError(c, err, "CONFIG_INVALID", "invalid heartbeat")
 		return
 	}
-	if err := h.Manager.Heartbeat(c.Param("session_id"), c.Param("connection_id"), req.Microphone, req.Live); err != nil {
+	if err := h.Manager.ObserveHeartbeat(c.Param("session_id"), c.Param("connection_id"), req); err != nil {
 		respondSessionError(c, err)
 		return
 	}

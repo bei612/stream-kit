@@ -196,6 +196,12 @@ func TestManagedClientAdmissionAndAuthorityBoundaries(t *testing.T) {
 	if _, ok := current["connections"]; ok {
 		t.Fatal("client response leaked other clients")
 	}
+	managementHeartbeat := "/api/v1/stream-sessions/" + sid + "/connections/" + aid + "/heartbeat"
+	for _, epoch := range []any{0, -1, nil, "1"} {
+		payload := map[string]any{"control_epoch": epoch}
+		request("POST", prefix+aid+"/heartbeat", token, payload, 400)
+		request("POST", managementHeartbeat, admin, payload, 400)
+	}
 	heartbeat := request("POST", prefix+aid+"/heartbeat", token, map[string]bool{"microphone": true, "microphone_live": true}, 200)
 	if heartbeat["connection"].(map[string]any)["microphone_live"] != false {
 		t.Fatal("viewer became live controller")
@@ -207,7 +213,13 @@ func TestManagedClientAdmissionAndAuthorityBoundaries(t *testing.T) {
 	if err := manager.Transfer(sid, aid, "", observed.ControlEpoch); err != nil {
 		t.Fatal(err)
 	}
-	heartbeat = request("POST", prefix+aid+"/heartbeat", token, map[string]bool{"microphone": true, "microphone_live": true}, 200)
+	control, _ := manager.Get(sid)
+	report := map[string]any{"microphone": false, "microphone_live": false, "control_epoch": observed.ControlEpoch}
+	request("POST", managementHeartbeat, admin, report, 200)
+	heartbeat = request("POST", prefix+aid+"/heartbeat", token, report, 200)
+	if heartbeat["control_epoch"] != float64(control.ControlEpoch) || heartbeat["connection"].(map[string]any)["microphone"] != true {
+		t.Fatal("stale microphone report replaced current observation or returned obsolete authority")
+	}
 	if heartbeat["connection"].(map[string]any)["role"] != "controller" {
 		t.Fatal("authoritative role not propagated")
 	}

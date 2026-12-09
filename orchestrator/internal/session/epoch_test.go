@@ -111,3 +111,54 @@ func TestFailedTransferDoesNotPublishEpoch(t *testing.T) {
 		t.Fatal("failed durable write changed live authority")
 	}
 }
+
+func TestDelayedMicrophoneHeartbeatCannotCrossControlEpoch(t *testing.T) {
+	m := NewManager(nil)
+	s, err := m.Ensure(1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := m.AddConnection(s.ID, "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := m.AddConnection(s.ID, "b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Claim(s.ID, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	first, _ := m.Get(s.ID)
+	if err := m.Transfer(s.ID, b.ID, a.ID, first.ControlEpoch); err != nil {
+		t.Fatal(err)
+	}
+	middle, _ := m.Get(s.ID)
+	if err := m.Transfer(s.ID, a.ID, b.ID, middle.ControlEpoch); err != nil {
+		t.Fatal(err)
+	}
+	current, _ := m.Get(s.ID)
+	if current.ControlEpoch == first.ControlEpoch {
+		t.Fatal("owner returned without a new epoch")
+	}
+	check := func(epoch uint64, report, want bool, stale bool) {
+		t.Helper()
+		before, _ := m.Get(s.ID)
+		err := m.ObserveHeartbeat(s.ID, a.ID, HeartbeatObservation{Microphone: report, Live: report, ControlEpoch: ObservedControlEpoch(epoch)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		after, _ := m.Get(s.ID)
+		peer := after.Connections[a.ID]
+		if peer.Microphone != want || peer.MicrophoneLive != want || after.ControlEpoch != current.ControlEpoch || after.ControllerConnectionID != a.ID {
+			t.Fatalf("unexpected authority or capture after heartbeat: epoch=%d role=%s microphone=%v live=%v", after.ControlEpoch, peer.Role, peer.Microphone, peer.MicrophoneLive)
+		}
+		if stale && (before.Revision != after.Revision || !peer.ExpiresAt.After(before.Connections[a.ID].ExpiresAt)) {
+			t.Fatal("stale observation must only renew the connection")
+		}
+	}
+	check(first.ControlEpoch, true, false, true)
+	check(current.ControlEpoch, true, true, false)
+	check(first.ControlEpoch, false, true, true)
+	check(current.ControlEpoch, false, false, false)
+}
