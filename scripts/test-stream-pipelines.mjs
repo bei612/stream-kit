@@ -29,7 +29,7 @@ test('stop owns the WebSocket during opening and managed admission never falls b
   const stream = Object.create(exports.Stream.prototype)
   Object.assign(stream, { api: {}, permissions: { allow_transport_websockets: true }, stopped: false, transport: null,
     debugLog() {}, publishAuthority() {}, cleanupPipelines() {}, cleanupMicrophone() {}, releaseMediaAccess: async () => {},
-    input: { setControlStream() {} }, stats: { setTransport() {} }, createTransportOptions: async () => ({}),
+    input: { setControlStream() {} }, stats: { setTransport() {}, setEnabled() {} }, createTransportOptions: async () => ({}),
   })
   const connecting = stream.tryWebSocketTransport()
   await entered.promise
@@ -53,6 +53,7 @@ test('automatic transport selection falls back when native WebRTC initialization
   const stream=Object.create(exports.Stream.prototype)
   Object.assign(stream,{api:{},permissions:{allow_transport_webrtc:true},settings:{dataTransport:'auto'},stopped:false,transport:null,
     debugLog(){},publishAuthority(){},startMediaHeartbeat(){},cleanupPipelines(){},cleanupMicrophone(){},
+    input:{setControlStream(){}},stats:{setTransport(){},setEnabled(){}},
     async releaseMediaAccess(){releases++},
     async tryWebSocketTransport(){websocket++;return 'disconnect'},
   })
@@ -84,7 +85,7 @@ for (const phase of ['capability-probe','offer-request']) {
     const stream=Object.create(exports.Stream.prototype)
     Object.assign(stream,{api:{},permissions:{allow_transport_webrtc:true},stopped:false,transport:null,
       debugLog(){},publishAuthority(){},startMediaHeartbeat(){},cleanupPipelines(){},cleanupMicrophone(){},releaseMediaAccess:async()=>{},
-      input:{setControlStream(){}},stats:{setTransport(){}},
+      input:{setControlStream(){}},stats:{setTransport(){},setEnabled(){}},
       async createTransportOptions(){if(phase==='capability-probe'){entered.resolve();await resume.promise}return {microphone:false}},
     })
     const connecting=stream.tryWebRTCTransport()
@@ -174,12 +175,14 @@ test('valid pipeline retains ownership and forwards output options until explici
   pipe.cleanup()
   assert.deepEqual(events,['output-open','input-open','input-close','output-close'])
 })
-function fixture(heartbeat = async () => {}) {
+function fixture(heartbeat = async () => true) {
   const exports = {}, selection = deferred(), construction = deferred(), setup = deferred(), building = deferred(), mounting = deferred()
   let builds = 0, mounts = 0, unmounts = 0, cleanups = 0, closes = 0, releases = 0
   const output = { mount() { mounts++; mounting.resolve() }, unmount() { unmounts++ }, cleanup() { cleanups++ }, setup() { return setup.promise } }
   vm.runInNewContext(compiled, { exports, require(name) {
-    if (name === '../api') return { managedStreaming: () => true, apiMediaHeartbeat: heartbeat }
+    if (name === '../api') return { managedStreaming: () => true, apiMediaHeartbeat: heartbeat,
+      mediaAccessActive: access => access.lifecycle !== 'terminated', terminalMediaAccessError: () => false }
+    if (name === './media_access') return { mediaAuthorityFresh: () => true }
     if (name === './video/pipeline') return { selectVideoPipeline: () => selection.promise }
     if (name === './audio/pipeline') return { selectAudioPipeline: () => selection.promise }
     if (name === './video') return { emptyVideoCodecs: () => ({}) }
@@ -189,7 +192,8 @@ function fixture(heartbeat = async () => {}) {
   const stream = Object.create(exports.Stream.prototype)
   const transport = { async close() { closes++ }, connectVideoPipeline() { builds++; building.resolve(); return construction.promise }, connectAudioPipeline() { builds++; building.resolve(); return construction.promise } }
   Object.assign(stream, { transport, stopped: false, authorityVerified: true, pipelineGeneration: 0, videoRenderer: null, audioPlayer: null, microphoneListener: null,
-    settings: {}, divElement: {}, logger: { debug() {} }, debugLog() {}, publishAuthority() {}, stats: { setVideoPipeline() {}, setAudioPipeline() {} },
+    mediaHeartbeatTimer: null, settings: {}, divElement: {}, logger: { debug() {} }, debugLog() {}, publishAuthority() {}, input: { setControlStream() {} },
+    stats: { setVideoPipeline() {}, setAudioPipeline() {}, setEnabled() {}, setTransport() {} },
     async releaseMediaAccess() { releases++ } })
   return { stream, transport, output, selection, construction, setup, building, mounting,
     counts: () => ({ builds, mounts, unmounts, cleanups, closes, releases }) }
@@ -246,6 +250,7 @@ for (const outcome of ['same', 'epoch', 'viewer', 'failure', 'stop', 'no-consent
       if (outcome === 'failure') throw new Error('unavailable')
       if (outcome === 'epoch') access.controlEpoch++
       if (outcome === 'viewer') access.role = 'viewer'
+      return true
     })
     f.stream.settings.microphone = true
     f.stream.settings.microphoneInput = {deviceId:'selected-input',echoCancellation:true,noiseSuppression:false,autoGainControl:true}
@@ -258,7 +263,10 @@ for (const outcome of ['same', 'epoch', 'viewer', 'failure', 'stop', 'no-consent
     assert.equal(disposed, 1)
     assert.equal(!!f.stream.microphoneResumeKey, outcome !== 'no-consent')
     const configured=[]
-    const source = { configure(input) { configured.push(input) }, setAllowed() {}, cleanup() {}, async resumeCapture() { resumed++ } }
+    const source = {
+      configure(input) { configured.push(input) }, setAllowed() {}, cleanup() {},
+      isLive() { return resumed > 0 }, async resumeCapture() { resumed++ }
+    }
     f.transport.connectMicrophonePipeline = async () => source
     const pending = f.stream.configureMicrophone('audiotrack')
     await Promise.resolve()
@@ -280,27 +288,40 @@ test('microphone cleanup failure cannot prevent transport and outputs from closi
   assert.equal(f.counts().cleanups, 1); assert.equal(f.counts().closes, 1); assert.equal(f.counts().releases, 1)
 })
 
-test('one failed heartbeat leaves the peer intact and retries only the same authorized connection', async () => {
-  const timers = new Map(), delays = [], revoked = [], permissions = []
-  const exports = {}, access = { lifecycle: 'active', role: 'controller' }
-  let beats = 0, resumes = 0, stops = 0, id = 0
-  vm.runInNewContext(compiled, { exports, performance: {now: () => 1000},
-    window: { setTimeout(fn, delay) { delays.push(delay); timers.set(++id, fn); return id }, clearTimeout(key) { timers.delete(key) } },
+test('transient heartbeat preserves a fresh grant, expires it during a pending request, and resumes the same peer', async () => {
+  const timers = new Map(), microphone = [], permissions = [], stalled = deferred()
+  const exports = {}, access = { lifecycle: 'active', role: 'controller', authorityExpiresAt: 13000,
+    sessionId: 's', connectionId: 'c', controlEpoch: 7, microphoneEnabled: true }
+  let now = 1000, beats = 0, resumes = 0, stops = 0, id = 0, microphoneLive = true, microphoneRestarts = 0
+  vm.runInNewContext(compiled, { exports, performance: {now: () => now},
+    window: { setTimeout(fn, delay) { timers.set(++id, {fn, due: now + delay}); return id }, clearTimeout(key) { timers.delete(key) } },
     require(name) {
+      if (name === './media_access') return {
+        mediaAuthorityFresh: owner => owner.lifecycle === 'active' && now < owner.authorityExpiresAt,
+        transientMediaAccessError: error => error.message === 'transient',
+      }
       if (name !== '../api') return {}
       return {
         apiMediaHeartbeat: async owner => {
           assert.equal(owner, access)
           beats++
-          if (beats === 1) throw new Error('transient')
-          if (beats === 3) throw new Error('expired')
-          if (beats === 4) throw new Error('revoked')
+          if (beats === 1 || beats === 3) throw new Error('transient')
+          if (beats === 4) { await stalled.promise; throw new Error('transient') }
+          if (beats === 5) throw new Error('expired')
+          if (beats === 6) throw new Error('revoked')
+          access.authorityExpiresAt = now + 12000
+          return true
         },
         mediaAccessActive: owner => owner.lifecycle === 'active',
         resumableMediaAccessError: e => e.message === 'expired',
         terminalMediaAccessError: e => e.message === 'revoked',
-        apiResumeMediaAccess: async () => { resumes++ },
-        apiRefreshMediaTicket: async () => {},
+        apiResumeMediaAccess: async owner => {
+          assert.equal(owner, access)
+          resumes++
+          access.authorityExpiresAt = now + 12000
+          return true
+        },
+        apiRefreshMediaTicket: async () => assert.fail('retained peer does not need an admission ticket'),
         terminateMediaAccess: owner => { owner.lifecycle = 'terminated' },
       }
     },
@@ -309,33 +330,58 @@ test('one failed heartbeat leaves the peer intact and retries only the same auth
   const peer = Object.freeze({id: 'original-peer'})
   Object.assign(stream, { mediaAccess: access, settings: { microphone: true }, transport: peer,
     authorityVerified: true, authorityRecoveryRevision: 0,
-    updateMicrophoneAuthority(value) { revoked.push(value) }, publishAuthority() { permissions.push(this.authorityVerified) },
-    microphoneAllowed() { return this.authorityVerified }, debugLog() {}, async stop() { this.stopped = true; stops++ } })
+    microphoneListener: { isLive: () => microphoneLive,
+      setAllowed(value) { microphone.push(value); if (!value) microphoneLive = false },
+      async resumeCapture() { microphoneRestarts++; microphoneLive = true } },
+    publishAuthority() { permissions.push(this.authorityVerified) },
+    microphoneAllowed() { return this.authorityVerified }, debugLog() {}, async stop() {
+      this.stopped = true
+      this.authorityVerified = false
+      this.clearMediaHeartbeat()
+      this.publishAuthority()
+      this.updateMicrophoneAuthority(false)
+      stops++
+    } })
+  stream.microphoneSourceKey = stream.microphoneAuthorityKey()
   stream.startMediaHeartbeat()
   stream.startMediaHeartbeat()
   await new Promise(resolve => setImmediate(resolve))
-  assert.deepEqual(delays, [500])
+  assert.deepEqual([...timers.values()].map(timer => timer.due).sort((a,b) => a-b), [1500,13000])
   assert.equal(stream.transport, peer)
-  assert.equal(stream.authorityVerified, false)
+  assert.equal(stream.authorityVerified, true)
+  assert.deepEqual(permissions, [])
+  assert.deepEqual(microphone, [])
   assert.equal(resumes, 0)
   assert.equal(stops, 0)
-  async function tick() {
-    assert.equal(timers.size, 1)
-    const [key, fn] = timers.entries().next().value
-    timers.delete(key)
-    await fn()
+  async function tick(target) {
+    now = target
+    for (const [key, timer] of [...timers.entries()]) if (timer.due <= now && timers.delete(key)) timer.fn()
+    await new Promise(resolve => setImmediate(resolve))
   }
-  await tick()
-  assert.deepEqual(delays, [500, 5000])
+  await tick(1500)
+  assert.equal(stream.authorityVerified, true)
+  await tick(6500)
+  await tick(7000)
+  await tick(13499)
+  assert.equal(stream.authorityVerified, true)
+  await tick(13500)
+  assert.equal(stream.authorityVerified, false)
+  assert.equal(stream.transport, peer)
+  assert.equal(microphone.at(-1), false)
+  assert.equal(microphoneLive, false)
+  assert.equal(resumes, 0)
+  stalled.resolve()
+  await new Promise(resolve => setImmediate(resolve))
+  await tick(14500)
+  assert.equal(resumes, 1)
   assert.equal(stream.authorityVerified, true)
   assert.equal(stream.transport, peer)
-  await tick()
-  assert.equal(resumes, 1)
-  await tick()
+  assert.equal(microphoneRestarts, 1)
+  await tick(19500)
   assert.equal(stops, 1)
   assert.equal(timers.size, 0)
   assert.equal(permissions.at(-1), false)
-  assert.equal(revoked.at(-1), false)
+  assert.equal(microphone.at(-1), false)
 })
 
 test('a ticket completing after lost heartbeat authority cannot enable inputs', async () => {

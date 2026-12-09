@@ -11,11 +11,11 @@ import ts from '../orchestrator/web/node_modules/typescript/lib/typescript.js'
 const source = readFileSync(new URL('../third_party/moonlight-web-stream/web/stream/input.ts', import.meta.url), 'utf8')
 const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText
 
-function input() {
+function input(clock = performance) {
   const exports = {}, packets = []
   const constructors = new Proxy({}, { get: (_target, type) => class { constructor(value) { this.type = type; this.value = value } } })
   vm.runInNewContext(compiled, {
-    exports, EventTarget, TextEncoder, Uint8Array, performance, console: { debug() {} },
+    exports, EventTarget, TextEncoder, Uint8Array, performance: clock, console: { debug() {} },
     navigator: { getGamepads: () => [] },
     require(name) {
       if (name.includes('moonlight_common_bindings')) return { ClientInputEvent: constructors, ControlPacket: constructors, KeyAction: { Down: 1, Up: 0 }, MouseButtonAction: { Press: 1, Release: 0 } }
@@ -65,16 +65,41 @@ test('handoff discards old pressed keys and stream replacement cannot reenable a
   assert.equal(packets.length, 2)
 })
 
+test('the monotonic deadline fences input even before the browser runs its expiry timer', () => {
+  let now = 1000
+  const { input: target, packets } = input({now: () => now})
+  target.setAuthority('epoch-1', 13000)
+  target.onKeyDown({ keyCode: 65 })
+  now = 12999
+  target.sendMouseMove(10, 20)
+  assert.equal(packets.length, 2)
+  now = 13000
+  target.sendKey(true, 66, {})
+  target.sendText('stale clipboard')
+  target.sendMouseMove(10, 20)
+  assert.equal(packets.length, 2)
+  target.setAuthority('epoch-1', 25000)
+  target.onKeyUp({ keyCode: 65 })
+  assert.equal(packets.length, 2, 'a key held before expiry does not finish in the refreshed grant')
+  target.onKeyDown({ keyCode: 65 })
+  assert.equal(packets.length, 3)
+})
+
 test('stream projects server grants and fails closed while authority is unverified', () => {
   const source = readFileSync(new URL('../third_party/moonlight-web-stream/web/stream/index.ts', import.meta.url), 'utf8')
   const exports = {}
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText,
-    { exports, CustomEvent, require: name => name === '../api' ? { managedStreaming: () => true } : {} })
+    { exports, CustomEvent, require(name) {
+      if (name === '../api') return { managedStreaming: () => true }
+      if (name === './media_access') return { mediaAuthorityFresh: access => performance.now() < access.authorityExpiresAt }
+      return {}
+    } })
   const stream = Object.create(exports.Stream.prototype)
   const keys = [], events = []
   Object.assign(stream, { stopped: false, authorityVerified: true, input: { setAuthority: key => keys.push(key) },
     eventTarget: { dispatchEvent: event => events.push(event.detail) },
-    mediaAccess: { role: 'viewer', sessionId: 's', connectionId: 'c', controlEpoch: 2, microphoneEnabled: true } })
+    mediaAccess: { role: 'viewer', sessionId: 's', connectionId: 'c', controlEpoch: 2, microphoneEnabled: true,
+      authorityExpiresAt: performance.now() + 12000 } })
   stream.publishAuthority()
   assert.equal(keys.at(-1), null)
   assert.equal(events.at(-1).authority.control, false)

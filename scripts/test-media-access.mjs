@@ -11,7 +11,7 @@ import ts from '../orchestrator/web/node_modules/typescript/lib/typescript.js'
 const source = readFileSync(new URL('../third_party/moonlight-web-stream/web/stream/media_access.ts', import.meta.url), 'utf8')
 const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText
 
-function browser(replies, config = { managed_streaming: true, control_plane_url: 'https://control.example' }) {
+function browser(replies, config = { managed_streaming: true, control_plane_url: 'https://control.example' }, clock = performance) {
   const calls = []
   const window = {
     location: new URL('https://gateway.example/stream.html?hostId=1&appId=2&mediaControlToken=old-admin&mediaControlUrl=https://attacker.example#join=short-invitation'),
@@ -19,7 +19,7 @@ function browser(replies, config = { managed_streaming: true, control_plane_url:
     history: { replaceState(_state, _title, url) { window.location = new URL(url) } },
   }
   const exports = {}
-  const sandbox = { exports, URL, URLSearchParams, AbortController, window,
+  const sandbox = { exports, URL, URLSearchParams, AbortController, TypeError, DOMException, performance: clock, window,
     require(name) { assert.equal(name, '../config_'); return { CONFIG: config } },
     async fetch(url, options) {
       calls.push({ url, options })
@@ -47,6 +47,32 @@ test('delayed heartbeat cannot restore authority from an older control epoch', a
   assert.equal(access.controlEpoch, 4)
   assert.equal(access.revision, 12)
   assert.equal(access.bearer, 'new-token')
+})
+
+test('only a validated control reply advances the monotonic deadline', async () => {
+  let now = 1000
+  const newer = structuredClone(joined)
+  newer.body.data.revision = 2
+  const { api } = browser([joined, ticket, newer, joined, { status: 503, body: { status: 'error' } }, ticket],
+    undefined, { now: () => now })
+  const access = await api.acquireMediaAccess(1, 2)
+  assert.equal(access.authorityExpiresAt, 13000)
+  now = 1500
+  assert.equal(await api.mediaHeartbeat(access, false, false), true)
+  now = 2000
+  assert.equal(await api.mediaHeartbeat(access, false, false), false)
+  now = 2500
+  await assert.rejects(api.mediaHeartbeat(access, false, false), api.transientMediaAccessError)
+  await api.refreshMediaTicket(access)
+  assert.equal(access.authorityExpiresAt, 13500)
+  now = 13499
+  assert.equal(api.mediaAuthorityFresh(access), true)
+  now = 13500
+  assert.equal(api.mediaAuthorityFresh(access), false)
+  assert.equal(api.transientMediaAccessError(new TypeError('network unavailable')), true)
+  assert.equal(api.transientMediaAccessError(new DOMException('timeout', 'AbortError')), true)
+  assert.equal(api.transientMediaAccessError(new api.MediaAccessError('bad snapshot', 502, 'INVALID_AUTHORITY')), false)
+  assert.equal(api.terminalMediaAccessError(new api.MediaAccessError('access revoked', 403)), true)
 })
 
 test('malformed authority snapshots cannot replace credentials or grant microphone access', async () => {
@@ -142,12 +168,14 @@ test('resume renews the same connection and replaces controller authority before
   const { api, calls } = browser([joined, ticket, resumed, ticket])
   const access = await api.acquireMediaAccess(1, 2)
   access.role = 'controller'
-  await api.resumeMediaAccess(access)
+  assert.equal(await api.resumeMediaAccess(access), true)
   assert.equal(access.connectionId, 'client')
   assert.equal(access.role, 'viewer')
   assert.equal(access.bearer, 'resumed-connection')
   assert.equal(calls[2].url, 'https://control.example/api/v1/client-sessions/session/connections/client/resume')
   assert.equal(calls[2].options.headers.Authorization, 'Bearer own-connection')
+  assert.equal(calls.length, 3, 'resuming control does not request a media ticket')
+  await api.refreshMediaTicket(access)
   assert.equal(calls[3].options.headers.Authorization, 'Bearer resumed-connection')
   assert.equal(calls.filter(call => call.url.endsWith('/join')).length, 1)
 })
@@ -168,7 +196,8 @@ test('ticket failure after resume still retains the new viewer authority', async
   const { api } = browser([joined, ticket, joined, { status: 503, body: { status: 'error' } }])
   const access = await api.acquireMediaAccess(1, 2)
   access.role = 'controller'
-  await assert.rejects(api.resumeMediaAccess(access))
+  assert.equal(await api.resumeMediaAccess(access), true)
+  await assert.rejects(api.refreshMediaTicket(access))
   assert.equal(access.role, 'viewer')
 })
 

@@ -62,9 +62,9 @@ export class StreamInput {
     private config: StreamInputConfig
     private capabilities: StreamCapabilities = { touch: false }
 
-    private controlStream: IControlStream | null = null
     private availableControlStream: IControlStream | null = null
     private authorityKey: string | null = "legacy"
+    private authorityExpiresAt = Infinity
     private authorityGeneration = 0
 
     private localCursorPosition: [number, number] | null = null
@@ -83,13 +83,19 @@ export class StreamInput {
         this.raiseAllKeys()
 
         this.availableControlStream = controlStream
-        this.controlStream = this.authorityKey ? controlStream : null
         this.authorityGeneration++
     }
 
+    private get controlStream(): IControlStream | null {
+        return this.authorityKey && (this.authorityExpiresAt === Infinity || performance.now() < this.authorityExpiresAt)
+            ? this.availableControlStream : null
+    }
+
     /** Local feedback and suppression; the gateway remains the authorization boundary. */
-    setAuthority(key: string | null) {
-        if (key === this.authorityKey) return
+    setAuthority(key: string | null, expiresAt = Infinity) {
+        const expired = this.authorityExpiresAt !== Infinity && performance.now() >= this.authorityExpiresAt
+        this.authorityExpiresAt = expiresAt
+        if (key === this.authorityKey && !(key && expired)) return
         this.authorityGeneration++
         this.authorityKey = key
         this.pressedKeys.clear()
@@ -100,8 +106,7 @@ export class StreamInput {
         this.nextTouchDoubleTap = false
         this.scrollRemainderX = 0
         this.scrollRemainderY = 0
-        this.controlStream = key ? this.availableControlStream : null
-        if (key && this.connected) this.registerBufferedControllers()
+        if (this.controlStream && this.connected) this.registerBufferedControllers()
     }
 
     setConfig(config: StreamInputConfig) {

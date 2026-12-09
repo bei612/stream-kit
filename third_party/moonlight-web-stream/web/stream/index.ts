@@ -18,7 +18,7 @@ import { StreamPermissions } from "../api_bindings"
 import { selectAudioPipeline } from "./audio/pipeline"
 import { MicrophonePipe, MicrophoneSource } from "./audio/microphone_pipe"
 import { showNotification } from "../component/notification"
-import { stopRemoteApplication } from "./media_access"
+import { mediaAuthorityFresh, stopRemoteApplication, transientMediaAccessError } from "./media_access"
 
 export type ExecutionEnvironment = {
     main: boolean
@@ -135,8 +135,9 @@ export class Stream implements Component {
     private streamerSize: [number, number]
     private mediaAccess: MediaAccess | null = null
     private mediaHeartbeatTimer: number | null = null
+    private authorityExpiryTimer: number | null = null
     private heartbeatOwner: MediaAccess | null = null
-    private pendingHeartbeat?: { access: MediaAccess; promise: Promise<void> }
+    private pendingHeartbeat?: { access: MediaAccess; promise: Promise<boolean> }
     private peerDisconnected = false
     private authorityVerified = true
     private publishedAuthority = ""
@@ -154,7 +155,6 @@ export class Stream implements Component {
         this.permissions = permissions
         this.settings = settings
         this.mediaAccess = api.mediaAccess ?? null
-        this.startMediaHeartbeat()
 
         this.streamerSize = getStreamerSize(settings, viewerScreenSize)
 
@@ -173,6 +173,7 @@ export class Stream implements Component {
         // Stream Stats
         this.stats = new StreamStats(this.logger)
 
+        this.startMediaHeartbeat()
         this.startConnection()
     }
 
@@ -451,9 +452,9 @@ export class Stream implements Component {
         return shutdown
     }
 
-    private heartbeat(access: MediaAccess): Promise<void> {
+    private heartbeat(access: MediaAccess): Promise<boolean> {
         if (this.pendingHeartbeat?.access === access) return this.pendingHeartbeat.promise
-        const promise: Promise<void> = apiMediaHeartbeat(access, this.settings.microphone, this.microphoneListener?.isLive() ?? false)
+        const promise = apiMediaHeartbeat(access, this.settings.microphone, this.microphoneListener?.isLive() ?? false)
             .finally(() => {
                 if (this.pendingHeartbeat?.promise === promise) this.pendingHeartbeat = undefined
             })
@@ -461,39 +462,63 @@ export class Stream implements Component {
         return promise
     }
 
+    private pauseMediaAuthority(retainMicrophoneConsent: boolean) {
+        this.authorityVerified = false
+        this.publishAuthority()
+        this.updateMicrophoneAuthority(false, retainMicrophoneConsent)
+    }
+
+    private scheduleAuthorityExpiry(access: MediaAccess) {
+        if (this.mediaAccess !== access || this.stopped) return
+        if (this.authorityExpiryTimer != null) window.clearTimeout(this.authorityExpiryTimer)
+        this.authorityExpiryTimer = null
+        if (!this.authorityVerified) return
+        if (!mediaAuthorityFresh(access)) {
+            this.pauseMediaAuthority(true)
+            return
+        }
+        this.authorityExpiryTimer = window.setTimeout(() => this.scheduleAuthorityExpiry(access),
+            Math.max(1, Math.ceil(access.authorityExpiresAt - performance.now())))
+    }
+
     private startMediaHeartbeat() {
         if (!this.mediaAccess || !mediaAccessActive(this.mediaAccess) || this.stopped || this.heartbeatOwner != null) return
         const access = this.heartbeatOwner = this.mediaAccess
+        this.scheduleAuthorityExpiry(access)
         let retryDelay = 500
         const send = async () => {
             if (this.heartbeatOwner !== access || this.mediaAccess !== access || this.stopped) return
             if (!mediaAccessActive(access)) { await this.stop(); return }
             const sentAt = performance.now()
+            const previousDeadline = access.authorityExpiresAt
             let retry = false
             try {
+                let accepted: boolean
                 try {
-                    await this.heartbeat(access)
+                    accepted = await this.heartbeat(access)
                 } catch (error) {
                     if (this.mediaAccess !== access || this.stopped) return
                     if (!resumableMediaAccessError(error)) throw error
-                    this.authorityVerified = false
-                    this.publishAuthority()
-                    this.updateMicrophoneAuthority(false)
-                    await apiResumeMediaAccess(access)
-                    // Stop owns ordered cleanup of this access. A late resume
-                    // must neither renew a ticket nor race its WHEP DELETE.
+                    this.pauseMediaAuthority(true)
+                    accepted = await apiResumeMediaAccess(access)
+                    // Only actual WebRTC negotiation needs a media ticket. A
+                    // late control reply also cannot race stop's WHEP DELETE.
                     if (this.mediaAccess !== access || this.stopped) {
                         if (!this.stopped) await apiReleaseMediaAccess(access).catch(() => {})
                         return
                     }
-                    // Restoring a lease and renewing its media admission are
-                    // separate effects, each checked against this stream owner.
-                    await apiRefreshMediaTicket(access)
                 }
                 if (this.mediaAccess !== access || this.stopped) return
+                if (!accepted || !mediaAuthorityFresh(access)) {
+                    retry = true
+                    this.scheduleAuthorityExpiry(access)
+                    return
+                }
+                if (this.authorityVerified && performance.now() >= previousDeadline) this.pauseMediaAuthority(true)
                 const authorityRecovered = !this.authorityVerified
                 this.authorityVerified = true
                 retryDelay = 500
+                this.scheduleAuthorityExpiry(access)
                 if (authorityRecovered) {
                     // A verified control request can recover after the browser
                     // refreshes its LAN route. A prior failure's backoff is stale.
@@ -502,20 +527,24 @@ export class Stream implements Component {
                 }
                 this.publishAuthority()
                 this.updateMicrophoneAuthority(this.microphoneAllowed())
+                if (this.microphoneAllowed() && this.microphoneResumeKey &&
+                    this.microphoneResumeKey === this.microphoneSourceKey && this.microphoneListener) {
+                    this.microphoneResumeKey = null
+                    void this.microphoneListener.resumeCapture().catch(() => {})
+                }
             } catch (error) {
                 if (this.mediaAccess !== access || this.stopped) {
                     if (!this.stopped && mediaAccessActive(access)) await apiReleaseMediaAccess(access).catch(() => {})
                     return
                 }
-                this.updateMicrophoneAuthority(false)
-                this.authorityVerified = false
-                this.publishAuthority()
                 this.debugLog(`Media heartbeat failed: ${error}`)
                 if (!mediaAccessActive(access) || terminalMediaAccessError(error)) {
                     terminateMediaAccess(access)
                     await this.stop()
                 } else {
                     retry = true
+                    const transient = transientMediaAccessError(error)
+                    if (!transient || !mediaAuthorityFresh(access)) this.pauseMediaAuthority(transient)
                 }
             } finally {
                 if (this.heartbeatOwner === access && this.mediaAccess === access && !this.stopped) {
@@ -541,6 +570,8 @@ export class Stream implements Component {
 
     private clearMediaHeartbeat() {
         this.heartbeatOwner = null
+        if (this.authorityExpiryTimer != null) window.clearTimeout(this.authorityExpiryTimer)
+        this.authorityExpiryTimer = null
         if (this.mediaHeartbeatTimer == null) return
         window.clearTimeout(this.mediaHeartbeatTimer)
         this.mediaHeartbeatTimer = null
@@ -579,12 +610,11 @@ export class Stream implements Component {
         return !this.stopped && this.transport === transport && this.pipelineGeneration === generation
     }
     private microphoneAllowed(): boolean {
-        return !this.stopped && !this.peerDisconnected && this.authorityVerified && this.settings.microphone && (!managedStreaming() ||
-            (this.mediaAccess != null && mediaAccessActive(this.mediaAccess) && this.mediaAccess.role === "controller" && this.mediaAccess.microphoneEnabled))
+        return this.settings.microphone && this.getAuthority().microphone
     }
     getAuthority(): ViewerAuthority {
         const managed = managedStreaming()
-        const verified = !this.stopped && !this.peerDisconnected && this.authorityVerified && (!managed || (this.mediaAccess != null && mediaAccessActive(this.mediaAccess)))
+        const verified = !this.stopped && !this.peerDisconnected && this.authorityVerified && (!managed || (this.mediaAccess != null && mediaAuthorityFresh(this.mediaAccess)))
         const control = verified && (!managed || this.mediaAccess?.role === "controller")
         return { managed, verified, control, microphone: control && (!managed || this.mediaAccess?.microphoneEnabled === true),
             canStopRemote: managed && control && this.mediaAccess?.canStopRemote === true, ended: this.stopped }
@@ -614,7 +644,7 @@ export class Stream implements Component {
     private publishAuthority() {
         const authority = this.getAuthority()
         const key = authority.control ? JSON.stringify([this.mediaAccess?.sessionId ?? "legacy", this.mediaAccess?.connectionId, this.mediaAccess?.controlEpoch]) : null
-        this.input.setAuthority(key)
+        this.input.setAuthority(key, authority.managed ? this.mediaAccess?.authorityExpiresAt ?? 0 : undefined)
         const serialized = JSON.stringify(authority)
         if (serialized === this.publishedAuthority) return
         this.publishedAuthority = serialized
@@ -626,9 +656,17 @@ export class Stream implements Component {
             !Number.isSafeInteger(access.controlEpoch) || access.controlEpoch! < 0) return null
         return JSON.stringify([access.sessionId, access.connectionId, access.controlEpoch])
     }
-    private updateMicrophoneAuthority(allowed: boolean): void {
-        const key = allowed ? this.microphoneAuthorityKey() : null
-        if (!allowed || (this.microphoneSourceKey && key !== this.microphoneSourceKey)) {
+    private updateMicrophoneAuthority(allowed: boolean, retainConsent = false): void {
+        if (!allowed) {
+            const key = retainConsent ? this.microphoneAuthorityKey() : null
+            if (!key) this.microphoneResumeKey = null
+            else if (this.microphoneSourceKey === key && this.microphoneListener?.isLive()) this.microphoneResumeKey = key
+            this.microphoneSourceKey = null
+            this.microphoneListener?.setAllowed(false)
+            return
+        }
+        const key = this.microphoneAuthorityKey()
+        if (this.microphoneSourceKey && key !== this.microphoneSourceKey) {
             this.microphoneResumeKey = null
             this.microphoneListener?.setAllowed(false)
         }
@@ -914,7 +952,7 @@ export class Stream implements Component {
         if (source && this.microphoneResumeKey && this.microphoneResumeKey === this.microphoneSourceKey && this.mediaAccess) {
             const access = this.mediaAccess
             try {
-                await this.heartbeat(access)
+                if (!await this.heartbeat(access)) return
                 if (!this.isCurrentPipeline(transport, generation) || this.microphoneListener !== source || this.mediaAccess !== access) return
                 this.updateMicrophoneAuthority(this.microphoneAllowed())
                 if (this.microphoneResumeKey && this.microphoneResumeKey === this.microphoneSourceKey) {
@@ -946,7 +984,7 @@ export class Stream implements Component {
         return this.audioPlayer
     }
     getMicrophoneListener(): Pipe | null {
-        return this.microphoneListener
+        return this.microphoneAllowed() ? this.microphoneListener : null
     }
 
     stop(): Promise<boolean> {

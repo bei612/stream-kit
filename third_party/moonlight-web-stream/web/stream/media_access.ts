@@ -1,5 +1,7 @@
 import { CONFIG } from "../config_"
 
+const AUTHORITY_FRESHNESS_MS = 12000
+
 export type MediaAccess = {
     baseUrl: string
     bearer: string
@@ -12,6 +14,7 @@ export type MediaAccess = {
     canStopRemote?: boolean
     revision?: number
     controlEpoch?: number
+    authorityExpiresAt: number
     lifecycle?: "active" | "released" | "terminated"
 }
 
@@ -36,17 +39,30 @@ export function mediaAccessActive(access: MediaAccess): boolean {
     return access.lifecycle !== "terminated" && access.lifecycle !== "released"
 }
 
+export function mediaAuthorityFresh(access: MediaAccess): boolean {
+    return mediaAccessActive(access) && performance.now() < access.authorityExpiresAt
+}
+
 export function terminateMediaAccess(access: MediaAccess): void {
     access.lifecycle = "terminated"
     access.ticket = ""
     access.expiresAt = ""
+    access.authorityExpiresAt = 0
     access.microphoneEnabled = false
     access.canStopRemote = false
 }
 
 export function terminalMediaAccessError(error: unknown): boolean {
-    return error instanceof MediaAccessError && ((error.status === 401 && !error.credentialSuperseded) ||
+    return error instanceof MediaAccessError && ((error.status === 401 && !error.credentialSuperseded) || error.status === 403 ||
         (error.status === 410 && !["CONNECTION_LEASE_EXPIRED", "CONNECTION_EXPIRED"].includes(error.code)))
+}
+
+export function transientMediaAccessError(error: unknown): boolean {
+    if (error instanceof MediaAccessError) {
+        return error.credentialSuperseded || (error.code !== "INVALID_AUTHORITY" &&
+            (error.status === 408 || error.status === 429 || (error.status >= 500 && error.status < 600)))
+    }
+    return error instanceof TypeError || (error instanceof DOMException && error.name === "AbortError")
 }
 
 function observeAccessFailure(access: MediaAccess, bearer: string, error: unknown, resuming = false): void {
@@ -122,6 +138,7 @@ export async function acquireMediaAccess(hostId: number, appId: number): Promise
     url.searchParams.delete("mediaTicket")
     window.history.replaceState(null, "", url)
     if (!invitation) throw new Error("Open a new viewing link from the management page")
+    const sentAt = performance.now()
     const joined = await request<ConnectionResponse>(baseUrl, invitation, "/client-sessions/join", "POST", { client_type: "web" })
     const access: MediaAccess = {
         baseUrl, bearer: joined.connection_token, sessionId: joined.session_id,
@@ -129,6 +146,7 @@ export async function acquireMediaAccess(hostId: number, appId: number): Promise
         microphoneEnabled: joined.audio?.microphone_enabled === true,
         canStopRemote: joined.can_stop_remote === true,
         revision: joined.revision, controlEpoch: joined.control_epoch,
+        authorityExpiresAt: sentAt + AUTHORITY_FRESHNESS_MS,
         ticket: "", expiresAt: "",
         lifecycle: "active",
     }
@@ -159,12 +177,13 @@ export async function refreshMediaTicket(access: MediaAccess): Promise<void> {
     // A concurrent ticket response must not overwrite a newer heartbeat role.
 }
 
-export async function mediaHeartbeat(access: MediaAccess, microphone: boolean, live: boolean): Promise<void> {
+export async function mediaHeartbeat(access: MediaAccess, microphone: boolean, live: boolean): Promise<boolean> {
     requireActive(access)
     const bearer = access.bearer
+    const sentAt = performance.now()
     try {
         const current = await request<ConnectionResponse>(access.baseUrl, bearer, `${path(access)}/heartbeat`, "POST", { microphone, microphone_live: live }, 5000)
-        if (mediaAccessActive(access)) applyConnectionState(access, current)
+        return mediaAccessActive(access) && applyConnectionState(access, current, sentAt)
     } catch (error) {
         observeAccessFailure(access, bearer, error)
         throw error
@@ -190,18 +209,20 @@ function validateConnectionState(current: ConnectionResponse): void {
         typeof current.connection_token !== "string" || !current.connection_token ||
         !["viewer", "controller"].includes(current.connection.role) ||
         typeof current.audio?.microphone_enabled !== "boolean") {
-        throw new MediaAccessError("Invalid connection authority snapshot", 502)
+        throw new MediaAccessError("Invalid connection authority snapshot", 502, "INVALID_AUTHORITY")
     }
 }
 
-function applyConnectionState(access: MediaAccess, current: ConnectionResponse): void {
+function applyConnectionState(access: MediaAccess, current: ConnectionResponse, sentAt: number): boolean {
     validateConnectionState(current)
     if (current.session_id !== access.sessionId || current.connection.connection_id !== access.connectionId) {
         throw new MediaAccessError("Connection identity does not match", 401)
     }
-    if (Number.isSafeInteger(current.revision) && Number.isSafeInteger(access.revision) && current.revision! < access.revision!) return
+    const deadline = sentAt + AUTHORITY_FRESHNESS_MS
+    if (Number.isSafeInteger(access.revision) && (current.revision < access.revision! ||
+        (current.revision === access.revision && deadline < access.authorityExpiresAt))) return false
     if (Number.isSafeInteger(access.controlEpoch) && current.control_epoch! < access.controlEpoch!) {
-        throw new MediaAccessError("Connection control epoch regressed", 502)
+        throw new MediaAccessError("Connection control epoch regressed", 502, "INVALID_AUTHORITY")
     }
     access.bearer = current.connection_token
     access.role = current.connection.role
@@ -209,6 +230,8 @@ function applyConnectionState(access: MediaAccess, current: ConnectionResponse):
     access.canStopRemote = current.can_stop_remote === true
     access.revision = current.revision
     access.controlEpoch = current.control_epoch
+    access.authorityExpiresAt = deadline
+    return true
 }
 
 const releases = new WeakMap<MediaAccess, Promise<void>>()
@@ -222,13 +245,13 @@ export function releaseMediaAccess(access: MediaAccess): Promise<void> {
     return release
 }
 
-export async function resumeMediaAccess(access: MediaAccess): Promise<void> {
+export async function resumeMediaAccess(access: MediaAccess): Promise<boolean> {
     requireActive(access)
     const bearer = access.bearer
+    const sentAt = performance.now()
     try {
         const current = await request<ConnectionResponse>(access.baseUrl, bearer, `${path(access)}/resume`, "POST")
-        if (!mediaAccessActive(access)) return
-        applyConnectionState(access, current)
+        return mediaAccessActive(access) && applyConnectionState(access, current, sentAt)
     } catch (error) {
         observeAccessFailure(access, bearer, error, true)
         throw error
