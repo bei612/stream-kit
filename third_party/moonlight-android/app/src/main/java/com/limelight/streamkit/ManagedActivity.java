@@ -17,6 +17,8 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.*;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import com.limelight.BuildConfig;
 import com.limelight.binding.audio.AndroidAudioRenderer;
 import com.limelight.binding.input.KeyboardTranslator;
@@ -58,6 +60,7 @@ public final class ManagedActivity extends Activity {
   private AudioFocusOwner audioFocusOwner;
   private long audioFocusGeneration;
   private boolean resumed;
+  private ViewerBackApi33 viewerBack;
   private ManagedInput input;
   private KeyboardTranslator keyboard;
   private InputManager devices;
@@ -113,6 +116,7 @@ public final class ManagedActivity extends Activity {
         this, egl.getEglBaseContext(), video, width, height, BuildConfig.DEBUG, stateView -> {
           boolean firstVideo = entry.getVisibility() != View.GONE && stateView.videoReady;
           chrome.state(stateView);
+          updateViewerBack();
           chrome.showTouchRoute(stateView.control && preferences.text("touchMode", "direct").equals("direct"),
               stateView.nativeTouch);
           if (remoteStopDialog != null && !session.hasRemoteStopAuthority(remoteStopConfirmation)) {
@@ -432,6 +436,7 @@ public final class ManagedActivity extends Activity {
   protected void onResume() {
     super.onResume();
     resumed = true;
+    updateViewerBack();
     // Android 15+ requires a foreground app for audio-focus acquisition.
     if (resumeOnStart && currentLink != null)
       startViewingSession();
@@ -451,6 +456,7 @@ public final class ManagedActivity extends Activity {
   @Override
   protected void onPause() {
     resumed = false;
+    updateViewerBack();
     super.onPause();
   }
   @Override
@@ -470,6 +476,7 @@ public final class ManagedActivity extends Activity {
   @Override
   protected void onDestroy() {
     resumed = false;
+    updateViewerBack();
     resumeOnStart = false;
     pendingMicrophoneRequest = null;
     if (remoteStopDialog != null)
@@ -762,15 +769,59 @@ public final class ManagedActivity extends Activity {
   }
   @Override
   public void onBackPressed() {
-    if (chrome.isOpen())
-      chrome.close();
-    else if (sessionRunning()) {
-      remoteKeyboard.hideKeyboard();
-      if (Build.VERSION.SDK_INT >= 26)
-        video.releasePointerCapture();
-      chrome.open();
-    } else
+    if (!handleViewerBack())
       super.onBackPressed();
+  }
+
+  private boolean handlesViewerBack() {
+    return chrome != null && (chrome.isOpen() || sessionRunning());
+  }
+
+  private boolean handleViewerBack() {
+    if (!handlesViewerBack())
+      return false;
+    if (chrome.isOpen()) {
+      chrome.close();
+    } else {
+      // Opening through ViewerChrome also releases local keys and pointer capture.
+      chrome.open();
+    }
+    return true;
+  }
+
+  private void updateViewerBack() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+      return;
+    // ViewerChrome closes the toolbar as part of projecting a stopped session.
+    // With no viewer Back action, leave Android's default navigation enabled.
+    if (resumed && handlesViewerBack()) {
+      if (viewerBack == null) {
+        viewerBack = new ViewerBackApi33(this, () -> {
+          if (resumed)
+            handleViewerBack();
+        });
+      }
+    } else if (viewerBack != null) {
+      viewerBack.unregister();
+      viewerBack = null;
+    }
+  }
+
+  // Isolate framework callback types from API 21-32.
+  @android.annotation.TargetApi(Build.VERSION_CODES.TIRAMISU)
+  private static final class ViewerBackApi33 {
+    private final OnBackInvokedDispatcher dispatcher;
+    private final OnBackInvokedCallback callback;
+
+    ViewerBackApi33(Activity activity, Runnable onBack) {
+      dispatcher = activity.getOnBackInvokedDispatcher();
+      callback = onBack::run;
+      dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+    }
+
+    void unregister() {
+      dispatcher.unregisterOnBackInvokedCallback(callback);
+    }
   }
   private int dp(int value) {
     return (int) (value * getResources().getDisplayMetrics().density + .5f);
