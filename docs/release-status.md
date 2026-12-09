@@ -2,18 +2,22 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-09 13:17，现场 Ubuntu 升级至 **0.1.32**（`907ef8e24d88691501715daf6e741df206a8c23c`）。Lenovo Pad 的现役版本为 **0.1.31**（`7342533ba21d47ef5969b4a1a4fd0fe6b4dcc785`）。Ubuntu 图形登录自启已启用，现役配置与部署证书摘要均已核对。
+2026-12-09，现场 Ubuntu 和 Lenovo Pad 已统一为 **0.1.33**，源码 `f4eb69f7ce881ed536ab348abaa2bd82a4493577`。Pad 19:40 沿用现场签名覆盖升级，原书签保留。Ubuntu 19:42 启动新版，系统自启、站点配置和证书摘要复核通过。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | `stream-kit 0.1.32`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.32/Ubuntu/stream-kit-0.1.32-907ef8e24d88-ubuntu24.04-amd64-setup.run` · `41566b155221fbb9b8f87c12be4ba83e1fb7279e16cc9df27508395ddc546a8f` |
-| Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.31，versionCode 1000067，沿用现场签名覆盖安装 | `~/Downloads/Stream-Kit-0.1.31/Android/stream-kit-android-0.1.31-1000067-site.apk` · `badaf4ac9d1f49dcdbf15dffd38ecd3ae3c5feb0e671233bb93d2643b4c1ac86` |
+| Ubuntu 24.04 amd64 | `stream-kit 0.1.33`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.33/Ubuntu/stream-kit-0.1.33-f4eb69f7ce88-ubuntu24.04-amd64-setup.run` · `486a40efd7ea7333e579fa2a7175c3a9772ded8298f20be2c205f1fbd56004c8` |
+| Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.33，versionCode 1000069，设备读回字节与交付包一致 | `~/Downloads/Stream-Kit-0.1.33/Android/stream-kit-android-0.1.33-1000069-site.apk` · `3504ca52aa167d9fb6ef796379a4f83c38d30963dd07455f1f80af14a470c0d8` |
+
+0.1.33 按采样时的控制代次接收麦克风状态。迟到的旧代次心跳只能延长仍有效的连接租约，不能改写当前麦克风状态。Pad 在会话终止后隐藏视频并清除末帧，短时恢复期间保留视频层。会话管理、服务端和接口处理测试通过，Android 38 项、浏览器 42 项定向测试通过，控制面、网关和渲染器均通过同提交制品核验。
+
+19:44–19:46，用实体 Pad 的原书签唤起展厅。HDMI 成为 1920×1080 主输出，两路维护屏与其镜像。Pad 点开入驻企业介绍，宿主画面同步。Pad 的 127 个呈现帧跨 4.1889 秒，约 30.08 FPS。Pad 关麦和重新开麦后，服务端在同一控制代次分别读到收音关闭和开启。确认「停止并退出」后，应用数归零，Pad 清除旧画面，HDMI 撤销活动模式，两路维护屏仍保留。管理端通过实际 HTTPS 核验桌面与窄屏，8080 观看入口返回 200。实体 Pad 的自然弱网恢复首帧、真人语音和 HDMI 人耳听感仍待同轮采证。证据在 `~/.cache/stream-kit/acceptance/field-current.exyfl1i9/`。
 
 12 月 9 日 11:35 至 11:39 的六次流中断，逐次对照联想平板无线系统事件，均先发生无线断开，设备记录的原因码为 6，标记为非本机发起。随后 1.784 至 2.028 秒恢复 IP。11:49、11:50 的另外两次重连前也有无线断开，其中一次标记为本机发起。当天 12:24:26 才安装现场 Android 0.1.31，以上事件属于升级前。设备记录确认了无线链路中断；具体接入点为何断开仍需对照网络侧日志。
 
 0.1.32 使浏览器观看端在一次暂态心跳失败时保留有效控制和麦克风，使用单调时钟核对授权时限。到期后输入和麦克风暂停，显示现有画面时优先在同一个连接恢复授权。浏览器控制、输入、音频与媒体授权共 45 项定向回归通过。对应网关二进制的认证、撤权和配置边界检查通过。实际 HTTPS 管理端登录和 8080 观看入口已验，公开提供的脚本与安装制品相同。
 
-12 月 9 日以现役 Ubuntu 制品运行隔离 Example，真实 Chromium 注入 10 次心跳失败。单次失败后控制和麦克风继续有效。浏览器授权过期时停止输入和麦克风，同一视频和音频轨继续解码。服务端租约过期后，同一连接恢复观看，原输入和麦克风授权保持撤销。全程只建立 1 次 WHEP 连接，实体 Pad 自然弱网及 HDMI 人耳听感仍待现场复测。证据在 `~/.cache/stream-kit/acceptance/field-20261209-browser-032/weak-heartbeat.json`。
+12 月 9 日以 Ubuntu 0.1.32 制品运行隔离 Example，真实 Chromium 注入 10 次心跳失败。单次失败后控制和麦克风继续有效。浏览器授权过期时停止输入和麦克风，同一视频和音频轨继续解码。服务端租约过期后，同一连接恢复观看，原输入和麦克风授权保持撤销。全程只建立 1 次 WHEP 连接，实体 Pad 自然弱网及 HDMI 人耳听感仍待现场复测。证据在 `~/.cache/stream-kit/acceptance/field-20261209-browser-032/weak-heartbeat.json`。
 
 0.1.31 把输入和麦克风的授权与已有媒体的观看恢复窗口分开。短租约到期立即停止输入和麦克风。已建立的媒体可在随后最多 30 秒内等待授权恢复，窗口不能用于新建媒体。显式撤权和远端停止立即生效。Pad 优先在同一连接上恢复授权，确认控制通道可操作后才恢复触控和已允许的麦克风。编排器和网关分别记录续约失败、租约过期和媒体关闭原因。Go 四个受影响包、Rust 网关 132 项、Android 37 项及独立协议 115 项断言均通过。
 
