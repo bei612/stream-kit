@@ -25,15 +25,13 @@ import com.limelight.binding.input.KeyboardTranslator;
 import java.util.HashMap;
 import java.util.Map;
 import org.webrtc.EglBase;
-import org.webrtc.RendererCommon;
-import org.webrtc.SurfaceViewRenderer;
 
 /** Native application entry. Does not expose upstream standalone GameStream pairing. */
 public final class ManagedActivity extends Activity {
   private ViewerChrome chrome;
   private ViewerSettings preferences;
   private EglBase egl;
-  private SurfaceViewRenderer video;
+  private ManagedVideoSurface video;
   private ManagedSession session;
   private TextView status;
   private EditText address;
@@ -86,24 +84,16 @@ public final class ManagedActivity extends Activity {
     microphone = chrome.microphone;
     Button forget = chrome.forget, disconnect = chrome.disconnect;
     mediaArea = chrome.media;
-    video = new SurfaceViewRenderer(this);
     egl = EglBase.create();
-    video.init(egl.getEglBaseContext(), new RendererCommon.RendererEvents() {
-      @Override
-      public void onFirstFrameRendered() {}
-      @Override
-      public void onFrameResolutionChanged(int width, int height, int rotation) {
-        runOnUiThread(() -> {
-          frameWidth = rotation % 180 == 0 ? width : height;
-          frameHeight = rotation % 180 == 0 ? height : width;
-          if (touch != null)
-            touch.dimensions(frameWidth, frameHeight);
-          fitVideo();
-        });
-      }
-    });
-    video.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT);
-    video.setEnableHardwareScaler(true);
+    video = new ManagedVideoSurface(this, egl.getEglBaseContext(), (width, height) -> {
+      frameWidth = width;
+      frameHeight = height;
+      if (touch != null)
+        touch.dimensions(width, height);
+      fitVideo();
+    }, (attempt, epoch, time) -> runOnUiThread(() -> {
+      if (session != null) session.surfaceSwapped(attempt, epoch, time);
+    }));
     mediaArea.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
     mediaArea.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
       if (r - l != oldR - oldL || b - t != oldB - oldT)
@@ -113,7 +103,7 @@ public final class ManagedActivity extends Activity {
     int width = getResources().getDisplayMetrics().widthPixels;
     int height = getResources().getDisplayMetrics().heightPixels;
     session = new ManagedSession(
-        this, egl.getEglBaseContext(), video, width, height, BuildConfig.DEBUG, stateView -> {
+        this, egl.getEglBaseContext(), video::frame, width, height, BuildConfig.DEBUG, stateView -> {
           boolean firstVideo = entry.getVisibility() != View.GONE && stateView.videoReady;
           chrome.state(stateView, video::clearImage);
           updateViewerBack();

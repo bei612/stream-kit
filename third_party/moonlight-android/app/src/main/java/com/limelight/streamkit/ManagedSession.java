@@ -10,9 +10,10 @@ import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 import org.webrtc.EglBase;
 import org.webrtc.PeerConnection;
-import org.webrtc.VideoSink;
+import org.webrtc.VideoFrame;
 
 /** Main-thread session owner; network calls never block capture revocation or UI lifecycle. */
 public final class ManagedSession implements AutoCloseable {
@@ -21,6 +22,9 @@ public final class ManagedSession implements AutoCloseable {
 
   public interface Listener {
     void changed(ViewState state);
+  }
+  interface VideoOutput {
+    void frame(VideoFrame frame, ConnectionTrace.Attempt attempt, long epoch);
   }
   /** One immutable projection prevents UI from inventing authority or capture state. */
   public static final class ViewState {
@@ -61,7 +65,7 @@ public final class ManagedSession implements AutoCloseable {
   private final ExecutorService network = Executors.newFixedThreadPool(3);
   private final Context context;
   private final EglBase.Context egl;
-  private final VideoSink sink;
+  private final VideoOutput video;
   private final Listener listener;
   private final AuthorityState authority = new AuthorityState();
   private final boolean development;
@@ -76,6 +80,12 @@ public final class ManagedSession implements AutoCloseable {
   private WatchLink link;
   private long operation;
   private final SessionContinuity continuity = new SessionContinuity();
+  private final ConnectionTrace trace = new ConnectionTrace((attempt, stage, current, elapsed) ->
+      Log.i(TAG, "stream_timing stage=" + stage + " path=" + attempt.path + " attempt=" + attempt.number
+          + " session_id=" + current.sessionId + " connection_id=" + current.connectionId
+          + " previous_epoch=" + attempt.previousEpoch + " control_epoch=" + current.controlEpoch
+          + " role=" + current.role + " elapsed_ms=" + elapsed));
+  private long openingAt;
   private long nextHeartbeat;
   private long openDeadline;
   private boolean running;
@@ -95,11 +105,11 @@ public final class ManagedSession implements AutoCloseable {
   // A connected transport derives its text from the current decoded frame and authority.
   private String statusMessage = "等待连接";
 
-  public ManagedSession(Context context, EglBase.Context egl, VideoSink sink, int width, int height,
+  ManagedSession(Context context, EglBase.Context egl, VideoOutput video, int width, int height,
       boolean development, Listener listener) {
     this.context = context.getApplicationContext();
     this.egl = egl;
-    this.sink = sink;
+    this.video = video;
     this.width = width;
     this.height = height;
     this.development = development;
@@ -120,7 +130,8 @@ public final class ManagedSession implements AutoCloseable {
     lifetime = new ConnectionLifetime();
     running = true;
     authority.setForeground(true);
-    openDeadline = SystemClock.elapsedRealtime() + 120000;
+    openingAt = SystemClock.elapsedRealtime();
+    openDeadline = openingAt + 120000;
     open(operation);
     return true;
   }
@@ -141,6 +152,8 @@ public final class ManagedSession implements AutoCloseable {
           }
           admission = joined;
           authority.apply(authority.generation(), joined.authority);
+          trace.begin(ConnectionTrace.Path.NEW_CONNECTION, joined.authority, openingAt);
+          trace.record(ConnectionTrace.Stage.AUTHORITY_CONFIRMED, joined.authority, receivedAt);
           publish();
           continuity.confirmed(receivedAt);
           if (continuity.authorityStale(SystemClock.elapsedRealtime())) {
@@ -186,7 +199,13 @@ public final class ManagedSession implements AutoCloseable {
             return;
           ticket = fresh;
           try {
-            peer = new NativePeer(context, egl, sink, ice, authority, new NativePeer.Listener() {
+            AtomicReference<ConnectionTrace.Attempt> presentation = new AtomicReference<>();
+            peer = new NativePeer(context, egl, frame -> {
+              ConnectionTrace.Attempt attempt = presentation.get();
+              ConnectionAuthority snapshot = attempt == null || attempt.swapReported.get() ? null : authority.snapshot();
+              if (snapshot != null && attempt.matches(snapshot)) video.frame(frame, attempt, snapshot.controlEpoch);
+              else video.frame(frame, null, 0);
+            }, ice, authority, new NativePeer.Listener() {
               @Override
               public void offerReady(String sdp) {
                 sendOffer(op, sdp);
@@ -196,10 +215,13 @@ public final class ManagedSession implements AutoCloseable {
                 if (!valid(op))
                   return;
                 // CONNECTED supersedes the previous disconnect even if its timer was due.
-                if (continuity.clearMediaGrace())
-                  Log.i(TAG, "RTC reconnected on the existing media peer");
-                if (continuity.authorityStale(SystemClock.elapsedRealtime()))
-                  authority.expireAuthority();
+                continuity.clearMediaGrace();
+                long now = SystemClock.elapsedRealtime();
+                ConnectionAuthority snapshot = authority.snapshot();
+                trace.record(ConnectionTrace.Stage.TRANSPORT_READY, snapshot, now);
+                if (continuity.authorityStale(now))
+                  expireAuthority(now);
+                presentation.set(trace.presentation());
                 authority.setTransportReady(authority.generation(), true);
                 retryCount = 0;
                 applyMicrophone();
@@ -211,9 +233,11 @@ public final class ManagedSession implements AutoCloseable {
               }
               @Override
               public void disconnected() {
-                if (!valid(op) || !continuity.disconnected(SystemClock.elapsedRealtime()))
+                long now = SystemClock.elapsedRealtime();
+                if (!valid(op) || !continuity.disconnected(now))
                   return;
-                Log.i(TAG, "RTC disconnected; retaining media peer during grace period");
+                presentation.set(null);
+                trace.begin(ConnectionTrace.Path.RETAINED_PEER, authority.snapshot(), now);
                 authority.pauseTransport();
                 statusMessage = "媒体连接暂时中断，正在等待恢复…";
                 synchronizeMicrophone();
@@ -316,7 +340,7 @@ public final class ManagedSession implements AutoCloseable {
         recover("RTC disconnect grace elapsed");
         return;
       }
-      if (continuity.authorityStale(now) && authority.expireAuthority())
+      if (continuity.authorityStale(now) && expireAuthority(now))
         synchronizeMicrophone();
       long watchGraceMs = activeWatchGrace();
       if (watchGraceMs > 0 && continuity.watchGraceElapsed(now, watchGraceMs)) {
@@ -353,7 +377,7 @@ public final class ManagedSession implements AutoCloseable {
           heartbeatPending = false;
           if (SessionContinuity.authorityTooOld(sentAt, SystemClock.elapsedRealtime())) {
             Log.w(TAG, "Discarded elapsed authority reply: " + (resumeOnlyAuthority ? "resume" : "heartbeat"));
-            authority.expireAuthority();
+            expireAuthority(SystemClock.elapsedRealtime());
             synchronizeMicrophone();
             return;
           }
@@ -363,17 +387,14 @@ public final class ManagedSession implements AutoCloseable {
             boolean resetInput = false;
             if (authority.apply(generation, snapshot)) {
               continuity.confirmed(sentAt);
+              trace.record(ConnectionTrace.Stage.AUTHORITY_CONFIRMED, snapshot, SystemClock.elapsedRealtime());
               authorityResumeNeeded = false;
               if (previous.controlEpoch != snapshot.controlEpoch) {
                 nextHeartbeat = 0;
                 if (inputOwner != null)
                   resetInput = inputOwner.pauseControlForEpochChange();
               }
-              if (resumeOnlyAuthority) {
-                Log.i(TAG, "Authority resumed on retained media peer in " + (SystemClock.elapsedRealtime() - sentAt)
-                    + " ms, controller=" + (snapshot.role == ConnectionAuthority.Role.CONTROLLER));
-                nextHeartbeat = 0; // Republish fresh capture state to the managed input route.
-              }
+              if (resumeOnlyAuthority) nextHeartbeat = 0; // Republish fresh capture state to the managed input route.
             } else
               nextHeartbeat = 0;
             applyMicrophone();
@@ -406,7 +427,7 @@ public final class ManagedSession implements AutoCloseable {
               authorityResumeNeeded |= expired || action == SessionContinuity.HeartbeatFailure.RESUME_AUTHORITY;
               nextHeartbeat = 0;
               if ((expired || !retryable || action != SessionContinuity.HeartbeatFailure.RETRY_WITH_AUTHORITY)
-                  && authority.expireAuthority()) synchronizeMicrophone();
+                  && expireAuthority(now)) synchronizeMicrophone();
               return;
             }
           }
@@ -447,6 +468,7 @@ public final class ManagedSession implements AutoCloseable {
     if (!running || recovering || admission == null)
       return;
     Log.i(TAG, "Recovering viewer connection: " + reason);
+    trace.begin(ConnectionTrace.Path.REBUILT_PEER, authority.snapshot(), SystemClock.elapsedRealtime());
     recovering = true;
     long op = ++operation;
     main.removeCallbacks(pulse);
@@ -483,6 +505,7 @@ public final class ManagedSession implements AutoCloseable {
             return;
           }
           continuity.confirmed(sentAt);
+          trace.record(ConnectionTrace.Stage.AUTHORITY_CONFIRMED, snapshot, SystemClock.elapsedRealtime());
           recovering = false;
           if (continuity.authorityStale(SystemClock.elapsedRealtime())) {
             recover("resume authority expired");
@@ -658,6 +681,7 @@ public final class ManagedSession implements AutoCloseable {
     recovering = false;
     heartbeatPending = false;
     authorityResumeNeeded = false;
+    trace.clear();
     main.removeCallbacks(pulse);
     cancelRetry();
     ConnectionAuthority previous = authority.snapshot();
@@ -760,6 +784,8 @@ public final class ManagedSession implements AutoCloseable {
   private void publish() {
     ConnectionAuthority current = authority.snapshot();
     boolean control = peer != null && peer.synchronizeControl();
+    if (control)
+      trace.record(ConnectionTrace.Stage.CONTROL_READY, current, SystemClock.elapsedRealtime());
     boolean awaitingAuthority = authority.isAwaitingController();
     boolean recoveringInput = peer != null && !control && authority.canSendInput();
     boolean microphoneAllowed = (control || recoveringInput) && current != null && current.microphoneEnabled;
@@ -773,6 +799,17 @@ public final class ManagedSession implements AutoCloseable {
         microphoneLive, microphoneFailed, videoReady, awaitingAuthority, recoveringInput,
         authority.remoteStopAccess(),
         lifetime != null && lifetime.isStoppingRemotely(), nativeTouchAvailable()));
+  }
+
+  private boolean expireAuthority(long time) {
+    if (!authority.expireAuthority()) return false;
+    trace.authorityExpired(authority.snapshot(), time);
+    return true;
+  }
+
+  void surfaceSwapped(ConnectionTrace.Attempt attempt, long epoch, long time) {
+    checkThread();
+    trace.surfaceSwapped(attempt, authority.snapshot(), epoch, time);
   }
   private void submit(Runnable task) {
     checkThread();
