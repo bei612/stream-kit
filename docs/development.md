@@ -85,6 +85,10 @@ cd third_party/moonlight-android
 
 在 Windows 上，先用 `adb server-status` 确认实际使用的 SDK 版本与 USB 后端，再用 `adb devices -l` 检查设备状态。如果设备管理器已显示正常的 WinUSB ADB 接口，但 Platform-Tools 37.0.1 的 `LIBADBUSB` 未列出设备，可按官方版本说明在独立开发终端设置 `ADB_USB_LEGACY=1`，使用 `adb -P <空闲本机端口> --one-device <已核实的USB序列号> start-server`。后续调用沿用 `-P`，以 `device` 和实际 `adb shell` 结果为准。对曾经授权的平板，先核对 `adb server-status` 的实际进程和 `keystore_path`。如果只有目标平板正在开发，保留原密钥，执行 `adb kill-server`、`adb start-server`，并用 `adb -d shell getprop ro.serialno` 核对真实命令可以执行。无线调试与 USB 分开。经授权的 USB 可读取 `adb -d shell settings get global adb_wifi_enabled`，需要时设为 `1`；从该设备读取当前 WLAN 地址和 `adb -d shell getprop service.adb.tls.port`，使用已配对的 `adb connect 地址:端口`，按无线序列号执行同一条 shell 核验。Android 的无线 TLS 调试端口可变。只有仍被设备拒绝且没有其他受信通道时，才需要在 Pad 上完成系统授权。验收结束后只关闭该独立 ADB 服务。此设置只用于开发调试，客户安装和使用 APK 无需 ADB。[Android Platform-Tools 版本说明](https://developer.android.com/tools/releases/platform-tools)
 
+实体 Pad 的断线恢复使用同一轮证据核对 Wi-Fi 链路及地址恢复、宿主会话、客户端连接和实际呈现帧。开始前确认现场签名 APK 的版本及独立 Example 的会话，并记录主机与 Pad 的时钟差和采样往返时间。用同一客户端时钟报告断线至恢复呈现，也单列网络恢复至恢复呈现的耗时。控制权和麦克风的恢复另按授权代次核对。
+
+取实际呈现帧时，用指定设备的 `adb shell dumpsys SurfaceFlinger --list` 找到当次 Stream Kit 的 `SurfaceView` 与对应 `BLAST` 图层，再按图层名读 `dumpsys SurfaceFlinger --latency`。恢复前记录基线，恢复后识别第二列新增且有效的呈现时间戳。零值、未完成标记和刷新周期行均应略过。图层重建时重新核对所属播放窗口和会话。缺少新呈现帧时，只报告查到的网络或授权状态。
+
 已有观看书签的实体设备验收须先保护原入口。`tools/input-acceptance/android-build.ps1` 可用现有 Windows SDK 单独构建 `observer` 或 `bookmark` 测试 APK，输出目录必须是新目录。`observer` 使用临时测试签名；`bookmark` 使用独立保管的项目签名，通过 [Android 官方同签名 instrumentation](https://source.android.google.cn/docs/core/tests/development/instr-app-e2e?hl=en) 访问目标应用自己的加密文件，不解密、不导出密钥、不使用 root、不改正式 APK。两个辅助 APK 均标记 `testOnly`，不进入发布附件或生产安装包。
 
 书签保护工具组件为 `io.github.bei612.streamkit.bookmarkguard/.BookmarkGuard`。先用 `am instrument -w -e action backup -e version <实际 versionCode>` 执行备份，成功后才导入 Example；结束后以相同参数和 `action restore` 恢复，必须比较前后 `ciphertext_sha256`。Android 在每次调用前重启目标进程，工具不创建 Activity，避免与书签异步写入竞争。备份只留在目标应用私有目录；已有备份拒绝覆盖，恢复失败保留恢复副本。中断后先恢复，不能再次备份覆盖。确认恢复、无活动测试会话及无录音后卸载辅助 APK；不卸载正式客户端、不清空其数据，也不修改证书、默认音频或原始入口。
