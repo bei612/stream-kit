@@ -2,12 +2,16 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-09 核对。客户工作站使用 **0.1.26**（`93ecba8e757dc66848df1e119c48964f4813c60b`），Lenovo 使用 **0.1.30**（`932a21e66a3fc7df350b6af4b63f0419146fa415`）。Pad 沿用现场签名覆盖安装，设备回读 APK 与交付文件摘要一致。两个交付目录均包含 SHA256SUMS。
+2026-12-09 现场已将 Ubuntu 和 Lenovo Pad 均升级至 **0.1.31**（`7342533ba21d47ef5969b4a1a4fd0fe6b4dcc785`）。Ubuntu 的图形登录自启已启用。站点配置和部署证书摘要与升级前一致。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | Debian 包 `stream-kit 0.1.26`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.26/Ubuntu/stream-kit-0.1.26-93ecba8e757d-ubuntu24.04-amd64-setup.run` · `2545871069ce17c646be90b33213fa89af8c66978ecd3b93a47994200214b645` |
-| Lenovo TB335FC | `io.github.bei612.streamkit`，0.1.30，versionCode 1000066，沿用现场签名 | `~/Downloads/Stream-Kit-0.1.30/Android/stream-kit-android-0.1.30-1000066-site.apk` · `986f48e38ec458a4d73625ecb0a7a7c4f08ad06cd9cd9ef34d2114db104d8744` |
+| Ubuntu 24.04 amd64 | `stream-kit 0.1.31`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.31/Ubuntu/stream-kit-0.1.31-7342533ba21d-ubuntu24.04-amd64-setup.run` · `5f41b843e6c088a2ba28ead5c87d27435491e6c52088246e8bb7a239bd92cf80` |
+| Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.31，versionCode 1000067，沿用现场签名覆盖安装 | `~/Downloads/Stream-Kit-0.1.31/Android/stream-kit-android-0.1.31-1000067-site.apk` · `badaf4ac9d1f49dcdbf15dffd38ecd3ae3c5feb0e671233bb93d2643b4c1ac86` |
+
+0.1.31 把输入和麦克风的授权与已有媒体的观看恢复窗口分开。短租约到期立即停止输入和麦克风。已建立的媒体可在随后最多 30 秒内等待授权恢复，窗口不能用于新建媒体。显式撤权和远端停止立即生效。Pad 优先在同一连接上恢复授权，确认控制通道可操作后才恢复触控和已允许的麦克风。编排器和网关分别记录续约失败、租约过期和媒体关闭原因。Go 四个受影响包、Rust 网关 132 项、Android 37 项及独立协议 115 项断言均通过。
+
+12:25–12:27，实体 Pad 用原书签唤起展厅，自动获得控制，工具栏显示麦克风已开。Pad 点按「入驻企业介绍」，实体 HDMI 显示同一名录。Sunshine 从 12:25:23.623 连续连接到 12:27:02.614，期间没有重建会话。Pad 确认远端停止后回到待机，应用数归零，HDMI 停止输出，两路 1920×1080 维护屏保留。实体复测未覆盖实际弱网触发恢复窗口。现场证据位于 `~/.cache/stream-kit/acceptance/field-20261209-reconnect-031`。
 
 12 月 9 日 08:10，在 Android 16 实体 Lenovo 从原书签打开应用。系统返回键依次打开和关闭工具栏，HDMI 与两路维护屏持续显示 1920×1080。打开远端停止确认后按返回键只取消确认，现场继续播放。随后明确确认停止，Pad 回到待机，HDMI 停止送信号，两路维护屏保留。待机时返回键交由系统处理，复验结束后恢复到原 App 的待机页。正式 APK 通过 35 项单测、现场签名和设备读回核验。截图和回执保存在 `~/.cache/stream-kit/acceptance/932a21e6/`。自然弱网和 HDMI 人耳听感未纳入这轮。
 
