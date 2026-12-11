@@ -2,12 +2,16 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-10，现场 Ubuntu 运行 **0.1.33**，源码 `f4eb69f7ce881ed536ab348abaa2bd82a4493577`。12 月 9 日 19:42 启动，自启、站点配置和证书摘要已复核。Lenovo Pad 运行 **0.1.34**，源码 `51e0e3a6b5fb7729ddded29adfe3bbe561437d56`，沿用原现场签名覆盖安装。Android 保留向 1000069 回退的系统记录。
+2026-12-11，现场 Ubuntu 和 Lenovo Pad 均已安装 **0.1.35**，制品对应源码 `52bdd442f4bcb9076bc67b82ea4552651edf3d2f`。现场配置、应用登记、证书和 Pad 签名均通过升级前后核对。Ubuntu 用户服务已启用开机随图形会话启动，当前运行正常，控制面就绪接口通过，媒体 HTTPS 入口返回 200。Pad 从 USB 覆盖安装，设备读回的 APK 与正式包逐字节一致。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | `stream-kit 0.1.33`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.33/Ubuntu/stream-kit-0.1.33-f4eb69f7ce88-ubuntu24.04-amd64-setup.run` · `486a40efd7ea7333e579fa2a7175c3a9772ded8298f20be2c205f1fbd56004c8` |
-| Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.34，versionCode 1000070，设备读回字节与交付包一致 | `~/Downloads/Stream-Kit-0.1.34/Android/stream-kit-android-0.1.34-1000070-site.apk` · `485d7aeec8acbd16625f6d34eabba1d58b7eaa4119405917ab3ec1cf2cebb46a` |
+| Ubuntu 24.04 amd64 | `stream-kit 0.1.35`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.35/Ubuntu/stream-kit-0.1.35-52bdd442f4bc-ubuntu24.04-amd64-setup.run` · `05629413f21a8446452ca61358fa828504f580a0519a30a71500db8eebbb58fa` |
+| Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.35，versionCode 1000071 | `~/Downloads/Stream-Kit-0.1.35/Android/stream-kit-android-0.1.35-1000071-site.apk` · `6c6042fcb249b206bbc194745416c2f33c483a1cdd6cbbcb961ca9002d4031ce` |
+
+0.1.35 以实际提交给屏幕的视频帧判断 Pad 画面是否停滞。授权仍有效时，优先在原连接请求关键帧，随后按连接状态处理恢复。Ubuntu 就绪接口核对渲染器和媒体网关。安装完成时没有运行中的展示应用，现场显示和音频配置保留。此次正式升级已验证安装版本、自启配置及 HTTPS 服务。实体 Pad 的弱网恢复、现场触控、电视音频和整机冷启动待分别现场核验。当前托管显示及其专用音频仍在使用原状态目录。
+
+同版渲染器在独立构建容器采用单编译任务及 5 GiB 内存上限完成编译。两路编译在 3 GiB 上限时触发该构建容器的内存保护。现场安装前已核对三个组件均出自同一提交。
 
 12 月 10 日 00:10，实体 Pad 唤起独立 Example。以本次打开为起点，同一会话、连接和控制代次的授权确认、传输就绪、触控就绪、首个视频 Surface 缓冲区交换分别在 5.177、5.879、6.170、6.176 秒记录，各阶段记录一次。设备截图显示实际棋盘画面，三次点按使宿主 Example 的点击计数从 0 增至 3。随后在 Pad 停止 Example，恢复原书签并实画打开数字人大屏，再经 Pad 停止和退出。宿主活跃应用归零、Pad 回到待机，临时登记已删除，现场书签和观看密钥均已核对。Android 41 项单元测试通过。本轮实测为新连接，留住原串流的自然弱网恢复首帧及 HDMI 扬声器实听仍待现场核验。截图和回执见 `~/.cache/stream-kit/acceptance/recovery-timing-034.5L5WsJh6/`。
 
