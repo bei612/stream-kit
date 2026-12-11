@@ -9,7 +9,7 @@
 | Ubuntu 24.04 amd64 | `stream-kit 0.1.35`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.35/Ubuntu/stream-kit-0.1.35-52bdd442f4bc-ubuntu24.04-amd64-setup.run` · `05629413f21a8446452ca61358fa828504f580a0519a30a71500db8eebbb58fa` |
 | Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.35，versionCode 1000071 | `~/Downloads/Stream-Kit-0.1.35/Android/stream-kit-android-0.1.35-1000071-site.apk` · `6c6042fcb249b206bbc194745416c2f33c483a1cdd6cbbcb961ca9002d4031ce` |
 
-0.1.35 以实际提交给屏幕的视频帧判断 Pad 画面是否停滞。授权仍有效时，优先在原连接请求关键帧，随后按连接状态处理恢复。Ubuntu 就绪接口核对渲染器和媒体网关。安装完成时没有运行中的展示应用，现场显示和音频配置保留。此次正式升级已验证安装版本、自启配置及 HTTPS 服务。实体 Pad 的弱网恢复、现场触控、电视音频和整机冷启动待分别现场核验。当前托管显示及其专用音频仍在使用原状态目录。
+0.1.35 以实际提交给屏幕的视频帧判断 Pad 画面是否停滞。授权仍有效时，优先在原连接请求关键帧，随后按连接状态处理恢复。Ubuntu 就绪接口核对渲染器和媒体网关。安装完成时没有运行中的展示应用，现场显示和音频配置保留。正式管理入口使用部署 CA 验证 HTTPS 后，浏览器建立实时连接，桌面和 390 像素窄屏均能打开应用列表。证据保存在 `~/.cache/stream-kit/acceptance/release-035.AhCaiuGb/`。实体 Pad 的弱网恢复、现场触控、电视音频和整机冷启动待分别现场核验。当前托管显示及其专用音频仍在使用原状态目录。
 
 同版渲染器在独立构建容器采用单编译任务及 5 GiB 内存上限完成编译。两路编译在 3 GiB 上限时触发该构建容器的内存保护。现场安装前已核对三个组件均出自同一提交。
 
