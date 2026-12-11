@@ -57,11 +57,11 @@ Chromium 参数由管理端保存。现场 Intel 核显已用 `--use-gl=angle --
 
 物理 HDMI 展厅使用 [图形会话目标](exhibit/systemd/stream-kit-hdmi-session.target) 自动启动。将目标安装到渲染用户的 systemd 用户单元目录，将 [会话成员配置](exhibit/systemd/hdmi-session.conf) 放入 `stream-kit.service.d/`。如现场运行独立的 `stream-kit-field-audio.service`，将 [音频恢复配置](exhibit/systemd/hdmi-audio-recovery.conf) 放入该单元的覆盖目录，保留其现有音频就绪检查和失败重试。验证 HDMI 目标可启动后，保留 `graphical-session.target` 对它的启用链接，停用 `default.target` 下的旧 `stream-kit.service` 和 `stream-kit-field-session.target` 启动入口。只调整下次启动时可使用 `systemctl --user --no-reload disable`，把正在运行的旧音频或虚拟显示单元换代留在维护窗口。专用音频恢复后，只有仍在运行的 HDMI 会话目标才会重新启动串流服务。结束 HDMI 会话时停止该目标。
 
-需要大屏扬声器同步播出时，安装 `exhibit/display-program-audio.py` 到 `~/.local/lib/stream-kit/`，将 `exhibit/systemd/stream-kit-display-audio.service` 装入 `~/.config/systemd/user/`。在 `~/.config/stream-kit/display-audio.json` 指定 `pulse_socket`、`pulse_cookie`（绝对文件路径）和 `program_monitor`（展厅播放总线的监听源）。图形用户登录后，服务以 RandR 中已启用的主物理屏为准。只有一台已启用的实体屏时也可自动选择。它将屏幕 EDID 报告的型号与声卡当前可用的 HDMI/DP 音频端口匹配。换屏或换口会重新匹配。主屏没有可匹配的音频端口、识别不唯一或现场只启用了虚拟屏时，本地镜像保持静音。Pad 继续使用原私有节目总线。旧的 `output_sink` 固定选项仅适用于明确需要锁定单个音频端口的现场。配置后执行 `systemctl --user daemon-reload` 和 `systemctl --user enable --now stream-kit-display-audio.service`。通过 `xrandr --current --prop`、`pactl list cards` 和 `pw-link -l` 核对物理屏和节目声的前左、前右连接。仅需 Pad 串流时可停用该单元。
+需要大屏扬声器同步播出时，安装 `exhibit/display-program-audio.py` 到 `~/.local/lib/stream-kit/`，将 `exhibit/systemd/stream-kit-display-audio.service` 装入 `~/.config/systemd/user/`。在 `~/.config/stream-kit/display-audio.json` 指定 `pulse_socket`、`pulse_cookie`（绝对文件路径）和 `program_monitor`（展厅播放总线的监听源）。图形用户登录后，服务以 RandR 中已启用的主物理屏为准。只有一台已启用的实体屏时也可自动选择。它将 EDID 型号与声卡可用端口匹配，并在系统报告连接器标识时结合显卡拓扑。换屏或换口会重新匹配。同一显卡连接同型号显示器时，可在 `connector_sinks` 对象中按显示连接器指定经过核验的音频输出，例如以 `DP-1` 为键，以该口的 `alsa_output.…` 名称为值。主屏没有可匹配的音频端口、识别不唯一或现场只启用了虚拟屏时，本地镜像保持静音。Pad 继续使用原私有节目总线。旧的 `output_sink` 固定选项仅适用于明确需要锁定单个音频端口的现场。配置后执行 `systemctl --user daemon-reload` 和 `systemctl --user enable --now stream-kit-display-audio.service`。通过 `xrandr --current --prop`、`pactl list cards` 和 `pw-link -l` 核对物理屏和节目声的前左、前右连接。仅需 Pad 串流时可停用该单元。
 
 在应用详情的「采集与启动配置」选择「显示启动条件」。默认不限制。按需选择输出，并填写原生分辨率，例如 `1920x1080` 或 `3840x2160`。留空时接受该输出当前的显示模式。停止应用后保存，下次创建应用进程时检查。物理输出未就绪时，管理端仍可访问，观看者会看到等待显示器就绪的提示。实际窗口位置和显示模式由系统及应用配置决定。
 
-GNOME X11 展厅可让实体屏和维护屏显示同一桌面。把 [显示布局程序](exhibit/display-layout.py) 安装到 `~/.local/lib/stream-kit/display-layout.py`，将 [显示布局单元](exhibit/systemd/stream-kit-display-layout.service) 装入 `~/.config/systemd/user/`，执行 `systemctl --user daemon-reload` 和 `systemctl --user enable --now stream-kit-display-layout.service`。程序在图形会话启动及显示器变动后读取当前输出，由 Mutter 验证并应用共享模式，优先 1920×1080，实体屏优先。存在多块实体屏时沿用桌面主屏。无法复制时保留桌面布局，优先已启用的实体屏。仅有维护屏时沿用原布局。Pad 继续观看同一个受管应用窗口。
+GNOME X11 展厅可让实体屏和维护屏显示同一桌面。把 [显示布局程序](exhibit/display-layout.py) 安装到 `~/.local/lib/stream-kit/display-layout.py`，将 [显示布局单元](exhibit/systemd/stream-kit-display-layout.service) 装入 `~/.config/systemd/user/`，执行 `systemctl --user daemon-reload` 和 `systemctl --user enable --now stream-kit-display-layout.service`。程序在图形会话启动及显示器变动后读取当前输出，由 Mutter 验证并应用共享模式，优先 1920×1080，实体屏优先。存在多块实体屏时沿用桌面主屏。在受管实体输出模式下，若主物理屏与维护屏无法复制，则展示期间按主物理屏原生模式使用单屏，停止展示后恢复维护屏。Pad 继续观看同一个受管应用窗口。
 
 展厅需要随 Pad 启停实体视频输出时，在渲染用户的 `~/.config/stream-kit/display-layout.env` 写入 `STREAM_KIT_MANAGE_PHYSICAL_OUTPUT=1`。显示布局单元与串流用户单元读取同一配置，启用前须部署配套的显示组件、串流服务和布局程序，并确保维护输出可单独维持桌面。启动应用时先在维护输出准备全屏画面，再启用实际连接的 HDMI/DP；有权控制者选择「停止远端应用」时，系统先确认物理输出已停止，再关闭应用与渲染。普通离开观看和网络短时中断继续沿用当前展示。显示器在没有视频信号时的待机或提示由显示器决定。
 
@@ -88,6 +88,8 @@ sudo systemctl daemon-reload
 ## 网络与更新
 
 默认 loopback HTTP 管理 9000、网关 8080、Sunshine 原生 47989。LAN 需开放对应监听、可信 HTTPS 和实际媒体 UDP。依赖包括 Avahi client、daemon 和名称解析模块，复用 Sunshine 发布，不另加发现服务；是否在客户网络可解析仍须实查。
+
+`GET /api/v1/health` 用于确认管理服务进程可回应。安装和巡检用 `GET /api/v1/ready` 确认应用清单可读、自动启动的组件已就绪。未就绪时返回 503。Pad 按实际呈现帧检查播放进度，连接仍有效时先在原连接请求关键帧，超过恢复窗口后再重新连接。
 
 包管理升级校验并保留既有配置，沿用管理员身份。更新前先停活动串流及用户服务，备份运行数据和旧包。数据库降级需按版本确认。卸载依据安装时记录的渲染用户清理开机启动配置并保留运行数据。有用户管理器时先停止服务，无用户管理器时直接离线清理该用户的启动配置。已发布版本的行为见[发布基线](../../docs/release-status.md)。
 

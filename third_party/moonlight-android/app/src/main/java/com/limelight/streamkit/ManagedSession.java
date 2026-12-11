@@ -24,7 +24,7 @@ public final class ManagedSession implements AutoCloseable {
     void changed(ViewState state);
   }
   interface VideoOutput {
-    void frame(VideoFrame frame, ConnectionTrace.Attempt attempt, long epoch);
+    void frame(VideoFrame frame, SessionContinuity.VideoPresentation playback, ConnectionTrace.Attempt attempt, long epoch);
   }
   /** One immutable projection prevents UI from inventing authority or capture state. */
   public static final class ViewState {
@@ -77,6 +77,7 @@ public final class ManagedSession implements AutoCloseable {
   private ManagedApi.Ticket ticket;
   private ManagedApi.Answer answer;
   private NativePeer peer;
+  private SessionContinuity.VideoPresentation playback;
   private WatchLink link;
   private long operation;
   private final SessionContinuity continuity = new SessionContinuity();
@@ -200,11 +201,13 @@ public final class ManagedSession implements AutoCloseable {
           ticket = fresh;
           try {
             AtomicReference<ConnectionTrace.Attempt> presentation = new AtomicReference<>();
+            SessionContinuity.VideoPresentation progress = new SessionContinuity.VideoPresentation();
+            playback = progress;
             peer = new NativePeer(context, egl, frame -> {
               ConnectionTrace.Attempt attempt = presentation.get();
               ConnectionAuthority snapshot = attempt == null || attempt.swapReported.get() ? null : authority.snapshot();
-              if (snapshot != null && attempt.matches(snapshot)) video.frame(frame, attempt, snapshot.controlEpoch);
-              else video.frame(frame, null, 0);
+              if (snapshot != null && attempt.matches(snapshot)) video.frame(frame, progress, attempt, snapshot.controlEpoch);
+              else video.frame(frame, progress, null, 0);
             }, ice, authority, new NativePeer.Listener() {
               @Override
               public void offerReady(String sdp) {
@@ -217,13 +220,13 @@ public final class ManagedSession implements AutoCloseable {
                 // CONNECTED supersedes the previous disconnect even if its timer was due.
                 continuity.clearMediaGrace();
                 long now = SystemClock.elapsedRealtime();
+                progress.connected(now);
                 ConnectionAuthority snapshot = authority.snapshot();
                 trace.record(ConnectionTrace.Stage.TRANSPORT_READY, snapshot, now);
                 if (continuity.authorityStale(now))
                   expireAuthority(now);
                 presentation.set(trace.presentation());
                 authority.setTransportReady(authority.generation(), true);
-                retryCount = 0;
                 applyMicrophone();
                 if (authority.isAwaitingRefresh())
                   nextHeartbeat = 0;
@@ -236,6 +239,7 @@ public final class ManagedSession implements AutoCloseable {
                 long now = SystemClock.elapsedRealtime();
                 if (!valid(op) || !continuity.disconnected(now))
                   return;
+                progress.disconnected();
                 presentation.set(null);
                 trace.begin(ConnectionTrace.Path.RETAINED_PEER, authority.snapshot(), now);
                 authority.pauseTransport();
@@ -339,6 +343,17 @@ public final class ManagedSession implements AutoCloseable {
       if (continuity.mediaRecoveryDue(now)) {
         recover("RTC disconnect grace elapsed");
         return;
+      }
+      if (peer != null && playback != null && !lifetime.isStoppingRemotely()) {
+        if (playback.hasPresented())
+          retryCount = 0;
+        SessionContinuity.VideoAction action = playback.check(now);
+        if (action == SessionContinuity.VideoAction.REQUEST_KEY_FRAME) {
+          peer.requestVideoKeyFrame();
+        } else if (action == SessionContinuity.VideoAction.RECONNECT) {
+          recover("video presentation stalled after recovery grace");
+          return;
+        }
       }
       if (continuity.authorityStale(now) && expireAuthority(now))
         synchronizeMicrophone();
@@ -698,6 +713,7 @@ public final class ManagedSession implements AutoCloseable {
   private void closeMedia() {
     continuity.clearMediaGrace();
     videoReady = false;
+    playback = null;
     if (peer != null) {
       peer.close();
       peer = null;

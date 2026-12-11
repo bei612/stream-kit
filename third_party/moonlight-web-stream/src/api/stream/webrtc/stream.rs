@@ -16,10 +16,10 @@ use moonlight_common::stream::{
     },
     tokio::MoonlightStreamEvent,
 };
-use tokio::{select, sync::mpsc};
+use tokio::{select, sync::mpsc, time::Instant};
 use tracing::{debug, info, warn};
 use webrtc::{
-    data_channel::DataChannel, media_stream::track_remote::TrackRemote,
+    data_channel::{DataChannel, DataChannelEvent}, media_stream::track_remote::TrackRemote,
     peer_connection::RTCPeerConnectionState,
 };
 
@@ -79,6 +79,9 @@ pub async fn webrtc_loop(
     info!("started main webrtc loop");
 
     let mut peer_was_disconnected = true;
+    let mut video_recovery: Option<Arc<dyn DataChannel>> = None;
+    let mut video_recovery_opened = false;
+    let mut last_video_recovery: Option<Instant> = None;
     let mut viewing_authority = ViewingAuthority::Active;
     let mut lease_check = tokio::time::interval(Duration::from_millis(250));
     loop {
@@ -127,10 +130,37 @@ pub async fn webrtc_loop(
                 let label = data_channel.label().await?;
                 debug!(data_channel = ?label, "got data channel");
 
+                if label == "streamkit-video-recovery-v1" && !video_recovery_opened {
+                    video_recovery_opened = true;
+                    video_recovery = Some(data_channel);
+                    continue;
+                }
                 if control_channel.try_add_channel(&label, &data_channel) {
                     continue;
                 }
                 data_channel.close().await?;
+            }
+            event = async {
+                match &video_recovery {
+                    Some(channel) => channel.poll().await,
+                    None => pending().await,
+                }
+            } => {
+                match event {
+                    // Viewing authority permits only the existing, bounded IDR path.
+                    Some(DataChannelEvent::OnMessage(message)) if !message.is_string && message.data.as_ref() == [1] => {
+                        if matches!(peer_state, RTCPeerConnectionState::Connected)
+                            && last_video_recovery.is_none_or(|requested| requested.elapsed() >= Duration::from_secs(2))
+                            && matches!(media_registry.viewing(&media_key, &media_peer_id).await, ViewingAuthority::Active | ViewingAuthority::Recovering) {
+                            last_video_recovery = Some(Instant::now());
+                            if let Err(err) = stream.send_raw(ControlPacket::RequestIdr).await {
+                                warn!(error = %err, "failed to request viewer recovery IDR");
+                            }
+                        }
+                    }
+                    None | Some(DataChannelEvent::OnClose) => video_recovery = None,
+                    _ => {}
+                }
             }
             Some(track) = async { if on_track.is_closed() { pending().await } else { on_track.recv().await } } => {
                 debug!("got remote track");

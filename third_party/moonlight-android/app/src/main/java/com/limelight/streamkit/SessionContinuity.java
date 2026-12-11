@@ -1,5 +1,7 @@
 package com.limelight.streamkit;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 /** Monotonic deadlines for the currently admitted transport. Only server replies renew authority. */
 public final class SessionContinuity {
     private static final long AUTHORITY_AGE_MS = 12000;
@@ -11,6 +13,47 @@ public final class SessionContinuity {
     private long retryNotBefore;
 
     public enum HeartbeatFailure { RETRY_WITH_AUTHORITY, RETRY_WITHOUT_AUTHORITY, RESUME_AUTHORITY, RECOVER }
+    public enum VideoAction { NONE, REQUEST_KEY_FRAME, RECONNECT }
+
+    /** One peer owns this clock. The renderer records actual EGL buffer swaps. */
+    public static final class VideoPresentation {
+        private static final long FIRST_FRAME_MS = 10000;
+        private static final long STALL_MS = 5000;
+        private static final long RECOVERY_MS = 5000;
+        private final AtomicLong lastPresentedAt = new AtomicLong(-1);
+        private long connectedAt = -1;
+        private long requestedAt = -1;
+
+        void connected(long now) {
+            if (connectedAt < 0)
+                connectedAt = now;
+        }
+
+        void disconnected() {
+            connectedAt = requestedAt = -1;
+        }
+
+        void presented(long now) {
+            lastPresentedAt.set(now);
+        }
+
+        boolean hasPresented() {
+            return connectedAt >= 0 && lastPresentedAt.get() >= connectedAt;
+        }
+
+        VideoAction check(long now) {
+            if (connectedAt < 0) return VideoAction.NONE;
+            long lastFrame = lastPresentedAt.get();
+            if (lastFrame >= requestedAt && lastFrame >= connectedAt)
+                requestedAt = -1;
+            if (requestedAt >= 0)
+                return now - requestedAt >= RECOVERY_MS ? VideoAction.RECONNECT : VideoAction.NONE;
+            long deadline = lastFrame >= connectedAt ? lastFrame + STALL_MS : connectedAt + FIRST_FRAME_MS;
+            if (now < deadline) return VideoAction.NONE;
+            requestedAt = now;
+            return VideoAction.REQUEST_KEY_FRAME;
+        }
+    }
 
     public void confirmed(long sentAt) {
         authoritySentAt = sentAt;

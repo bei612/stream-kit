@@ -83,10 +83,22 @@ def managed_layout(monitors, current, active):
     if not maintenance:
         raise ValueError("No maintenance output available for the exhibit desktop")
     if active and len(maintenance) != len(monitors):
-        desired = mirror_layout(monitors, current)
-        if desired is None:
-            raise ValueError("No common mode for the connected presentation and maintenance outputs")
-        return desired
+        physical = [monitor for monitor in monitors if not MAINTENANCE_OUTPUT.match(monitor[0][0])]
+        current_primary = [item[0] for group in current if group[4] for item in group[5]]
+        primary = next((item for item in physical if item[0][0] in current_primary), physical[0])
+        connector = primary[0][0]
+        mirrored = clone_outputs(monitors, connector)
+        if not mirrored and len(physical) > 1:
+            mirrored = clone_outputs([primary, *maintenance], connector)
+        if mirrored:
+            return mirrored
+        # The managed compositor must cover the complete root canvas. An
+        # extended desktop would expose unrelated windows to the attendee.
+        modes = [mode for mode in primary[1] if 1.0 in mode[5]]
+        if not modes:
+            raise ValueError(f"No supported presentation mode for {connector}")
+        mode = best_mode([mode for mode in modes if mode[6].get("is-preferred")] or modes)
+        return [(0, 0, 1.0, 0, True, [(connector, mode[0], {})])]
 
     connectors = [spec[0] for spec, _, _ in maintenance]
     preferred = next((name for group in current if group[4] for name, _, _ in group[5]

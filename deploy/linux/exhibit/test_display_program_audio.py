@@ -98,7 +98,7 @@ class DisplayProgramAudioTest(unittest.TestCase):
         display = audio.active_display(first_display + randr_output("Virtual-2-1", "Maintenance"))
         first = card()
         label_port(first, "hdmi-output-0", "Screen 1")
-        self.assertEqual(display, ("HDMI-1-0", "Screen 1"))
+        self.assertEqual(display, ("HDMI-1-0", "Screen 1", None))
         self.assertEqual(audio.display_output([self.alias], [first], display).serial, "19656")
 
         second_display = randr_output("DP-1-0", "Screen 2", primary=True)
@@ -128,6 +128,28 @@ class DisplayProgramAudioTest(unittest.TestCase):
         label_port(first, "hdmi-output-1", "Identical")
         second = sink(f"alsa_output.{FAMILY}.hdmi-stereo-extra1", "19700", "hdmi-output-1")
         self.assertIsNone(audio.display_output([self.alias, second], [first], display))
+
+    def test_identical_monitors_on_separate_gpus_follow_the_physical_connector(self):
+        first, second = card(), card()
+        second_slot = "pci-0000:02:00.1"
+        second["properties"]["device.bus_path"] = second_slot
+        label_port(first, "hdmi-output-0", "Identical")
+        label_port(second, "hdmi-output-0", "Identical")
+        same_model = sink("alsa_output.pci-0000_02_00.1.hdmi-stereo", "19700", bus=second_slot)
+        randr = randr_output("DP-1", "Identical", primary=True) + "\tCONNECTOR_ID: 7\n"
+        display = audio.active_display(randr, lambda cid: "0000:02:00" if cid == "7" else None)
+        self.assertEqual(audio.display_output([self.alias, same_model], [first, second], display).serial, "19700")
+        self.assertIsNone(audio.display_output([self.alias], [first, second], display))
+
+    def test_explicit_connector_association_resolves_identical_ports_and_absent_edid(self):
+        first = card()
+        label_port(first, "hdmi-output-0", "Identical")
+        label_port(first, "hdmi-output-1", "Identical")
+        second = sink(f"alsa_output.{FAMILY}.hdmi-stereo-extra1", "19700", "hdmi-output-1")
+        display = audio.active_display(randr_output("DP-1", "", primary=True))
+        outputs = {"DP-1": second["name"]}
+        self.assertEqual(audio.display_output([self.alias, second], [first], display, outputs).serial, "19700")
+        self.assertIsNone(audio.display_output([self.alias], [first], display, outputs))
 
 
 if __name__ == "__main__":

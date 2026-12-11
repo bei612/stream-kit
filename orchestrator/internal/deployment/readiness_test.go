@@ -48,7 +48,7 @@ func TestReadinessRequiresMatchingBuildAndLiveAutostartComponents(t *testing.T) 
 func TestReadinessPollsAndHonorsCancellation(t *testing.T) {
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/v1/health" {
+		if r.URL.Path != "/api/v1/ready" {
 			t.Error("unexpected endpoint")
 		}
 		if calls.Add(1) == 1 {

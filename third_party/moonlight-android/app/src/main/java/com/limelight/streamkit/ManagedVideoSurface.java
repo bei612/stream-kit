@@ -11,7 +11,7 @@ import org.webrtc.SurfaceEglRenderer;
 import org.webrtc.VideoFrame;
 import org.webrtc.VideoFrameDrawer;
 
-/** Uses the shared WebRTC renderer with a timestamp for the first submitted surface buffer. */
+/** Reports completed EGL buffer swaps for startup tracing and ongoing playback recovery. */
 final class ManagedVideoSurface extends SurfaceView {
   interface ResolutionListener {
     void changed(int rotatedWidth, int rotatedHeight);
@@ -33,8 +33,12 @@ final class ManagedVideoSurface extends SurfaceView {
     renderer.addRenderListener(ignored -> {
       TracedFrame frame = drawer.drawn;
       drawer.drawn = null;
-      if (frame != null && frame.attempt.swapReported.compareAndSet(false, true))
-        listener.swapped(frame.attempt, frame.epoch, SystemClock.elapsedRealtime());
+      if (frame == null)
+        return;
+      long now = SystemClock.elapsedRealtime();
+      frame.playback.presented(now);
+      if (frame.attempt != null && frame.attempt.swapReported.compareAndSet(false, true))
+        listener.swapped(frame.attempt, frame.epoch, now);
     });
     renderer.init(egl, new RendererCommon.RendererEvents() {
       @Override
@@ -61,10 +65,10 @@ final class ManagedVideoSurface extends SurfaceView {
     });
   }
 
-  void frame(VideoFrame frame, ConnectionTrace.Attempt attempt, long epoch) {
+  void frame(VideoFrame frame, SessionContinuity.VideoPresentation playback, ConnectionTrace.Attempt attempt, long epoch) {
     // The renderer retains the buffer while it queues the frame, as it does for
     // ordinary frames. The wrapper borrows the decoder callback's reference.
-    renderer.onFrame(attempt == null || attempt.swapReported.get() ? frame : new TracedFrame(frame, attempt, epoch));
+    renderer.onFrame(new TracedFrame(frame, playback, attempt, epoch));
   }
 
   @Override
@@ -89,11 +93,13 @@ final class ManagedVideoSurface extends SurfaceView {
   void release() { renderer.release(); }
 
   private static final class TracedFrame extends VideoFrame {
+    final SessionContinuity.VideoPresentation playback;
     final ConnectionTrace.Attempt attempt;
     final long epoch;
 
-    TracedFrame(VideoFrame frame, ConnectionTrace.Attempt attempt, long epoch) {
+    TracedFrame(VideoFrame frame, SessionContinuity.VideoPresentation playback, ConnectionTrace.Attempt attempt, long epoch) {
       super(frame.getBuffer(), frame.getRotation(), frame.getTimestampNs());
+      this.playback = playback;
       this.attempt = attempt;
       this.epoch = epoch;
     }

@@ -61,7 +61,7 @@ func WaitReady(ctx context.Context, cfg *config.Config, commit string) error {
 		transport.TLSClientConfig = &tls.Config{RootCAs: roots, ServerName: name, MinVersion: tls.VersionTLS12}
 	}
 	client := &http.Client{Transport: transport, Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	endpoint := scheme + "://" + net.JoinHostPort(host, port) + "/api/v1/health"
+	endpoint := scheme + "://" + net.JoinHostPort(host, port) + "/api/v1/ready"
 	last := "control endpoint unavailable"
 	for {
 		if err := ctx.Err(); err != nil {

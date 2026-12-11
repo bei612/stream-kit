@@ -19,6 +19,28 @@ class PhysicalOutput(NamedTuple):
 class ActiveDisplay(NamedTuple):
     connector: str
     model: str
+    gpu_slot: str | None = None
+
+
+PCI_SLOT = re.compile(r"^(?:pci-)?([\da-f]{4}:[\da-f]{2}:[\da-f]{2})\.[0-7]$", re.IGNORECASE)
+EXTERNAL_CONNECTOR = re.compile(r"^(?:HDMI|DP|DisplayPort)-[\w.-]+$")
+
+
+def connector_gpu_slot(connector_id, drm_dir=Path("/sys/class/drm")):
+    if connector_id is None:
+        return None
+    slots = set()
+    for connector in drm_dir.glob("card*-*"):
+        try:
+            if (connector / "connector_id").read_text().strip() != connector_id:
+                continue
+            for part in reversed(connector.resolve().parts):
+                if match := PCI_SLOT.fullmatch(part):
+                    slots.add(match[1])
+                    break
+        except OSError:
+            continue
+    return slots.pop() if len(slots) == 1 else None
 
 
 def tunnel_configuration(site, output):
@@ -113,9 +135,10 @@ def edid_display_name(edid):
     return ""
 
 
-def active_display(randr):
+def active_display(randr, lookup_gpu=connector_gpu_slot):
     """Follow the primary physical screen, including NVIDIA's RandR outputs."""
     outputs = {}
+    connector_ids = {}
     connector = None
     collecting = False
     for line in randr.splitlines():
@@ -130,6 +153,9 @@ def active_display(randr):
             collecting = False
         elif connector and line.strip() == "EDID:":
             collecting = True
+        elif connector and (match := re.fullmatch(r"\s*CONNECTOR_ID:\s*(\d+)\s*", line)):
+            connector_ids[connector] = match[1]
+            collecting = False
         elif connector and collecting:
             row = line.strip()
             if re.fullmatch(r"[a-fA-F0-9]{32}", row):
@@ -141,14 +167,18 @@ def active_display(randr):
     if len(candidates) != 1:
         return None
     connector = candidates[0]
-    if not re.match(r"^(HDMI|DP|DisplayPort)-", connector):
+    if not EXTERNAL_CONNECTOR.fullmatch(connector):
         return None
     model = edid_display_name(bytes.fromhex("".join(outputs[connector][1])))
-    return ActiveDisplay(connector, model) if model else None
+    return ActiveDisplay(connector, model, lookup_gpu(connector_ids.get(connector)))
 
 
-def display_output(sinks, cards, display):
+def display_output(sinks, cards, display, connector_sinks=None):
     if display is None:
+        return None
+    if explicit := (connector_sinks or {}).get(display.connector):
+        return physical_output(sinks, cards, explicit)
+    if not display.model:
         return None
     connectors = {
         (card["properties"].get("device.bus_path"), name)
@@ -156,13 +186,21 @@ def display_output(sinks, cards, display):
         for name, port in card["ports"].items()
         if port["type"] == "HDMI" and port.get("properties", {}).get("device.product.name") == display.model
     }
+    local_hdmi = display.gpu_slot and any(
+        (match := PCI_SLOT.fullmatch(card["properties"].get("device.bus_path", "")))
+        and match[1] == display.gpu_slot
+        and any(port["type"] == "HDMI" for port in card["ports"].values())
+        for card in cards
+    )
     matches = []
     for sink in sinks:
         connector = hdmi_connector(sink)
         properties = sink["properties"]
         path = properties.get("device.bus_path")
         if connector and path and sink["name"].startswith("alsa_output.") and (path, connector) in connectors:
-            matches.append(PhysicalOutput(sink["name"], properties.get("object.serial", sink["name"]), connector))
+            match = PCI_SLOT.fullmatch(path)
+            if not local_hdmi or (match and match[1] == display.gpu_slot):
+                matches.append(PhysicalOutput(sink["name"], properties.get("object.serial", sink["name"]), connector))
     if len(matches) == 1:
         return matches[0]
     return None
@@ -197,9 +235,14 @@ def stop(process):
 
 def run(site):
     target = site.get("output_sink")
+    connector_sinks = site.get("connector_sinks", {})
     if (not site["program_monitor"].endswith(".monitor") or (target is not None and not target)
             or not all(Path(site[k]).is_absolute() for k in ("pulse_socket", "pulse_cookie"))):
         raise ValueError("Expected a program monitor and absolute Pulse paths")
+    if (not isinstance(connector_sinks, dict) or
+            any(not EXTERNAL_CONNECTOR.fullmatch(name) or not isinstance(sink, str)
+                or not sink.startswith("alsa_output.") for name, sink in connector_sinks.items())):
+        raise ValueError("Expected physical connector names mapped to ALSA output profiles")
     route = None
     routed_output = None
     stop_deadline = None
@@ -238,7 +281,7 @@ def run(site):
                         # Also recover if a change landed before pactl subscribed.
                         rescan_at = now + 15
                         output = (physical_output(sinks, cards, target) if target is not None
-                                  else display_output(sinks, cards, display))
+                                  else display_output(sinks, cards, display, connector_sinks))
                         if route and output != routed_output and stop_deadline is None:
                             # Reap on a later iteration so a flap cannot block Pulse events.
                             route.terminate()

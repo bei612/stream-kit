@@ -33,6 +33,14 @@ func NewSystemHandler(cfg *config.Config, st *store.Store, compMgr *component.Ma
 }
 
 func (h *SystemHandler) Health(c *gin.Context) {
+	h.health(c, false)
+}
+
+func (h *SystemHandler) Readiness(c *gin.Context) {
+	h.health(c, true)
+}
+
+func (h *SystemHandler) health(c *gin.Context, requireReady bool) {
 	resp := gin.H{
 		"version":    Version,
 		"commit":     Commit,
@@ -40,21 +48,18 @@ func (h *SystemHandler) Health(c *gin.Context) {
 	}
 
 	// Component statuses
+	components := make(map[string]component.ComponentInfo)
 	if h.CompMgr != nil {
-		comps := h.CompMgr.GetAll()
 		compMap := make(map[string]gin.H)
-		for _, cs := range comps {
-			compMap[cs.Name] = gin.H{
-				"status":      cs.Status,
-				"pid":         cs.PID,
-				"crash_count": cs.CrashCount,
-			}
+		for _, cs := range h.CompMgr.GetAll() {
+			components[cs.Name] = cs
+			compMap[cs.Name] = gin.H{"status": cs.Status, "pid": cs.PID, "crash_count": cs.CrashCount}
 		}
 		resp["components"] = compMap
 	}
 
 	// App summary
-	apps, err := h.Store.ListApps()
+	apps, err := h.Store.ListAppsContext(c.Request.Context())
 	if err == nil {
 		summary := gin.H{"total": len(apps), "running": 0, "ready": 0, "error": 0}
 		for _, a := range apps {
@@ -70,8 +75,21 @@ func (h *SystemHandler) Health(c *gin.Context) {
 		resp["apps_summary"] = summary
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":     "ok",
+	ready := err == nil
+	for name, configured := range h.Config.Components {
+		actual := components[name]
+		if configured.AutoStart && (actual.Status != component.StatusRunning || configured.ExePath != "" && actual.PID <= 0) {
+			ready = false
+		}
+	}
+	resp["ready"] = ready
+	httpStatus, status := http.StatusOK, "ok"
+	if requireReady && !ready {
+		httpStatus, status = http.StatusServiceUnavailable, "not_ready"
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(httpStatus, gin.H{
+		"status":     status,
 		"data":       resp,
 		"request_id": getRequestID(c),
 	})

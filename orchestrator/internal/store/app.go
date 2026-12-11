@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/stream-kit/orchestrator/internal/model"
@@ -20,12 +21,16 @@ func (s *Store) GetApp(id string) (*model.App, error) {
 }
 
 func (s *Store) ListApps() ([]model.App, error) {
+	return s.ListAppsContext(context.Background())
+}
+
+func (s *Store) ListAppsContext(ctx context.Context) ([]model.App, error) {
 	reader := s.inventoryDB
 	if reader == nil {
 		reader = s.DB
 	}
 	var apps []model.App
-	if err := reader.Order("created_at DESC").Find(&apps).Error; err != nil {
+	if err := reader.WithContext(ctx).Order("created_at DESC").Find(&apps).Error; err != nil {
 		return nil, err
 	}
 	return apps, nil

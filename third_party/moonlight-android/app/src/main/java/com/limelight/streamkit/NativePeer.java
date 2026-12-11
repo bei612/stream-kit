@@ -291,7 +291,13 @@ public final class NativePeer implements AutoCloseable {
                                    RtpTransceiver.RtpTransceiverDirection.SEND_ONLY))
                            .getSender();
     // Creates the SCTP section. The gateway opens moonlight.control in the negotiated association.
-    negotiationChannel = peer.createDataChannel("dummy", new DataChannel.Init());
+    negotiationChannel = peer.createDataChannel("streamkit-video-recovery-v1", new DataChannel.Init());
+  }
+
+  public void requestVideoKeyFrame() {
+    requireMain();
+    if (!closed && negotiationChannel.state() == DataChannel.State.OPEN)
+      negotiationChannel.send(new DataChannel.Buffer(ByteBuffer.wrap(new byte[] {1}), true));
   }
 
   public void createOffer(long hostId, long appId) {

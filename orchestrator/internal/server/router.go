@@ -97,6 +97,7 @@ func (s *Server) setupRoutes() {
 	// Public endpoints (no auth)
 	h := handlers.NewSystemHandler(s.Config, s.Store, s.CompManager, s.Logger)
 	api.GET("/health", h.Health)
+	api.GET("/ready", h.Readiness)
 
 	jwtSecret := handlers.ResolveJWTSecret(s.Config.Server.JWTSecret, s.Config.Server.Password)
 	authHandler := handlers.NewAuthHandler(s.Config.Server.Username, s.Config.Server.Password, jwtSecret)

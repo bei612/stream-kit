@@ -155,7 +155,7 @@ class ManagedPresentationTests(unittest.TestCase):
         self.policy.reconcile()
         reply.return_value.assert_called_once_with(None)
 
-    def test_peer_loss_and_incompatible_hotplug_apply_private_layout(self):
+    def test_peer_loss_restores_maintenance_and_incompatible_hotplug_uses_physical_mode(self):
         self.state.return_value = (10, self.monitors, self.presenting, {"renderer": "xrandr"})
         self.request(True)
         self.policy.owner_changed(None, None, None, None, None, Mock(unpack=lambda: (":1.30", ":1.30", "")))
@@ -167,9 +167,22 @@ class ManagedPresentationTests(unittest.TestCase):
         self.state.return_value = (12, [incompatible, *self.maintenance],
                                    self.logical([incompatible]), {"renderer": "xrandr"})
         reply = self.request(True)
-        reply.return_dbus_error.assert_called_once()
+        reply.return_value.assert_called_once_with(None)
+        reply.return_dbus_error.assert_not_called()
+        self.assertTrue(self.policy.active)
+        stop = self.request(False)
+        stop.return_value.assert_not_called()
         self.assertEqual(len(self.apply.call_args.args[1][0][5]), 2)
-        self.assertFalse(self.policy.active)
+
+    def test_unconnected_maintenance_outputs_do_not_force_a_smaller_physical_mode(self):
+        hdmi = monitor("HDMI-4", mode(1280, 720), mode(2560, 1440, preferred=True))
+        groups = layout.managed_layout([*self.maintenance, hdmi], [], True)
+        self.assertEqual(groups[0][5], [("HDMI-4", "2560x1440@60.0", {})])
+
+    def test_incompatible_secondary_physical_preserves_compatible_maintenance_mirrors(self):
+        other = monitor("DP-1", mode(1280, 720, current=True))
+        desired = layout.managed_layout([other, *self.monitors], self.presenting, True)
+        self.assertEqual([output[0] for output in desired[0][5]], ["HDMI-4", "Virtual-2-1", "Virtual-2-2"])
 
     def test_untrusted_peer_and_missing_maintenance_never_report_success(self):
         self.policy.trusted_sender.return_value = False
