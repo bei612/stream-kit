@@ -111,8 +111,8 @@ public final class ManagedApi {
         this(link, developmentHttp, Dns.SYSTEM);
     }
 
-    ManagedApi(Context context, WatchLink link, boolean developmentHttp) {
-        this(link, developmentHttp, new ManagedLanDns(context, HttpUrl.get(link.origin()).host()), true);
+    ManagedApi(Context context, WatchLink link, boolean developmentHttp, java.util.concurrent.Executor cleanup) {
+        this(link, developmentHttp, new ManagedLanDns(context, HttpUrl.get(link.origin()).host(), cleanup), true);
     }
 
     ManagedApi(WatchLink link, boolean developmentHttp, Dns dns) {

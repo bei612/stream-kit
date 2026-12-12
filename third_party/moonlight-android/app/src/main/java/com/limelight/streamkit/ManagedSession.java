@@ -139,7 +139,7 @@ public final class ManagedSession implements AutoCloseable {
       return false;
     stop();
     this.link = link;
-    api = new ManagedApi(context, link, development);
+    api = new ManagedApi(context, link, development, network);
     lifetime = new ConnectionLifetime();
     continuity = new SessionContinuity();
     online = true;

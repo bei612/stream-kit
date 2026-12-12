@@ -23,7 +23,9 @@ import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.RejectedExecutionException;
 import javax.jmdns.JmDNS;
 import javax.jmdns.ServiceInfo;
 import javax.jmdns.ServiceEvent;
@@ -40,14 +42,16 @@ final class ManagedLanDns implements Dns {
     private final ConnectivityManager connectivity;
     private final WifiManager wifi;
     private final String watchHostname;
+    private final Executor cleanup;
     private final DiscoveryCache<Network> cache = new DiscoveryCache<>(SystemClock::elapsedRealtime);
 
-    ManagedLanDns(Context context, String watchHostname) {
+    ManagedLanDns(Context context, String watchHostname, Executor cleanup) {
         this((ConnectivityManager) context.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE),
-                (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE), watchHostname);
+                (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE), watchHostname, cleanup);
     }
 
-    private ManagedLanDns(ConnectivityManager connectivity, WifiManager wifi, String watchHostname) {
+    private ManagedLanDns(ConnectivityManager connectivity, WifiManager wifi, String watchHostname, Executor cleanup) {
+        this.cleanup = cleanup;
         this.connectivity = connectivity;
         this.wifi = wifi;
         this.watchHostname = watchHostname;
@@ -56,7 +60,7 @@ final class ManagedLanDns implements Dns {
     ManagedLanDns newNetwork() {
         // Even a route-only change with the same network handle and address
         // must not consume a pending result from the previous link.
-        return new ManagedLanDns(connectivity, wifi, watchHostname);
+        return new ManagedLanDns(connectivity, wifi, watchHostname, cleanup);
     }
 
     static boolean allowsDiscovery(String requestedName, String watchHostname) {
@@ -209,8 +213,9 @@ final class ManagedLanDns implements Dns {
                 wifi.createMulticastLock("Stream Kit LAN discovery") : null;
         if (lock != null) lock.acquire();
         long started = SystemClock.elapsedRealtime();
-        long resolved = 0;
-        try (JmDNS dns = JmDNS.create(namedInterface, namedInterface.getHostName())) {
+        JmDNS dns = null;
+        try {
+            dns = JmDNS.create(namedInterface, namedInterface.getHostName());
             // JmDNS 3.6.3 waits the entire timeout on its first list(). Its
             // collector already resolves added services for registered listeners.
             ArrayBlockingQueue<List<InetAddress>> match = new ArrayBlockingQueue<>(1);
@@ -227,7 +232,9 @@ final class ManagedLanDns implements Dns {
             dns.addServiceListener(SERVICE_TYPE, listener);
             try {
                 List<InetAddress> addresses = match.poll(DISCOVERY_MS, TimeUnit.MILLISECONDS);
-                resolved = SystemClock.elapsedRealtime();
+                long resolved = SystemClock.elapsedRealtime();
+                Log.i("StreamKitSession", "stream_timing stage=MDNS_COMPLETE at_ms=" + resolved
+                        + " elapsed_ms=" + (resolved - started) + " matched=" + (addresses != null));
                 if (addresses == null || !network.equals(connectivity.getActiveNetwork()))
                     return Collections.emptyList();
                 return addresses;
@@ -238,11 +245,31 @@ final class ManagedLanDns implements Dns {
                 dns.removeServiceListener(SERVICE_TYPE, listener);
             }
         } finally {
-            long now = SystemClock.elapsedRealtime();
-            if (resolved != 0)
-                Log.i("StreamKitSession", "stream_timing stage=MDNS_COMPLETE at_ms=" + now
-                        + " elapsed_ms=" + (resolved - started) + " close_ms=" + (now - resolved));
             if (lock != null && lock.isHeld()) lock.release();
+            if (dns != null) retire(dns);
+        }
+    }
+
+    // The listener has detached and no longer needs multicast reception. JmDNS
+    // waits for goodbye packets during close. Drain that work on the session's
+    // existing executor, which uses orderly shutdown after the last HTTP call.
+    private void retire(JmDNS dns) {
+        Runnable close = () -> {
+            long start = SystemClock.elapsedRealtime();
+            try {
+                dns.close();
+            } catch (IOException error) {
+                Log.w("StreamKitSession", "LAN discovery close failed", error);
+            } finally {
+                long now = SystemClock.elapsedRealtime();
+                Log.i("StreamKitSession", "stream_timing stage=MDNS_CLOSED at_ms=" + now
+                        + " elapsed_ms=" + (now - start));
+            }
+        };
+        try {
+            cleanup.execute(close);
+        } catch (RejectedExecutionException stopped) {
+            close.run();
         }
     }
 }
