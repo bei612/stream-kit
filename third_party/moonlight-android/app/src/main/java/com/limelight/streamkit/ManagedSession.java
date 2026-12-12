@@ -540,7 +540,11 @@ public final class ManagedSession implements AutoCloseable {
         confirmed.connectionId.equals(current.connectionId) && confirmed.controlEpoch == current.controlEpoch;
   }
 
-  public void stopRemote(ConnectionAuthority confirmed, Runnable onStopped) {
+  public interface RemoteStopResult {
+    void accepted(boolean confirmedStopped);
+  }
+
+  public void stopRemote(ConnectionAuthority confirmed, RemoteStopResult onStopped) {
     checkThread();
     if (remoteStopPending || !hasRemoteStopAuthority(confirmed))
       return;
@@ -561,11 +565,9 @@ public final class ManagedSession implements AutoCloseable {
           owner.terminated = true;
           if (running)
             stop();
-          if (stopped) {
-            onStopped.run();
-          } else {
-            show("已退出串流，服务器仍在确认远端应用是否停止");
-          }
+          // Both 200 and 202 acknowledge the explicit exit. Only 200 confirms
+          // completion on the host. An old response cannot close a new stream.
+          onStopped.accepted(stopped);
         });
       } catch (IOException error) {
         main.post(() -> {

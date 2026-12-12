@@ -113,6 +113,8 @@ public final class ManagedActivity extends Activity {
         this, egl.getEglBaseContext(), video, width, height, BuildConfig.DEBUG, stateView -> {
           boolean firstVideo = entry.getVisibility() != View.GONE && stateView.videoReady;
           chrome.state(stateView);
+          if (!stateView.running && !isDestroyed())
+            video.clearImage();
           if (remoteStopDialog != null && !session.hasRemoteStopAuthority(remoteStopConfirmation))
             remoteStopDialog.dismiss();
           if (!java.util.Objects.equals(exhibitionConnection, stateView.exhibitionConnection)) {
@@ -255,8 +257,8 @@ public final class ManagedActivity extends Activity {
     video.clearImage();
   }
 
-  private void finishAfterRemoteStop() {
-    Toast.makeText(this, "远端应用和串流已停止", Toast.LENGTH_SHORT).show();
+  private void finishAfterRemoteStop(boolean confirmedStopped) {
+    Toast.makeText(this, confirmedStopped ? "远端应用和串流已停止" : "服务器已接受停止请求，正在退出", Toast.LENGTH_SHORT).show();
     finishViewerActivity();
   }
 
