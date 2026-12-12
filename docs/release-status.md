@@ -2,12 +2,20 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-11，现场 Ubuntu 和 Lenovo Pad 均已安装 **0.1.35**，制品对应源码 `52bdd442f4bcb9076bc67b82ea4552651edf3d2f`。现场配置、应用登记、证书和 Pad 签名均通过升级前后核对。Ubuntu 用户服务已启用开机随图形会话启动，当前运行正常，控制面就绪接口通过，媒体 HTTPS 入口返回 200。Pad 从 USB 覆盖安装，设备读回的 APK 与正式包逐字节一致。
+2026-12-12，Ubuntu 主机已安装 **0.1.36**，三个原生组件均来自 `fc4ed5193000a95bbbb020ecd5f82fd6622a4ad5`。本次只调整管理端会话展示，Android 源码未变。Lenovo 保留 **0.1.35**，对应 `52bdd442f4bcb9076bc67b82ea4552651edf3d2f`，经 USB 读回安装包的摘要与现场签名包一致。升级后主机保留应用登记、设备绑定、配置和部署 CA。用户服务及物理输出会话均正常，图形登录自启已启用。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
-| Ubuntu 24.04 amd64 | `stream-kit 0.1.35`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.35/Ubuntu/stream-kit-0.1.35-52bdd442f4bc-ubuntu24.04-amd64-setup.run` · `05629413f21a8446452ca61358fa828504f580a0519a30a71500db8eebbb58fa` |
+| Ubuntu 24.04 amd64 | `stream-kit 0.1.36`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.36/Ubuntu/stream-kit-0.1.36-fc4ed5193000-ubuntu24.04-amd64-setup.run` · `0441e103810891c207d2dede31886a07f6ac27e31ba4d8cfc2acffd4aedd41f9` |
 | Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.35，versionCode 1000071 | `~/Downloads/Stream-Kit-0.1.35/Android/stream-kit-android-0.1.35-1000071-site.apk` · `6c6042fcb249b206bbc194745416c2f33c483a1cdd6cbbcb961ca9002d4031ce` |
+
+Pad 发起连接后，会话开始准备到渲染进程上报运行有约 4.55 秒的间隔。0.1.36 的应用列表和详情标题在此期间显示「观看会话准备中」，操作入口显示「进入串流」。进程信息仍显示原始进程状态。已通过正式管理页核实状态转换，1440、1024、768、390 像素宽度下详情页均无横向溢出。服务就绪检查、媒体入口及控制面实时连接均正常。
+
+升级后，实体 Pad 通过独立 Example 唤起应用。启动至观察到五个新呈现帧耗时 10.116 秒，随后采样 39 个新帧为 30.0 FPS。三次触控均送达，控制与麦克风状态有效。HDMI-0 为主输出，监视口录得 997 Hz 测试音。停止后主机应用归零，物理输出撤销扫描，两个维护输出保留。原有书签与观看链接均已核对，临时应用和书签保护工具已移除。回执保存在 `~/.cache/stream-kit/acceptance/review-035.BGRGVqx6/post/`。本次未验证人耳听感和整机重启。
+
+### 0.1.35 部署及升级前复测
+
+升级前使用独立 Example 完成十轮 Pad 唤起、点按及停止，30 次触控均送达。撤权期间输入未送达，重新授权后触控恢复。一次初始采样在 1.2 秒内未获得五个新帧，已中止并恢复书签，不计入完成轮次。改为按启动前帧时间戳判定新帧后，后八轮采样为 29.73 至 30.55 FPS。一次 Wi-Fi 关闭 3.59 秒后，重新获得 IPv4 地址到观察到三个新帧为 7.622 秒。原业务会话与连接保留，控制代次更新，麦克风恢复。
 
 0.1.35 以实际提交给屏幕的视频帧判断 Pad 画面是否停滞。授权仍有效时，优先在原连接请求关键帧，随后按连接状态处理恢复。Ubuntu 就绪接口核对渲染器和媒体网关。正式管理入口使用部署 CA 验证 HTTPS 后，浏览器建立实时连接，桌面和 390 像素窄屏均能打开应用列表。安装证据保存在 `~/.cache/stream-kit/acceptance/release-035.AhCaiuGb/`。当前托管显示及其专用音频仍在使用原状态目录。
 
