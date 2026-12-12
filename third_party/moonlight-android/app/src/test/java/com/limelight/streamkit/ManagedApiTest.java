@@ -38,6 +38,7 @@ public class ManagedApiTest {
     private String connectionRole = "viewer";
     private String exhibitionFields = "";
     private String watchGraceField = "";
+    private boolean restartSupported;
     private boolean allowRemoteStop;
     private boolean stopPending;
 
@@ -100,6 +101,14 @@ public class ManagedApiTest {
             if (exchange.getMethod().equals("POST")) {
                 code = code == 200 ? 201 : code;
                 result.addHeader("Location", mediaLocation);
+                if (restartSupported) result.addHeader("X-Stream-Ice-Restart", "1");
+                response = "v=0\r\n";
+            } else if (exchange.getMethod().equals("PATCH")) {
+                if (!mediaLocation.equals(path) || !"*".equals(exchange.getHeader("If-Match"))
+                        || !"1".equals(exchange.getHeader("X-Stream-Ice-Generation"))
+                        || !"application/sdp".equals(exchange.getHeader("Content-Type"))
+                        || !"v=0\r\n".equals(exchange.getBody().readUtf8())) code = 400;
+                result.addHeader("Content-Type", "application/sdp");
                 response = "v=0\r\n";
             }
         } else code = 404;
@@ -176,6 +185,31 @@ public class ManagedApiTest {
         } finally {
             release.countDown();
         }
+    }
+
+    @Test public void restartUsesExistingResourceAndRecoveryNeverReplacesAnUnrelatedPeer() throws Exception {
+        ManagedApi api = new ManagedApi(link(), true);
+        ManagedApi.Admission joined = api.open(link());
+        ManagedApi.Ticket fresh = api.ticket(joined.authority);
+        String sdp = "v=0\r\n";
+        ManagedApi.Answer legacy = api.offer(joined, fresh, sdp);
+        assertFalse(legacy.iceRestart);
+        assertThrows(ManagedApi.Failure.class, () -> api.restartIce(joined, fresh, legacy, 1, sdp));
+        restartSupported = true;
+        ManagedApi.Answer media = api.offer(joined, fresh, sdp);
+        assertTrue(media.iceRestart);
+        assertThrows(ManagedApi.Failure.class, () -> api.restartIce(joined, fresh, media, 0, sdp));
+        assertEquals(sdp, api.restartIce(joined, fresh, media, 1, sdp));
+        assertThrows(ManagedApi.Failure.class,
+                () -> api.offer(joined, fresh, sdp, okhttp3.HttpUrl.get("https://elsewhere.invalid/api/host/stream/webrtc/1")));
+        api.deleteMedia(joined, fresh, media.resource, true);
+        api.offer(joined, fresh, sdp, media.resource);
+        api.deleteMedia(joined, fresh, media.resource);
+        assertEquals(9, requests.size());
+        for (int i = 0; i < 6; i++) server.takeRequest(1, TimeUnit.SECONDS);
+        assertEquals("1", server.takeRequest(1, TimeUnit.SECONDS).getHeader("X-Stream-Recovery"));
+        assertEquals("42", server.takeRequest(1, TimeUnit.SECONDS).getHeader("X-Stream-Replaces"));
+        assertNull(server.takeRequest(1, TimeUnit.SECONDS).getHeader("X-Stream-Recovery"));
     }
 
     @Test public void lateSubmittedOfferKeepsItsLocationForCleanup() throws Exception {

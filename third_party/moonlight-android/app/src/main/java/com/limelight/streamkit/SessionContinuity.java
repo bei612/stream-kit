@@ -6,7 +6,13 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class SessionContinuity {
     private static final long AUTHORITY_AGE_MS = 12000;
     private static final long CONNECTION_LEASE_MS = 15000;
+    private static final long NO_PACKETS_MS = 300;
     private static final long MEDIA_GRACE_MS = 800;
+    private static final long RESTART_MS = 800;
+    private static final long TOTAL_REPAIR_MS = 1000;
+    static final long QUALITY_WARMUP_MS = 10000;
+    static final long ATTACH_RETRY_MS = 100;
+    private long restartAt = -1;
     static final long NOTICE_MS = 1000;
     static final long HEARTBEAT_MS = 5000;
     private long authoritySentAt;
@@ -56,6 +62,27 @@ public final class SessionContinuity {
         return disconnectedAt < 0 ? Long.MAX_VALUE : Math.max(0, disconnectedAt + MEDIA_GRACE_MS - now);
     }
 
+    enum Repair { OBSERVE, RESTART_ICE, REBUILD }
+
+    // An ICE restart spends the remaining budget, never a second full grace period.
+    Repair repair(long now, boolean traffic, boolean canRestart) {
+        if (disconnectedAt < 0 || repairDelay(now, traffic) > 0) return Repair.OBSERVE;
+        if (!traffic && canRestart && restartAt < 0 && now - disconnectedAt < TOTAL_REPAIR_MS) {
+            restartAt = now;
+            return Repair.RESTART_ICE;
+        }
+        return Repair.REBUILD;
+    }
+
+    boolean restarting() { return restartAt >= 0; }
+
+    long repairDelay(long now, boolean traffic) {
+        if (disconnectedAt < 0) return Long.MAX_VALUE;
+        long deadline = restarting() ? Math.min(restartAt + RESTART_MS, disconnectedAt + TOTAL_REPAIR_MS)
+                : disconnectedAt + (traffic ? MEDIA_GRACE_MS : NO_PACKETS_MS);
+        return Math.max(0, deadline - now);
+    }
+
     boolean freshFrame(VideoPresentation playback) {
         return disconnectedAt >= 0 && playback.lastPresentedAt.get() > disconnectedAt;
     }
@@ -69,6 +96,7 @@ public final class SessionContinuity {
         private static final long STALL_MS = 1500;
         private static final long RECOVERY_MS = 1000;
         private final AtomicLong lastPresentedAt = new AtomicLong(-1);
+        private final AtomicLong frames = new AtomicLong();
         private long connectedAt = -1;
         private long requestedAt = -1;
 
@@ -83,6 +111,14 @@ public final class SessionContinuity {
 
         void presented(long now) {
             lastPresentedAt.set(now);
+            frames.incrementAndGet();
+        }
+
+        long frameCount() { return frames.get(); }
+
+        long sinceLastFrame(long now) {
+            long last = lastPresentedAt.get();
+            return last < 0 ? -1 : Math.max(0, now - last);
         }
 
         boolean hasPresented() {
@@ -125,7 +161,7 @@ public final class SessionContinuity {
 
     public boolean clearMediaGrace() {
         boolean wasDisconnected = disconnectedAt >= 0;
-        disconnectedAt = -1;
+        disconnectedAt = restartAt = -1;
         return wasDisconnected;
     }
 

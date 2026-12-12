@@ -77,4 +77,26 @@ public final class SessionContinuityTest {
         state.restored();
         assertFalse(state.showNotice(3000));
     }
+
+    @Test
+    public void oneRepairBudgetCoversBothObservationAndRestart() {
+        SessionContinuity state = new SessionContinuity();
+        state.disconnected(1000);
+        assertEquals(300, state.repairDelay(1000, false));
+        assertEquals(SessionContinuity.Repair.OBSERVE, state.repair(1299, false, true));
+        assertEquals(SessionContinuity.Repair.RESTART_ICE, state.repair(1300, false, true));
+        assertEquals(700, state.repairDelay(1300, false));
+        assertEquals(SessionContinuity.Repair.OBSERVE, state.repair(1999, true, true));
+        assertEquals(SessionContinuity.Repair.REBUILD, state.repair(2000, false, true));
+        state.clearMediaGrace();
+        assertFalse(state.restarting());
+        state.disconnected(3000);
+        assertEquals(SessionContinuity.Repair.REBUILD, state.repair(3300, false, false));
+        state.clearMediaGrace();
+        state.disconnected(4000);
+        assertEquals(SessionContinuity.Repair.OBSERVE, state.repair(4300, true, true));
+        assertEquals(SessionContinuity.Repair.REBUILD, state.repair(4800, true, true));
+        state.clearMediaGrace();
+        assertEquals(SessionContinuity.Repair.OBSERVE, state.repair(9000, false, true));
+    }
 }

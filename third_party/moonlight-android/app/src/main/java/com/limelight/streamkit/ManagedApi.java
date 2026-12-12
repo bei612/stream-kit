@@ -92,7 +92,10 @@ public final class ManagedApi {
         public final String sdp;
         public final HttpUrl resource;
         final boolean nativeTouch;
-        Answer(String sdp, HttpUrl resource) {
+        final boolean iceRestart;
+        Answer(String sdp, HttpUrl resource) { this(sdp, resource, false); }
+        Answer(String sdp, HttpUrl resource, boolean iceRestart) {
+            this.iceRestart = iceRestart;
             this.sdp = sdp;
             this.resource = resource;
             boolean declared = false, invalid = false;
@@ -253,6 +256,16 @@ public final class ManagedApi {
             record("REQUEST_SENT", startedAt);
         }
 
+        @Override public void responseHeadersEnd(Call call, Response response) {
+            if (id != 0 && (response.code() >= 400 || "offer".equals(operation)
+                    || "PATCH".equals(operation) || "DELETE".equals(operation))) {
+                long now = SystemClock.elapsedRealtime();
+                Log.i("StreamKitSession", "stream_timing stage=RESPONSE_HEADERS request_id=" + id
+                        + " operation=" + operation + " status=" + response.code()
+                        + " at_ms=" + now + " elapsed_ms=" + (now - startedAt));
+            }
+        }
+
         @Override public void callEnd(Call call) {
             if (recovery != null) recovery.finish(call);
         }
@@ -381,20 +394,57 @@ public final class ManagedApi {
     }
 
     public Answer offer(Admission admission, Ticket ticket, String sdp) throws IOException {
+        return offer(admission, ticket, sdp, null);
+    }
+
+    Answer offer(Admission admission, Ticket ticket, String sdp, HttpUrl previous) throws IOException {
         HttpUrl endpoint = mediaEndpoint(admission, "webrtc");
-        try (Response response = execute(mediaRequest(admission, ticket, endpoint).post(RequestBody.create(sdp, SDP)).build())) {
+        Request.Builder request = mediaRequest(admission, ticket, endpoint);
+        if (previous != null)
+            request.header("X-Stream-Replaces", streamId(admission, previous));
+        try (Response response = execute(request.post(RequestBody.create(sdp, SDP)).build())) {
             if (response.code() != 201) throw failure(response);
             String location = response.header("Location");
             HttpUrl resource = location == null ? null : endpoint.resolve(location);
             if (resource == null) throw protocol();
-            validateMediaResource(admission, resource);
-            return new Answer(body(response), resource);
+            streamId(admission, resource);
+            return new Answer(body(response), resource,
+                    response.headers("X-Stream-Ice-Restart").equals(java.util.Collections.singletonList("1")));
         }
     }
 
     public void deleteMedia(Admission admission, Ticket ticket, HttpUrl resource) throws IOException {
-        try (Response response = execute(mediaRequest(admission, ticket, resource).delete().build())) {
+        deleteMedia(admission, ticket, resource, false);
+    }
+
+    void deleteMedia(Admission admission, Ticket ticket, HttpUrl resource, boolean recovering) throws IOException {
+        streamId(admission, resource);
+        Request.Builder request = mediaRequest(admission, ticket, resource);
+        if (recovering) request.header("X-Stream-Recovery", "1");
+        try (Response response = execute(request.delete().build())) {
             if (response.code() != 404 && response.code() != 410 && !response.isSuccessful()) throw failure(response);
+        }
+    }
+
+    private String streamId(Admission admission, HttpUrl resource) throws IOException {
+        validateMediaResource(admission, resource);
+        if (!resource.encodedPath().matches(".*/webrtc/[0-9]{1,10}")) throw protocol();
+        return resource.pathSegments().get(resource.pathSize() - 1);
+    }
+
+    String restartIce(Admission admission, Ticket ticket, Answer media, int generation, String offer) throws IOException {
+        if (!media.iceRestart || generation <= 0) throw protocol();
+        streamId(admission, media.resource);
+        Request request = mediaRequest(admission, ticket, media.resource)
+                .header("If-Match", "*")
+                .header("X-Stream-Ice-Generation", Integer.toString(generation))
+                .patch(RequestBody.create(offer.getBytes(StandardCharsets.UTF_8), SDP)).build();
+        try (Response response = execute(request)) {
+            if (response.code() != 200) throw failure(response);
+            if (!"application/sdp".equalsIgnoreCase(response.header("Content-Type"))) throw protocol();
+            String sdp = body(response);
+            if (!sdp.startsWith("v=0")) throw protocol();
+            return sdp;
         }
     }
 

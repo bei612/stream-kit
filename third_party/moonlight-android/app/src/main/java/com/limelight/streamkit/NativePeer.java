@@ -7,6 +7,8 @@ import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
 import com.limelight.binding.audio.AndroidAudioRenderer;
 import com.limelight.nvstream.StreamConfiguration;
 import com.limelight.nvstream.jni.MoonBridge;
@@ -22,6 +24,8 @@ import org.webrtc.audio.JavaAudioDeviceModule;
 public final class NativePeer implements AutoCloseable {
   public interface Listener {
     void offerReady(String sdp);
+    void restartApplied();
+    void pathChanged();
     void connected();
     void disconnected();
     void failed(String reason);
@@ -131,7 +135,9 @@ public final class NativePeer implements AutoCloseable {
   private AudioTrack microphoneTrack;
   private AudioSource microphoneSource;
   private volatile boolean closed;
-  private boolean offerSent;
+  private boolean offerSent, localOfferReady;
+  private final ReceiverHealth health = new ReceiverHealth();
+  private long lastKeyFrameRequest = -1;
   private String offerAttributes;
   private org.json.JSONObject microphoneSettings;
   private boolean playbackEnabled = true;
@@ -289,11 +295,50 @@ public final class NativePeer implements AutoCloseable {
     negotiationChannel = peer.createDataChannel("streamkit-video-recovery-v1", new DataChannel.Init());
   }
 
-  public void requestVideoKeyFrame() {
-    requireMain();
-    if (!closed && negotiationChannel.state() == DataChannel.State.OPEN)
-      negotiationChannel.send(new DataChannel.Buffer(ByteBuffer.wrap(new byte[] {1}), true));
+  private static void timing(String event) {
+    Log.i("StreamKitSession", "stream_timing stage=" + event + " at_ms=" + SystemClock.elapsedRealtime());
   }
+
+  void requestVideoKeyFrame() {
+    requireMain();
+    long now = SystemClock.elapsedRealtime();
+    if (closed || (lastKeyFrameRequest >= 0 && now - lastKeyFrameRequest < 250)) return;
+    boolean queued = negotiationChannel.state() == DataChannel.State.OPEN
+        && negotiationChannel.send(new DataChannel.Buffer(ByteBuffer.wrap(new byte[] {1}), true));
+    if (queued) lastKeyFrameRequest = now;
+    timing(queued ? "KEYFRAME_QUEUED" : "KEYFRAME_UNAVAILABLE");
+  }
+
+  void beginProbe() {
+    timing("PROBE last_packet_ms=" + health.lastPacketAt());
+    health.reset();
+    lastKeyFrameRequest = -1;
+  }
+
+  boolean receivingVideo() { return health.receivedVideo(); }
+
+  long sample(long now, SessionContinuity.VideoPresentation playback, boolean probing, boolean recovering) {
+    requireMain();
+    long delay = health.untilNext(now, probing);
+    if (delay > 0) return delay;
+    long request = health.begin(now);
+    peer.getStats(report -> post(() -> health.complete(request, new ReceiverHealth.Sample(report,
+        SystemClock.elapsedRealtime(), playback, mediaSettings.getRefreshRate()), recovering, healthEvents)));
+    return probing ? ReceiverHealth.PROBING_MS : ReceiverHealth.PLAYING_MS;
+  }
+
+  private final ReceiverHealth.Listener healthEvents = new ReceiverHealth.Listener() {
+    @Override public void keyFrame(long at) {
+      if (lastKeyFrameRequest >= 0) {
+        timing("KEYFRAME_DECODED request_age_ms=" + (at - lastKeyFrameRequest));
+        lastKeyFrameRequest = -1;
+      }
+    }
+    @Override public void feedback(byte[] bytes) {
+      if (negotiationChannel.state() == DataChannel.State.OPEN && negotiationChannel.bufferedAmount() == 0)
+        negotiationChannel.send(new DataChannel.Buffer(ByteBuffer.wrap(bytes), false));
+    }
+  };
 
   public void createOffer(long hostId, long appId) {
     requireMain();
@@ -315,25 +360,43 @@ public final class NativePeer implements AutoCloseable {
         + "a=x-moonlight-hdr:0\r\n"
         + "a=x-moonlight-local-audio-play-mode:" + (settings.getPlayLocalAudio() ? "1" : "0")
         + "\r\n";
+    gatherOffer();
+    main.postDelayed(() -> {
+      if (!closed && !offerSent && peer.getRemoteDescription() == null)
+        listener.failed("ICE_GATHERING_TIMEOUT");
+    }, 12000);
+  }
+
+  boolean restartIce() {
+    requireMain();
+    if (closed || !offerSent || peer.signalingState() != PeerConnection.SignalingState.STABLE)
+      return false;
+    timing("ICE_RESTART");
+    peer.restartIce();
+    gatherOffer();
+    return true;
+  }
+
+  private void gatherOffer() {
+    offerSent = localOfferReady = false;
     peer.createOffer(new SdpCallbacks() {
       @Override
       public void onCreateSuccess(SessionDescription description) {
         post(() -> peer.setLocalDescription(new SdpCallbacks() {
           @Override
           public void onSetSuccess() {
-            post(NativePeer.this::sendGatheredOffer);
+            post(() -> {
+              localOfferReady = true;
+              sendGatheredOffer();
+            });
           }
         }, description));
       }
     }, new MediaConstraints());
-    main.postDelayed(() -> {
-      if (!closed && !offerSent)
-        listener.failed("ICE_GATHERING_TIMEOUT");
-    }, 12000);
   }
 
   private void sendGatheredOffer() {
-    if (closed || offerSent
+    if (closed || !localOfferReady || offerSent
         || peer.iceGatheringState() != PeerConnection.IceGatheringState.COMPLETE)
       return;
     SessionDescription local = peer.getLocalDescription();
@@ -349,11 +412,14 @@ public final class NativePeer implements AutoCloseable {
     listener.offerReady(sdp.substring(0, media) + offerAttributes + sdp.substring(media));
   }
 
-  public void answer(String sdp) {
+  void answer(String sdp, boolean restart) {
     requireMain();
-    if (!closed)
-      peer.setRemoteDescription(
-          new SdpCallbacks(), new SessionDescription(SessionDescription.Type.ANSWER, sdp));
+    if (closed) return;
+    peer.setRemoteDescription(new SdpCallbacks() {
+      @Override public void onSetSuccess() {
+        if (restart) post(listener::restartApplied);
+      }
+    }, new SessionDescription(SessionDescription.Type.ANSWER, sdp));
   }
 
   public boolean setMicrophone(boolean enabled) {
@@ -520,9 +586,28 @@ public final class NativePeer implements AutoCloseable {
     @Override
     public void onSignalingChange(PeerConnection.SignalingState state) {}
     @Override
-    public void onIceConnectionChange(PeerConnection.IceConnectionState state) {}
+    public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
+      post(() -> {
+        timing("ICE_STATE state=" + state);
+        if (state == PeerConnection.IceConnectionState.FAILED) listener.failed("ICE_FAILED");
+        else if (state == PeerConnection.IceConnectionState.CONNECTED
+            || state == PeerConnection.IceConnectionState.COMPLETED) listener.pathChanged();
+      });
+    }
     @Override
-    public void onIceConnectionReceivingChange(boolean receiving) {}
+    public void onIceConnectionReceivingChange(boolean receiving) {
+      post(() -> {
+        timing("ICE_RECEIVING active=" + receiving);
+        if (receiving) listener.pathChanged();
+      });
+    }
+    @Override
+    public void onSelectedCandidatePairChanged(CandidatePairChangeEvent event) {
+      post(() -> {
+        timing("ICE_PAIR_CHANGED");
+        listener.pathChanged();
+      });
+    }
     @Override
     public void onIceCandidate(IceCandidate candidate) {}
     @Override

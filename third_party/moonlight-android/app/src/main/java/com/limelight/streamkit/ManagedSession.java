@@ -77,7 +77,11 @@ public final class ManagedSession implements AutoCloseable {
   private Runnable pendingRetry;
   private ManagedApi.Admission admission;
   private ManagedApi.Ticket ticket;
-  private ManagedApi.Answer answer;
+  private ManagedApi.Answer answer, replacing;
+  private ManagedApi.Ticket deferredRetirement;
+  private int iceGeneration;
+  private boolean restartPending;
+  private long qualityWarmupUntil;
   private NativePeer peer;
   private SessionContinuity.VideoPresentation playback;
   private WatchLink link;
@@ -228,7 +232,22 @@ public final class ManagedSession implements AutoCloseable {
             }, ice, authority, new NativePeer.Listener() {
               @Override
               public void offerReady(String sdp) {
-                sendOffer(op, sdp);
+                if (restartPending) sendIceRestart(op, sdp);
+                else sendOffer(op, sdp, false);
+              }
+              @Override
+              public void restartApplied() {
+                if (!valid(op) || !restartPending) return;
+                restartPending = false;
+                Log.i(TAG, "stream_timing stage=ICE_APPLIED generation=" + iceGeneration
+                    + " at_ms=" + SystemClock.elapsedRealtime());
+                pathChanged();
+                wake();
+              }
+              @Override
+              public void pathChanged() {
+                if (valid(op) && online && probing && !owner.isStoppingRemotely())
+                  peer.requestVideoKeyFrame();
               }
               @Override
               public void connected() {
@@ -304,28 +323,70 @@ public final class ManagedSession implements AutoCloseable {
     });
   }
 
-  private void sendOffer(long op, String sdp) {
+  private void sendIceRestart(long op, String sdp) {
+    if (!valid(op) || !restartPending || !online || lifetime.isStoppingRemotely()) return;
+    ManagedApi client = api.forOperation();
+    ConnectionAuthority current = authority.snapshot();
+    ManagedApi.Admission joined = admission;
+    ManagedApi.Answer media = answer;
+    int generation = ++iceGeneration;
+    submit(() -> {
+      try {
+        ManagedApi.Ticket fresh = client.ticket(current);
+        String remote = client.restartIce(joined, fresh, media, generation, sdp);
+        main.post(() -> {
+          if (!valid(op) || media != answer || !restartPending || generation != iceGeneration) return;
+          ticket = fresh;
+          peer.answer(remote, true);
+        });
+      } catch (Exception error) {
+        main.post(() -> {
+          if (valid(op) && generation == iceGeneration && restartPending) {
+            // An expired media ticket does not imply the viewing grant has been revoked.
+            if (error instanceof ManagedApi.Failure
+                && "CONNECTION_TERMINATED".equals(((ManagedApi.Failure) error).code))
+              terminateConnection(lifetime);
+            else
+              recover(safeReason("ICE restart", error));
+          }
+        });
+      }
+    });
+  }
+
+  private void sendOffer(long op, String sdp, boolean retried) {
     if (!valid(op))
       return;
     ManagedApi client = api.forOperation();
     ConnectionLifetime owner = lifetime;
     ManagedApi.Admission joined = admission;
     ConnectionAuthority current = authority.snapshot();
+    ManagedApi.Answer old = replacing;
     submit(() -> {
       try {
         ManagedApi.Ticket fresh = client.ticket(current);
-        ManagedApi.Answer response = client.offer(joined, fresh, sdp);
+        ManagedApi.Answer response = client.offer(joined, fresh, sdp, old == null ? null : old.resource);
         main.post(() -> {
           if (!valid(op)) {
-            deleteQuietly(client, joined, fresh, response, owner);
+            deleteMedia(client, joined, fresh, response, owner, false);
             return;
           }
           ticket = fresh;
           answer = response;
-          peer.answer(response.sdp);
+          replacing = null;
+          iceGeneration = 0;
+          peer.answer(response.sdp, false);
         });
       } catch (Exception error) {
-        main.post(() -> { connectionFailure(op, owner, "media offer", error); });
+        main.post(() -> {
+          if (!retried && old != null && valid(op) && error instanceof ManagedApi.Failure
+              && ((ManagedApi.Failure) error).status == 409) {
+            // Same local offer, fresh media ticket. Do not repeat lease recovery.
+            scheduleRetry(op, () -> sendOffer(op, sdp, true), SessionContinuity.ATTACH_RETRY_MS);
+            return;
+          }
+          connectionFailure(op, owner, "media offer", error);
+        });
       }
     });
   }
@@ -367,7 +428,7 @@ public final class ManagedSession implements AutoCloseable {
     cancelRetry();
     interrupted(now);
     if (available) continuity.networkAvailable();
-    if (recovering || answer == null || peer == null) {
+    if (recovering || answer == null || peer == null || restartPending) {
       // Incomplete offers and resumes belong to the old network.
       recovering = false;
       recover("network changed during negotiation");
@@ -390,7 +451,7 @@ public final class ManagedSession implements AutoCloseable {
     probing = true;
     trace.begin(ConnectionTrace.Path.RETAINED_PEER, authority.snapshot(), now);
     presentation.set(trace.presentation());
-    if (transportConnected) trace.record(ConnectionTrace.Stage.TRANSPORT_READY, authority.snapshot(), now);
+    peer.beginProbe();
     authority.pauseTransport();
     synchronizeMicrophone();
     peer.requestVideoKeyFrame();
@@ -400,11 +461,14 @@ public final class ManagedSession implements AutoCloseable {
   private void presented() {
     if (!online || playback == null || !playback.hasPresented()) return;
     if (probing) {
-      if (!continuity.freshFrame(playback)) return;
+      if (restartPending || !continuity.freshFrame(playback)) return;
+      if (transportConnected)
+        trace.record(ConnectionTrace.Stage.TRANSPORT_READY, authority.snapshot(), SystemClock.elapsedRealtime());
       probing = false;
       continuity.clearMediaGrace();
     } else if (videoReady) return;
     videoReady = true;
+    qualityWarmupUntil = SystemClock.elapsedRealtime() + SessionContinuity.QUALITY_WARMUP_MS;
     if (continuity.authorityStale(SystemClock.elapsedRealtime())) expireAuthority(SystemClock.elapsedRealtime());
     if (transportConnected && !lifetime.isStoppingRemotely()) {
       authority.setTransportReady(authority.generation(), true);
@@ -424,12 +488,23 @@ public final class ManagedSession implements AutoCloseable {
         synchronizeMicrophone();
       if (peer != null && playback != null) {
         presented();
-        if (probing && continuity.mediaRecoveryDue(now)) {
-          recover("no presentation on retained peer");
-          return;
-        }
+        delay = Math.min(delay, peer.sample(now, playback, probing,
+            probing || !videoReady || now < qualityWarmupUntil));
         if (probing) {
-          delay = Math.min(delay, continuity.probeDelay(now));
+          boolean traffic = peer.receivingVideo();
+          boolean canRestart = answer != null && answer.iceRestart && !continuity.leaseElapsed(now);
+          SessionContinuity.Repair repair = continuity.repair(now, traffic, canRestart);
+          if (repair == SessionContinuity.Repair.RESTART_ICE) {
+            restartPending = peer.restartIce();
+            if (!restartPending) {
+              recover("ICE signaling unavailable");
+              return;
+            }
+          } else if (repair == SessionContinuity.Repair.REBUILD) {
+            recover(traffic ? "no presentation on retained peer" : "no video packets on retained peer");
+            return;
+          }
+          delay = Math.min(delay, continuity.repairDelay(now, traffic));
         } else {
           SessionContinuity.VideoAction action = playback.check(now);
           if (action == SessionContinuity.VideoAction.REQUEST_KEY_FRAME) {
@@ -579,6 +654,7 @@ public final class ManagedSession implements AutoCloseable {
     api.cancelRecovery();
     long op = ++operation;
     main.removeCallbacks(pulse);
+    cancelRetry();
     authority.pauseTransport();
     closeMedia();
     heartbeatPending = false;
@@ -818,6 +894,7 @@ public final class ManagedSession implements AutoCloseable {
 
   private void closeMedia() {
     continuity.clearMediaGrace();
+    restartPending = false;
     videoReady = probing = transportConnected = false;
     presentation = null;
     playback = null;
@@ -828,20 +905,33 @@ public final class ManagedSession implements AutoCloseable {
     microphoneLive = false;
     microphoneEnabledOnPeer = false;
     microphoneFailed = false;
-    if (answer != null && ticket != null && admission != null && !lifetime.terminated)
-      deleteQuietly(api, admission, ticket, answer, lifetime);
+    // Preserve the previous resource across offline retries. The replacement offer
+    // can retire exactly that attachment even if DELETE was lost during handover.
+    if (answer != null && ticket != null && admission != null && !lifetime.terminated) {
+      replacing = answer;
+      deferredRetirement = ticket;
+    }
+    if (deferredRetirement != null && online) {
+      deleteMedia(api, admission, deferredRetirement, replacing, lifetime, running && recovering);
+      deferredRetirement = null;
+    }
+    if (!running) {
+      replacing = null;
+      deferredRetirement = null;
+    }
     answer = null;
     ticket = null;
   }
 
-  private void deleteQuietly(ManagedApi client, ManagedApi.Admission joined,
-      ManagedApi.Ticket credential, ManagedApi.Answer media, ConnectionLifetime owner) {
+  private void deleteMedia(ManagedApi client, ManagedApi.Admission joined,
+      ManagedApi.Ticket credential, ManagedApi.Answer media, ConnectionLifetime owner, boolean recovering) {
     owner.cleanup(() -> submit(() -> {
       if (owner.terminated)
         return;
       try {
-        client.deleteMedia(joined, credential, media.resource);
-      } catch (IOException ignored) {
+        client.deleteMedia(joined, credential, media.resource, recovering);
+      } catch (IOException error) {
+        Log.w(TAG, safeReason("media retirement", error));
       }
     }));
   }
