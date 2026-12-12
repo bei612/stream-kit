@@ -203,11 +203,17 @@ impl Policy {
             let next = rate(base, self.level - 1) as f64;
             let demand = next.min(current * next / rate(base, self.level) as f64);
             let sufficient = r.available_kbps >= demand * 1.25;
-            // If the receiver has no estimator, allow one bounded next-tier trial
-            // only after a full stable interval. Failed trials double the dwell.
-            if now.duration_since(since) < Duration::from_secs(self.upgrade_delay)
-                || (!sufficient && r.available_kbps > 0.)
-            {
+            // Without bandwidth probing the inbound estimate can simply
+            // track delivered bytes. Break that deadlock only after a longer
+            // clean interval. A real deficit still blocks the probe.
+            let stable_for = now.duration_since(since).as_secs();
+            let trial = stable_for >= self.upgrade_delay.max(45)
+                && r.available_kbps >= current * 0.90
+                && r.rtt_ms < 40.
+                && r.jitter_ms < 10.
+                && r.loss_pct < 0.5
+                && r.received_fps >= expected * 0.95;
+            if stable_for < self.upgrade_delay || (!sufficient && r.available_kbps > 0. && !trial) {
                 return None;
             }
             self.level -= 1;
@@ -344,6 +350,36 @@ mod tests {
             for i in 0..=30 {
                 let decision = p.observe(start + Duration::from_secs(i), r, 30., 40., 10000);
                 assert_eq!(decision, if i == 30 { expected } else { None });
+            }
+        }
+    }
+
+    #[test]
+    fn application_limited_estimate_allows_only_a_delayed_one_step_trial() {
+        let start = Instant::now() + Duration::from_secs(11);
+        for (available, rtt, dwell, upgrade) in [
+            (706., 1., 30, Some(45)),
+            (706., 1., 60, Some(60)),
+            (500., 1., 30, None),
+            (706., 55., 30, None),
+        ] {
+            let mut p = Policy::new(AdaptiveConfig {
+                enabled: true,
+                ..Default::default()
+            });
+            p.level = 2;
+            p.upgrade_delay = dwell;
+            let r = Report {
+                kbps: 738.,
+                available_kbps: available,
+                rtt_ms: rtt,
+                ..sample()
+            };
+            for i in 0..=65 {
+                assert_eq!(
+                    p.observe(start + Duration::from_secs(i), r, 30., 738., 10000),
+                    (Some(i) == upgrade).then_some(1)
+                );
             }
         }
     }
