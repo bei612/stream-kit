@@ -20,6 +20,9 @@ function componentDisplayName(name: string, t: (key: MessageKey) => string) {
 export default function Dashboard() {
   const { t } = useManagementLocale()
   const health = useQuery({ queryKey: managementKeys.health, queryFn: api.health, pollInterval: 15000 })
+  const runtime = useQuery({ queryKey: managementKeys.runtimeMemory, queryFn: api.runtimeMemory, pollInterval: 30000 })
+  const memory = !runtime.error && runtime.data?.memory
+  const gib = (bytes: number) => (bytes / 2 ** 30).toFixed(1)
   const comps = useQuery({
     queryKey: managementKeys.components,
     queryFn: useCallback((signal: AbortSignal) => api.listComponents(signal), []),
@@ -66,6 +69,14 @@ export default function Dashboard() {
           )}
         </ContentGrid>
 
+        {memory && memory.commit_limit_bytes > 0 && (
+          <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm tabular-nums">
+            <span>{t('dashboard.commit')} <strong>{gib(memory.committed_bytes)} / {gib(memory.commit_limit_bytes)} GiB</strong></span>
+            <progress className="h-2 min-w-28 flex-1 accent-primary" aria-label={t('dashboard.commit')}
+              value={memory.committed_bytes} max={memory.commit_limit_bytes} />
+            <span>{t('dashboard.available')} <strong>{gib(memory.physical_available_bytes)} GiB</strong></span>
+          </Card>
+        )}
         {/* App overview */}
         <ContentGrid variant="metrics">
           {[

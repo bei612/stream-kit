@@ -10,6 +10,7 @@ export const managementQueryClient = new QueryClient({
 
 export const managementKeys = {
   health: ['management', 'health'] as const,
+  runtimeMemory: ['management', 'runtime-memory'] as const,
   components: ['management', 'components'] as const,
   apps: ['management', 'apps'] as const,
   app: (id: string | undefined) => ['management', 'app', id ?? null] as const,

@@ -32,6 +32,75 @@ func expiredPeer(t *testing.T, m *Manager) (*RenderSession, *Connection) {
 	return s, c
 }
 
+func TestLongWatchRejoinFencesOldAuthorityAcrossRestart(t *testing.T) {
+	st := historyStore(t)
+	m, err := NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := m.Ensure(1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := m.JoinDevice(s.ID, "initial", "android", "pad")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = m.SetExhibitionDevice("", s.ID, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	c, err := m.JoinWatchDevice(s.ID, "guest", "android", "pad", "watch")
+	if err != nil || !c.Exhibition {
+		t.Fatal(c, err)
+	}
+	expire := func() {
+		t.Helper()
+		m.mu.Lock()
+		m.sessions[s.ID].Connections[c.ID].ExpiresAt = time.Now().Add(-24 * time.Hour)
+		m.mu.Unlock()
+		if n, err := m.SweepExpired(time.Now()); err != nil || n != 1 {
+			t.Fatal(n, err)
+		}
+		if _, err := m.SweepExpired(time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expire()
+	m, err = NewManagerWithStore(nil, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.ResumeConnection(s.ID, c.ID, c.UserID); !errors.Is(err, ErrNotFound) {
+		t.Fatal("stale credential accepted", err)
+	}
+	for _, pair := range [][2]string{{"pad", "other"}, {"other", "watch"}, {"", "watch"}, {"pad", ""}} {
+		if _, err := m.RejoinWatchDevice(s.ID, c.ID, pair[0], pair[1]); !errors.Is(err, ErrNotFound) {
+			t.Fatal(pair, err)
+		}
+	}
+	for range 2 {
+		r, err := m.RejoinWatchDevice(s.ID, c.ID, "pad", "watch")
+		if err != nil || !r.Exhibition || r.MicrophoneLive || r.ID != c.ID {
+			t.Fatal(r, err)
+		}
+	}
+	expire()
+	if err := m.Release(s.ID); err != nil {
+		t.Fatal(err)
+	}
+	r, err := m.RejoinWatchDevice(s.ID, c.ID, "pad", "watch")
+	if err != nil || r.Role != "viewer" || r.Exhibition {
+		t.Fatal("release bypassed", r, err)
+	}
+	expire()
+	if err := m.Disconnect(s.ID, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.RejoinWatchDevice(s.ID, c.ID, "pad", "watch"); !errors.Is(err, ErrNotFound) {
+		t.Fatal("disconnect bypassed", err)
+	}
+}
+
 func TestExpiredResumePersistsAndNeverRestoresControl(t *testing.T) {
 	st, err := store.New(filepath.Join(t.TempDir(), "state.sqlite"))
 	if err != nil {

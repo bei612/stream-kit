@@ -101,9 +101,18 @@ func (h *ClientSessionHandler) invite(c *gin.Context, hostID, appID int64) {
 		respondSessionError(c, err)
 		return
 	}
-	token := identity.Sign(identity.Invitation, identity.Claims{Subject: c.GetString("username"), SessionID: s.ID, IssuedAt: now.Unix(), ExpiresAt: expires.Unix()}, h.invitationKey)
+	token := identity.Sign(identity.Invitation, identity.Claims{Subject: c.GetString("username"), WatchBinding: c.GetString("watchBinding"), SessionID: s.ID, IssuedAt: now.Unix(), ExpiresAt: expires.Unix()}, h.invitationKey)
 	c.Header("Cache-Control", "no-store")
 	okResponse(c, ViewingInvitation{Invitation: token, SessionID: s.ID, HostID: s.HostID, AppID: s.AppID, GatewayPublicURL: h.GatewayPublicURL, ExpiresAt: expires})
+}
+
+func androidDeviceID(proof string) string {
+	raw, err := base64.RawURLEncoding.Strict().DecodeString(proof)
+	if err != nil || len(raw) != sha256.Size {
+		return ""
+	}
+	digest := sha256.Sum256(raw)
+	return hex.EncodeToString(digest[:])
 }
 
 func (h *ClientSessionHandler) Join(c *gin.Context) {
@@ -120,17 +129,16 @@ func (h *ClientSessionHandler) Join(c *gin.Context) {
 		requestError(c, err, "CONFIG_INVALID", "invalid client metadata")
 		return
 	}
-	deviceID := ""
+	deviceID, binding := "", ""
 	if proof := c.GetHeader("X-StreamKit-Device"); proof != "" {
-		raw, err := base64.RawURLEncoding.Strict().DecodeString(proof)
-		if err != nil || len(raw) != sha256.Size || req.ClientType != "android" {
+		deviceID = androidDeviceID(proof)
+		if deviceID == "" || req.ClientType != "android" {
 			errResponse(c, 400, "CONFIG_INVALID", "invalid device credential")
 			return
 		}
-		digest := sha256.Sum256(raw)
-		deviceID = hex.EncodeToString(digest[:])
+		binding = claims.WatchBinding
 	}
-	connection, err := h.sessions.Manager.JoinDevice(claims.SessionID, "guest:"+uuid.NewString(), req.ClientType, deviceID)
+	connection, err := h.sessions.Manager.JoinWatchDevice(claims.SessionID, "guest:"+uuid.NewString(), req.ClientType, deviceID, binding)
 	if err != nil {
 		respondSessionError(c, err)
 		return

@@ -46,7 +46,9 @@ final class ViewerSettingsDialog {
         choice("视频编码", new String[] {"使用服务器配置", "H.264", "HEVC / H.265", "AV1", "自动"},
             codecs, settings.text("videoCodec", ""));
     Switch local = switcher("在服务器本机播放声音", settings.enabled("playAudioLocal", false));
-    label("麦克风 · 保存后重连生效");
+    label("麦克风");
+    SeekBar manualGain = manualGain(ViewerSettings.microphoneGainDb(settings.snapshot()));
+    label("输入设备、回声消除、噪声抑制及自动增益保存后重连生效");
     JSONObject mic = settings.snapshot().optJSONObject("microphoneInput");
     if (mic == null)
       mic = new JSONObject();
@@ -118,6 +120,7 @@ final class ViewerSettingsDialog {
             if (settings.snapshot().has("microphoneInput") || input.getSelectedItemPosition() != 0
                 || !echo.isChecked() || !noise.isChecked() || !gain.isChecked())
               settings.set("microphoneInput", microphone);
+            settings.set(ViewerSettings.MICROPHONE_GAIN_DB, manualGain.getProgress());
             settings.set("enterFullscreenOnStreamStart", fullscreen.isChecked());
             settings.set("sidebarEdge", edges[edge.getSelectedItemPosition()]);
             settings.set("hideSidebarButton", hide.isChecked());
@@ -157,6 +160,35 @@ final class ViewerSettingsDialog {
       field.setText(String.valueOf(value));
     content.addView(field);
     return field;
+  }
+  private SeekBar manualGain(int initialDb) {
+    TextView reading = new TextView(activity);
+    reading.setTextSize(16);
+    content.addView(reading);
+    SeekBar slider = new SeekBar(activity);
+    slider.setMax(MicrophoneGain.MAX_DB);
+    slider.setMinHeight(Math.round(48 * activity.getResources().getDisplayMetrics().density));
+    slider.setKeyProgressIncrement(1);
+    slider.setProgress(initialDb);
+    slider.setContentDescription("麦克风手动增益");
+    reading.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    updateGainReading(reading, slider, initialDb);
+    slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+      public void onProgressChanged(SeekBar control, int value, boolean fromUser) {
+        updateGainReading(reading, control, value);
+      }
+      public void onStartTrackingTouch(SeekBar control) {}
+      public void onStopTrackingTouch(SeekBar control) {}
+    });
+    content.addView(slider);
+    label("0–25 dB · 保存后即时生效");
+    return slider;
+  }
+  private static void updateGainReading(TextView reading, SeekBar slider, int value) {
+    String text = (value > 0 ? "+" : "") + value + " dB";
+    reading.setText("手动增益  " + text);
+    if (android.os.Build.VERSION.SDK_INT >= 30)
+      slider.setStateDescription(text);
   }
   private Switch switcher(String title, boolean checked) {
     Switch field = new Switch(activity);

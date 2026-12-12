@@ -21,7 +21,7 @@ final class ViewerChrome {
   final TextView status, sidebarStatus;
   private final TextView authorityBadge, authorityDetail;
   final EditText address;
-  final Button connect, cancel, changeServer, forget, microphone, disconnect, keyboard, keycode,
+  final Button connect, cancel, entrySettings, changeServer, forget, microphone, disconnect, keyboard, keycode,
       pointer, fullscreen, stats, settings, sound, stopRemote;
   final Spinner mouseMode, touchMode;
   private final Activity activity;
@@ -82,8 +82,9 @@ final class ViewerChrome {
     cancel = button("取消连接", SURFACE);
     entry.addView(cancel, spacedRow());
     cancel.setVisibility(View.GONE);
+    entrySettings = button("串流设置", SURFACE);
     changeServer = button("修改服务器地址", SURFACE);
-    entry.addView(changeServer, spacedRow());
+    pair(entry, entrySettings, changeServer);
     changeServer.setEnabled(false);
     forget = button("清除已保存链接", SURFACE);
     entry.addView(forget, spacedRow());
@@ -121,24 +122,24 @@ final class ViewerChrome {
     actions.addView(authorityDetail, row(-1, -2));
     keyboard = button("键盘", SURFACE);
     keycode = button("发送按键", SURFACE);
-    pair(keyboard, keycode);
+    pair(actions, keyboard, keycode);
     pointer = button("锁定鼠标", SURFACE);
     fullscreen = button("全屏", SURFACE);
-    pair(pointer, fullscreen);
+    pair(actions, pointer, fullscreen);
     stats = button("统计信息", SURFACE);
     settings = button("设置", SURFACE);
-    pair(stats, settings);
+    pair(actions, stats, settings);
     sound = button("声音已开启", SURFACE);
     microphone = button("麦克风已关闭", SURFACE);
-    pair(sound, microphone);
+    pair(actions, sound, microphone);
     section("操控方式 · 即时生效");
     mouseMode = select("鼠标模式", new String[] {"相对模式", "跟随", "本地光标", "点击并拖动"});
     touchMode = select("触屏模式", new String[] {"触摸", "相对模式", "本地光标", "点击并拖动"});
-    disconnect = button("仅退出本设备", Color.rgb(68, 35, 44));
-    actions.addView(disconnect, spacedRow());
     stopRemote = button("停止远端应用并退出", Color.rgb(68, 35, 44));
     stopRemote.setVisibility(View.GONE);
     actions.addView(stopRemote, spacedRow());
+    disconnect = button("仅退出本设备", Color.rgb(68, 35, 44));
+    actions.addView(disconnect, spacedRow());
     FrameLayout.LayoutParams panel = new FrameLayout.LayoutParams(
         Math.min(dp(312), activity.getResources().getDisplayMetrics().widthPixels - dp(44)), -1,
         Gravity.LEFT);
@@ -266,13 +267,13 @@ final class ViewerChrome {
     view.setMinimumHeight(0);
     return view;
   }
-  private void pair(Button first, Button second) {
+  private void pair(LinearLayout parent, Button first, Button second) {
     LinearLayout line = new LinearLayout(activity);
     LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, dp(44), 1);
     left.rightMargin = dp(8);
     line.addView(first, left);
     line.addView(second, new LinearLayout.LayoutParams(0, dp(44), 1));
-    actions.addView(line, spacedRow());
+    parent.addView(line, spacedRow());
   }
   private void section(String title) {
     TextView view = label(title, 12, MUTED);

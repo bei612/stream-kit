@@ -7,6 +7,7 @@ import org.json.JSONObject;
 
 /** Viewer overrides use the same names and values as Web mlSettings. No credentials. */
 final class ViewerSettings {
+  static final String MICROPHONE_GAIN_DB = "microphoneGainDb";
   private final SharedPreferences storage;
   private JSONObject values;
 
@@ -47,6 +48,10 @@ final class ViewerSettings {
     } catch (JSONException error) {
       throw new IllegalStateException("Invalid viewer preferences");
     }
+  }
+
+  static int microphoneGainDb(JSONObject overrides) {
+    return MicrophoneGain.clampDb(overrides.optInt(MICROPHONE_GAIN_DB, MicrophoneGain.DEFAULT_DB));
   }
 
   /** Merge only native media options; UI/input preferences never enter media negotiation. */

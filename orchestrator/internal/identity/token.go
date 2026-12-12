@@ -27,6 +27,7 @@ type Header struct {
 	Typ string `json:"typ"`
 }
 type Claims struct {
+	WatchBinding string `json:"watch_binding,omitempty"`
 	Subject      string `json:"sub"`
 	SessionID    string `json:"session_id"`
 	ConnectionID string `json:"connection_id,omitempty"`

@@ -26,6 +26,7 @@ public class ManagedApiTest {
     private String connectionRole = "viewer";
     private boolean allowRemoteStop;
     private boolean stopPending;
+    private boolean mismatchedStopStatus;
 
     @Before public void start() throws Exception {
         server = new MockWebServer();
@@ -59,6 +60,14 @@ public class ManagedApiTest {
             if (redirect) { code = 302; result.addHeader("Location", base + "/redirected"); }
             result.addHeader("X-Stream-Port", String.valueOf(server.getPort()));
             response = "{\"invitation\":\"invitation-secret\",\"session_id\":\"session-1\",\"host_id\":17,\"app_id\":29,\"gateway_public_url\":\"\"}";
+        } else if (path.equals("/api/v1/watch/rejoin")) {
+            if (!("Bearer " + KEY).equals(exchange.getHeader("Authorization"))) code = 401;
+            try {
+                org.json.JSONObject body = new org.json.JSONObject(exchange.getBody().readUtf8());
+                if (!"session-1".equals(body.optString("session_id")) ||
+                        !"connection-1".equals(body.optString("connection_id"))) code = 400;
+            } catch (org.json.JSONException invalid) { code = 400; }
+            response = state();
         } else if (path.equals("/api/v1/client-sessions/join")) {
             if (!"Bearer invitation-secret".equals(exchange.getHeader("Authorization"))) code = 401;
             if (!"{\"client_type\":\"android\"}".equals(exchange.getBody().readUtf8())) code = 400;
@@ -69,7 +78,7 @@ public class ManagedApiTest {
             else if (path.endsWith("/stop")) {
                 if (!"POST".equals(exchange.getMethod()) ||
                         !"{\"expected_epoch\":3}".equals(exchange.getBody().readUtf8())) code = 400;
-                if (code == 200 && stopPending) code = 202;
+                if (code == 200 && stopPending != mismatchedStopStatus) code = 202;
                 response = stopPending ? "{\"state\":\"stopping\"}" : "{\"state\":\"stopped\"}";
             }
             else response = state();
@@ -86,6 +95,17 @@ public class ManagedApiTest {
         return result.setResponseCode(code).setBody(response);
     }
 
+    @Test public void rejoinPreservesConnectionWithoutLaunchingANewSession() throws Exception {
+        ManagedApi api = new ManagedApi(link(), true);
+        ConnectionAuthority viewer = api.open(link()).authority;
+        revision = "3";
+        ConnectionAuthority refreshed = api.rejoin(link(), viewer);
+        assertEquals(viewer.connectionId, refreshed.connectionId);
+        assertEquals(3, refreshed.revision);
+        assertEquals(List.of("POST /api/v1/watch/open", "POST /api/v1/client-sessions/join",
+                "POST /api/v1/watch/rejoin"), requests);
+    }
+
     @Test public void remoteStopUsesTheAuthorizedConnectionAndDistinguishesPendingCleanup() throws Exception {
         allowRemoteStop = true;
         ManagedApi api = new ManagedApi(link(), true);
@@ -100,6 +120,19 @@ public class ManagedApiTest {
         stopPending = true;
         assertFalse(api.stopRemote(controller));
         assertEquals(2, requests.stream().filter(request -> request.endsWith("/stop")).count());
+    }
+
+    @Test public void remoteStopRequiresMatchingCompletionStatus() throws Exception {
+        allowRemoteStop = true;
+        connectionRole = "controller";
+        mismatchedStopStatus = true;
+        ManagedApi api = new ManagedApi(link(), true);
+        ConnectionAuthority controller = api.open(link()).authority;
+        assertEquals("INVALID_PROTOCOL_RESPONSE",
+                assertThrows(ManagedApi.Failure.class, () -> api.stopRemote(controller)).code);
+        stopPending = true;
+        assertEquals("INVALID_PROTOCOL_RESPONSE",
+                assertThrows(ManagedApi.Failure.class, () -> api.stopRemote(controller)).code);
     }
 
     @Test public void admissionHeartbeatAndMediaUseSeparateCredentials() throws Exception {

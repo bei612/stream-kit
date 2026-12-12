@@ -43,10 +43,22 @@ func (m *Manager) ExhibitionDevice() string {
 	return m.exhibitionDevice
 }
 
+// Explicit controller changes fence dormant peers too. A fresh manual open
+// is a new connection; a media retry cannot undo the administrator's choice.
+func revokeExhibitionResume(s *RenderSession, except string) {
+	for _, peers := range []map[string]*Connection{s.Connections, s.Resumable} {
+		for _, peer := range peers {
+			if peer.DeviceID != "" {
+				peer.ControlReleased = peer.ID != except
+			}
+		}
+	}
+}
+
 // Called under the session mutation lock. An active controller always has priority.
 func (m *Manager) admitExhibition(s *RenderSession, c *Connection, now time.Time) {
 	c.Exhibition = false
-	if c.DeviceID == "" || c.DeviceID != m.exhibitionDevice {
+	if c.ControlReleased || c.DeviceID == "" || c.DeviceID != m.exhibitionDevice {
 		return
 	}
 	previous := s.Connections[s.ControllerConnectionID]

@@ -6,6 +6,8 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
 import com.limelight.binding.audio.AndroidAudioRenderer;
 import com.limelight.nvstream.StreamConfiguration;
 import com.limelight.nvstream.jni.MoonBridge;
@@ -14,12 +16,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.webrtc.*;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
 /** Native WebRTC media peer. Public lifecycle methods are owned by the main looper. */
 public final class NativePeer implements AutoCloseable {
+  private static final long DISCONNECTED_GRACE_MS = 3000;
+  static final String VIDEO_STALLED = "VIDEO_STALLED";
   public interface Listener {
     void offerReady(String sdp);
     void connected();
@@ -48,12 +51,24 @@ public final class NativePeer implements AutoCloseable {
             .append(" · 接收 ")
             .append(values.getOrDefault("packetsReceived", 0))
             .append(" 包");
-        if (video)
+        if (video) {
           summary.append(" · 解码 ")
               .append(values.getOrDefault("framesDecoded", 0))
               .append(" 帧 · ")
               .append(values.getOrDefault("framesPerSecond", 0))
-              .append(" FPS");
+              .append(" FPS\n视频完整帧 ")
+              .append(statisticCount(values.get("framesReceived"), ""))
+              .append(" · 已解码关键帧 ")
+              .append(statisticCount(values.get("keyFramesDecoded"), ""))
+              .append(" · 丢包 ")
+              .append(statisticInteger(values.get("packetsLost"), "", true))
+              .append("\n反馈 · PLI ")
+              .append(statisticCount(values.get("pliCount"), ""))
+              .append(" · FIR ")
+              .append(statisticCount(values.get("firCount"), ""))
+              .append(" · NACK ")
+              .append(statisticCount(values.get("nackCount"), ""));
+        }
         summary.append("\n");
         if (audioValues == null
             && ("audio".equals(values.get("kind")) || "audio".equals(values.get("mediaType"))))
@@ -96,10 +111,14 @@ public final class NativePeer implements AutoCloseable {
     });
   }
   private static String statisticCount(Object value, String unit) {
+    return statisticInteger(value, unit, false);
+  }
+  private static String statisticInteger(Object value, String unit, boolean signed) {
     if (!(value instanceof Number))
       return "不可用";
     double count = ((Number) value).doubleValue();
-    if (Double.isNaN(count) || Double.isInfinite(count) || count < 0
+    if (Double.isNaN(count) || Double.isInfinite(count) || (!signed && count < 0)
+        || count < -9007199254740991d
         || count > 9007199254740991d || count != Math.floor(count))
       return "不可用";
     return Long.toString(((Number) value).longValue()) + unit;
@@ -119,7 +138,36 @@ public final class NativePeer implements AutoCloseable {
   private final Listener listener;
   private final VideoSink videoSink;
   private final VideoSink guardedSink;
+  private final org.webrtc.EglRenderer.FrameListener outputCheck = bitmap -> onOutputFrame();
+  private void onOutputFrame() {
+      post(() -> {
+        outputPending = false;
+        if (!outputReady) {
+          outputReady = true;
+          listener.frameReceived();
+        }
+      });
+  }
+  private boolean outputReady;
+  private boolean outputPending;
+  private long outputRequested;
+
+  private void checkOutput() {
+    if (!(videoSink instanceof org.webrtc.SurfaceViewRenderer)) return;
+    long now = SystemClock.elapsedRealtime();
+    if (outputPending) {
+      if (now - outputRequested >= 15000) listener.failed("VIDEO_OUTPUT_STALLED");
+    } else {
+      outputPending = true;
+      outputRequested = now;
+      // Scale zero requests a completion signal without GPU readback or a bitmap.
+      ((org.webrtc.SurfaceViewRenderer) videoSink).addFrameListener(outputCheck, 0f);
+    }
+  }
+  private final VideoProgress videoProgress = new VideoProgress();
+  private final Runnable videoProgressCheck = this::checkVideoProgress;
   private final JavaAudioDeviceModule audio;
+  private final MicrophoneGain microphoneGain = new MicrophoneGain();
   private final StreamConfiguration mediaSettings;
   private final PeerConnectionFactory factory;
   private final PeerConnection peer;
@@ -130,6 +178,8 @@ public final class NativePeer implements AutoCloseable {
   private AudioTrack microphoneTrack;
   private AudioSource microphoneSource;
   private volatile boolean closed;
+  private boolean transportConnected;
+  private Runnable pendingDisconnect;
   private boolean offerSent;
   private String offerAttributes;
   private org.json.JSONObject microphoneSettings;
@@ -155,16 +205,17 @@ public final class NativePeer implements AutoCloseable {
     microphoneSettings = viewerSettings.optJSONObject("microphoneInput");
     if (microphoneSettings == null)
       microphoneSettings = new org.json.JSONObject();
+    microphoneGain.setDb(ViewerSettings.microphoneGainDb(viewerSettings));
     this.context = context.getApplicationContext();
     this.authority = authority;
     this.listener = listener;
     this.videoSink = sink;
-    AtomicBoolean firstFrame = new AtomicBoolean();
     this.guardedSink = frame -> {
       if (closed)
         return;
       videoSink.onFrame(frame);
-      if (firstFrame.compareAndSet(false, true))
+      if (videoProgress.frameReceived(SystemClock.elapsedRealtime())
+          && !(videoSink instanceof org.webrtc.SurfaceViewRenderer))
         post(listener::frameReceived);
     };
     synchronized (NativePeer.class) {
@@ -177,6 +228,7 @@ public final class NativePeer implements AutoCloseable {
     }
     audio =
         JavaAudioDeviceModule.builder(this.context)
+            .setAudioBufferCallback(microphoneGain::process)
             .setAudioAttributes(AndroidAudioRenderer.createAudioAttributes(false))
             .setOutputSampleRate(MediaProfile.PLAYBACK_SAMPLE_RATE_HZ)
             .setUseStereoOutput(mediaSettings.getAudioConfiguration().channelCount == 2)
@@ -343,9 +395,16 @@ public final class NativePeer implements AutoCloseable {
 
   public void answer(String sdp) {
     requireMain();
-    if (!closed)
+    if (!closed) {
+      Log.d("StreamKit", "Applying remote media answer");
       peer.setRemoteDescription(
-          new SdpCallbacks(), new SessionDescription(SessionDescription.Type.ANSWER, sdp));
+          new SdpCallbacks() {
+            @Override
+            public void onSetSuccess() {
+              post(() -> Log.d("StreamKit", "Remote media answer applied"));
+            }
+          }, new SessionDescription(SessionDescription.Type.ANSWER, sdp));
+    }
   }
 
   public boolean setMicrophone(boolean enabled) {
@@ -355,7 +414,7 @@ public final class NativePeer implements AutoCloseable {
     boolean granted = Build.VERSION.SDK_INT < 23
         || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
             == PackageManager.PERMISSION_GRANTED;
-    boolean allowed = enabled && granted && authority.canSendMicrophone();
+    boolean allowed = enabled && transportConnected && granted && authority.canSendMicrophone();
     if (!allowed) {
       // Stop hardware recording as well as detaching the RTP sender.
       peer.setAudioRecording(false);
@@ -396,11 +455,16 @@ public final class NativePeer implements AutoCloseable {
 
   public boolean sendControl(byte[] packet) {
     requireMain();
-    if (closed || !authority.canSendInput() || controlChannel == null
+    if (closed || !transportConnected || !authority.canSendInput() || controlChannel == null
         || controlChannel.state() != DataChannel.State.OPEN
         || controlChannel.bufferedAmount() > 65536)
       return false;
     return controlChannel.send(new DataChannel.Buffer(ByteBuffer.wrap(packet), true));
+  }
+
+  void microphoneGainDb(int db) {
+    requireMain();
+    microphoneGain.setDb(db);
   }
 
   public void audible(boolean enabled) {
@@ -424,11 +488,81 @@ public final class NativePeer implements AutoCloseable {
     });
   }
 
+  private void cancelPendingDisconnect() {
+    if (pendingDisconnect != null) {
+      main.removeCallbacks(pendingDisconnect);
+      pendingDisconnect = null;
+    }
+  }
+
+  private void transportChanged(PeerConnection.PeerConnectionState state) {
+    Log.d("StreamKit", "Media peer state: " + state);
+    boolean previouslyConnected = transportConnected;
+    transportConnected = state == PeerConnection.PeerConnectionState.CONNECTED;
+    if (transportConnected && !previouslyConnected) {
+      videoProgress.connected(SystemClock.elapsedRealtime());
+      checkVideoProgress();
+    } else if (!transportConnected) {
+      stopCheckingVideo();
+    }
+    if (transportConnected) {
+      cancelPendingDisconnect();
+      listener.connected();
+      if (authority.canSendMicrophone())
+        setMicrophone(true);
+    } else if (state == PeerConnection.PeerConnectionState.FAILED) {
+      cancelPendingDisconnect();
+      listener.failed("MEDIA_FAILED");
+    } else if (state == PeerConnection.PeerConnectionState.DISCONNECTED && pendingDisconnect == null) {
+      // ICE can recover the existing peer. Stop physical capture immediately,
+      // and give that peer time to recover before resuming the server session.
+      if (microphoneTrack != null) {
+        setMicrophone(false);
+        listener.microphoneState(false);
+      }
+      pendingDisconnect = () -> {
+        pendingDisconnect = null;
+        if (!closed && !transportConnected)
+          listener.failed("MEDIA_DISCONNECTED");
+      };
+      main.postDelayed(pendingDisconnect, DISCONNECTED_GRACE_MS);
+    }
+  }
+
+  private void checkVideoProgress() {
+    if (closed || !transportConnected)
+      return;
+    long remaining = videoProgress.untilStalled(SystemClock.elapsedRealtime());
+    if (remaining > 0) {
+      main.postDelayed(videoProgressCheck, remaining);
+      checkOutput();
+    } else {
+      Log.w("StreamKit", "Video stalled while the media transport is connected");
+      listener.failed(VIDEO_STALLED);
+    }
+  }
+
+  boolean hasStableVideo(long now) {
+    return videoProgress.stable(now) &&
+        (!(videoSink instanceof org.webrtc.SurfaceViewRenderer) || outputReady);
+  }
+
+  private void stopCheckingVideo() {
+    main.removeCallbacks(videoProgressCheck);
+    if (outputPending) {
+      ((org.webrtc.SurfaceViewRenderer) videoSink).removeFrameListener(outputCheck);
+      outputPending = false;
+    }
+    videoProgress.disconnected();
+  }
+
   @Override
   public void close() {
     requireMain();
     if (closed)
       return;
+    cancelPendingDisconnect();
+    stopCheckingVideo();
     setMicrophone(false);
     closed = true;
     if (receivedVideo != null) {
@@ -478,7 +612,9 @@ public final class NativePeer implements AutoCloseable {
     @Override
     public void onSignalingChange(PeerConnection.SignalingState state) {}
     @Override
-    public void onIceConnectionChange(PeerConnection.IceConnectionState state) {}
+    public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
+      post(() -> Log.d("StreamKit", "Media ICE state: " + state));
+    }
     @Override
     public void onIceConnectionReceivingChange(boolean receiving) {}
     @Override
@@ -498,13 +634,7 @@ public final class NativePeer implements AutoCloseable {
     }
     @Override
     public void onConnectionChange(PeerConnection.PeerConnectionState state) {
-      post(() -> {
-        if (state == PeerConnection.PeerConnectionState.CONNECTED)
-          listener.connected();
-        else if (state == PeerConnection.PeerConnectionState.FAILED
-            || state == PeerConnection.PeerConnectionState.DISCONNECTED)
-          listener.failed("MEDIA_DISCONNECTED");
-      });
+      post(() -> transportChanged(state));
     }
     @Override
     public void onDataChannel(DataChannel channel) {

@@ -1,11 +1,19 @@
 package handlers
 
 import (
-	"github.com/gin-gonic/gin"
-	"github.com/stream-kit/orchestrator/internal/store"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
 	"net/url"
 	"strconv"
+	"sync"
 	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stream-kit/orchestrator/internal/session"
+	"github.com/stream-kit/orchestrator/internal/store"
+	"gorm.io/gorm"
 )
 
 type WatchLauncher interface{ LaunchApp(string) (string, error) }
@@ -13,6 +21,7 @@ type WatchLauncher interface{ LaunchApp(string) (string, error) }
 // WatchHandler exchanges a durable application capability for the existing
 // short-lived viewing authority. It never grants management or control rights.
 type WatchHandler struct {
+	linkMu       sync.RWMutex // order rotation/revocation against the rejoin commit
 	store        *store.Store
 	launcher     WatchLauncher
 	clients      *ClientSessionHandler
@@ -38,9 +47,13 @@ func (h *WatchHandler) Manage(c *gin.Context) {
 	}
 	switch c.Request.Method {
 	case "POST", "PUT":
+		h.linkMu.Lock()
 		token, err = h.store.PublishWatchLink(id, c.Request.Method == "PUT")
+		h.linkMu.Unlock()
 	case "DELETE":
+		h.linkMu.Lock()
 		err = h.store.DisableWatchLink(id)
+		h.linkMu.Unlock()
 		token = ""
 	}
 	if err != nil {
@@ -98,5 +111,66 @@ func (h *WatchHandler) Open(c *gin.Context) {
 	}
 	c.Header("X-Stream-Port", uri.Port())
 	c.Set("username", "watch:"+app.ID)
+	c.Set("watchBinding", h.binding(app.ID, bearer(c)))
 	h.clients.invite(c, hostID, appID)
+}
+
+// Persist a scoped fingerprint only. Neither a copied fingerprint nor an
+// expired connection credential can authorize this exchange.
+func (h *WatchHandler) binding(appID, token string) string {
+	mac := hmac.New(sha256.New, h.clients.invitationKey)
+	mac.Write([]byte("watch-rejoin/v1\x00" + appID + "\x00" + token))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// Rejoin never launches an app or creates a connection. Only the exact
+// generation admitted through this link on this installation can be renewed.
+func (h *WatchHandler) Rejoin(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	if !h.limiter.allow(c.RemoteIP()) {
+		errResponse(c, 429, "RATE_LIMITED", "retry later")
+		return
+	}
+	var req struct {
+		SessionID    string `json:"session_id"`
+		ConnectionID string `json:"connection_id"`
+	}
+	if err := decodeRequestJSON(c, &req, 4096, false); err != nil || req.SessionID == "" || req.ConnectionID == "" {
+		errResponse(c, 400, "CONFIG_INVALID", "session and connection are required")
+		return
+	}
+	device := androidDeviceID(c.GetHeader("X-StreamKit-Device"))
+	key := bearer(c)
+	h.linkMu.RLock()
+	app, err := h.store.AppForWatchToken(key)
+	if errors.Is(err, gorm.ErrRecordNotFound) || device == "" {
+		h.linkMu.RUnlock()
+		errResponse(c, 401, "WATCH_LINK_INVALID", "watch link or device invalid")
+		return
+	}
+	if err != nil {
+		h.linkMu.RUnlock()
+		errResponse(c, 503, "WATCH_STORE_UNAVAILABLE", "watch store unavailable")
+		return
+	}
+	manager := h.clients.sessions.Manager
+	conn, err := manager.RejoinWatchDevice(req.SessionID, req.ConnectionID, device, h.binding(app.ID, key))
+	h.linkMu.RUnlock()
+	switch {
+	case errors.Is(err, session.ErrNotFound), errors.Is(err, session.ErrInvalidState):
+		errResponse(c, 410, "CONNECTION_TERMINATED", "connection cannot rejoin")
+		return
+	case errors.Is(err, session.ErrCapacity):
+		errResponse(c, 429, "VIEWER_CAPACITY", "retry later")
+		return
+	case err != nil:
+		respondSessionError(c, err)
+		return
+	}
+	s, err := manager.Get(req.SessionID)
+	if err != nil || s.Connections[req.ConnectionID] == nil {
+		errResponse(c, 410, "CONNECTION_TERMINATED", "connection cannot rejoin")
+		return
+	}
+	h.clients.respondConnection(c, s, conn)
 }

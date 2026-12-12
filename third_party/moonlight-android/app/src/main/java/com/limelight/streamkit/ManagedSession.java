@@ -1,9 +1,13 @@
 package com.limelight.streamkit;
 
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import com.limelight.nvstream.StreamConfiguration;
 import java.io.IOException;
 import java.util.List;
@@ -15,6 +19,14 @@ import org.webrtc.VideoSink;
 
 /** Main-thread session owner; network calls never block capture revocation or UI lifecycle. */
 public final class ManagedSession implements AutoCloseable {
+  private static final long AUTHORITY_MAX_AGE_MS = 12000;
+  private static final long HEARTBEAT_RETRY_MS = 1000;
+  private final RecoveryPolicy recovery = new RecoveryPolicy();
+  private ConnectivityManager.NetworkCallback networkListener;
+  private boolean paused;
+  private boolean opening;
+  private boolean outage;
+  private boolean rejoining;
   public interface Listener {
     void changed(ViewState state);
   }
@@ -47,6 +59,7 @@ public final class ManagedSession implements AutoCloseable {
   private final VideoSink sink;
   private final Listener listener;
   private final AuthorityState authority = new AuthorityState();
+  private final MediaSetupDeadline mediaSetupDeadline = new MediaSetupDeadline();
   private final boolean development;
   private final int width, height;
   private ManagedApi api;
@@ -54,9 +67,11 @@ public final class ManagedSession implements AutoCloseable {
   // Old asynchronous cleanup keeps its own marker, never the next start's state.
   private static final class ConnectionLifetime {
     volatile boolean terminated;
+    long terminalOperation = -1;
   }
   private ConnectionLifetime lifetime;
   private Runnable pendingRetry;
+  private Runnable mediaSetupTimeout;
   private ManagedApi.Admission admission;
   private ManagedApi.Ticket ticket;
   private ManagedApi.Answer answer;
@@ -65,7 +80,6 @@ public final class ManagedSession implements AutoCloseable {
   private long operation;
   private long lastAuthority;
   private long nextHeartbeat;
-  private long openDeadline;
   private boolean running;
   private boolean closed;
   private boolean heartbeatPending;
@@ -76,7 +90,6 @@ public final class ManagedSession implements AutoCloseable {
   private boolean audible;
   private boolean playbackEnabled = true;
   private org.json.JSONObject viewerSettings = new org.json.JSONObject();
-  private int retryCount;
   private int pendingWork;
   private String status = "等待连接";
 
@@ -101,11 +114,45 @@ public final class ManagedSession implements AutoCloseable {
     lifetime = new ConnectionLifetime();
     running = true;
     authority.setForeground(true);
-    openDeadline = SystemClock.elapsedRealtime() + 120000;
+    watchNetwork();
     open(operation);
   }
 
+  private void watchNetwork() {
+    if (Build.VERSION.SDK_INT < 24 || networkListener != null) return;
+    ConnectivityManager manager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+    if (manager == null) return;
+    ConnectivityManager.NetworkCallback listener = new ConnectivityManager.NetworkCallback() {
+      @Override public void onAvailable(Network network) {
+        main.post(() -> {
+          if (networkListener != this || paused || !running || pendingRetry == null) return;
+          main.removeCallbacks(pendingRetry);
+          pendingRetry.run();
+        });
+      }
+    };
+    try {
+      manager.registerDefaultNetworkCallback(listener);
+      networkListener = listener;
+    } catch (RuntimeException unavailable) {
+      Log.w("StreamKit", "Network notifications unavailable, using timed retries");
+    }
+  }
+
+  private void unwatchNetwork() {
+    if (networkListener == null) return;
+    ConnectivityManager manager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+    try {
+      if (manager != null) manager.unregisterNetworkCallback(networkListener);
+    } catch (IllegalArgumentException ignored) {
+      // The system already removed the callback.
+    }
+    networkListener = null;
+  }
+
   private void open(long op) {
+    if (paused) return;
+    opening = true;
     show("正在启动应用…");
     ManagedApi client = api;
     ConnectionLifetime owner = lifetime;
@@ -118,8 +165,13 @@ public final class ManagedSession implements AutoCloseable {
             submit(() -> leaveQuietly(client, joined.authority, owner));
             return;
           }
+          opening = false;
           admission = joined;
           authority.apply(authority.generation(), joined.authority);
+          if (paused) {
+            authority.suspend();
+            return;
+          }
           publish();
           lastAuthority = SystemClock.elapsedRealtime();
           nextHeartbeat = 0;
@@ -130,17 +182,35 @@ public final class ManagedSession implements AutoCloseable {
         main.post(() -> {
           if (!valid(op))
             return;
-          if (error instanceof ManagedApi.Failure && ((ManagedApi.Failure) error).status == 503
-              && SystemClock.elapsedRealtime() < openDeadline)
-            scheduleRetry(op, () -> open(op), 2500);
-          else
+          opening = false;
+          if (retryOpen(error)) {
+            if (paused) return;
+            show("正在等待服务器连接…");
+            long delay = recovery.nextDelay();
+            recordRecovery("STARTUP_UNAVAILABLE", delay);
+            scheduleRetry(op, () -> open(op), delay);
+          } else {
+            if (error instanceof ManagedApi.Failure) {
+              ManagedApi.Failure failure = (ManagedApi.Failure) error;
+              android.util.Log.w("StreamKit", "Cold start failed: " + failure.status + " " + failure.code);
+            }
             fail("无法进入应用，请检查链接或服务器状态");
+          }
         });
       }
     });
   }
 
+  static boolean retryOpen(Exception error) {
+    if (!(error instanceof ManagedApi.Failure)) return false;
+    ManagedApi.Failure failure = (ManagedApi.Failure) error;
+    return failure.status == 503 || failure.status == 429 ||
+        (failure.status == 0 && "STARTUP_ROUTE_UNAVAILABLE".equals(failure.code));
+  }
+
   private void prepareMedia(long op) {
+    mediaSetupDeadline.start(SystemClock.elapsedRealtime());
+    watchMediaSetup(op, "MEDIA_SETUP_TIMEOUT");
     show("正在建立音视频连接…");
     ManagedApi client = api;
     ConnectionLifetime owner = lifetime;
@@ -168,8 +238,8 @@ public final class ManagedSession implements AutoCloseable {
               public void connected() {
                 if (!valid(op))
                   return;
+                cancelMediaSetupTimeout();
                 authority.setTransportReady(authority.generation(), true);
-                retryCount = 0;
                 show(authority.canSendInput() ? "已连接 · 控制中" : "已连接 · 观看中");
               }
               @Override
@@ -183,8 +253,10 @@ public final class ManagedSession implements AutoCloseable {
                     || "AUDIO_PLAYOUT_START_FAILED".equals(reason)
                     || "AUDIO_PLAYOUT_FAILED".equals(reason))
                   fail("音频输出不可用，请检查设备或声音设置后重新连接");
+                else if (NativePeer.VIDEO_STALLED.equals(reason) || mediaSetupTimeout != null)
+                  recoverMedia(reason);
                 else
-                  recover();
+                  recover(reason);
               }
               @Override
               public void frameReceived() {
@@ -202,6 +274,7 @@ public final class ManagedSession implements AutoCloseable {
                 publish();
               }
             }, settings, preferences);
+            peer.microphoneGainDb(ViewerSettings.microphoneGainDb(viewerSettings));
             peer.audible(audible && playbackEnabled);
             peer.createOffer(joined.hostId, joined.appId);
           } catch (Exception error) {
@@ -209,7 +282,7 @@ public final class ManagedSession implements AutoCloseable {
           }
         });
       } catch (Exception error) {
-        main.post(() -> { connectionFailure(op, owner, error); });
+        main.post(() -> connectionFailure(op, owner, error, "MEDIA_PREPARE_API"));
       }
     });
   }
@@ -232,12 +305,31 @@ public final class ManagedSession implements AutoCloseable {
           }
           ticket = fresh;
           answer = response;
+          mediaSetupDeadline.receivedAnswer(SystemClock.elapsedRealtime());
+          watchMediaSetup(op, "REMOTE_SDP_ICE_DTLS_TIMEOUT");
           peer.answer(response.sdp);
         });
       } catch (Exception error) {
-        main.post(() -> { connectionFailure(op, owner, error); });
+        main.post(() -> connectionFailure(op, owner, error, "MEDIA_OFFER_API"));
       }
     });
+  }
+
+  private void watchMediaSetup(long op, String reason) {
+    cancelMediaSetupTimeout();
+    mediaSetupTimeout = () -> {
+      mediaSetupTimeout = null;
+      if (valid(op))
+        recoverMedia(reason);
+    };
+    main.postDelayed(mediaSetupTimeout, mediaSetupDeadline.remaining(SystemClock.elapsedRealtime()));
+  }
+
+  private void cancelMediaSetupTimeout() {
+    if (mediaSetupTimeout != null) {
+      main.removeCallbacks(mediaSetupTimeout);
+      mediaSetupTimeout = null;
+    }
   }
 
   private final Runnable pulse = new Runnable() {
@@ -245,11 +337,17 @@ public final class ManagedSession implements AutoCloseable {
     public void run() {
       if (!running || admission == null || recovering)
         return;
-      if (SystemClock.elapsedRealtime() - lastAuthority >= 12000) {
-        recover();
+      long now = SystemClock.elapsedRealtime();
+      if (outage && peer != null && peer.hasStableVideo(now)) {
+        recordRecovery("VIDEO_STABLE", 0);
+        outage = false;
+        recovery.reset();
+      }
+      if (now - lastAuthority >= AUTHORITY_MAX_AGE_MS) {
+        recover("AUTHORITY_HEARTBEAT_TIMEOUT");
         return;
       }
-      if (!heartbeatPending && SystemClock.elapsedRealtime() >= nextHeartbeat)
+      if (!heartbeatPending && now >= nextHeartbeat)
         heartbeat();
       main.postDelayed(this, 500);
     }
@@ -287,25 +385,57 @@ public final class ManagedSession implements AutoCloseable {
         });
       } catch (Exception error) {
         main.post(() -> {
-          if (valid(op))
+          if (valid(op)) {
             heartbeatPending = false;
-          connectionFailure(op, owner, error);
+            long now = SystemClock.elapsedRealtime();
+            if (retryHeartbeat(error, now - lastAuthority)) {
+              nextHeartbeat = now + HEARTBEAT_RETRY_MS;
+              return;
+            }
+          }
+          connectionFailure(op, owner, error, "AUTHORITY_HEARTBEAT_API");
         });
       }
     });
   }
 
-  private void recover() {
-    if (!running || recovering || admission == null)
+  static boolean retryHeartbeat(Exception error, long authorityAgeMs) {
+    if (authorityAgeMs < 0 || authorityAgeMs + HEARTBEAT_RETRY_MS >= AUTHORITY_MAX_AGE_MS)
+      return false;
+    if (error instanceof ManagedApi.Failure) {
+      ManagedApi.Failure failure = (ManagedApi.Failure) error;
+      if ("INVALID_PROTOCOL_RESPONSE".equals(failure.code)) return false;
+      return failure.status == 0 || failure.status == 408 || failure.status == 502
+          || failure.status == 503 || failure.status == 504;
+    }
+    return error instanceof java.net.SocketTimeoutException;
+  }
+
+  private void recover(String reason) {
+    recover(reason, "连接中断，正在重新连接…");
+  }
+
+  private void recoverMedia(String reason) {
+    recover(reason, "正在恢复音视频连接…");
+  }
+
+  private void recover(String reason, String status) {
+    if (!running || recovering || paused || admission == null)
       return;
+    if (remoteStopPending) {
+      stop();
+      show("正在确认远端停止状态");
+      return;
+    }
     recovering = true;
     long op = ++operation;
     main.removeCallbacks(pulse);
     authority.suspend();
     closeMedia();
     heartbeatPending = false;
-    show("连接中断，正在重新连接…");
-    long delay = Math.min(10000, 1000L << Math.min(retryCount++, 3));
+    show(status);
+    long delay = recovery.nextDelay();
+    recordRecovery(reason, delay);
     scheduleRetry(op, () -> resume(op), delay);
   }
 
@@ -315,20 +445,23 @@ public final class ManagedSession implements AutoCloseable {
     ManagedApi client = api;
     ConnectionLifetime owner = lifetime;
     ConnectionAuthority current = authority.snapshot();
+    WatchLink requestedLink = link;
+    boolean renew = rejoining;
     long sentAt = SystemClock.elapsedRealtime(), generation = authority.generation();
     submit(() -> {
       try {
-        ConnectionAuthority snapshot = client.resume(current);
+        ConnectionAuthority snapshot = renew ? client.rejoin(requestedLink, current) : client.resume(current);
         main.post(() -> {
           if (!valid(op))
             return;
           try {
-            authority.apply(generation, snapshot);
+            if (!authority.apply(generation, snapshot)) throw new IllegalArgumentException();
           } catch (Exception error) {
             fail("恢复连接时权限校验失败");
             return;
           }
           lastAuthority = sentAt;
+          rejoining = false;
           recovering = false;
           nextHeartbeat = 0;
           main.post(pulse);
@@ -337,17 +470,23 @@ public final class ManagedSession implements AutoCloseable {
       } catch (Exception error) {
         main.post(() -> {
           if (!valid(op)) {
-            connectionFailure(op, owner, error);
+            connectionFailure(op, owner, error, "AUTHORITY_RESUME_API");
             return;
           }
-          if (error instanceof ManagedApi.Failure
-              && (((ManagedApi.Failure) error).status == 401
-                  || ((ManagedApi.Failure) error).status == 410)) {
-            terminateConnection(owner);
-          } else if (valid(op)) {
-            recovering = false;
-            recover();
+          if (error instanceof ManagedApi.Failure) {
+            ManagedApi.Failure failure = (ManagedApi.Failure) error;
+            if (!renew && RecoveryPolicy.rejoinRequired(failure)) {
+              rejoining = true;
+              resume(op);
+              return;
+            }
+            if (!RecoveryPolicy.transientFailure(failure)) {
+              terminateConnection(owner);
+              return;
+            }
           }
+          recovering = false;
+          recover(renew ? "AUTHORITY_REJOIN_API" : "AUTHORITY_RESUME_API");
         });
       }
     });
@@ -401,14 +540,13 @@ public final class ManagedSession implements AutoCloseable {
         confirmed.connectionId.equals(current.connectionId) && confirmed.controlEpoch == current.controlEpoch;
   }
 
-  public void stopRemote(ConnectionAuthority confirmed) {
+  public void stopRemote(ConnectionAuthority confirmed, Runnable onStopped) {
     checkThread();
     if (remoteStopPending || !hasRemoteStopAuthority(confirmed))
       return;
     ConnectionAuthority current = remoteStopAuthority();
     ManagedApi client = api;
     ConnectionLifetime owner = lifetime;
-    long op = operation;
     remoteStopPending = true;
     muteMicrophone();
     show("正在停止远端应用…");
@@ -416,17 +554,22 @@ public final class ManagedSession implements AutoCloseable {
       try {
         boolean stopped = client.stopRemote(current);
         main.post(() -> {
-          boolean sameConnection = valid(op) || (!closed && !running && operation == op + 1 && owner.terminated);
-          if (!sameConnection)
+          // Transport recovery retains this connection. An explicit stop or
+          // a replacement connection must not be closed by an old response.
+          if (closed || !(running && lifetime == owner || !running && owner.terminalOperation == operation))
             return;
           owner.terminated = true;
           if (running)
             stop();
-          show(stopped ? "远端应用和串流已停止" : "已退出串流，服务器仍在确认远端应用是否停止");
+          if (stopped) {
+            onStopped.run();
+          } else {
+            show("已退出串流，服务器仍在确认远端应用是否停止");
+          }
         });
       } catch (IOException error) {
         main.post(() -> {
-          if (!valid(op))
+          if (closed || !running || lifetime != owner)
             return;
           remoteStopPending = false;
           nextHeartbeat = 0;
@@ -442,6 +585,8 @@ public final class ManagedSession implements AutoCloseable {
   public void viewerSettings(org.json.JSONObject settings) {
     checkThread();
     viewerSettings = settings;
+    if (peer != null)
+      peer.microphoneGainDb(ViewerSettings.microphoneGainDb(settings));
   }
   public void playback(boolean enabled) {
     checkThread();
@@ -469,6 +614,55 @@ public final class ManagedSession implements AutoCloseable {
       peer.audible(granted && playbackEnabled);
   }
 
+  // Retain identity while backgrounded. A foreground transition may resume but never
+  // bypass revocation by opening a new connection for an existing viewer.
+  public void pauseViewing() {
+    checkThread();
+    if (!running || paused) return;
+    if (remoteStopPending) {
+      stop();
+      return;
+    }
+    paused = true;
+    if (!opening) ++operation;
+    cancelRetry();
+    main.removeCallbacks(pulse);
+    authority.setForeground(false);
+    closeMedia();
+    heartbeatPending = false;
+    show("已暂停观看");
+  }
+
+  public void resumeViewing() {
+    checkThread();
+    if (!running || !paused) return;
+    paused = false;
+    authority.setForeground(true);
+    if (opening) return;
+    if (admission == null) {
+      open(operation);
+      return;
+    }
+    recovering = true;
+    show("正在恢复连接…");
+    resume(operation);
+  }
+
+  private void recordRecovery(String reason, long delay) {
+    String event = System.currentTimeMillis() + " op=" + operation + " " + reason + " retryMs=" + delay;
+    Log.w("StreamKit", event);
+    // Only fixed internal reason codes; never persist credentials, SDP or server text.
+    android.content.SharedPreferences history =
+        context.getSharedPreferences("streamkit-recovery", Context.MODE_PRIVATE);
+    int eventIndex = (history.getInt("last", -1) + 1) % 64;
+    android.content.SharedPreferences.Editor edit = history.edit();
+    if (!outage) {
+      edit.putString("first_failure", event);
+      outage = true;
+    }
+    edit.putInt("last", eventIndex).putString("event_" + eventIndex, event).apply();
+  }
+
   public void stop() {
     checkThread();
     ++operation;
@@ -476,6 +670,12 @@ public final class ManagedSession implements AutoCloseable {
     recovering = false;
     remoteStopPending = false;
     heartbeatPending = false;
+    recovery.reset();
+    outage = false;
+    paused = false;
+    opening = false;
+    rejoining = false;
+    unwatchNetwork();
     main.removeCallbacks(pulse);
     cancelRetry();
     ConnectionAuthority previous = authority.snapshot();
@@ -492,6 +692,7 @@ public final class ManagedSession implements AutoCloseable {
   }
 
   private void closeMedia() {
+    cancelMediaSetupTimeout();
     videoReady = false;
     if (peer != null) {
       peer.close();
@@ -527,13 +728,19 @@ public final class ManagedSession implements AutoCloseable {
   private boolean valid(long op) {
     return running && !closed && operation == op;
   }
-  private void connectionFailure(long op, ConnectionLifetime owner, Exception error) {
+  private void connectionFailure(long op, ConnectionLifetime owner, Exception error, String reason) {
     if (error instanceof ManagedApi.Failure) {
       ManagedApi.Failure failure = (ManagedApi.Failure) error;
+      if (valid(op) && RecoveryPolicy.rejoinRequired(failure)) {
+        rejoining = true;
+        recover(reason);
+        return;
+      }
       boolean resumableGone = "CONNECTION_LEASE_EXPIRED".equals(failure.code)
           || "CONNECTION_EXPIRED".equals(failure.code);
       if ((failure.status == 410 && "CONNECTION_TERMINATED".equals(failure.code))
-          || (valid(op) && (failure.status == 401 || (failure.status == 410 && !resumableGone)))) {
+          || (valid(op) && (failure.status == 401 || failure.status == 403 || (failure.status == 410 && !resumableGone)))) {
+        Log.d("StreamKit", "Ending session connection: " + reason + " status=" + failure.status);
         terminateConnection(owner);
         return;
       }
@@ -541,8 +748,13 @@ public final class ManagedSession implements AutoCloseable {
     // Explicit lease expiry and legacy ambiguous expiry may resume this same
     // connection. Only a definitive resume rejection is terminal; transient
     // network failures must not manufacture a server-termination verdict.
-    if (valid(op))
-      recover();
+    if (valid(op)) {
+      if (mediaSetupTimeout != null
+          && ("MEDIA_PREPARE_API".equals(reason) || "MEDIA_OFFER_API".equals(reason)))
+        recoverMedia(reason);
+      else
+        recover(reason);
+    }
   }
   private void terminateConnection(ConnectionLifetime owner) {
     owner.terminated = true;
@@ -551,6 +763,7 @@ public final class ManagedSession implements AutoCloseable {
     // A late response for a previous start cannot stop its replacement.
     if (!running || lifetime != owner)
       return;
+    owner.terminalOperation = operation + 1;
     stop();
     show("观看连接已结束，请重新打开观看链接");
   }

@@ -2,13 +2,16 @@ package handlers
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"github.com/stream-kit/orchestrator/internal/model"
 	"github.com/stream-kit/orchestrator/internal/session"
 	"github.com/stream-kit/orchestrator/internal/store"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
 )
 
 type watchLaunchFunc func(string) (string, error)
@@ -46,6 +49,83 @@ func TestWatchManagementKeepsExistingCapabilityOnConfiguredOrigin(t *testing.T) 
 			result.Data.Path != "/watch#key="+key || result.Data.StableOrigin != stable {
 			t.Fatal("the management response did not preserve the configured origin and watch capability")
 		}
+	}
+}
+
+func TestWatchRejoinRequiresSameDeviceAndLiveWatchLink(t *testing.T) {
+	st, err := store.New(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.CreateApp(&model.App{ID: "app-a", Name: "A"}); err != nil {
+		t.Fatal(err)
+	}
+	key, err := st.PublishWatchLink("app-a", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := session.NewManager(nil)
+	sh := NewSessionHandler(m, []byte("media"))
+	sh.SyncMedia = func(context.Context) error { return nil }
+	clients := NewClientSessionHandler(sh, []byte("test"))
+	calls := 0
+	h := NewWatchHandler(st, watchLaunchFunc(func(string) (string, error) { calls++; return "8080/stream.html?hostId=7&appId=8", nil }), clients, "")
+	router := gin.New()
+	router.POST("/open", h.Open)
+	router.POST("/join", clients.Join)
+	router.POST("/rejoin", h.Rejoin)
+	request := func(path, token, device, body string, want int) ClientConnectionState {
+		t.Helper()
+		r := httptest.NewRequest("POST", path, strings.NewReader(body))
+		r.Header.Set("Authorization", "Bearer "+token)
+		r.Header.Set("X-StreamKit-Device", device)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("%s status %d", path, w.Code)
+		}
+		var response struct {
+			Data ClientConnectionState `json:"data"`
+		}
+		if want == 200 && path == "/open" {
+			var invite struct {
+				Data ViewingInvitation `json:"data"`
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &invite); err != nil {
+				t.Fatal(err)
+			}
+			return ClientConnectionState{ConnectionToken: invite.Data.Invitation}
+		}
+		if want == 200 {
+			if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return response.Data
+	}
+	device := base64.RawURLEncoding.EncodeToString(make([]byte, 32))
+	inv := request("/open", key, "", "", 200)
+	joined := request("/join", inv.ConnectionToken, device, `{"client_type":"android"}`, 200)
+	body := `{"session_id":"` + joined.SessionID + `","connection_id":"` + joined.Connection.ID + `"}`
+	if n, err := m.SweepExpired(time.Now().Add(24 * time.Hour)); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	request("/rejoin", key, "", body, 401)
+	request("/rejoin", key, "B"+device[1:], body, 410)
+	request("/rejoin", joined.ConnectionToken, device, body, 401)
+	result := request("/rejoin", key, device, body, 200)
+	if result.Connection.ID != joined.Connection.ID || result.Connection.Role != "viewer" {
+		t.Fatal("unexpected new authority")
+	}
+	next, err := st.PublishWatchLink("app-a", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request("/rejoin", key, device, body, 401)
+	request("/rejoin", next, device, body, 410)
+	if calls != 1 {
+		t.Fatal("rejoin launched app")
 	}
 }
 

@@ -11,7 +11,7 @@ const maxResumableConnections = 128
 func pruneResumable(s *RenderSession, now time.Time) bool {
 	changed := false
 	for id, c := range s.Resumable {
-		if c == nil || !now.Before(c.ExpiresAt.Add(resumeRetention)) {
+		if c == nil || (c.WatchBinding == "" && !now.Before(c.ExpiresAt.Add(resumeRetention))) {
 			delete(s.Resumable, id)
 			changed = true
 		}
@@ -20,7 +20,7 @@ func pruneResumable(s *RenderSession, now time.Time) bool {
 }
 
 func rememberExpired(s *RenderSession, c *Connection, now time.Time) {
-	if !now.Before(c.ExpiresAt.Add(resumeRetention)) {
+	if c.WatchBinding == "" && !now.Before(c.ExpiresAt.Add(resumeRetention)) {
 		return
 	}
 	if s.Resumable == nil {
@@ -50,6 +50,20 @@ func rememberExpired(s *RenderSession, c *Connection, now time.Time) {
 // The handler verifies token purpose and expiry; explicit removal and terminal
 // generations erase this authority. Retried responses do not create new peers.
 func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connection, error) {
+	return m.resume(id, connectionID, subject, "", "")
+}
+
+// RejoinWatchDevice requires both fresh permanent-link authorization and the
+// installation proof. Only identity survives beyond the normal resume window.
+// Explicit removal and native stop erase it under the same writer lock.
+func (m *Manager) RejoinWatchDevice(id, connectionID, deviceID, binding string) (*Connection, error) {
+	if binding == "" || deviceID == "" {
+		return nil, ErrNotFound
+	}
+	return m.resume(id, connectionID, "", deviceID, binding)
+}
+
+func (m *Manager) resume(id, connectionID, subject, deviceID, binding string) (*Connection, error) {
 	m.writeMu.Lock()
 	defer m.writeMu.Unlock()
 	current := m.sessions[id]
@@ -65,7 +79,14 @@ func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connectio
 	if c == nil {
 		c = current.Resumable[connectionID]
 	}
-	if c == nil || c.UserID != subject || !now.Before(c.ExpiresAt.Add(resumeRetention)) {
+	if c == nil {
+		return nil, ErrNotFound
+	}
+	if binding != "" {
+		if c.ClientType != "android" || c.DeviceID != deviceID || c.WatchBinding != binding {
+			return nil, ErrNotFound
+		}
+	} else if c.UserID != subject || !now.Before(c.ExpiresAt.Add(resumeRetention)) {
 		return nil, ErrNotFound
 	}
 	if active != nil && now.Before(c.ExpiresAt) {

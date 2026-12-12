@@ -99,6 +99,7 @@ func (s *Server) setupRoutes() {
 	authed.GET("/templates", h.GetTemplates)
 	authed.GET("/logs", h.GetLogs)
 	authed.GET("/metrics", h.Metrics)
+	authed.GET("/runtime-memory", h.RuntimeMemory)
 	var encoderConfiguration handlers.EncoderConfigurationClient
 	var encoderState handlers.EncoderStateClient
 	if s.Config.SunshineAPI.BaseURL != "" {
@@ -220,6 +221,7 @@ func (s *Server) setupRoutes() {
 				authed.Handle(method, "/apps/:app_id/watch-link", watch.Manage)
 			}
 			api.POST("/watch/open", watch.Open)
+			api.POST("/watch/rejoin", watch.Rejoin)
 		}
 		authed.POST("/stream-invitations", clientHandler.Invite)
 		api.POST("/client-sessions/join", clientHandler.Join)

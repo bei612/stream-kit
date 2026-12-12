@@ -108,6 +108,7 @@ export const api = {
 
   // Health
   health: (signal?: AbortSignal) => request<HealthStatus>('/health', { signal }),
+  runtimeMemory: (signal: AbortSignal) => request<{memory: null | {committed_bytes:number; commit_limit_bytes:number; physical_available_bytes:number}}>('/runtime-memory', {signal}),
 
   // Components
   listComponents: (signal?: AbortSignal) => request<ComponentInfo[]>('/components', { signal }),

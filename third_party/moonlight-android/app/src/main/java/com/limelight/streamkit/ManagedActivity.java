@@ -118,7 +118,6 @@ public final class ManagedActivity extends Activity {
           if (!java.util.Objects.equals(exhibitionConnection, stateView.exhibitionConnection)) {
             exhibitionConnection = stateView.exhibitionConnection;
             exhibitionMicAttempted = false;
-            exhibitionMicMuted = false;
             applyPlayback(exhibitionConnection == null && preferences.enabled("audioEnabled", true));
           }
           if (!stateView.running && audioFocusOwner != null)
@@ -201,16 +200,8 @@ public final class ManagedActivity extends Activity {
     bindViewerTools();
     connect.setOnClickListener(view -> connect());
     disconnect.setOnClickListener(view -> {
-      resumeOnStart = false;
-      pendingMicrophoneRequest = null;
-      touch.cancel();
-      remoteKeyboard.hideKeyboard();
-      if (Build.VERSION.SDK_INT >= 26)
-        video.releasePointerCapture();
-      releaseKeys();
-      session.stop();
-      releaseAudioFocus();
-      video.clearImage();
+      disconnectViewer();
+      finishViewerActivity();
     });
     chrome.stopRemote.setOnClickListener(view -> {
       ConnectionAuthority confirmed = session.remoteStopAuthority();
@@ -224,7 +215,7 @@ public final class ManagedActivity extends Activity {
             if (!session.hasRemoteStopAuthority(confirmed))
               return;
             resumeOnStart = false;
-            session.stopRemote(confirmed);
+            session.stopRemote(confirmed, this::finishAfterRemoteStop);
           })
           .create();
       prompt.setOnDismissListener(dialog -> {
@@ -237,7 +228,7 @@ public final class ManagedActivity extends Activity {
       remoteStopConfirmation = confirmed;
       prompt.show();
     });
-    chrome.cancel.setOnClickListener(view -> disconnect.performClick());
+    chrome.cancel.setOnClickListener(view -> disconnectViewer());
     microphone.setEnabled(false);
     microphone.setOnClickListener(view -> {
       if (session.microphoneRequested()) {
@@ -249,6 +240,31 @@ public final class ManagedActivity extends Activity {
       requestSessionMicrophone();
     });
     readIntent(getIntent());
+  }
+
+  private void disconnectViewer() {
+    resumeOnStart = false;
+    pendingMicrophoneRequest = null;
+    touch.cancel();
+    remoteKeyboard.hideKeyboard();
+    if (Build.VERSION.SDK_INT >= 26)
+      video.releasePointerCapture();
+    releaseKeys();
+    session.stop();
+    releaseAudioFocus();
+    video.clearImage();
+  }
+
+  private void finishAfterRemoteStop() {
+    Toast.makeText(this, "远端应用和串流已停止", Toast.LENGTH_SHORT).show();
+    finishViewerActivity();
+  }
+
+  private void finishViewerActivity() {
+    if (isTaskRoot())
+      finishAndRemoveTask();
+    else
+      finish();
   }
 
   private void requestSessionMicrophone() {
@@ -275,6 +291,7 @@ public final class ManagedActivity extends Activity {
   private void connect() {
     // A newly supplied intent supersedes a pending resume of the old link.
     resumeOnStart = false;
+    exhibitionMicMuted = false;
     try {
       String entered = address.getText().toString().trim();
       if (!entered.isEmpty() || currentLink == null) {
@@ -393,8 +410,10 @@ public final class ManagedActivity extends Activity {
       pendingMicrophoneRequest = null;
       if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED)
         enableMicrophone(pending);
-      else
+      else {
+        exhibitionMicMuted = true;
         session.microphone(pending, false);
+      }
     }
   }
   @Override
@@ -418,8 +437,10 @@ public final class ManagedActivity extends Activity {
     // Android 15+ requires a foreground app for audio-focus acquisition.
     if (resumeOnStart && currentLink != null)
       startViewingSession();
-    else if (sessionRunning())
+    else if (sessionRunning()) {
       acquireAudioFocus();
+      session.resumeViewing();
+    }
     if (pendingMicrophoneRequest != null && Build.VERSION.SDK_INT >= 23
         && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
             == PackageManager.PERMISSION_GRANTED) {
@@ -442,10 +463,9 @@ public final class ManagedActivity extends Activity {
     pendingMicrophoneRequest = null;
     chromeHandler.removeCallbacks(updateStatistics);
     remoteKeyboard.hideKeyboard();
-    resumeOnStart = sessionRunning();
     touch.cancel();
     releaseKeys();
-    session.stop();
+    session.pauseViewing();
     releaseAudioFocus();
     super.onStop();
   }
@@ -568,7 +588,7 @@ public final class ManagedActivity extends Activity {
         chromeHandler.post(updateStatistics);
       chrome.close();
     });
-    chrome.settings.setOnClickListener(view -> {
+    View.OnClickListener openSettings = view -> {
       releaseKeys();
       touch.cancel();
       org.json.JSONObject before = preferences.snapshot();
@@ -582,7 +602,9 @@ public final class ManagedActivity extends Activity {
           startViewingSession();
         }
       });
-    });
+    };
+    chrome.settings.setOnClickListener(openSettings);
+    chrome.entrySettings.setOnClickListener(openSettings);
     bindMode(chrome.mouseMode, "mouseMode",
         new String[] {"relative", "follow", "localCursor", "pointAndDrag"}, "follow");
     bindMode(chrome.touchMode, "touchMode",

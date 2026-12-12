@@ -53,6 +53,8 @@ type Policy struct {
 }
 
 type Connection struct {
+	ControlReleased bool      `json:"control_released,omitempty"`
+	WatchBinding    string    `json:"watch_binding,omitempty"`
 	DeviceID        string    `json:"device_id,omitempty"`
 	Exhibition      bool      `json:"exhibition,omitempty"`
 	ID              string    `json:"connection_id"`
@@ -89,13 +91,13 @@ type RenderSession struct {
 type Manager struct {
 	// Writers serialize validation, persistence and publication under writeMu.
 	// Readers use mu to see a published snapshot without waiting for the disk.
-	writeMu    sync.Mutex
-	mu         sync.RWMutex
+	writeMu          sync.Mutex
+	mu               sync.RWMutex
 	exhibitionDevice string
-	sessions   map[string]*RenderSession
-	hub        *ws.Hub
-	store      *store.Store
-	changed    chan struct{}
+	sessions         map[string]*RenderSession
+	hub              *ws.Hub
+	store            *store.Store
+	changed          chan struct{}
 }
 
 func NewManager(hub *ws.Hub) *Manager {
@@ -290,6 +292,13 @@ func (m *Manager) AddClientConnection(id, userID, clientType string) (*Connectio
 }
 
 func (m *Manager) JoinDevice(id, userID, clientType, deviceID string) (*Connection, error) {
+	return m.JoinWatchDevice(id, userID, clientType, deviceID, "")
+}
+
+func (m *Manager) JoinWatchDevice(id, userID, clientType, deviceID, watchBinding string) (*Connection, error) {
+	if watchBinding != "" && (deviceID == "" || clientType != "android") {
+		return nil, ErrInvalidState
+	}
 	if clientType == "" {
 		clientType = "unknown"
 	}
@@ -324,6 +333,7 @@ func (m *Manager) JoinDevice(id, userID, clientType, deviceID string) (*Connecti
 		now := time.Now().UTC()
 		c := &Connection{ID: uuid.NewString(), UserID: userID, ClientType: clientType, Role: "viewer", State: "connected", ConnectedAt: now, LastHeartbeatAt: now, ExpiresAt: now.Add(connectionLease)}
 		c.DeviceID = deviceID
+		c.WatchBinding = watchBinding
 		m.admitExhibition(s, c, now)
 		s.Connections[c.ID] = c
 		result = copyConnection(c)
@@ -358,6 +368,7 @@ func (m *Manager) Claim(id, connectionID string) error {
 }
 func (m *Manager) Release(id string) error {
 	return m.mutate(id, "stream_controller_changed", func(s *RenderSession) error {
+		revokeExhibitionResume(s, "")
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
 			peer.Exhibition = false
@@ -382,6 +393,7 @@ func (m *Manager) Transfer(id, connectionID, expectedControllerID string, expect
 		if !ok || !time.Now().Before(c.ExpiresAt) {
 			return ErrNotFound
 		}
+		revokeExhibitionResume(s, connectionID)
 		for _, peer := range s.Connections {
 			peer.Role = "viewer"
 			peer.Exhibition = false

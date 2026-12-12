@@ -7,11 +7,16 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.HttpUrl;
 import okhttp3.Dns;
+import okhttp3.Call;
+import okhttp3.EventListener;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -91,7 +96,10 @@ public final class ManagedApi {
                 .retryOnConnectionFailure(false).build();
         // First launch may enroll the configured renderer (40 seconds), then
         // admit the viewer. Heartbeats retain the short authority deadline.
-        this.startupHttp = http.newBuilder().readTimeout(60, TimeUnit.SECONDS)
+        this.startupHttp = http.newBuilder().eventListenerFactory(call -> {
+            StartupTransmission transmission = call.request().tag(StartupTransmission.class);
+            return transmission == null ? EventListener.NONE : transmission;
+        }).readTimeout(60, TimeUnit.SECONDS)
                 .callTimeout(60, TimeUnit.SECONDS).build();
         validateTransport(control);
     }
@@ -102,6 +110,7 @@ public final class ManagedApi {
             JSONObject invitation;
             String streamPort;
             try (Response response = execute(startupHttp, controlRequest("/api/v1/watch/open", link.admissionAuthorization())
+                    .tag(StartupTransmission.class, new StartupTransmission())
                     .post(RequestBody.create("", JSON)).build())) {
                 streamPort = response.header("X-Stream-Port");
                 invitation = data(response);
@@ -152,6 +161,19 @@ public final class ManagedApi {
         return update(current, "/resume", "{}");
     }
 
+    ConnectionAuthority rejoin(WatchLink link, ConnectionAuthority current) throws IOException {
+        if (!control.equals(HttpUrl.get(link.origin()))) throw protocol();
+        try {
+            String request = new JSONObject().put("session_id", current.sessionId)
+                    .put("connection_id", current.connectionId).toString();
+            ConnectionAuthority next = authority(controlJson("/api/v1/watch/rejoin",
+                    link.admissionAuthorization(), "POST", request));
+            if (!next.sessionId.equals(current.sessionId) || !next.connectionId.equals(current.connectionId))
+                throw protocol();
+            return next;
+        } catch (JSONException | IllegalArgumentException error) { throw protocol(); }
+    }
+
     private ConnectionAuthority update(ConnectionAuthority current, String operation, String body) throws IOException {
         try {
             ConnectionAuthority next = authority(controlJson(connectionPath(current) + operation,
@@ -181,8 +203,8 @@ public final class ManagedApi {
                 controlRequest(connectionPath(current) + "/stop", current.authorization())
                         .post(RequestBody.create(body, JSON)).build())) {
             String state = data(response).getString("state");
-            if ("stopped".equals(state)) return true;
-            if ("stopping".equals(state)) return false;
+            if (response.code() == 200 && "stopped".equals(state)) return true;
+            if (response.code() == 202 && "stopping".equals(state)) return false;
             throw protocol();
         } catch (JSONException exception) {
             throw protocol();
@@ -273,9 +295,27 @@ public final class ManagedApi {
             // such as 503 with Retry-After: 0 must not replay a managed write.
             request = request.newBuilder().method(request.method(), new SingleSubmissionBody(body)).build();
         }
-        // Do not propagate an exception containing request URLs or header values to UI/logging.
-        try { return client.newCall(request).execute(); }
-        catch (IOException exception) { throw new Failure(0, "TRANSPORT_UNAVAILABLE"); }
+        StartupTransmission transmission = request.tag(StartupTransmission.class);
+        Call call = client.newCall(request);
+        try {
+            return call.execute();
+        } catch (IOException exception) {
+            // A DNS or TCP failure before the first write can be retried. A failed
+            // response after that boundary may already have launched the application.
+            if (transmission != null && !transmission.headersStarted && !call.isCanceled()
+                    && (exception instanceof UnknownHostException || exception instanceof ConnectException
+                        || exception instanceof NoRouteToHostException)) {
+                throw new Failure(0, "STARTUP_ROUTE_UNAVAILABLE");
+            }
+            // Do not propagate request URLs or header values to UI/logging.
+            throw new Failure(0, "TRANSPORT_UNAVAILABLE");
+        }
+    }
+
+    private static final class StartupTransmission extends EventListener {
+        private volatile boolean headersStarted;
+
+        @Override public void requestHeadersStart(Call call) { headersStarted = true; }
     }
 
     private static final class SingleSubmissionBody extends RequestBody {

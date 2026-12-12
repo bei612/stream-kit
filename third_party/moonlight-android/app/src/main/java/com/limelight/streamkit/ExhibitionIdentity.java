@@ -24,7 +24,8 @@ final class ExhibitionIdentity implements Interceptor {
         Request request = chain.request();
         Connection connection = chain.connection();
         if (Build.VERSION.SDK_INT < 23 || !request.url().isHttps() ||
-                !request.url().encodedPath().equals("/api/v1/client-sessions/join") ||
+                !(request.url().encodedPath().equals("/api/v1/client-sessions/join") ||
+                  request.url().encodedPath().equals("/api/v1/watch/rejoin")) ||
                 connection == null || connection.handshake() == null) {
             return chain.proceed(request);
         }
