@@ -62,7 +62,7 @@ Android 0.1.29 在 WebRTC 仍在线且授权新鲜时，对一次暂态心跳失
 - 系统服务 `stream-kit-vkms.service` 创建两个维护输出。本次客户机重启后，X11 枚举到 Mi Monitor（`HDMI-0`）、`Virtual-1-1`、`Virtual-1-2`，三者均为 1920×1080、原点 (0, 0)，物理屏为主屏。输出名称会随显示器、接线端口和显卡枚举变化。用户已现场确认 ToDesk 连入时大屏弹窗问题解决。换 DP 口的实际热插拔以及 ToDesk 控制端具体列出的屏幕数量仍无单独记录。[维护屏安装与回退](../deploy/linux/README.md#现场-todesk-维护屏)
 - 受管显示组件在同一个图形会话呈现应用实例，Pad 接收应用窗口的串流。现场浏览器和数据目录、专用 PulseAudio、应用录音源 `stream_kit_microphone_capture` 均需保留。浏览器配置和音频套接字仍依赖 `~/.local/share/stream-kit-deployment/xorg-trial.yVeCGQGk/`。 专用音频从持久化的用户单元 `stream-kit-field-audio.service` 加载，独立于虚拟显示。HDMI 模式已退出 `:90` 的 Xvfb 和 Openbox。可用 `systemctl --user show stream-kit-field-audio.service -p FragmentPath -p Transient -p BindsTo` 核对其来源，正常应为用户配置目录、`Transient=no` 且 `BindsTo=` 为空。
 - 节目声由 `stream-kit-display-audio.service` 从私有节目监听源分一路到物理屏。现场配置 `~/.config/stream-kit/display-audio.json` 省略 `output_sink`，运行时匹配当前主屏 EDID 与 HDMI/DP 音频端口。Pad 继续使用同一节目源的原有串流。可用 `pw-link -l` 核对左右声道，再用双声道测试音验证实际信号。本次重启后已在 Mi Monitor 对应的音频输出测得左右声道信号，现场人耳听感尚未确认。[节目声路由](../deploy/linux/exhibit/display-program-audio.py)
-- 应用登记保留原 ID 和观看密钥。登记入口使用 `/usr/bin/env` 传入专用的数据目录、录音源与现有 Chromium 命令。进程生命周期由受管显示组件负责。原 `launch-kiosk` 与依赖旧父进程关系的脚本供旧版本回退使用。回退时应一并恢复旧应用登记。
+- 应用登记保留原 ID 和观看密钥。登记入口使用 `/usr/bin/env` 传入专用的数据目录、录音源与现有 Chromium 命令。在管理端「数字人大屏」的启动参数中，`--kiosk` 前保留 `--autoplay-policy=no-user-gesture-required`，允许专用浏览器在无人点击时播放节目音频。此参数仅用于可信展屏，不修改桌面浏览器或远程访客的设置，也不授予麦克风权限。进程生命周期由受管显示组件负责。原 `launch-kiosk` 与依赖旧父进程关系的脚本供旧版本回退使用。回退时应一并恢复旧应用登记。
 
 ### 已取得的验收证据
 
