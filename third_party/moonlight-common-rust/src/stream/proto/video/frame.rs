@@ -78,6 +78,20 @@ pub struct OwnedVideoFrame {
 }
 
 impl OwnedVideoFrame {
+    /// Preserve the source clock across a per-subscriber H.264 rendition change.
+    pub fn h264_rendition(&self, annex_b: Bytes) -> Self {
+        let mut metadata = self.metadata.clone();
+        metadata.frame_type = match parse_nalus(&annex_b, VideoFormat::H264).parsed_frame_type {
+            video::FrameType::Idr => ServerFrameType::Idr,
+            _ => ServerFrameType::PFrame,
+        };
+        Self {
+            format: VideoFormat::H264,
+            metadata,
+            frame_data: annex_b,
+        }
+    }
+
     pub fn metadata(&self) -> VideoFrameMetadata {
         self.metadata.clone()
     }

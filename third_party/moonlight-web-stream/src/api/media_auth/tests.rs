@@ -317,3 +317,76 @@ async fn target_session_and_connection_scope_cover_stream_updates_and_revocation
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     assert!(receiver.try_recv().is_err());
 }
+
+#[actix_web::test]
+async fn ice_restart_and_recovery_close_require_the_original_owner() {
+    let app = app().await;
+    let expiry = now_ms() / 1000 + 60;
+    let owner = ticket("client-a", "session-test", expiry);
+    let other = ticket("client-b", "session-test", expiry);
+    let admission = MediaAdmission::verify(&app, &owner)
+        .await
+        .expect("admitted");
+    let (tx, mut rx) = tokio::sync::mpsc::channel(3);
+    let stream = Stream::new_managed(&app, &admission, tx)
+        .await
+        .expect("stream");
+    assert_ne!(stream.id().0, 0, "never reuse the legacy default resource");
+    let service = test::init_service(
+        HttpApp::new()
+            .app_data(app.clone())
+            .service(crate::api::api_service()),
+    )
+    .await;
+    let uri = format!("/api/host/stream/webrtc/{}", stream.id().0);
+    for (token, generation, expected) in [
+        (&other, "1", StatusCode::FORBIDDEN),
+        (&owner, "0", StatusCode::BAD_REQUEST),
+        (&owner, "-1", StatusCode::BAD_REQUEST),
+    ] {
+        let request = test::TestRequest::patch()
+            .uri(&uri)
+            .insert_header(("x-stream-media-ticket", token.as_str()))
+            .insert_header(("content-type", "application/sdp"))
+            .insert_header(("if-match", "*"))
+            .insert_header(("x-stream-ice-generation", generation))
+            .set_payload("v=0\r\n")
+            .to_request();
+        assert_eq!(
+            test::call_service(&service, request).await.status(),
+            expected
+        );
+        assert!(rx.try_recv().is_err());
+    }
+    for (precondition, size, expected) in [
+        ("stale", 8, StatusCode::PRECONDITION_FAILED),
+        ("*", 96 * 1024 + 1, StatusCode::PAYLOAD_TOO_LARGE),
+    ] {
+        let request = test::TestRequest::patch()
+            .uri(&uri)
+            .insert_header(("x-stream-media-ticket", owner.as_str()))
+            .insert_header(("content-type", "application/sdp"))
+            .insert_header(("if-match", precondition))
+            .insert_header(("x-stream-ice-generation", "1"))
+            .set_payload("x".repeat(size))
+            .to_request();
+        assert_eq!(
+            test::call_service(&service, request).await.status(),
+            expected
+        );
+        assert!(rx.try_recv().is_err());
+    }
+    for (token, expected) in [(&other, StatusCode::FORBIDDEN), (&owner, StatusCode::OK)] {
+        let request = test::TestRequest::delete()
+            .uri(&uri)
+            .insert_header(("x-stream-media-ticket", token.as_str()))
+            .insert_header(("x-stream-recovery", "1"))
+            .to_request();
+        assert_eq!(
+            test::call_service(&service, request).await.status(),
+            expected
+        );
+    }
+    assert!(matches!(rx.try_recv(), Ok(ExternalStreamEvent::Recover)));
+    assert!(rx.try_recv().is_err());
+}

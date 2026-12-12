@@ -11,6 +11,7 @@ const labels:Record<string,string> = {
   virtual_audio:'Windows 虚拟麦克风',vendor_id:'USB 厂商标识（十进制）',product_id:'USB 产品标识（十进制）',serial:'稳定设备序列号',
   data_storage:'网关存储',webrtc:'网络与 WebRTC',web_server:'访问与信任',moonlight:'渲染主机连接',log:'网关日志',local_audio_targets:'独立模式音频路由',
   path:'存储路径',type:'存储类型',session_expiration_check_interval:'过期会话清理周期',secs:'秒',nanos:'纳秒',
+  adaptive:'单设备自适应画质（H.264 SDR）',enabled:'启用自适应画质',max_tier:'允许降至第几档（1–3，3 为最低画质）',conservative:'稳健调节（减少频繁切换）',max_encoders:'全网关附加编码器上限（1–3）',
   ice_servers:'STUN / TURN 服务',ice_server_script:'动态 ICE 脚本',port_range:'媒体 UDP 端口范围',nat_1to1:'NAT 地址映射',include_loopback_candidates:'允许回环网络候选',urls:'服务地址（每行一项）',username:'用户名',credential:'访问凭据',
   bind_address:'监听地址',certificate:'TLS 证书与私钥路径',url_path_prefix:'访问路径前缀',session_cookie_secure:'仅通过 HTTPS 发送会话 Cookie',session_cookie_expiration:'会话有效期',first_login_create_admin:'首次登录创建网关管理员',first_login_assign_global_hosts:'首次登录关联已有主机',forwarded_header:'代理身份请求头',media_ticket_secret:'媒体信任密钥',control_plane_url:'控制面访问地址',
   default_http_port:'渲染主机 HTTP 端口',pair_device_name:'配对设备名称',level_filter:'日志级别',file_path:'日志文件路径',dev_venator:'开发调试输出',

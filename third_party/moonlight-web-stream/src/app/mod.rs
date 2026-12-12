@@ -31,6 +31,8 @@ use crate::app::{
 };
 
 pub mod admission;
+pub(crate) mod adaptive;
+mod codec;
 pub mod auth;
 pub mod control_state;
 pub mod host;
@@ -254,12 +256,16 @@ impl App {
     async fn insert_stream(&self, f: impl FnOnce(StreamId) -> Stream) -> Result<Stream, AppError> {
         let mut streams = self.inner.streams.write().await;
 
-        let mut id = StreamId(0);
-        while streams.contains_key(&id) {
+        // Never recycle the legacy default ID. A delayed DELETE or replacement
+        // from the same owner can outlive a resource, even across a restart.
+        let id = loop {
             let mut random = [0; _];
             RustCryptoBackend.random_bytes(&mut random)?;
-            id = StreamId(u32::from_be_bytes(random));
-        }
+            let candidate = StreamId(u32::from_be_bytes(random));
+            if candidate.0 != 0 && !streams.contains_key(&candidate) {
+                break candidate;
+            }
+        };
 
         let stream = f(id);
         streams.insert(id, stream.clone());

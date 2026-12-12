@@ -101,6 +101,11 @@ export class VideoElementRenderer implements TrackVideoRenderer, VideoRenderer {
         this.videoElement.srcObject = null
     }
 
+    presentedFrames(): number {
+        const quality = this.videoElement.getVideoPlaybackQuality()
+        return quality.totalVideoFrames - quality.droppedVideoFrames
+    }
+
     setTrack(track: MediaStreamTrack): void {
         if (this.oldTrack) {
             this.stream.removeTrack(this.oldTrack)

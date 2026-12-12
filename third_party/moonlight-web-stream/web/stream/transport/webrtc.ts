@@ -58,8 +58,8 @@ export class WebRTCTransport implements Transport {
             this.peer.addTransceiver("video", { direction: "recvonly" })
             this.peer.addTransceiver("audio", { direction: "recvonly" })
 
-            // Dummy data channel required so that the answerer knows we accept data channels
-            this.peer.createDataChannel("dummy")
+            // Reuse Android's per-viewer feedback channel. No control authority.
+            this.health = this.peer.createDataChannel("streamkit-video-recovery-v1")
         } catch (error) {
             this.closed = true
             controlStream?.close()
@@ -173,10 +173,70 @@ export class WebRTCTransport implements Transport {
         this.disconnectedTimer = null
     }
 
+    private health: RTCDataChannel
+    private healthTimer: number | null = null
+    private renderer?: TrackVideoRenderer
+    private monitoring = false
+    private baseline?: {time: number, video: RTCInboundRtpStreamStats, presented: number}
+    private warmup = 0
+
+    private async reportHealth() {
+        if (this.monitoring || this.closed || this.health.readyState !== "open" || this.health.bufferedAmount > 0) return
+        if (this.peer.connectionState !== "connected" || (typeof document !== "undefined" && document.hidden)) {
+            this.baseline = undefined
+            return
+        }
+        this.monitoring = true
+        try {
+            const stats = await this.peer.getStats()
+            if (this.closed || this.health.readyState !== "open") return
+            let video: RTCInboundRtpStreamStats | undefined
+            let pair: RTCIceCandidatePairStats | undefined
+            for (const [, value] of stats) {
+                if (value.type === "inbound-rtp" && value.kind === "video") video = value
+                if (value.type === "transport" && value.selectedCandidatePairId) pair = stats.get(value.selectedCandidatePairId)
+            }
+            if (!video) return
+            const time = performance.now()
+            const presented = this.renderer?.presentedFrames?.() ?? video.framesRendered
+            if (presented == null) return
+            const prev = this.baseline
+            this.baseline = {time, video, presented}
+            if (!prev || prev.video.ssrc !== video.ssrc || time - prev.time > 1750 || time <= prev.time) return
+            const scale = 1000 / (time - prev.time)
+            if (video.packetsLost == null || prev.video.packetsLost == null ||
+                video.packetsReceived == null || prev.video.packetsReceived == null ||
+                video.bytesReceived == null || prev.video.bytesReceived == null ||
+                video.bytesReceived < prev.video.bytesReceived || video.packetsReceived < prev.video.packetsReceived ||
+                video.jitter == null) return
+            const lost = Math.max(0, video.packetsLost - prev.video.packetsLost)
+            const total = lost + video.packetsReceived - prev.video.packetsReceived
+            const delta = (a?: number, b?: number) => a == null || b == null || a < b ? -1 : Math.round((a - b) * scale)
+            this.health.send(JSON.stringify({
+                v: 1, loss_pct: total > 0 ? Math.round(lost * 10000 / total) / 100 : -1,
+                jitter_ms: Math.round(video.jitter * 1000), rtt_ms: pair?.currentRoundTripTime == null ? -1 : Math.round(pair.currentRoundTripTime * 1000),
+                kbps: Math.round((video.bytesReceived - prev.video.bytesReceived) * scale * .008),
+                available_kbps: Math.round((pair?.availableIncomingBitrate ?? 0) / 1000),
+                received_fps: delta(video.framesReceived, prev.video.framesReceived),
+                decoded_fps: delta(video.framesDecoded, prev.video.framesDecoded),
+                presented_fps: delta(presented, prev.presented), target_fps: this.sdpOfferOptions?.fps ?? -1,
+                freeze_ms: presented === prev.presented ? Math.round(time - prev.time) : 0,
+                recovering: time < this.warmup,
+            }))
+        } catch (error) {
+            if (!this.closed) this.logger?.debug(`Receiver statistics unavailable: ${error}`)
+        } finally {
+            this.monitoring = false
+        }
+    }
+
     private wasConnected = false
     private onStateChange() {
         if (this.closed) return
         if (this.peer.connectionState == "connected") {
+            this.warmup = performance.now() + 10000
+            this.baseline = undefined
+            if (this.healthTimer === null) this.healthTimer = globalObject().setInterval(() => void this.reportHealth(), 1000)
             this.clearDisconnectGrace()
             this.onConnectivity?.(true)
             if (this.wasConnected) return
@@ -300,6 +360,7 @@ export class WebRTCTransport implements Transport {
         if (inputType == "videotrack") {
             const trackPipeline = await buildPipeline(pipeline, this.logger) as TrackVideoRenderer
 
+            this.renderer = trackPipeline
             trackPipeline.setTrack(this.videoStream)
             return trackPipeline
         } else {
@@ -364,6 +425,8 @@ export class WebRTCTransport implements Transport {
         this.closed = true
         this.clearDisconnectGrace()
         this.pendingIceCandidates = []
+        if (this.healthTimer !== null) globalObject().clearInterval(this.healthTimer)
+        this.renderer = undefined
         this.controlStream.close()
         // Close the peer
         this.peer.close()

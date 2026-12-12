@@ -30,6 +30,8 @@ enum Command {
 }
 
 struct Shared {
+    hub: super::adaptive::Hub,
+    session_id: Option<String>,
     authority: MediaSessionRegistry,
     key: MediaSessionKey,
     _slot: Arc<SessionSlot>,
@@ -304,6 +306,12 @@ impl UpstreamPool {
             _permit: slot.launch.clone().lock_owned().await,
             _slot: slot.clone(),
         };
+        let session_id = authority
+            .control
+            .read()
+            .await
+            .session(&key, super::control_state::now_ms())
+            .map(|session| session.session_id.clone());
         if let Some(shared) = slot
             .current
             .lock()
@@ -311,6 +319,10 @@ impl UpstreamPool {
             .upgrade()
             && !shared.commands.is_closed()
         {
+            if shared.session_id != session_id {
+                return Err(AppError::StreamClosed);
+            }
+            tracing::info!(peer_id, "reusing shared video upstream");
             return Ok(UpstreamPeer {
                 peer_id,
                 events: shared.events.subscribe(),
@@ -377,7 +389,10 @@ impl UpstreamPool {
         // upstream host's Foundation extension. Target delivery is separate.
         features.microphone = true;
         let mut input = super::input::InputRuntime::new(features.native_touch);
+        let hub = super::adaptive::Hub::default();
         let shared = Arc::new(Shared {
+            hub: hub.clone(),
+            session_id,
             authority: authority.clone(),
             key: key.clone(),
             _slot: slot.clone(),
@@ -402,6 +417,7 @@ impl UpstreamPool {
             stream,
             _slot: slot.clone(),
         };
+        let source = Arc::downgrade(&shared);
         let remote_routes = self.remote_routes.clone();
         *previous_driver = Some(tokio::spawn(async move {
             // Keep the index entry alive through actual resource destruction,
@@ -410,7 +426,7 @@ impl UpstreamPool {
             let mut resources = resources;
             let mut audio_clock = super::mixer::AudioClock::new();
             loop {
-                if events.receiver_count() == 0 {
+                if events.receiver_count() == 0 && source.strong_count() == 0 {
                     remote_routes.clear(&key);
                     break;
                 }
@@ -512,7 +528,12 @@ impl UpstreamPool {
                             let _ = events.send(Arc::new(event));
                             break;
                         }
-                        Ok(event) => { let _ = events.send(Arc::new(event)); }
+                        Ok(event) => {
+                            if let MoonlightStreamEvent::Video(VideoStreamEvent::OnFrame(frame)) = &event {
+                                if hub.feed(frame) && let Some(shared) = source.upgrade() { shared.recovery.request(); }
+                            }
+                            let _ = events.send(Arc::new(event));
+                        }
                         Err(error) => { tracing::warn!(%error, "shared upstream ended"); break; }
                     }
                 }
@@ -543,6 +564,51 @@ impl UpstreamPool {
 }
 
 impl UpstreamPeer {
+    pub(crate) fn renditions(&self) -> super::adaptive::Hub {
+        self.shared.hub.clone()
+    }
+
+    // A recovery hold retains only the native source. It never registers an
+    // attachment or a subscriber, nor can it accept input or issue a ticket.
+    pub(crate) async fn keep_warm(&self) {
+        let Some(session_id) = self.shared.session_id.clone() else {
+            return;
+        };
+        let shared = self.shared.clone();
+        let peer = self.peer_id.clone();
+        let epoch = {
+            let state = shared.authority.control.read().await;
+            let Some(s) = state.session(&shared.key, super::control_state::now_ms()) else {
+                return;
+            };
+            if s.session_id != session_id {
+                return;
+            }
+            s.control_epoch
+        };
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(3);
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                if shared.events.receiver_count() != 0
+                    || shared.commands.is_closed()
+                    || tokio::time::Instant::now() >= deadline
+                {
+                    break;
+                }
+                let state = shared.authority.control.read().await;
+                let now = super::control_state::now_ms();
+                if !state
+                    .session(&shared.key, now)
+                    .is_some_and(|s| s.session_id == session_id && s.control_epoch == epoch)
+                    || !state.admits(&shared.key, &peer, now)
+                {
+                    break;
+                }
+            }
+        });
+    }
+
     pub fn target_status(&self) -> Option<stream_kit_audio_target::TargetStatus> {
         self.shared
             .target
@@ -906,6 +972,8 @@ mod tests {
         let (events, _) = broadcast::channel(256);
         let slot = Arc::new(SessionSlot::default());
         let shared = Arc::new(Shared {
+            hub: Default::default(),
+            session_id: None,
             authority: authority.clone(),
             key: key.clone(),
             _slot: slot.clone(),

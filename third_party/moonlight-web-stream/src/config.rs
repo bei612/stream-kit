@@ -63,6 +63,13 @@ impl Config {
         {
             return Err("web_server.certificate requires both certificate and private key paths");
         }
+        let adaptive = self.webrtc.adaptive;
+        if !(1..=3).contains(&adaptive.max_tier) || !(1..=3).contains(&adaptive.max_encoders) {
+            return Err("webrtc.adaptive max_tier and max_encoders must be between 1 and 3");
+        }
+        if adaptive.enabled && !cfg!(stream_kit_nvcodec) {
+            return Err("webrtc.adaptive requires a gateway with NVDEC/NVENC support");
+        }
         if let Some(range) = &self.webrtc.port_range
             && (range.min == 0 || range.min > range.max)
         {
@@ -192,9 +199,32 @@ fn default_session_expiration_check_interval() -> Duration {
 
 // -- WebRTC Config
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AdaptiveConfig {
+    pub enabled: bool,
+    /// Deepest permitted downgrade, where 1 is the highest quality derivative.
+    pub max_tier: u8,
+    pub conservative: bool,
+    pub max_encoders: u8,
+}
+
+impl Default for AdaptiveConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            max_tier: 3,
+            conservative: true,
+            max_encoders: 3,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WebRtcConfig {
+    #[serde(default)]
+    pub adaptive: AdaptiveConfig,
     #[serde(default = "default_ice_servers")]
     pub ice_servers: Vec<RtcIceServer>,
     #[serde(default)]
@@ -210,6 +240,7 @@ pub struct WebRtcConfig {
 impl Default for WebRtcConfig {
     fn default() -> Self {
         Self {
+            adaptive: AdaptiveConfig::default(),
             ice_servers: default_ice_servers(),
             ice_server_script: None,
             port_range: None,

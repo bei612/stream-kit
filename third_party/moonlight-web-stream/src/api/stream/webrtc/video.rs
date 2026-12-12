@@ -14,7 +14,7 @@ use rtc::{
     media_stream::MediaStreamTrack,
     peer_connection::configuration::media_engine::{MIME_TYPE_AV1, MIME_TYPE_H264, MIME_TYPE_HEVC},
     rtcp::payload_feedbacks::{
-        picture_loss_indication::PictureLossIndication,
+        full_intra_request::FullIntraRequest, picture_loss_indication::PictureLossIndication,
         receiver_estimated_maximum_bitrate::ReceiverEstimatedMaximumBitrate,
     },
     rtp::{
@@ -355,7 +355,7 @@ impl VideoChannel {
 
                             let packet = packet.as_any();
 
-                            if packet.downcast_ref::<PictureLossIndication>().is_some() {
+                            if packet.downcast_ref::<PictureLossIndication>().is_some() || packet.downcast_ref::<FullIntraRequest>().is_some() {
                                 debug!("got picture loss indication, set need idr flag");
                                 return Ok(VideoChannelEvent::SignalIdr);
                             } else if let Some(ReceiverEstimatedMaximumBitrate { .. }) =

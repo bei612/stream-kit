@@ -9,8 +9,26 @@ use crate::app::{
     user::{AuthenticatedUser, RoleType, User},
 };
 
+#[derive(Debug)]
+pub enum RestartFailure {
+    Stale,
+    Invalid,
+    Closed,
+    Timeout,
+    Failed,
+}
+
 pub enum ExternalStreamEvent {
-    WebRTCAddIceCandidate { ice_sdp_frag: String },
+    RestartIce {
+        generation: u32,
+        offer: String,
+        deadline: tokio::time::Instant,
+        reply: tokio::sync::oneshot::Sender<Result<String, RestartFailure>>,
+    },
+    Recover,
+    WebRTCAddIceCandidate {
+        ice_sdp_frag: String,
+    },
     Stop,
 }
 

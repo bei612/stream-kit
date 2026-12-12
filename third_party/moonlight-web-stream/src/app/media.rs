@@ -162,7 +162,7 @@ impl MediaSessionRegistry {
         }
     }
 
-    pub async fn attach(&self, key: MediaSessionKey, peer_id: String) -> Result<(), AppError> {
+    pub async fn attach(&self, key: MediaSessionKey, peer_id: String) -> Result<u64, AppError> {
         let mut sessions = self.sessions.write().await;
         self.attach_locked(&mut sessions, key, peer_id, None)
     }
@@ -173,7 +173,7 @@ impl MediaSessionRegistry {
         key: MediaSessionKey,
         peer_id: String,
         session_id: Option<String>,
-    ) -> Result<(), AppError> {
+    ) -> Result<u64, AppError> {
         let session = sessions.entry(key).or_insert_with(|| MediaSessionState {
             peers: HashMap::new(),
             control_epoch: 0,
@@ -182,17 +182,18 @@ impl MediaSessionRegistry {
         if session.peers.contains_key(&peer_id) {
             return Err(AppError::BadRequest);
         }
+        let generation = self.next_generation()?;
         session.peers.insert(
             peer_id,
             PeerAttachment {
-                generation: self.next_generation()?,
+                generation,
                 session_id,
             },
         );
-        Ok(())
+        Ok(generation)
     }
 
-    pub async fn attach_managed(&self, connection: &MediaConnection) -> Result<(), AppError> {
+    pub async fn attach_managed(&self, connection: &MediaConnection) -> Result<u64, AppError> {
         let control = self.control.read().await;
         let mut sessions = self.sessions.write().await;
         if !connection.admitted(&control, now_ms()) {
@@ -208,9 +209,52 @@ impl MediaSessionRegistry {
         )
     }
 
+    pub async fn admitted_attachment(
+        &self,
+        key: &MediaSessionKey,
+        peer_id: &str,
+        generation: u64,
+    ) -> bool {
+        let control = self.control.read().await;
+        let sessions = self.sessions.read().await;
+        let now = now_ms();
+        sessions
+            .get(key)
+            .and_then(|session| session.peers.get(peer_id))
+            .is_some_and(|attachment| {
+                attachment.generation == generation
+                    && control.admits(key, peer_id, now)
+                    && control.session(key, now).is_some_and(|session| {
+                        attachment.session_id.as_deref() == Some(session.session_id.as_str())
+                    })
+            })
+    }
+
+    #[cfg(test)]
     pub async fn detach(&self, key: &MediaSessionKey, peer_id: &str) -> Option<()> {
+        let generation = self
+            .sessions
+            .read()
+            .await
+            .get(key)?
+            .peers
+            .get(peer_id)?
+            .generation;
+        self.detach_generation(key, peer_id, generation).await
+    }
+
+    /// Old cleanup tasks cannot remove a newly attached peer sharing the connection ID.
+    pub async fn detach_generation(
+        &self,
+        key: &MediaSessionKey,
+        peer_id: &str,
+        generation: u64,
+    ) -> Option<()> {
         let mut sessions = self.sessions.write().await;
         let session = sessions.get_mut(key)?;
+        if session.peers.get(peer_id)?.generation != generation {
+            return None;
+        }
         session.peers.remove(peer_id)?;
 
         if session.controller_id.as_deref() == Some(peer_id) {
@@ -429,6 +473,22 @@ mod tests {
             "old physical transport must not survive reconnect"
         );
         assert_eq!(reattached.epoch, new.epoch);
+        assert!(
+            registry
+                .detach_generation(&key(), "client-a", new.attachment)
+                .await
+                .is_none()
+        );
+        assert!(
+            !registry
+                .admitted_attachment(&key(), "client-a", new.attachment)
+                .await
+        );
+        assert!(
+            registry
+                .admitted_attachment(&key(), "client-a", reattached.attachment)
+                .await
+        );
     }
 
     #[tokio::test]

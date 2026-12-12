@@ -6,7 +6,6 @@ use crate::api::stream::webrtc::microphone::MicChannel;
 use crate::api::stream::webrtc::stream::webrtc_loop;
 use crate::api::stream::webrtc::video::{VideoChannel, video_rtcp_feedback};
 use actix_web::HttpRequest;
-use actix_web::body::BoxBody;
 use actix_web::web::{Data, Path};
 use actix_web::{
     HttpResponse, HttpResponseBuilder, delete, get, http::StatusCode, http::header, options, patch,
@@ -82,6 +81,7 @@ mod ext_color_space;
 mod forward_interceptor;
 mod ice_servers;
 mod microphone;
+mod restart;
 mod stream;
 mod video;
 
@@ -227,7 +227,32 @@ struct WebRtcHandler {
     received_tracks: AtomicUsize,
     resource_failed: AtomicBool,
     stop_requested: AtomicBool,
+    recovering: AtomicBool,
+    shutdown: Notify,
     peer_state: Mutex<RTCPeerConnectionState>,
+}
+
+impl WebRtcHandler {
+    fn stop(&self, recovery: bool) {
+        // Seal the intent before the media task observes stop_requested. A late
+        // recovery DELETE must never retain a stream whose loop has already ended.
+        let _state = self.peer_state.lock().expect("lock peer state");
+        if !self.stop_requested.load(Ordering::Acquire) {
+            self.recovering.store(recovery, Ordering::Release);
+            self.stop_requested.store(true, Ordering::Release);
+            self.shutdown.notify_one();
+        }
+    }
+}
+
+// A canceled HTTP request must not strand an attachment while gathering candidates.
+struct PendingAnswer(Option<Arc<WebRtcHandler>>);
+impl Drop for PendingAnswer {
+    fn drop(&mut self) {
+        if let Some(handler) = self.0.take() {
+            handler.stop(false);
+        }
+    }
 }
 
 #[async_trait]
@@ -317,6 +342,8 @@ pub async fn webrtc_post(
         StreamAccess::Local(_) => (Uuid::new_v4().to_string(), None),
     };
 
+    let replaces = restart::replacement(&request, &access)?;
+
     // Create offer based on the sdp
     let offer = RTCSessionDescription::offer(session_description)?;
 
@@ -396,6 +423,8 @@ pub async fn webrtc_post(
         received_tracks: AtomicUsize::new(0),
         resource_failed: AtomicBool::new(false),
         stop_requested: AtomicBool::new(false),
+        recovering: AtomicBool::new(false),
+        shutdown: Notify::new(),
     });
 
     // Create new peer
@@ -504,10 +533,14 @@ pub async fn webrtc_post(
     apply_role_restrictions(&permissions, &mut settings);
 
     // Adjust settings
+    let mut adaptation = app.config().webrtc.adaptive;
+    adaptation.enabled &= !settings.hdr;
     let server_version = host.version().await?;
     let gfe_version = host.gfe_version().await?;
     let server_codec_mode_support = host.server_codec_mode_support().await?;
     settings.adjust_for_server(server_version, &gfe_version, server_codec_mode_support)?;
+
+    let upstream_kbps = settings.bitrate;
 
     // Generate key and iv
     let aes_key = AesKey::new_random(&RustCryptoBackend)?;
@@ -631,25 +664,53 @@ pub async fn webrtc_post(
         return Err(error);
     }
 
+    // The new upstream subscription is live before the old one is retired.
+    // An offer may replace only its own previous stream using a fresh ticket.
+    if let Some(previous) = replaces
+        && let Err(error) = restart::retire(&app, &mut access, previous).await
+    {
+        let _ = peer.close().await;
+        return Err(error);
+    }
+
     // Register only after negotiation has succeeded. This gives the shared
     // media driver one authoritative attach/detach boundary and avoids
     // exposing half-open SDP offers as online clients.
+    let registry = app.media_sessions();
     let attachment = match &access {
         StreamAccess::Managed(admission) => {
-            app.media_sessions()
-                .attach_managed(admission.connection())
-                .await
+            let deadline = tokio::time::Instant::now() + Duration::from_millis(300);
+            loop {
+                let result = registry.attach_managed(admission.connection()).await;
+                // The existing attachment owns all input until the original
+                // media task exits. Never remove it from another request.
+                if replaces.is_some()
+                    && matches!(result, Err(AppError::BadRequest))
+                    && tokio::time::Instant::now() < deadline
+                {
+                    sleep(Duration::from_millis(10)).await;
+                    continue;
+                }
+                break result;
+            }
         }
         StreamAccess::Local(_) => {
-            app.media_sessions()
+            registry
                 .attach(media_key.clone(), media_peer_id.clone())
                 .await
         }
     };
-    if let Err(error) = attachment {
-        let _ = peer.close().await;
-        return Err(error);
-    }
+    let generation = match attachment {
+        Ok(generation) => generation,
+        Err(error) => {
+            let _ = peer.close().await;
+            if matches!(error, AppError::BadRequest) {
+                warn!(peer_id = %media_peer_id, stage = "attach", "overlapping media attachment");
+                return Ok(HttpResponse::Conflict().body("MEDIA_ALREADY_ATTACHED"));
+            }
+            return Err(error);
+        }
+    };
     if matches!(access, StreamAccess::Local(_))
         && let Err(error) = app
             .media_sessions()
@@ -658,13 +719,14 @@ pub async fn webrtc_post(
         && !matches!(&error, AppError::Forbidden)
     {
         app.media_sessions()
-            .detach(&media_key, &media_peer_id)
+            .detach_generation(&media_key, &media_peer_id, generation)
             .await;
         let _ = peer.close().await;
         return Err(error);
     }
 
-    info!(peer_id = %media_peer_id, "attached peer to media session");
+    info!(peer_id = %media_peer_id, generation, "attached peer to media session");
+    let mut pending = PendingAnswer(Some(handler.clone()));
 
     // Keep the Moonlight transport alive while STUN/ICE gathering runs. Waiting here can
     // take several seconds when a configured STUN server is unreachable.
@@ -678,7 +740,7 @@ pub async fn webrtc_post(
         let loop_peer_id = media_peer_id.clone();
 
         async move {
-            match webrtc_loop(
+            let result = webrtc_loop(
                 moonlight_stream,
                 audio_channel,
                 video_channel,
@@ -690,9 +752,12 @@ pub async fn webrtc_post(
                 media_registry.clone(),
                 loop_key,
                 loop_peer_id,
+                upstream_kbps,
+                adaptation,
             )
-            .await
-            {
+            .await;
+            handler.stop(false);
+            match result {
                 Ok(end) => {
                     let (reason, detail) = end.diagnostic();
                     info!(peer_id = %cleanup_peer_id, session_id = ?managed_session_id, reason, detail = ?detail,
@@ -702,7 +767,7 @@ pub async fn webrtc_post(
                     reason = "stream_error", "ending WebRTC media attachment"),
             }
 
-            media_registry.detach(&cleanup_key, &cleanup_peer_id).await;
+            media_registry.detach_generation(&cleanup_key, &cleanup_peer_id, generation).await;
             info!(peer_id = %cleanup_peer_id, "detached peer from media session");
 
             info!("stopped main webrtc loop, cleaning up");
@@ -719,7 +784,7 @@ pub async fn webrtc_post(
         .instrument(debug_span!("moonlight stream"))
     });
 
-    // Wait for ice gathering to complete or 10 seconds to pass
+    // Wait for initial ICE gathering within the startup budget.
     select! {
         _ = handler.on_ice_gathering_finished.notified() => {},
         _ = sleep(Duration::from_secs(4)) => {
@@ -728,14 +793,16 @@ pub async fn webrtc_post(
     }
 
     // Use the local description with video and audio tracks, control channel and all ice candidates included
-    let answer = peer
-        .local_description()
-        .await
-        .expect("web_post: peer.local_description()");
+    if handler.stop_requested.load(Ordering::Acquire) {
+        return Err(AppError::StreamClosed);
+    }
+    if let StreamAccess::Managed(admission) = &access {
+        admission.require_live(&app).await?;
+    }
+    let answer = peer.local_description().await.ok_or(AppError::WebRTC)?;
 
     // Append additional data to the response
-    let mut answer_sdp =
-        Session::parse(answer.sdp.as_bytes()).expect("failed to get parse sdp answer");
+    let mut answer_sdp = Session::parse(answer.sdp.as_bytes())?;
     let additional_answer = WebRTCSessionAnswer {
         app_name: app_title,
         microphone: host_features.microphone,
@@ -746,27 +813,17 @@ pub async fn webrtc_post(
     let mut answer = Vec::new();
     answer_sdp
         .write(&mut answer)
-        .expect("failed to write sdp answer");
+        .map_err(|_| AppError::WebRTCSdp)?;
     let answer = String::from_utf8_lossy(&answer).to_string();
 
     info!("sending answer to client");
 
     // Add stream to the list of streams
     let (event_sender, mut event_receiver) = mpsc::channel(20);
-    let created = match &access {
-        StreamAccess::Local(user) => Stream::new(&app, user, event_sender).await,
+    let stream = match &access {
+        StreamAccess::Local(user) => Stream::new(&app, user, event_sender).await?,
         StreamAccess::Managed(admission) => {
-            Stream::new_managed(&app, admission, event_sender).await
-        }
-    };
-    let stream = match created {
-        Ok(value) => value,
-        Err(err) => {
-            app.media_sessions()
-                .detach(&media_key, &media_peer_id)
-                .await;
-
-            return Err(err);
+            Stream::new_managed(&app, admission, event_sender).await?
         }
     };
     let stream_id = stream.id();
@@ -776,7 +833,9 @@ pub async fn webrtc_post(
         let peer = peer.clone();
         let handler = handler.clone();
 
+        let registry = app.media_sessions().clone();
         async move {
+            let mut ice_generation = 0u32;
             loop {
                 let event = select! {
                     _ = sleep(Duration::from_secs(10)) => {
@@ -801,6 +860,33 @@ pub async fn webrtc_post(
                 };
 
                 match event {
+                    ExternalStreamEvent::RestartIce {
+                        generation: next,
+                        offer,
+                        deadline,
+                        reply,
+                    } => {
+                        if reply.is_closed() {
+                            continue;
+                        }
+                        let result = if next <= ice_generation {
+                            Err(crate::app::stream::RestartFailure::Stale)
+                        } else if handler.stop_requested.load(Ordering::Acquire)
+                            || !registry
+                                .admitted_attachment(&media_key, &media_peer_id, generation)
+                                .await
+                        {
+                            Err(crate::app::stream::RestartFailure::Closed)
+                        } else if tokio::time::Instant::now() >= deadline {
+                            Err(crate::app::stream::RestartFailure::Timeout)
+                        } else {
+                            ice_generation = next;
+                            tokio::time::timeout_at(deadline, restart::answer(&*peer, offer))
+                                .await
+                                .unwrap_or(Err(crate::app::stream::RestartFailure::Timeout))
+                        };
+                        let _ = reply.send(result);
+                    }
                     ExternalStreamEvent::WebRTCAddIceCandidate { ice_sdp_frag } => {
                         for line in ice_sdp_frag.lines() {
                             #[allow(clippy::collapsible_if)]
@@ -823,18 +909,13 @@ pub async fn webrtc_post(
                             }
                         }
                     }
-                    ExternalStreamEvent::Stop => {
-                        info!("closing the stream");
-                        handler.stop_requested.store(true, Ordering::Release);
-
-                        // IMPORTANT: we need to manually trigger the close event because the peer doesn't do it
-                        handler
-                            .on_connection_state_change(RTCPeerConnectionState::Closed)
-                            .await;
-
-                        if let Err(err) = peer.close().await {
-                            warn!(error = %err, "error whilst closing the webrtc peer");
-                        }
+                    ExternalStreamEvent::Recover | ExternalStreamEvent::Stop => {
+                        let recovery = matches!(event, ExternalStreamEvent::Recover);
+                        info!(recovery, generation, "closing the stream");
+                        // The media loop owns teardown and closes the peer after
+                        // deciding whether to retain the upstream for recovery.
+                        handler.stop(recovery);
+                        return;
                     }
                 }
             }
@@ -844,7 +925,11 @@ pub async fn webrtc_post(
 
     debug!(stage = "answer_response", "sending answer to client");
 
+    pending.0 = None;
     let mut response = HttpResponse::Created();
+    if matches!(access, StreamAccess::Managed(_)) {
+        response.insert_header(("X-Stream-Ice-Restart", "1"));
+    }
 
     // Set location
     let path_prefix = &app.config().web_server.url_path_prefix;
@@ -871,11 +956,16 @@ pub async fn webrtc_patch(
     match request.headers().get(header::CONTENT_TYPE) {
         Some(x)
             if x.to_str()
+                .is_ok_and(|mime| mime.split(';').next() == Some("application/sdp")) =>
+        {
+            restart::patch(&app, &mut access, &stream, &request, body).await
+        }
+        Some(x)
+            if x.to_str()
                 .map(|x| x.starts_with("application/trickle-ice-sdpfrag"))
                 .unwrap_or(false) =>
         {
-            // Don't support ice restarts
-            // -> ICE restart requests use If-Match: *
+            // Fragments are trickle only. A managed restart is a full authenticated SDP offer.
             if let Some("*") = request
                 .headers()
                 .get(header::IF_MATCH)
@@ -898,8 +988,9 @@ pub async fn webrtc_patch(
 }
 
 #[delete("/{stream_id}")]
-#[instrument(skip(app, access))]
+#[instrument(skip(app, access, request))]
 pub async fn webrtc_delete(
+    request: HttpRequest,
     app: Data<App>,
     access: CloseStreamAccess,
     stream_id: Path<u32>,
@@ -909,11 +1000,16 @@ pub async fn webrtc_delete(
     let stream = app.stream_by_id(stream_id).await?;
 
     let CloseStreamAccess(mut access) = access;
-    access
-        .send_event(&stream, ExternalStreamEvent::Stop)
-        .await?;
-
-    Ok(HttpResponse::Ok()
-        .finish()
-        .set_body(BoxBody::new("stream not found")))
+    let recovery = matches!(access, StreamAccess::Managed(_))
+        && request
+            .headers()
+            .get("x-stream-recovery")
+            .is_some_and(|v| v == "1");
+    let event = if recovery {
+        ExternalStreamEvent::Recover
+    } else {
+        ExternalStreamEvent::Stop
+    };
+    access.send_event(&stream, event).await?;
+    Ok(HttpResponse::Ok().finish())
 }

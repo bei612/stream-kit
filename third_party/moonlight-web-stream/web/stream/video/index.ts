@@ -69,6 +69,7 @@ export function getStreamRectCorrected(boundingRect: DOMRect, videoSize: [number
 }
 
 export interface TrackVideoRenderer extends Pipe {
+    presentedFrames?(): number
     // static readonly type = "videotrack"
 
     setTrack(track: MediaStreamTrack): void

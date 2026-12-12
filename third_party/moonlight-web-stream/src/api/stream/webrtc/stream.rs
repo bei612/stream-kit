@@ -19,7 +19,8 @@ use moonlight_common::stream::{
 use tokio::{select, sync::mpsc, time::Instant};
 use tracing::{debug, info, warn};
 use webrtc::{
-    data_channel::{DataChannel, DataChannelEvent}, media_stream::track_remote::TrackRemote,
+    data_channel::{DataChannel, DataChannelEvent},
+    media_stream::track_remote::TrackRemote,
     peer_connection::RTCPeerConnectionState,
 };
 
@@ -75,9 +76,17 @@ pub async fn webrtc_loop(
     media_registry: MediaSessionRegistry,
     media_key: MediaSessionKey,
     media_peer_id: String,
+    upstream_kbps: u32,
+    adaptation: crate::config::AdaptiveConfig,
 ) -> Result<StreamEnd, AppError> {
     info!("started main webrtc loop");
 
+    let mut viewer = crate::app::adaptive::Viewer::new(
+        stream.renditions(),
+        adaptation,
+        stream.video_setup(),
+        upstream_kbps,
+    );
     let mut peer_was_disconnected = true;
     let mut video_recovery: Option<Arc<dyn DataChannel>> = None;
     let mut video_recovery_opened = false;
@@ -86,6 +95,9 @@ pub async fn webrtc_loop(
     let mut lease_check = tokio::time::interval(Duration::from_millis(250));
     loop {
         if handler.stop_requested.load(Ordering::Acquire) {
+            if handler.recovering.load(Ordering::Acquire) {
+                stream.keep_warm().await;
+            }
             return Ok(StreamEnd::Requested);
         }
         if handler.resource_failed.load(Ordering::Acquire) {
@@ -111,12 +123,22 @@ pub async fn webrtc_loop(
             RTCPeerConnectionState::Failed => return Ok(StreamEnd::PeerFailed),
             RTCPeerConnectionState::Closed => return Ok(StreamEnd::PeerClosed),
             _ => {
+                if !peer_was_disconnected {
+                    viewer.pause();
+                }
                 peer_was_disconnected = true;
             }
         }
 
         select! {
+            _ = handler.shutdown.notified() => continue,
             _ = lease_check.tick() => {
+                if viewer.retry_key() {stream.send_raw(ControlPacket::RequestIdr).await?;}
+                if viewer.needs_fallback() {
+                    tracing::warn!(peer_id=%media_peer_id,"no rendition received, restoring original video");
+                    viewer.fallback();
+                    stream.send_raw(ControlPacket::RequestIdr).await?;
+                }
                 let next = media_registry.viewing(&media_key, &media_peer_id).await;
                 if let ViewingAuthority::Denied(reason) = next {
                     return Ok(StreamEnd::ViewingDenied(reason));
@@ -147,12 +169,20 @@ pub async fn webrtc_loop(
                 }
             } => {
                 match event {
-                    // Viewing authority permits only the existing, bounded IDR path.
+                    Some(DataChannelEvent::OnMessage(message)) if message.is_string => {
+                        if matches!(peer_state,RTCPeerConnectionState::Connected)
+                            && matches!(viewing_authority, ViewingAuthority::Active)
+                            && viewer.feedback(&message.data) {
+                            stream.send_raw(ControlPacket::RequestIdr).await?;
+                        }
+                    }
                     Some(DataChannelEvent::OnMessage(message)) if !message.is_string && message.data.as_ref() == [1] => {
                         if matches!(peer_state, RTCPeerConnectionState::Connected)
-                            && last_video_recovery.is_none_or(|requested| requested.elapsed() >= Duration::from_secs(2))
+                            && last_video_recovery.is_none_or(|requested| requested.elapsed() >= Duration::from_millis(500))
                             && matches!(media_registry.viewing(&media_key, &media_peer_id).await, ViewingAuthority::Active | ViewingAuthority::Recovering) {
                             last_video_recovery = Some(Instant::now());
+                            viewer.request_idr();
+                            info!(peer_id=%media_peer_id,"accepted viewer keyframe request");
                             if let Err(err) = stream.send_raw(ControlPacket::RequestIdr).await {
                                 warn!(error = %err, "failed to request viewer recovery IDR");
                             }
@@ -169,6 +199,15 @@ pub async fn webrtc_loop(
                     mic_channel.set_track(track, stream.microphone_sender()).await;
                 } else {
                     track.stop().await;
+                }
+            }
+            output = viewer.next() => {
+                if let Some(frame)=output {
+                    if matches!(peer_state,RTCPeerConnectionState::Connected) && viewer.select(&frame,false) {
+                        video_channel.on_frame(frame);
+                    }
+                } else {
+                    stream.send_raw(ControlPacket::RequestIdr).await?;
                 }
             }
             result = stream.drive() => {
@@ -196,7 +235,7 @@ pub async fn webrtc_loop(
                         }
 
 
-                        video_channel.on_frame(frame.clone());
+                        if viewer.select(frame,true) {video_channel.on_frame(frame.clone());}
                     }
                     MoonlightStreamEvent::Control(ControlStreamEvent::Packet(packet)) => {
                         if let ControlPacket::ServerTermination { reason } = &packet {
@@ -224,6 +263,7 @@ pub async fn webrtc_loop(
 
                 match event {
                     VideoChannelEvent::SignalIdr => {
+                        viewer.request_idr();
                         debug!("requesting idr because the webrtc client requested it");
                         if let Err(err) = stream.send_raw(ControlPacket::RequestIdr).await {
                             warn!(error = %err, "failed to send idr");
