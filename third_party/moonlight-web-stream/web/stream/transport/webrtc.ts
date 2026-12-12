@@ -212,6 +212,10 @@ export class WebRTCTransport implements Transport {
             const lost = Math.max(0, video.packetsLost - prev.video.packetsLost)
             const total = lost + video.packetsReceived - prev.video.packetsReceived
             const delta = (a?: number, b?: number) => a == null || b == null || a < b ? -1 : Math.round((a - b) * scale)
+            // Catch stalls even if a burst of frames catches up in the same second.
+            const frozen = video.totalFreezesDuration
+            const prior = prev.video.totalFreezesDuration
+            const freezeMs = frozen == null || prior == null || frozen < prior ? 0 : Math.round((frozen - prior) * 1000)
             this.health.send(JSON.stringify({
                 v: 1, loss_pct: total > 0 ? Math.round(lost * 10000 / total) / 100 : -1,
                 jitter_ms: Math.round(video.jitter * 1000), rtt_ms: pair?.currentRoundTripTime == null ? -1 : Math.round(pair.currentRoundTripTime * 1000),
@@ -220,7 +224,7 @@ export class WebRTCTransport implements Transport {
                 received_fps: delta(video.framesReceived, prev.video.framesReceived),
                 decoded_fps: delta(video.framesDecoded, prev.video.framesDecoded),
                 presented_fps: delta(presented, prev.presented), target_fps: this.sdpOfferOptions?.fps ?? -1,
-                freeze_ms: presented === prev.presented ? Math.round(time - prev.time) : 0,
+                freeze_ms: presented === prev.presented ? Math.round(time - prev.time) : Math.min(freezeMs, Math.round(time - prev.time)),
                 recovering: time < this.warmup,
             }))
         } catch (error) {

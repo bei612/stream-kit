@@ -132,7 +132,7 @@ impl Policy {
         } else {
             r.kbps
         };
-        let impaired = |loss, jitter, rtt, bw, limit| {
+        let impaired = |loss, jitter, rtt, bw, limit, stall_ms| {
             let network = [
                 r.loss_pct >= loss,
                 r.jitter_ms >= jitter,
@@ -142,20 +142,25 @@ impl Policy {
             .into_iter()
             .filter(|v| *v)
             .count();
-            let playback = ratio < limit || r.freeze_ms >= 500.;
+            let stalled = r.freeze_ms >= stall_ms
+                && (r.loss_pct >= loss || r.jitter_ms >= jitter || r.rtt_ms >= rtt);
+            let playback = ratio < limit || stalled;
             let decoder_bound =
                 delivery >= 0.95 && r.decoded_fps >= 0. && r.decoded_fps < expected * 0.8;
-            network >= 1 && playback && !decoder_bound && (delivery < 0.95 || network >= 2)
+            network >= 1
+                && playback
+                && !decoder_bound
+                && (stalled || delivery < 0.95 || network >= 2)
         };
-        let state = if impaired(8., 80., 250., 0.55, 0.5) {
+        let state = if impaired(8., 80., 250., 0.55, 0.5, 500.) {
             Health::Severe
-        } else if impaired(3., 35., 120., 0.8, 0.8) {
+        } else if impaired(3., 35., 120., 0.8, 0.8, 250.) {
             Health::Impaired
         } else if (0.0..1.0).contains(&r.loss_pct)
             && (0.0..20.0).contains(&r.jitter_ms)
             && (0.0..80.0).contains(&r.rtt_ms)
             && ratio >= 0.95
-            && r.freeze_ms < 500.
+            && (0.0..250.).contains(&r.freeze_ms)
         {
             Health::Good
         } else {
@@ -403,6 +408,34 @@ mod tests {
                 p.observe(start + Duration::from_secs(i), r, 30., kbps, 10000),
                 None
             );
+        }
+    }
+
+    #[test]
+    fn catch_up_frames_do_not_mask_sustained_stalls_or_penalize_local_only_stalls() {
+        let start = Instant::now() + Duration::from_secs(11);
+        for (rtt, freeze, expected) in [
+            (302., 600., Some(3)),
+            (140., 300., Some(6)),
+            (302., 120., None),
+            (15., 600., None),
+        ] {
+            let mut p = Policy::new(AdaptiveConfig {
+                enabled: true,
+                ..Default::default()
+            });
+            let report = Report {
+                freeze_ms: freeze,
+                rtt_ms: rtt,
+                available_kbps: 30.,
+                ..sample()
+            };
+            for i in 0..10 {
+                assert_eq!(
+                    p.observe(start + Duration::from_secs(i), report, 30., 7000., 10000),
+                    (Some(i) == expected).then_some(1)
+                );
+            }
         }
     }
 
