@@ -8,6 +8,7 @@
 | --- | --- |
 | `components/layout/Layout.tsx` | 主导航、面包屑、实时连接标识、跳转内容及唯一工作空间容器 |
 | `components/layout/Page.tsx` | Page 标题/描述/操作区、ContentGrid、Metric、EmptyState |
+| `components/AppLifecycleStatus.tsx`、`lib/app-lifecycle.ts` | 应用列表和详情标题共用会话状态与入口名称。会话准备期间显示准备状态，详情中的进程信息保留原值。操作权限取自同一次服务端响应。 |
 | `components/ui/card.tsx` | 统一面板、二级标题、内容及内边距 |
 | `components/ui/table.tsx` | 可键盘访问的表格局部滚动，避免页面裁切 |
 | `components/ui/button.tsx` | Button 与 LinkButton 共用外观；导航不嵌套按钮 |

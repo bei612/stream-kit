@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { appLifecycle } from '../orchestrator/web/src/lib/app-lifecycle.ts'
 import assert from 'node:assert/strict'
 import { findSessionApplication, sessionOverview } from '../orchestrator/web/src/lib/session-overview.ts'
 
@@ -41,4 +42,15 @@ test('only a live controller counts and history is newest first without mutating
   assert.equal(result.controllers, 1)
   assert.deepEqual(result.history.map(s => s.session_id), ['new', 'old'])
   assert.deepEqual(source.map(s => s.session_id), ['old', 'new', 'current'])
+})
+
+test('app list and detail use live session state while the renderer report lags', () => {
+  for (const state of ['starting', 'running', 'degraded', 'stopping']) {
+    const app = { status: 'stopped', lifecycle: { session_state: state, can_launch: state !== 'stopping' } }
+    assert.deepEqual(appLifecycle(app), { stream: state, launchLabel: 'apps.enterStream' })
+    assert.equal(app.lifecycle.can_launch, state !== 'stopping')
+  }
+  const lifecycle = { session_state: 'stopped' }
+  assert.deepEqual(appLifecycle({status:'stopped', lifecycle}), {stream:undefined, launchLabel:'apps.startStream'})
+  assert.deepEqual(appLifecycle({status:'running', lifecycle}), {stream:undefined, launchLabel:'apps.enterStream'})
 })

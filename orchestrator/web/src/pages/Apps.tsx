@@ -7,7 +7,8 @@ import { Alert } from '@/components/ui/alert'
 import { useQuery } from '@/hooks/useQuery'
 import QueryWrapper from '@/components/QueryWrapper'
 import { ContentGrid, EmptyState, Page } from '@/components/layout/Page'
-import StatusBadge from '@/components/StatusBadge'
+import AppLifecycleStatus from '@/components/AppLifecycleStatus'
+import { appLifecycle } from '@/lib/app-lifecycle'
 import { Button, LinkButton } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { formatBytes, formatTime } from '@/lib/utils'
@@ -51,14 +52,14 @@ export default function Apps() {
                       <p className="mt-1 text-xs text-muted-foreground">{app.source === 'local' ? t('apps.local') : t('apps.uploaded')} · {app.capture_mode === 'application' ? t('apps.applicationCapture') : t('apps.desktopCapture')}</p>
                     </div>
                   </div>
-                  <div className="shrink-0"><StatusBadge status={app.status} /></div>
+                  <div className="max-w-[48%] shrink-0"><AppLifecycleStatus app={app} /></div>
                 </div>
                 <div className="text-xs text-muted-foreground space-y-1">
                   <p className="truncate" title={app.exe_path || app.exe_relative_path}>{t('apps.entry')}: {app.exe_path || app.exe_relative_path || t('apps.pendingConfiguration')}</p>
                   <p>{t('apps.addedAt')} {formatTime(app.created_at)}{app.source !== 'local' && ` · ${formatBytes(app.extracted_size_bytes || app.file_size_bytes)}`}</p>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-4">
-                  {app.lifecycle?.can_launch && <Button size="sm" disabled={!!pending} onClick={() => handleLaunch(app.id)}><Play className="h-3.5 w-3.5" />{pending === 'launch' ? t('apps.opening') : app.status === 'running' ? t('apps.enterStream') : t('apps.startStream')}</Button>}
+                  {app.lifecycle?.can_launch && <Button size="sm" disabled={!!pending} onClick={() => handleLaunch(app.id)}><Play className="h-3.5 w-3.5" />{pending === 'launch' ? t('apps.opening') : t(appLifecycle(app).launchLabel)}</Button>}
                   {app.lifecycle?.can_stop && <Button size="sm" variant="outline" disabled={!!pending} onClick={() => handleStop(app.id)}><Square className="h-3.5 w-3.5" />{pending === 'stop' ? t('apps.stopping') : t('apps.stopStream')}</Button>}
                   <Link to={`/apps/${app.id}`} className="inline-flex min-h-9 items-center gap-1 px-2 text-xs text-muted-foreground hover:text-primary">{t('apps.configureLink')} <ArrowUpRight className="h-3.5 w-3.5" /></Link>
                   <Link to={`/stream-sessions?app=${encodeURIComponent(app.id)}`} className="inline-flex min-h-9 items-center gap-1 px-2 text-xs text-muted-foreground hover:text-primary"><Users className="h-3.5 w-3.5" />{t('apps.clients')}</Link>

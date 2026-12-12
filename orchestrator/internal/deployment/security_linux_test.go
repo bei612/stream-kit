@@ -21,6 +21,11 @@ func TestLinuxSetupUsesUnprivilegedRenderingIdentity(t *testing.T) {
 
 func TestLinuxSetupProtectsOwnedDirectoriesAndRejectsLinkedOrSharedPaths(t *testing.T) {
 	root := t.TempDir()
+	// TempDir's numbered subdirectory can be group-writable under umask 0002.
+	// Establish a private ancestor before testing changes to the owned directory.
+	if err := os.Chmod(root, 0700); err != nil {
+		t.Fatal(err)
+	}
 	owned := filepath.Join(root, "owned")
 	if err := os.Mkdir(owned, 0755); err != nil {
 		t.Fatal(err)

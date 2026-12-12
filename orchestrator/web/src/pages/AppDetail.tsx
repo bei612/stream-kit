@@ -13,6 +13,8 @@ import { openViewingStream } from '@/lib/stream-access'
 import AppWatchLink from '@/components/AppWatchLink'
 import { AudioTargetFields } from '@/components/AudioTargetSettings'
 import StatusBadge from '@/components/StatusBadge'
+import AppLifecycleStatus from '@/components/AppLifecycleStatus'
+import { appLifecycle } from '@/lib/app-lifecycle'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button, LinkButton } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/input'
@@ -102,7 +104,7 @@ function AppDetailContent({id}: {id: string | undefined}) {
   const settingsDisabled = !!pending || !!loadError || !settingsEditable || settingsDraft.stale
 
   return (
-    <Page title={app.name} eyebrow={t('appDetail.eyebrow')} description={t('appDetail.description')} badge={<StatusBadge status={app.status} />} back={back}>
+    <Page title={app.name} eyebrow={t('appDetail.eyebrow')} description={t('appDetail.description')} badge={<AppLifecycleStatus app={app} />} back={back}>
       {loadError && <Alert variant="warning" role="status">{t('appDetail.refreshFailed')}: {loadError}。{t('appDetail.showingLastState')}</Alert>}
 
       {command.error && <Alert variant="error" role="alert">{command.error}</Alert>}
@@ -114,12 +116,6 @@ function AppDetailContent({id}: {id: string | undefined}) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             {t('appDetail.streamControl')}
-            {app.status === 'running' && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-normal text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                {t('status.running')}
-              </span>
-            )}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -131,7 +127,7 @@ function AppDetailContent({id}: {id: string | undefined}) {
             {app.lifecycle?.can_launch && (
               <>
               <Button onClick={handleLaunch} disabled={!!pending || !!loadError}>
-                <Play className="w-4 h-4" /> {launching ? t('appDetail.opening') : app.status === 'running' ? t('apps.enterStream') : t('apps.startStream')}
+                <Play className="w-4 h-4" /> {launching ? t('appDetail.opening') : t(appLifecycle(app).launchLabel)}
               </Button>
               </>
             )}
