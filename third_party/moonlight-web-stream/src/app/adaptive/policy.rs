@@ -57,6 +57,7 @@ pub(super) struct Policy {
     level: u8,
     samples: VecDeque<(Instant, Health)>,
     stable: Option<Instant>,
+    stable_rates: VecDeque<f64>,
     after: Instant,
     last_upgrade: Option<Instant>,
     upgrade_delay: u64,
@@ -73,6 +74,7 @@ impl Policy {
             level: 0,
             samples: VecDeque::new(),
             stable: None,
+            stable_rates: VecDeque::new(),
             after: Instant::now() + Duration::from_secs(10),
             last_upgrade: None,
             upgrade_delay: 30,
@@ -81,6 +83,7 @@ impl Policy {
     pub(super) fn pause(&mut self, now: Instant) {
         self.samples.clear();
         self.stable = None;
+        self.stable_rates.clear();
         self.after = now + Duration::from_secs(10);
     }
     pub(super) fn reset(&mut self, now: Instant) {
@@ -117,6 +120,7 @@ impl Policy {
             || r.received_fps < 0.
         {
             self.stable = None;
+            self.stable_rates.clear();
             self.samples.clear();
             return None;
         }
@@ -170,6 +174,7 @@ impl Policy {
         };
         if state != Health::Good {
             self.stable = None;
+            self.stable_rates.clear();
         }
         let down = sustained(true, if self.cfg.conservative { 3 } else { 2 })
             || sustained(false, if self.cfg.conservative { 6 } else { 4 });
@@ -186,8 +191,18 @@ impl Policy {
             self.after = now + Duration::from_secs(15);
         } else if state == Health::Good && self.level > 0 {
             let since = *self.stable.get_or_insert(now);
+            // A static scene can be application-limited by two orders of
+            // magnitude. Estimate the next lane from ten seconds of delivered
+            // RTP payload, scaled by the configured step and capped at its
+            // target. Never treat missing bandwidth as measured headroom.
+            self.stable_rates.push_back(sent.max(r.kbps));
+            if self.stable_rates.len() > 10 {
+                self.stable_rates.pop_front();
+            }
+            let current = self.stable_rates.iter().sum::<f64>() / self.stable_rates.len() as f64;
             let next = rate(base, self.level - 1) as f64;
-            let sufficient = r.available_kbps.max(r.kbps) >= next * 1.25;
+            let demand = next.min(current * next / rate(base, self.level) as f64);
+            let sufficient = r.available_kbps >= demand * 1.25;
             // If the receiver has no estimator, allow one bounded next-tier trial
             // only after a full stable interval. Failed trials double the dwell.
             if now.duration_since(since) < Duration::from_secs(self.upgrade_delay)
@@ -203,6 +218,7 @@ impl Policy {
         }
         self.samples.clear();
         self.stable = None;
+        self.stable_rates.clear();
         Some(self.level)
     }
 }
@@ -311,6 +327,49 @@ mod tests {
         assert!(Report::parse(&[0; 513]).is_none());
         assert!(Report::parse(b"{}").is_none());
     }
+    #[test]
+    fn static_scene_recovers_only_with_measured_headroom_after_stable_interval() {
+        let start = Instant::now() + Duration::from_secs(11);
+        for (available, expected) in [(74., None), (128., Some(1)), (0., Some(1))] {
+            let mut p = Policy::new(AdaptiveConfig {
+                enabled: true,
+                ..Default::default()
+            });
+            p.level = 2;
+            let r = Report {
+                kbps: 40.,
+                available_kbps: available,
+                ..sample()
+            };
+            for i in 0..=30 {
+                let decision = p.observe(start + Duration::from_secs(i), r, 30., 40., 10000);
+                assert_eq!(decision, if i == 30 { expected } else { None });
+            }
+        }
+    }
+
+    #[test]
+    fn a_single_quiet_second_does_not_justify_an_upgrade() {
+        let mut p = Policy::new(AdaptiveConfig {
+            enabled: true,
+            ..Default::default()
+        });
+        p.level = 2;
+        let start = Instant::now() + Duration::from_secs(11);
+        for i in 0..=30 {
+            let kbps = if i == 30 { 40. } else { 4900. };
+            let r = Report {
+                kbps,
+                available_kbps: 5000.,
+                ..sample()
+            };
+            assert_eq!(
+                p.observe(start + Duration::from_secs(i), r, 30., kbps, 10000),
+                None
+            );
+        }
+    }
+
     #[test]
     fn severe_downgrade_stops_at_the_admin_limit() {
         let mut p = Policy::new(AdaptiveConfig {

@@ -1,4 +1,12 @@
-use std::{collections::HashMap, future::pending, mem::swap, sync::Arc};
+use std::{
+    collections::HashMap,
+    future::pending,
+    mem::swap,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
+};
 
 use bytes::{Bytes, BytesMut};
 use moonlight_common::{
@@ -68,6 +76,7 @@ enum State {
 }
 
 pub struct VideoChannel {
+    payload_bytes: Arc<AtomicU64>,
     video_formats: HashMap<VideoFormat, RTCRtpCodecParameters>,
     state: State,
 }
@@ -86,6 +95,7 @@ impl VideoChannel {
         debug!(formats = ?video_formats_mapping, "found video codecs");
 
         Ok(Self {
+            payload_bytes: Default::default(),
             video_formats: video_formats_mapping,
             state: State::SelectVideoFormat,
         })
@@ -174,6 +184,7 @@ impl VideoChannel {
             .instrument(debug_span!("video track event poller"))
         });
 
+        let payload_bytes = self.payload_bytes.clone();
         spawn(
             async move {
                 let mut sequence_number = 0u16;
@@ -269,6 +280,7 @@ impl VideoChannel {
                                 })]
                             };
 
+                        let bytes = payload.len() as u64;
                         if let Err(err) = track.write_rtp_with_extensions(
                                 Packet {
                                     header: Header {
@@ -288,6 +300,8 @@ impl VideoChannel {
                             .await
                         {
                             warn!(error = %err, "failed to send video packet");
+                        } else {
+                            payload_bytes.fetch_add(bytes, Ordering::Relaxed);
                         }
                     }
                 }
@@ -298,6 +312,12 @@ impl VideoChannel {
         info!(setup = ?setup, codec = ?codec, "finished video track setup");
 
         Ok(())
+    }
+
+    // Compare RTC bytesReceived against packetized video. An Annex B access
+    // unit can include encoder padding that never reaches the RTP track.
+    pub fn payload_bytes(&self) -> u64 {
+        self.payload_bytes.load(Ordering::Relaxed)
     }
 
     pub fn on_frame(&mut self, frame: OwnedVideoFrame) {

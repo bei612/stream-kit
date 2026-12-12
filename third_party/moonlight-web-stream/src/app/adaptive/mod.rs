@@ -256,10 +256,17 @@ pub(crate) struct Viewer {
     key_retry: bool,
     sample: Instant,
     frames: u32,
-    bytes: u64,
+    previous_bytes: u64,
+    peer_id: String,
 }
 impl Viewer {
-    pub fn new(hub: Hub, mut cfg: AdaptiveConfig, setup: VideoSetup, base: u32) -> Self {
+    pub fn new(
+        hub: Hub,
+        mut cfg: AdaptiveConfig,
+        setup: VideoSetup,
+        base: u32,
+        peer_id: String,
+    ) -> Self {
         cfg.enabled &= matches!(setup.format, VideoFormat::H264) && base > 0;
         Self {
             hub,
@@ -277,13 +284,14 @@ impl Viewer {
             key_retry: false,
             sample: Instant::now(),
             frames: 0,
-            bytes: 0,
+            previous_bytes: 0,
+            peer_id,
         }
     }
     pub fn pause(&mut self) {
         self.policy.pause(Instant::now())
     }
-    pub fn feedback(&mut self, bytes: &[u8]) -> bool {
+    pub fn feedback(&mut self, bytes: &[u8], payload_bytes: u64) -> bool {
         let now = Instant::now();
         if !self.cfg.enabled || now - self.sample < Duration::from_millis(750) {
             return false;
@@ -294,11 +302,12 @@ impl Viewer {
         let secs = (now - self.sample).as_secs_f64();
         self.sample = now;
         let fps = std::mem::take(&mut self.frames) as f64 / secs;
-        let sent = std::mem::take(&mut self.bytes) as f64 * 0.008 / secs;
+        let sent = payload_bytes.saturating_sub(self.previous_bytes) as f64 * 0.008 / secs;
+        self.previous_bytes = payload_bytes;
         let Some(tier) = self.policy.observe(now, report, fps, sent, self.base) else {
             return false;
         };
-        tracing::info!(tier, fps, sent, "viewer requested rendition change");
+        tracing::info!(tier, fps, sent, peer_id=%self.peer_id, ?report, "viewer requested rendition change");
         self.requested = tier;
         self.key_retry = tier > 0;
         self.last_request = now;
@@ -397,6 +406,7 @@ impl Viewer {
                     return false;
                 }
                 self.active = 0;
+                tracing::info!(peer_id=%self.peer_id,tier=0,"viewer rendition active");
                 self.receiver = None;
                 self.waiting = false;
             }
@@ -405,6 +415,9 @@ impl Viewer {
                 return false;
             }
 
+            if self.waiting {
+                tracing::info!(peer_id=%self.peer_id,tier=self.active,"viewer rendition active");
+            }
             self.waiting = false;
             if self.pending.is_none() && self.requested != 0 {
                 self.last_request = Instant::now();
@@ -412,7 +425,6 @@ impl Viewer {
         }
         self.last_pts = Some(pts);
         self.frames += 1;
-        self.bytes += frame.raw().len() as u64;
         true
     }
 }

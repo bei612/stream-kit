@@ -86,6 +86,7 @@ pub async fn webrtc_loop(
         adaptation,
         stream.video_setup(),
         upstream_kbps,
+        media_peer_id.clone(),
     );
     let mut peer_was_disconnected = true;
     let mut video_recovery: Option<Arc<dyn DataChannel>> = None;
@@ -172,7 +173,7 @@ pub async fn webrtc_loop(
                     Some(DataChannelEvent::OnMessage(message)) if message.is_string => {
                         if matches!(peer_state,RTCPeerConnectionState::Connected)
                             && matches!(viewing_authority, ViewingAuthority::Active)
-                            && viewer.feedback(&message.data) {
+                            && viewer.feedback(&message.data,video_channel.payload_bytes()) {
                             stream.send_raw(ControlPacket::RequestIdr).await?;
                         }
                     }
