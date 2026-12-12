@@ -423,6 +423,9 @@ public final class ManagedSession implements AutoCloseable {
     if (!running || recovering || paused || admission == null)
       return;
     if (remoteStopPending) {
+      // Media may stop before the HTTP acknowledgement. Only this generation
+      // can consume the acknowledgement, never a replacement connection.
+      lifetime.terminalOperation = operation + 1;
       stop();
       show("正在确认远端停止状态");
       return;
