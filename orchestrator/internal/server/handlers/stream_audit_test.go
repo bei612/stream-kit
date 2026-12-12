@@ -70,6 +70,7 @@ func TestStreamLeaseDiagnosticsSkipSuccessfulHeartbeats(t *testing.T) {
 	})
 	router.POST(route+"/resume", func(c *gin.Context) {
 		record(c)
+		requestAudit(c).resume.Checkpoint = 2300 * time.Microsecond
 		c.Status(http.StatusOK)
 	})
 	const request = "/api/v1/client-sessions/test-session/connections/test-pad"
@@ -83,6 +84,11 @@ func TestStreamLeaseDiagnosticsSkipSuccessfulHeartbeats(t *testing.T) {
 	if len(lines) != 2 || !strings.Contains(lines[0], "CONNECTION_LEASE_EXPIRED") ||
 		!strings.Contains(lines[1], "connection_resume") {
 		t.Fatalf("missing lease diagnostics: %s", out.String())
+	}
+	for _, field := range []string{`"resume_expired":`, `"write_wait_us":`, `"checkpoint_us":2300`, `"publish_us":`, `"manager_us":`} {
+		if !strings.Contains(lines[1], field) || strings.Contains(lines[0], field) {
+			t.Fatalf("incorrect scope for %q in %s", field, out.String())
+		}
 	}
 	for _, line := range lines {
 		for _, field := range []string{`"session_id":"test-session"`, `"connection_id":"test-pad"`, `"control_epoch":42`, `"lease_expires_at":`} {

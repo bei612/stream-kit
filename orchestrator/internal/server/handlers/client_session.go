@@ -259,7 +259,10 @@ func (h *ClientSessionHandler) Resume(c *gin.Context) {
 	if audit := requestAudit(c); audit != nil {
 		audit.sessionID, audit.connectionID = claims.SessionID, claims.ConnectionID
 	}
-	conn, err := h.sessions.Manager.ResumeConnection(claims.SessionID, claims.ConnectionID, claims.Subject)
+	conn, timing, err := h.sessions.Manager.ResumeWithTiming(claims.SessionID, claims.ConnectionID, claims.Subject)
+	if audit := requestAudit(c); audit != nil {
+		audit.resume = timing
+	}
 	if errors.Is(err, session.ErrNotFound) || errors.Is(err, session.ErrInvalidState) {
 		errResponse(c, 410, "CONNECTION_TERMINATED", "connection can no longer resume; open a new viewing link")
 		return

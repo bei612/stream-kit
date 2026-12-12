@@ -49,12 +49,34 @@ func rememberExpired(s *RenderSession, c *Connection, now time.Time) {
 	s.Resumable[c.ID] = copy
 }
 
+// ResumeTiming separates queueing, durable storage and publication for one
+// authority request. A lease crossing its deadline can require two checkpoints.
+type ResumeTiming struct {
+	WriteWait, Checkpoint, Publication, Total time.Duration
+	Expired                                   bool
+}
+
 // ResumeConnection restores only a credential-bound, temporarily expired peer.
 // The handler verifies token purpose and expiry; explicit removal and terminal
 // generations erase this authority. Retried responses do not create new peers.
 func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connection, error) {
+	conn, _, err := m.ResumeWithTiming(id, connectionID, subject)
+	return conn, err
+}
+
+func (m *Manager) ResumeWithTiming(id, connectionID, subject string) (*Connection, ResumeTiming, error) {
+	started := time.Now()
+	var timing ResumeTiming
+	conn, err := m.resumeConnection(id, connectionID, subject, &timing)
+	timing.Total = time.Since(started)
+	return conn, timing, err
+}
+
+func (m *Manager) resumeConnection(id, connectionID, subject string, timing *ResumeTiming) (*Connection, error) {
 	var reportExpiryResume func()
+	started := time.Now()
 	m.writeMu.Lock()
+	timing.WriteWait = time.Since(started)
 	defer func() {
 		m.writeMu.Unlock()
 		if reportExpiryResume != nil {
@@ -78,7 +100,7 @@ func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connectio
 		return nil, ErrNotFound
 	}
 	if active != nil && now.Before(c.ExpiresAt) {
-		result, err := m.renewConnectionLocked(current, connectionID, "stream_connection_resumed", func(_ *RenderSession, peer *Connection) {
+		result, err := m.renewConnectionLocked(current, connectionID, "stream_connection_resumed", timing, func(_ *RenderSession, peer *Connection) {
 			peer.State = "connected"
 		})
 		if !errors.Is(err, ErrConnectionLeaseExpired) {
@@ -93,6 +115,7 @@ func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connectio
 		}
 	}
 
+	timing.Expired = true
 	next := clone(current)
 	c = next.Connections[connectionID]
 	if c == nil {
@@ -124,7 +147,7 @@ func (m *Manager) ResumeConnection(id, connectionID, subject string) (*Connectio
 	next.Connections[connectionID] = c
 	delete(next.Resumable, connectionID)
 	next.UpdatedAt = now
-	if err := m.commitLocked(next, "stream_connection_resumed"); err != nil {
+	if err := m.commitTimedLocked(next, "stream_connection_resumed", timing); err != nil {
 		return nil, err
 	}
 	reportExpiryResume = func() {

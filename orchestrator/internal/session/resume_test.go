@@ -61,7 +61,7 @@ func TestExpiredResumePersistsAndNeverRestoresControl(t *testing.T) {
 	if _, err := m.ResumeConnection(s.ID, c.ID, "wrong-owner"); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)
 	}
-	resumed, err := m.ResumeConnection(s.ID, c.ID, c.UserID)
+	resumed, timing, err := m.ResumeWithTiming(s.ID, c.ID, c.UserID)
 	if err != nil || resumed.Role != "viewer" || resumed.ClientType != "android" || resumed.MicrophoneLive || resumed.Microphone {
 		t.Fatal(resumed, err)
 	}
@@ -69,8 +69,17 @@ func TestExpiredResumePersistsAndNeverRestoresControl(t *testing.T) {
 	if current.ControllerConnectionID != "" || len(current.Resumable) != 0 || len(current.Connections) != 1 {
 		t.Fatal("resume restored authority or duplicated membership")
 	}
-	if _, err := m.ResumeConnection(s.ID, c.ID, c.UserID); err != nil {
+	_, retry, err := m.ResumeWithTiming(s.ID, c.ID, c.UserID)
+	if err != nil {
 		t.Fatal("response retry failed", err)
+	}
+	if !timing.Expired || retry.Expired {
+		t.Fatalf("wrong resume path: %+v, %+v", timing, retry)
+	}
+	for _, sample := range []ResumeTiming{timing, retry} {
+		if sample.Checkpoint <= 0 || sample.Total < sample.WriteWait+sample.Checkpoint+sample.Publication {
+			t.Fatalf("inconsistent resume timings: %+v", sample)
+		}
 	}
 	if err := m.Disconnect(s.ID, c.ID); err != nil {
 		t.Fatal(err)

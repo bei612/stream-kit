@@ -7,11 +7,13 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/stream-kit/orchestrator/internal/session"
 	"github.com/stream-kit/orchestrator/internal/store"
 	"go.uber.org/zap"
 )
 
 type streamRequestAudit struct {
+	resume                                    session.ResumeTiming
 	appID, sessionID, connectionID, errorCode string
 	controlEpoch                              uint64
 	leaseExpiresAt                            time.Time
@@ -54,11 +56,19 @@ func StreamRequestAudit(st *store.Store, logger *zap.Logger) gin.HandlerFunc {
 		if label == "" {
 			// Successful periodic heartbeats must not generate disk traffic.
 			if logger != nil && audit.sessionID != "" && (operation == "connection_resume" || c.Writer.Status() >= http.StatusBadRequest) {
-				logger.Info("串流连接租约请求", zap.String("operation", operation), zap.String("request_id", getRequestID(c)),
+				fields := []zap.Field{zap.String("operation", operation), zap.String("request_id", getRequestID(c)),
 					zap.String("session_id", audit.sessionID), zap.String("connection_id", audit.connectionID),
 					zap.Int("http_status", c.Writer.Status()), zap.String("error_code", audit.errorCode),
 					zap.Uint64("control_epoch", audit.controlEpoch), zap.Time("lease_expires_at", audit.leaseExpiresAt),
-					zap.Duration("duration", time.Since(started)))
+					zap.Duration("duration", time.Since(started))}
+				if operation == "connection_resume" {
+					fields = append(fields, zap.Bool("resume_expired", audit.resume.Expired),
+						zap.Int64("write_wait_us", audit.resume.WriteWait.Microseconds()),
+						zap.Int64("checkpoint_us", audit.resume.Checkpoint.Microseconds()),
+						zap.Int64("publish_us", audit.resume.Publication.Microseconds()),
+						zap.Int64("manager_us", audit.resume.Total.Microseconds()))
+				}
+				logger.Info("串流连接租约请求", fields...)
 			}
 			return
 		}

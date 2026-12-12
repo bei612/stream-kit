@@ -243,8 +243,16 @@ func (m *Manager) mutate(id, event string, change func(*RenderSession) error) er
 
 // The caller holds writeMu. The session becomes visible only after persistence.
 func (m *Manager) commitLocked(next *RenderSession, event string) error {
-	if err := m.persistNextLocked(next); err != nil {
+	return m.commitTimedLocked(next, event, nil)
+}
+
+func (m *Manager) commitTimedLocked(next *RenderSession, event string, timing *ResumeTiming) error {
+	if err := m.persistNextLocked(next, timing); err != nil {
 		return err
+	}
+	if timing != nil {
+		started := time.Now()
+		defer func() { timing.Publication += time.Since(started) }()
 	}
 	m.mu.Lock()
 	m.sessions[next.ID] = next
@@ -253,7 +261,11 @@ func (m *Manager) commitLocked(next *RenderSession, event string) error {
 	return nil
 }
 
-func (m *Manager) persistNextLocked(next *RenderSession) error {
+func (m *Manager) persistNextLocked(next *RenderSession, timing *ResumeTiming) error {
+	if timing != nil {
+		started := time.Now()
+		defer func() { timing.Checkpoint += time.Since(started) }()
+	}
 	if err := m.prepareCommitLocked(next); err != nil {
 		return err
 	}
@@ -545,7 +557,7 @@ func (m *Manager) ObserveHeartbeat(id, connectionID string, observation Heartbea
 		m.notifyCommitted("stream_connection_changed", next)
 		return nil
 	}
-	_, err := m.renewConnectionLocked(current, connectionID, "stream_connection_changed", func(_ *RenderSession, c *Connection) {
+	_, err := m.renewConnectionLocked(current, connectionID, "stream_connection_changed", nil, func(_ *RenderSession, c *Connection) {
 		c.Microphone = microphone
 		c.MicrophoneLive = live
 	})
@@ -554,11 +566,15 @@ func (m *Manager) ObserveHeartbeat(id, connectionID string, observation Heartbea
 
 // Checkpoint the last accepted lease. A write that crosses its deadline must
 // neither publish a renewed lease nor leave one behind for a service restart.
-func (m *Manager) renewConnectionLocked(current *RenderSession, connectionID, event string, update func(*RenderSession, *Connection)) (*Connection, error) {
+func (m *Manager) renewConnectionLocked(current *RenderSession, connectionID, event string, timing *ResumeTiming, update func(*RenderSession, *Connection)) (*Connection, error) {
 	next := clone(current)
 	next.UpdatedAt = time.Now().UTC()
-	if err := m.persistNextLocked(next); err != nil {
+	if err := m.persistNextLocked(next, timing); err != nil {
 		return nil, err
+	}
+	if timing != nil {
+		started := time.Now()
+		defer func() { timing.Publication += time.Since(started) }()
 	}
 	c := next.Connections[connectionID]
 	m.mu.Lock()
