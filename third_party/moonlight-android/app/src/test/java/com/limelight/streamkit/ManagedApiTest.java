@@ -10,6 +10,8 @@ import org.junit.Test;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
@@ -138,6 +140,70 @@ public class ManagedApiTest {
         api.leave(admission.authority);
         assertEquals(8, requests.size());
         assertTrue(requests.stream().noneMatch(value -> value.contains(KEY) || value.contains("secret")));
+    }
+
+    @Test public void networkChangeInterruptsHeartbeatAndFencesQueuedRequestsButAllowsCleanup() throws Exception {
+        ManagedApi api = new ManagedApi(link(), true);
+        ManagedApi.Admission joined = api.open(link());
+        ManagedApi old = api.forOperation();
+        ManagedApi.Ticket ticket = old.ticket(joined.authority);
+        ManagedApi.Answer answer = old.offer(joined, ticket, "v=0\r\n");
+
+        CountDownLatch received = new CountDownLatch(1), release = new CountDownLatch(1);
+        server.setDispatcher(new Dispatcher() {
+            @Override public MockResponse dispatch(RecordedRequest request) throws InterruptedException {
+                if (request.getPath().endsWith("/heartbeat")) {
+                    received.countDown();
+                    release.await(5, TimeUnit.SECONDS);
+                }
+                return handle(request);
+            }
+        });
+        FutureTask<ManagedApi.Failure> pending = new FutureTask<>(() -> assertThrows(ManagedApi.Failure.class,
+                () -> old.heartbeat(joined.authority, false, false)));
+        new Thread(pending).start();
+        try {
+            assertTrue(received.await(2, TimeUnit.SECONDS));
+            ManagedApi next = api.networkChanged();
+            assertEquals("TRANSPORT_UNAVAILABLE", pending.get(2, TimeUnit.SECONDS).code);
+            int sent = server.getRequestCount();
+            assertThrows(ManagedApi.Failure.class, () -> old.ticket(joined.authority));
+            assertThrows(ManagedApi.Failure.class, () -> old.offer(joined, ticket, "v=0\r\n"));
+            assertEquals(sent, server.getRequestCount());
+            assertEquals(joined.authority.connectionId, next.forOperation().resume(joined.authority).connectionId);
+            old.deleteMedia(joined, ticket, answer.resource);
+            assertEquals(sent + 2, server.getRequestCount());
+        } finally {
+            release.countDown();
+        }
+    }
+
+    @Test public void lateSubmittedOfferKeepsItsLocationForCleanup() throws Exception {
+        ManagedApi api = new ManagedApi(link(), true);
+        ManagedApi.Admission joined = api.open(link());
+        ManagedApi old = api.forOperation();
+        ManagedApi.Ticket ticket = old.ticket(joined.authority);
+        CountDownLatch submitted = new CountDownLatch(1), release = new CountDownLatch(1);
+        server.setDispatcher(new Dispatcher() {
+            @Override public MockResponse dispatch(RecordedRequest request) throws InterruptedException {
+                if ("POST".equals(request.getMethod())) {
+                    submitted.countDown();
+                    release.await(5, TimeUnit.SECONDS);
+                }
+                return handle(request);
+            }
+        });
+        FutureTask<ManagedApi.Answer> pending = new FutureTask<>(() -> old.offer(joined, ticket, "v=0\r\n"));
+        new Thread(pending).start();
+        try {
+            assertTrue(submitted.await(2, TimeUnit.SECONDS));
+            api.cancelRecovery();
+        } finally {
+            release.countDown();
+        }
+        ManagedApi.Answer late = pending.get(2, TimeUnit.SECONDS);
+        old.deleteMedia(joined, ticket, late.resource);
+        assertTrue(requests.contains("DELETE " + mediaLocation));
     }
 
     @Test public void heartbeatReportsMicrophoneWithTheCapturedControlEpoch() throws Exception {

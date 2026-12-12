@@ -31,21 +31,21 @@ public final class ManagedProtocolTest {
         SessionContinuity continuity = new SessionContinuity();
         continuity.confirmed(1000);
         check(continuity.disconnected(2000), "First disconnected starts grace");
-        check(!continuity.disconnected(4500), "Repeated disconnection cannot renew grace");
-        continuity.confirmed(5000);
-        check(!continuity.mediaRecoveryDue(6999) && continuity.mediaRecoveryDue(7000),
+        check(!continuity.disconnected(2400), "Repeated disconnection cannot renew grace");
+        continuity.confirmed(2500);
+        check(!continuity.mediaRecoveryDue(2799) && continuity.mediaRecoveryDue(2800),
                 "Heartbeats cannot prolong media grace");
         continuity.clearMediaGrace();
-        check(!continuity.mediaRecoveryDue(7000), "Recovered peer can keep its lease");
-        long now = 8000;
-        for (long delay : new long[]{500, 1000, 2000, 2000}) {
+        check(!continuity.mediaRecoveryDue(2800), "Recovered peer can keep its lease");
+        long now = 3000;
+        for (long delay : new long[]{500, 1000, 2000, 4000}) {
             check(continuity.retryableHeartbeatFailed(now, 0) == HeartbeatFailure.RETRY_WITH_AUTHORITY,
                     "A retry within the freshness window did not preserve authority");
             check(!continuity.mayHeartbeat(now + delay - 1) && continuity.mayHeartbeat(now + delay),
                     "Bounded retries even if device state requests an immediate heartbeat");
             now += delay;
         }
-        check(continuity.disconnected(16000) && continuity.authorityStale(17000) && !continuity.mediaRecoveryDue(17000),
+        check(continuity.disconnected(16500) && continuity.authorityStale(17000) && !continuity.mediaRecoveryDue(17000),
                 "Disconnection cannot extend the last acknowledged lease");
         continuity.confirmed(17000);
         check(continuity.retryableHeartbeatFailed(17000, 0) == HeartbeatFailure.RETRY_WITH_AUTHORITY,

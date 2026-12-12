@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Main-thread owner of diagnostics for one attempt on the existing viewing connection. */
 final class ConnectionTrace {
   enum Path { NEW_CONNECTION, RETAINED_PEER, REBUILT_PEER, AUTHORITY_ONLY }
-  enum Stage { BEGIN, TRANSPORT_READY, AUTHORITY_CONFIRMED, CONTROL_READY, SURFACE_SWAPPED }
+  enum Stage { BEGIN, TRANSPORT_READY, AUTHORITY_CONFIRMED, CONTROL_READY, MICROPHONE_LIVE, SURFACE_SWAPPED }
 
   interface Listener {
     void event(Attempt attempt, Stage stage, ConnectionAuthority current, long elapsedMs);

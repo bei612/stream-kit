@@ -19,7 +19,7 @@ final class ViewerChrome {
   final FrameLayout root, media;
   final LinearLayout entry, actions;
   final TextView status, sidebarStatus;
-  private final TextView authorityBadge, authorityDetail, touchRoute;
+  private final TextView recovery, authorityBadge, authorityDetail, touchRoute;
   final EditText address;
   final Button connect, cancel, changeServer, idleSettings, forget, microphone, disconnect, keyboard, keycode,
       pointer, fullscreen, stats, settings, sound, stopRemote;
@@ -68,6 +68,13 @@ final class ViewerChrome {
         new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT);
     badge.setMargins(dp(12), dp(12), dp(12), 0);
     root.addView(authorityBadge, badge);
+    recovery = label("连接中断，正在自动恢复…", 14, Color.WHITE);
+    recovery.setBackgroundColor(SURFACE);
+    recovery.setPadding(dp(16), dp(10), dp(16), dp(10));
+    recovery.setVisibility(View.GONE);
+    FrameLayout.LayoutParams banner = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+    banner.topMargin = dp(12);
+    root.addView(recovery, banner);
     authorityBadge.setVisibility(View.GONE);
     entry = column();
     entry.setPadding(dp(28), dp(24), dp(28), dp(24));
@@ -198,6 +205,7 @@ final class ViewerChrome {
     stopRemote.setAlpha(stopRemote.isEnabled() ? 1f : .7f);
     boolean firstFrame = !connected && state.videoReady;
     connected = state.running && (connected || state.videoReady);
+    recovery.setVisibility(connected && state.reconnecting ? View.VISIBLE : View.GONE);
     authorityBadge.setVisibility(connected ? View.VISIBLE : View.GONE);
     authorityBadge.setText(state.control ? "控制者" : state.recoveringInput ? "正在恢复操作"
         : verifyingRemoteStop ? "正在确认控制权" : "仅观看");

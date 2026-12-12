@@ -15,7 +15,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.webrtc.*;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
@@ -28,7 +27,6 @@ public final class NativePeer implements AutoCloseable {
     void failed(String reason);
     void microphoneState(boolean live);
     void microphoneFailed();
-    void frameReceived();
   }
   public void statistics(java.util.function.Consumer<String> result) {
     requireMain();
@@ -162,13 +160,10 @@ public final class NativePeer implements AutoCloseable {
     this.authority = authority;
     this.listener = listener;
     this.videoSink = sink;
-    AtomicBoolean firstFrame = new AtomicBoolean();
     this.guardedSink = frame -> {
       if (closed)
         return;
       videoSink.onFrame(frame);
-      if (firstFrame.compareAndSet(false, true))
-        post(listener::frameReceived);
     };
     synchronized (NativePeer.class) {
       if (!initialized) {

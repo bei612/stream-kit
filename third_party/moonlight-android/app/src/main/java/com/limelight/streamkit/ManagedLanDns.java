@@ -9,6 +9,7 @@ import android.net.NetworkCapabilities;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.SystemClock;
+import android.util.Log;
 import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -19,8 +20,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import javax.jmdns.JmDNS;
 import javax.jmdns.ServiceInfo;
+import javax.jmdns.ServiceEvent;
+import javax.jmdns.ServiceListener;
 import okhttp3.Dns;
 
 /** Resolves the configured LAN authority through Sunshine's existing DNS-SD advertisement. */
@@ -33,16 +40,23 @@ final class ManagedLanDns implements Dns {
     private final ConnectivityManager connectivity;
     private final WifiManager wifi;
     private final String watchHostname;
-    private Network cachedNetwork;
-    private InetAddress cachedInterface;
-    private List<InetAddress> cachedAddresses;
-    private long cacheExpiresAt;
+    private final DiscoveryCache<Network> cache = new DiscoveryCache<>(SystemClock::elapsedRealtime);
 
     ManagedLanDns(Context context, String watchHostname) {
-        Context app = context.getApplicationContext();
-        connectivity = (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
-        wifi = (WifiManager) app.getSystemService(Context.WIFI_SERVICE);
+        this((ConnectivityManager) context.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE),
+                (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE), watchHostname);
+    }
+
+    private ManagedLanDns(ConnectivityManager connectivity, WifiManager wifi, String watchHostname) {
+        this.connectivity = connectivity;
+        this.wifi = wifi;
         this.watchHostname = watchHostname;
+    }
+
+    ManagedLanDns newNetwork() {
+        // Even a route-only change with the same network handle and address
+        // must not consume a pending result from the previous link.
+        return new ManagedLanDns(connectivity, wifi, watchHostname);
     }
 
     static boolean allowsDiscovery(String requestedName, String watchHostname) {
@@ -110,7 +124,61 @@ final class ManagedLanDns implements Dns {
         }
     }
 
-    private synchronized List<InetAddress> discover() throws IOException {
+    // Session-local, single hostname. Never hold the cache lock across mDNS
+    // discovery or close, so a different link can start immediately.
+    static final class DiscoveryCache<N> {
+        interface Clock { long now(); }
+
+        private final Clock clock;
+        private N network;
+        private InetAddress address;
+        private Lookup result;
+
+        DiscoveryCache(Clock clock) {
+            this.clock = clock;
+        }
+
+        private final class Lookup {
+            final FutureTask<List<InetAddress>> task;
+            volatile long expiresAt;
+
+            Lookup(LocalDiscovery discovery) {
+                task = new FutureTask<>(() -> {
+                    List<InetAddress> found = Collections.unmodifiableList(discovery.lookup());
+                    expiresAt = clock.now() + CACHE_MS;
+                    return found;
+                });
+            }
+        }
+
+        List<InetAddress> lookup(N current, InetAddress local, LocalDiscovery discovery) throws IOException {
+            FutureTask<List<InetAddress>> task;
+            synchronized (this) {
+                if (result == null || !current.equals(network) || !local.equals(address)
+                        || (result.task.isDone() && clock.now() >= result.expiresAt)) {
+                    network = current;
+                    address = local;
+                    result = new Lookup(discovery);
+                }
+                task = result.task;
+            }
+            task.run();
+            try {
+                return task.get();
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                throw new IOException("LAN discovery interrupted", error);
+            } catch (ExecutionException error) {
+                Throwable cause = error.getCause();
+                if (cause instanceof IOException) throw (IOException) cause;
+                if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+                if (cause instanceof Error) throw (Error) cause;
+                throw new IOException(cause);
+            }
+        }
+    }
+
+    private List<InetAddress> discover() throws IOException {
         if (connectivity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.M)
             return Collections.emptyList();
         Network network = connectivity.getActiveNetwork();
@@ -131,23 +199,49 @@ final class ManagedLanDns implements Dns {
             }
         }
         if (local == null) return Collections.emptyList();
-        if (network.equals(cachedNetwork) && local.equals(cachedInterface)
-                && SystemClock.elapsedRealtime() < cacheExpiresAt) {
-            return cachedAddresses;
-        }
+        Inet4Address address = local;
+        return cache.lookup(network, address, () -> query(network, address, onWifi));
+    }
+
+    private List<InetAddress> query(Network network, Inet4Address local, boolean onWifi) throws IOException {
         InetAddress namedInterface = discoveryInterfaceAddress(local);
         WifiManager.MulticastLock lock = onWifi && wifi != null ?
                 wifi.createMulticastLock("Stream Kit LAN discovery") : null;
         if (lock != null) lock.acquire();
+        long started = SystemClock.elapsedRealtime();
+        long resolved = 0;
         try (JmDNS dns = JmDNS.create(namedInterface, namedInterface.getHostName())) {
-            List<InetAddress> addresses = serviceAddresses(watchHostname, dns.list(SERVICE_TYPE, DISCOVERY_MS));
-            if (!network.equals(connectivity.getActiveNetwork())) return Collections.emptyList();
-            cachedNetwork = network;
-            cachedInterface = local;
-            cachedAddresses = Collections.unmodifiableList(addresses);
-            cacheExpiresAt = SystemClock.elapsedRealtime() + CACHE_MS;
-            return cachedAddresses;
+            // JmDNS 3.6.3 waits the entire timeout on its first list(). Its
+            // collector already resolves added services for registered listeners.
+            ArrayBlockingQueue<List<InetAddress>> match = new ArrayBlockingQueue<>(1);
+            ServiceListener listener = new ServiceListener() {
+                @Override public void serviceAdded(ServiceEvent event) { serviceResolved(event); }
+                @Override public void serviceRemoved(ServiceEvent event) { }
+                @Override public void serviceResolved(ServiceEvent event) {
+                    ServiceInfo info = event.getInfo();
+                    if (info == null || !info.hasData()) return;
+                    List<InetAddress> found = serviceAddresses(watchHostname, new ServiceInfo[] {info});
+                    if (!found.isEmpty()) match.offer(found);
+                }
+            };
+            dns.addServiceListener(SERVICE_TYPE, listener);
+            try {
+                List<InetAddress> addresses = match.poll(DISCOVERY_MS, TimeUnit.MILLISECONDS);
+                resolved = SystemClock.elapsedRealtime();
+                if (addresses == null || !network.equals(connectivity.getActiveNetwork()))
+                    return Collections.emptyList();
+                return addresses;
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                throw new IOException("LAN discovery interrupted", error);
+            } finally {
+                dns.removeServiceListener(SERVICE_TYPE, listener);
+            }
         } finally {
+            long now = SystemClock.elapsedRealtime();
+            if (resolved != 0)
+                Log.i("StreamKitSession", "stream_timing stage=MDNS_COMPLETE at_ms=" + now
+                        + " elapsed_ms=" + (resolved - started) + " close_ms=" + (now - resolved));
             if (lock != null && lock.isHeld()) lock.release();
         }
     }

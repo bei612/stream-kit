@@ -1,6 +1,8 @@
 package com.limelight.streamkit;
 
 import android.content.Context;
+import android.os.SystemClock;
+import android.util.Log;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -9,14 +11,22 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.net.ConnectException;
+import java.net.InetAddress;
 import java.net.NoRouteToHostException;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import javax.net.ssl.SSLException;
 
+import okhttp3.Call;
+import okhttp3.ConnectionPool;
+import okhttp3.EventListener;
 import okhttp3.HttpUrl;
 import okhttp3.Dns;
 import okhttp3.MediaType;
@@ -37,6 +47,9 @@ public final class ManagedApi {
     private final OkHttpClient startupHttp;
     private final HttpUrl control;
     private final boolean developmentHttp;
+    private final boolean traceRequests;
+    private final RecoveryCalls recovery;
+    private ManagedApi operation;
 
     public static final class Failure extends IOException {
         public final int status;
@@ -107,15 +120,25 @@ public final class ManagedApi {
     }
 
     private ManagedApi(WatchLink link, boolean developmentHttp, Dns dns, boolean identifyDevice) {
-        this.control = HttpUrl.get(link.origin());
-        this.developmentHttp = developmentHttp;
+        this(HttpUrl.get(link.origin()), developmentHttp, identifyDevice, newClient(dns, identifyDevice), null);
+    }
+
+    private static OkHttpClient.Builder newClient(Dns dns, boolean identifyDevice) {
         OkHttpClient.Builder builder = new OkHttpClient.Builder();
         if (identifyDevice) builder.addNetworkInterceptor(new ExhibitionIdentity());
-        this.http = builder
-                .dns(dns)
+        return builder.dns(dns)
                 .connectTimeout(8, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS)
                 .callTimeout(15, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false)
-                .retryOnConnectionFailure(false).build();
+                .retryOnConnectionFailure(false);
+    }
+
+    private ManagedApi(HttpUrl control, boolean developmentHttp, boolean traceRequests,
+                       OkHttpClient.Builder builder, RecoveryCalls recovery) {
+        this.control = control;
+        this.developmentHttp = developmentHttp;
+        this.traceRequests = traceRequests;
+        this.recovery = recovery;
+        this.http = builder.eventListenerFactory(call -> new RequestEvents(call, traceRequests, recovery)).build();
         // Leave time for another authority request before the 15-second lease expires.
         this.heartbeatHttp = http.newBuilder().callTimeout(5, TimeUnit.SECONDS).build();
         // Recovery may reconnect TCP/TLS. Its deadline stays below the local authority age limit.
@@ -125,6 +148,126 @@ public final class ManagedApi {
         this.startupHttp = http.newBuilder().readTimeout(60, TimeUnit.SECONDS)
                 .callTimeout(60, TimeUnit.SECONDS).build();
         validateTransport(control);
+    }
+
+    // Capture on the session thread before queuing work. Cleanup and remote stop
+    // must remain possible even after cancellation of the operation that owned media.
+    ManagedApi forOperation() {
+        if (operation == null)
+            operation = new ManagedApi(control, developmentHttp, traceRequests,
+                    http.newBuilder(), new RecoveryCalls());
+        return operation;
+    }
+
+    void cancelRecovery() {
+        if (operation != null) {
+            operation.recovery.cancel();
+            operation = null;
+        }
+    }
+
+    ManagedApi networkChanged() {
+        cancelRecovery();
+        Dns dns = http.dns();
+        if (dns instanceof ManagedLanDns) dns = ((ManagedLanDns) dns).newNetwork();
+        return new ManagedApi(control, developmentHttp, traceRequests,
+                http.newBuilder().dns(dns).connectionPool(new ConnectionPool()), null);
+    }
+
+    private static final class RecoveryCalls {
+        private final Set<Call> active = new HashSet<>();
+        private boolean cancelled;
+
+        synchronized boolean start(Call call) {
+            if (cancelled) return false;
+            active.add(call);
+            return true;
+        }
+
+        synchronized void finish(Call call) {
+            active.remove(call);
+        }
+
+        void cancel() {
+            Call[] pending;
+            synchronized (this) {
+                cancelled = true;
+                pending = active.toArray(new Call[0]);
+                active.clear();
+            }
+            for (Call call : pending) call.cancel();
+        }
+    }
+
+    private static final class RequestEvents extends EventListener {
+        private static final AtomicLong sequence = new AtomicLong();
+        private final long id;
+        private final RecoveryCalls recovery;
+        private long startedAt, dnsAt;
+
+        private final String operation;
+
+        RequestEvents(Call call, boolean trace, RecoveryCalls recovery) {
+            id = trace ? sequence.incrementAndGet() : 0;
+            this.recovery = recovery;
+            // Never log a path, credential, hostname or server-supplied identifier.
+            Request request = call.request();
+            String path = request.url().encodedPath();
+            if (path.endsWith("/heartbeat")) operation = "heartbeat";
+            else if (path.endsWith("/resume")) operation = "resume";
+            else if (path.endsWith("/ticket")) operation = "ticket";
+            else if (path.endsWith("/webrtc") && "POST".equals(request.method())) operation = "offer";
+            else operation = request.method();
+        }
+
+        @Override public void callStart(Call call) {
+            if (recovery != null && !"DELETE".equals(call.request().method()) && !recovery.start(call)) {
+                call.cancel();
+                return;
+            }
+            if (id != 0) {
+                startedAt = SystemClock.elapsedRealtime();
+                record("REQUEST_START", startedAt);
+            }
+        }
+
+        @Override public void dnsStart(Call call, String hostname) {
+            if (id != 0) dnsAt = SystemClock.elapsedRealtime();
+        }
+
+        @Override public void dnsEnd(Call call, String hostname, List<InetAddress> addresses) {
+            record("DNS_COMPLETE", dnsAt);
+        }
+
+        @Override public void requestHeadersStart(Call call) {
+            // Once an offer is submitted the server may allocate a resource.
+            // Read its Location so the owner can delete even a late answer.
+            if (recovery != null && "offer".equals(operation)) recovery.finish(call);
+        }
+
+        @Override public void requestHeadersEnd(Call call, Request request) {
+            if (request.body() == null) record("REQUEST_SENT", startedAt);
+        }
+
+        @Override public void requestBodyEnd(Call call, long bytes) {
+            record("REQUEST_SENT", startedAt);
+        }
+
+        @Override public void callEnd(Call call) {
+            if (recovery != null) recovery.finish(call);
+        }
+
+        @Override public void callFailed(Call call, IOException error) {
+            callEnd(call);
+            if (startedAt != 0) record("REQUEST_FAILED", startedAt);
+        }
+
+        private void record(String stage, long from) {
+            if (id == 0) return;
+            long now = SystemClock.elapsedRealtime();
+            Log.i("StreamKitSession", "stream_timing stage=" + stage + " request_id=" + id
+                    + " operation=" + operation + " at_ms=" + now + " elapsed_ms=" + (now - from));
+        }
     }
 
     public Admission open(WatchLink link) throws IOException {

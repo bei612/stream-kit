@@ -365,3 +365,98 @@ func TestRenewalCannotRestoreControlAfterItsCheckpointMissesTheLease(t *testing.
 		})
 	}
 }
+
+// A reconnect can arrive while an in-flight heartbeat and a retried resume
+// still target the same live connection. Any revocation must win in all orders.
+func TestConcurrentEarlyResumeAndHeartbeat(t *testing.T) {
+	for _, action := range []string{"renew", "release", "disconnect", "stop"} {
+		t.Run(action, func(t *testing.T) {
+			m := NewManager(nil)
+			s, err := m.Ensure(1, 2)
+			if err != nil {
+				t.Fatal(err)
+			}
+			pad, err := m.AddClientConnection(s.ID, "tablet", "android")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := m.Claim(s.ID, pad.ID); err != nil {
+				t.Fatal(err)
+			}
+			before, err := m.Get(s.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			start := make(chan struct{})
+			var wg sync.WaitGroup
+			for range 2 {
+				wg.Go(func() {
+					<-start
+					c, err := m.ResumeConnection(s.ID, pad.ID, pad.UserID)
+					if action == "stop" && errors.Is(err, ErrInvalidState) ||
+						action == "disconnect" && errors.Is(err, ErrNotFound) {
+						return
+					}
+					if err != nil || c.ID != pad.ID {
+						t.Errorf("unexpected resume result: %v, %v", c, err)
+					}
+				})
+			}
+			wg.Go(func() {
+				<-start
+				err := m.ObserveHeartbeat(s.ID, pad.ID, HeartbeatObservation{
+					Microphone: true, Live: true, ControlEpoch: ObservedControlEpoch(before.ControlEpoch),
+				})
+				if (action == "stop" || action == "disconnect") && errors.Is(err, ErrNotFound) {
+					return
+				}
+				if err != nil {
+					t.Errorf("heartbeat: %v", err)
+				}
+			})
+			wg.Go(func() {
+				<-start
+				switch action {
+				case "release":
+					err = m.Release(s.ID)
+				case "disconnect":
+					err = m.Disconnect(s.ID, pad.ID)
+				case "stop":
+					_, err = m.BeginStop(s.HostID, s.AppID)
+				}
+			})
+			close(start)
+			wg.Wait()
+			if err != nil {
+				t.Fatal(err)
+			}
+			after, err := m.Get(s.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(after.Resumable) != 0 {
+				t.Fatal("unexpected dormant recovery grant")
+			}
+			if action != "renew" && (after.ControllerConnectionID != "" || after.ControlEpoch <= before.ControlEpoch) {
+				t.Fatal("revoked controller survived recovery")
+			}
+			if action == "stop" || action == "disconnect" {
+				if len(after.Connections) != 0 {
+					t.Fatal("terminal operation left a live connection")
+				}
+				return
+			}
+			c := after.Connections[pad.ID]
+			if len(after.Connections) != 1 || c == nil || !c.ExpiresAt.After(pad.ExpiresAt) {
+				t.Fatal("recovery must renew exactly the original connection")
+			}
+			if action == "release" {
+				if c.Role != "viewer" || c.MicrophoneLive {
+					t.Fatal("late recovery reactivated control or microphone")
+				}
+			} else if after.ControllerConnectionID != pad.ID || after.ControlEpoch != before.ControlEpoch || !c.MicrophoneLive {
+				t.Fatal("live renewal lost authority or changed control epoch")
+			}
+		})
+	}
+}
