@@ -17,7 +17,63 @@ fn release_version(upstream: &str, commit: Option<&str>, dirty: Option<&str>) ->
     }
 }
 
+fn adaptive_codec() {
+    use std::{path::PathBuf, process::Command};
+    println!("cargo:rustc-check-cfg=cfg(stream_kit_nvcodec)");
+    println!("cargo:rerun-if-env-changed=STREAM_KIT_ADAPTIVE_SDK");
+    if env::var("TARGET").as_deref() != Ok("x86_64-unknown-linux-gnu") {
+        return;
+    }
+    let Some(dir) = env::var_os("STREAM_KIT_ADAPTIVE_SDK") else {
+        return;
+    };
+    let sdk = PathBuf::from(dir)
+        .canonicalize()
+        .expect("prepared gateway codec SDK");
+    let out = PathBuf::from(env::var_os("OUT_DIR").expect("build output"));
+    let object = out.join("adaptive.o");
+    println!("cargo:rerun-if-changed=native/adaptive.c");
+    println!("cargo:rerun-if-changed={}", sdk.display());
+    for key in ["CC", "AR"] {
+        println!("cargo:rerun-if-env-changed={key}");
+    }
+    let cc = env::var_os("CC").unwrap_or_else(|| "cc".into());
+    let ar = env::var_os("AR").unwrap_or_else(|| "ar".into());
+    assert!(
+        Command::new(cc)
+            .args(["-std=c11", "-O2", "-fPIC", "-Wall", "-Wextra", "-I"])
+            .arg(sdk.join("include"))
+            .args(["-c", "native/adaptive.c", "-o"])
+            .arg(&object)
+            .status()
+            .expect("compile gateway codec")
+            .success()
+    );
+    assert!(
+        Command::new(ar)
+            .arg("crs")
+            .arg(out.join("libsk_codec.a"))
+            .arg(object)
+            .status()
+            .expect("archive gateway codec")
+            .success()
+    );
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!(
+        "cargo:rustc-link-search=native={}",
+        sdk.join("lib").display()
+    );
+    for lib in ["sk_codec", "avcodec", "swscale", "avutil"] {
+        println!("cargo:rustc-link-lib=static={lib}");
+    }
+    for lib in ["m", "dl", "pthread", "atomic"] {
+        println!("cargo:rustc-link-lib={lib}");
+    }
+    println!("cargo:rustc-cfg=stream_kit_nvcodec");
+}
+
 fn main() {
+    adaptive_codec();
     println!("cargo:rerun-if-env-changed=STREAM_KIT_SOURCE_COMMIT");
     println!("cargo:rerun-if-env-changed=STREAM_KIT_SOURCE_DIRTY");
     let version = release_version(

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import { createHash } from 'node:crypto'
 import {bundleWindowsRuntime} from './lib/windows-runtime.mjs'
 import path from 'node:path'
@@ -22,6 +23,16 @@ if (!/^[a-f0-9]{40}$/.test(commit) || git('status', '--porcelain', '--untracked-
   throw new Error('Gateway release requires a clean, committed source tree')
 }
 const env = {...process.env, STREAM_KIT_SOURCE_COMMIT: commit, STREAM_KIT_SOURCE_DIRTY: 'false'}
+const adaptive = process.platform === 'linux' && process.arch === 'x64'
+if (adaptive && !env.STREAM_KIT_ADAPTIVE_SDK) {
+  // Release builds must include the hardware path even on builders without a GPU.
+  // Generate the SDK outside the checkout and retain it until Cargo tests finish.
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-kit-adaptive-'))
+  process.once('exit', () => fs.rmSync(temporary, {recursive: true}))
+  env.STREAM_KIT_ADAPTIVE_SDK = path.join(temporary, 'sdk')
+  execFileSync('bash', [path.join(gateway, 'native/prepare-adaptive.sh'), env.STREAM_KIT_ADAPTIVE_SDK],
+    {cwd: root, env, stdio: 'inherit'})
+}
 execFileSync('cargo', ['build', '--locked', '--release'], {cwd: gateway, env, stdio: 'inherit', windowsHide: true})
 const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--no-deps', '--format-version', '1'], {cwd: gateway, env, encoding: 'utf8', windowsHide: true}))
 // This entry point builds for the native deployment host; cross compilation
@@ -47,6 +58,18 @@ if (output) {
   fs.copyFileSync(path.join(gateway, 'Cargo.lock'), path.join(output, 'Cargo.lock'))
   fs.copyFileSync(path.join(gateway, 'package-lock.json'), path.join(output, 'package-lock.json'))
   fs.copyFileSync(path.join(root, 'deploy/GATEWAY-BUNDLE.md'), path.join(output, 'GATEWAY-BUNDLE.md'))
+  if (adaptive) {
+    const deps = path.join(root, 'third_party/sunshine/third-party/build-deps/third-party')
+    const headers = path.join(deps, 'nv_codec_headers_13/include/ffnvcodec')
+    const notices = fs.readdirSync(headers).filter(name => name.endsWith('.h')).sort().map(name => {
+      const text = fs.readFileSync(path.join(headers, name), 'utf8')
+      const end = text.indexOf('*/')
+      if (!text.startsWith('/*') || end < 0) throw new Error('Missing codec notice for ' + name)
+      return name + '\n' + text.slice(0, end + 2)
+    })
+    fs.writeFileSync(path.join(output, 'NV-CODEC-HEADERS.txt'), notices.join('\n\n') + '\n')
+    fs.copyFileSync(path.join(deps, 'FFmpeg/FFmpeg/COPYING.LGPLv2.1'), path.join(output, 'FFmpeg.LGPLv2.1.txt'))
+  }
   const notices={schema_version:1,native:collectCargoNotices(path.join(gateway,'Cargo.toml'),{env}),wasm:collectCargoNotices(path.join(gateway,'rust_modules/wasm/Cargo.toml'),{target:'wasm32-unknown-unknown',env})}
   fs.writeFileSync(path.join(output,'THIRD_PARTY_NOTICES.rust.json'),JSON.stringify(notices,null,2)+'\n')
 }

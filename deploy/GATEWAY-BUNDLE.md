@@ -67,3 +67,40 @@ The inventory is an integrity record, not a publisher signature. Included npm
 notices and dependency locks do not constitute complete native dependency license
 clearance or a platform installer. Sunshine, the control service and any required
 audio device driver are separate components of the platform distribution.
+
+## Linux x86-64 adaptive H.264
+
+The release builder compiles the repository's FFmpeg 9.0.1 sources and NVIDIA
+codec headers 13.0 with Bash, GNU Make, pkg-config, a C compiler and binutils.
+Install NASM on the build host to accelerate video resizing. The build script
+uses portable routines when NASM is absent.
+Only the gateway's H.264 decoder, NVDEC hardware acceleration, NVENC encoder
+and supporting libraries are selected. The static FFmpeg build uses LGPL 2.1
+or later. Its license and the NVIDIA header notices accompany the gateway.
+Keep the corresponding repository sources and build instructions with the
+release. The build host needs no GPU. A rendering host needs compatible NVIDIA
+hardware and a Linux driver supporting Video Codec SDK 13.0 (570 or later).
+When unavailable, the original stream stays available and the gateway logs the
+codec error.
+
+To build a reusable SDK outside the checkout, run the following from the
+repository root. Set the job count to suit the build's CPU and memory limits.
+Rebuild the SDK whenever its sources or preparation script change. A standalone
+Cargo build without this SDK omits transcoding.
+
+```sh
+export STREAM_KIT_ADAPTIVE_SDK="$(mktemp -d)/sdk"
+gateway=third_party/moonlight-web-stream
+STREAM_KIT_CODEC_JOBS=2 bash "$gateway/native/prepare-adaptive.sh" "$STREAM_KIT_ADAPTIVE_SDK"
+```
+
+To check the hardware locally, compile and run the separate roundtrip test.
+It exercises three simultaneous renditions and decodes each output. Run when
+four encoder sessions are available. It is excluded from the deployed gateway.
+
+```sh
+cc -std=c11 -O2 -I"$STREAM_KIT_ADAPTIVE_SDK/include" "$gateway/tests/codec_roundtrip.c" \
+  -L"$STREAM_KIT_ADAPTIVE_SDK/lib" -lavcodec -lswscale -lavutil -latomic -pthread -lm -ldl \
+  -o "$STREAM_KIT_ADAPTIVE_SDK/codec-roundtrip"
+"$STREAM_KIT_ADAPTIVE_SDK/codec-roundtrip"
+```
