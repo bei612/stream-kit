@@ -110,7 +110,7 @@ public final class ManagedActivity extends Activity {
           chrome.showTouchRoute(stateView.control && preferences.text("touchMode", "direct").equals("direct"),
               stateView.nativeTouch);
           if (remoteStopDialog != null && !session.hasRemoteStopAuthority(remoteStopConfirmation)) {
-            remoteStopDialog.dismiss();
+            takeRemoteStopDialog().dismiss();
             if (resumed)
               Toast.makeText(this, "控制权已变化，未发送停止请求", Toast.LENGTH_LONG).show();
           }
@@ -228,19 +228,20 @@ public final class ManagedActivity extends Activity {
           .setMessage("这会停止远端应用，并结束所有设备的串流。")
           .setNegativeButton("取消", null)
           .setPositiveButton("停止并退出", (dialog, which) -> {
-            if (!session.hasRemoteStopAuthority(confirmed)) {
-              Toast.makeText(this, "控制权已变化，未发送停止请求", Toast.LENGTH_LONG).show();
+            // Dialog dismissal is asynchronous. Consume it before stopRemote pauses
+            // transport and synchronously publishes the loss of input readiness.
+            if (dialog != remoteStopDialog)
               return;
-            }
-            resumeOnStart = false;
-            session.stopRemote(confirmed);
+            takeRemoteStopDialog();
+            if (session.stopRemote(confirmed, this::exitAfterRemoteStop))
+              resumeOnStart = false;
+            else
+              Toast.makeText(this, "控制权已变化，未发送停止请求", Toast.LENGTH_LONG).show();
           })
           .create();
       prompt.setOnDismissListener(dialog -> {
-        if (remoteStopDialog == prompt) {
-          remoteStopDialog = null;
-          remoteStopConfirmation = null;
-        }
+        if (remoteStopDialog == prompt)
+          takeRemoteStopDialog();
       });
       remoteStopDialog = prompt;
       remoteStopConfirmation = confirmed;
@@ -258,6 +259,23 @@ public final class ManagedActivity extends Activity {
       requestSessionMicrophone();
     });
     readIntent(getIntent());
+  }
+
+  private AlertDialog takeRemoteStopDialog() {
+    AlertDialog prompt = remoteStopDialog;
+    remoteStopDialog = null;
+    remoteStopConfirmation = null;
+    return prompt;
+  }
+
+  private void exitAfterRemoteStop(boolean stopped) {
+    if (!stopped)
+      Toast.makeText(getApplicationContext(), "已退出串流，服务器仍在确认远端应用是否停止", Toast.LENGTH_LONG).show();
+    // A watch link can place this activity in a different app's task.
+    if (isTaskRoot())
+      finishAndRemoveTask();
+    else
+      finish();
   }
 
   private boolean hasMicrophonePermission() {
@@ -477,7 +495,7 @@ public final class ManagedActivity extends Activity {
     resumeOnStart = false;
     pendingMicrophoneRequest = null;
     if (remoteStopDialog != null)
-      remoteStopDialog.dismiss();
+      takeRemoteStopDialog().dismiss();
     releaseAudioFocus();
     devices.unregisterInputDeviceListener(keyboard);
     bookmarks.close();

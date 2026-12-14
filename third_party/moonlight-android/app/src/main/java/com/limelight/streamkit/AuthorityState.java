@@ -142,6 +142,13 @@ public final class AuthorityState {
         return canSendInput() ? RemoteStopAccess.AVAILABLE : RemoteStopAccess.VERIFYING;
     }
 
+    /** A prompt binds to a control epoch, not the credential or revision refreshed by a heartbeat. */
+    synchronized ConnectionAuthority confirmedRemoteStop(ConnectionAuthority confirmed) {
+        return confirmed != null && remoteStopAccess() == RemoteStopAccess.AVAILABLE &&
+                confirmed.sessionId.equals(current.sessionId) && confirmed.connectionId.equals(current.connectionId) &&
+                confirmed.controlEpoch == current.controlEpoch ? current : null;
+    }
+
     public synchronized boolean canSendInput() {
         return foreground && transportReady && authorityFresh && current != null &&
                 current.role == ConnectionAuthority.Role.CONTROLLER;

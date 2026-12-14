@@ -787,16 +787,15 @@ public final class ManagedSession implements AutoCloseable {
   }
 
   public boolean hasRemoteStopAuthority(ConnectionAuthority confirmed) {
-    ConnectionAuthority current = remoteStopAuthority();
-    return confirmed != null && current != null && confirmed.sessionId.equals(current.sessionId) &&
-        confirmed.connectionId.equals(current.connectionId) && confirmed.controlEpoch == current.controlEpoch;
+    checkThread();
+    return authority.confirmedRemoteStop(confirmed) != null;
   }
 
-  public void stopRemote(ConnectionAuthority confirmed) {
+  public boolean stopRemote(ConnectionAuthority confirmed, java.util.function.Consumer<Boolean> onAccepted) {
     checkThread();
-    if (!hasRemoteStopAuthority(confirmed) || !lifetime.beginRemoteStop())
-      return;
-    ConnectionAuthority current = remoteStopAuthority();
+    ConnectionAuthority current = authority.confirmedRemoteStop(confirmed);
+    if (current == null || !lifetime.beginRemoteStop())
+      return false;
     ManagedApi client = api;
     ConnectionLifetime owner = lifetime;
     main.removeCallbacks(pulse);
@@ -814,7 +813,7 @@ public final class ManagedSession implements AutoCloseable {
             return;
           if (running)
             stop();
-          show(stopped ? "远端应用和串流已停止" : "已退出串流，服务器仍在确认远端应用是否停止");
+          onAccepted.accept(stopped);
         });
       } catch (IOException error) {
         main.post(() -> {
@@ -831,6 +830,7 @@ public final class ManagedSession implements AutoCloseable {
         });
       }
     });
+    return true;
   }
 
   public boolean microphoneRequested() {
