@@ -2,12 +2,16 @@
 
 ## Ubuntu 大屏与 Lenovo Pad
 
-2026-12-12，Ubuntu 已安装 **0.1.41**，三个组件来自 `746b52535794621b196592da5dd8c8af71d67bd3`。Lenovo TB335FC 已用现场原证书覆盖升级到 **0.1.38**，Android 源码为 `9abd46eef0609485bb20ea3c34fbe504496de156`。后续带宽估算、试升与浏览器冻结统计修正由 Ubuntu 包交付。主机用户服务自启保持启用。保留现场部署 CA、应用链接和 Pad 书签。已在实际管理页启用单设备自适应和稳健模式，最大档位和附加编码器上限均为 3。
+2026-12-14，Ubuntu 已安装 **0.1.41**，三个组件来自 `746b52535794621b196592da5dd8c8af71d67bd3`。Lenovo TB335FC 已用现场原证书覆盖升级到 **0.1.42**，安装包源码为现场提交 `e503673a8eeef1d13c3d1a422d3d897796c68421`，对应 Stream Kit `c66589bd93443daff52b17088041e1c5213e066f`。后续带宽估算、试升与浏览器冻结统计修正由 Ubuntu 包交付。主机用户服务自启保持启用。保留现场部署 CA、应用链接和 Pad 书签。已在实际管理页启用单设备自适应和稳健模式，最大档位和附加编码器上限均为 3。
 
 | 现场设备 | 已安装 | 本机交付文件及 SHA-256 |
 | --- | --- | --- |
 | Ubuntu 24.04 amd64 | `stream-kit 0.1.41`，通过 `verify-platform` 和 `dpkg -V stream-kit` | `~/Downloads/Stream-Kit-0.1.41/Ubuntu/stream-kit-0.1.41-746b52535794-ubuntu24.04-amd64-setup.run` · `f5f8a8ca73ebc452d411c88811bd34413c2c7fb5b43d1d5cfba99244eee38b8a` |
-| Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.38，versionCode 1000074 | `~/Downloads/Stream-Kit-0.1.38/Android/stream-kit-android-0.1.38-1000074-site.apk` · `357bf30a05861a813ab338ab55bbf5bd41d7a8f01fb3515aa15eb07639862dea` |
+| Lenovo TB335FC | `io.github.bei612.streamkit` 0.1.42，versionCode 1000078 | `~/Downloads/Stream-Kit-0.1.42/Android/stream-kit-android-0.1.42-1000078-site.apk` · `1da09ce24b7a3dff2a2abca1067c4f560a5da9ea38237d38c6fb60ff472702f7` |
+
+### 0.1.42 Pad 停止确认
+
+确认后先收起对话框并复核会话、连接和控制代次，避免本次暂停输入触发撤权误报。服务端受理后结束客户端界面。115 项协议检查、停止生命周期回归和 56 项 Android release 单测通过。无线调试实装后核对 base.apk 摘要、麦克风授权和冷启动。未对正在使用的展厅应用执行全员停止。
 
 ### 0.1.41 主机与 0.1.38 Pad 复测
 
